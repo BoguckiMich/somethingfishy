@@ -1,9 +1,15 @@
 import { defineConfig } from 'vitest/config';
 import { VitePWA } from 'vite-plugin-pwa';
+import pkg from './package.json';
 
 export default defineConfig({
   // Relative base so the build works from a GitHub Pages sub-path.
   base: './',
+  // Shown in the diagnostic log (slice 38).
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
+  },
   plugins: [
     // Production only: the plugin does nothing on the dev server (no devOptions).
     VitePWA({

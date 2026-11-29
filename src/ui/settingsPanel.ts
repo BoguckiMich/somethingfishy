@@ -6,6 +6,7 @@ import type { SoundSettings } from '../core/soundSettings';
 import { saveSummary, type SaveData } from '../core/save';
 import { decodeSaveCode, type DecodeResult } from '../core/saveCode';
 import { SPECIES } from '../core/data/fish';
+import { buildDiagnosticText, copyText } from '../errorLog';
 import { nameFields } from './nameOverlay';
 import { COLORS, el, openPanel, woodButton as baseButton, type ButtonOptions, type PanelHandle } from './panel';
 
@@ -312,6 +313,18 @@ export function openSettingsPanel(store: SettingsStore, onClose: () => void): Pa
           panel.refresh();
         }, { variant: 'wood' }),
       ),
+    );
+
+    // Something wrong? A text block (version, device, errors) for the developer; stays on the device until she pastes it.
+    body.append(sectionTitle('Trouble?'));
+    const diagStatus = note('', COLORS.gold);
+    body.append(
+      row(
+        woodButton('Copy diagnostic log', () => {
+          void copyText(buildDiagnosticText()).then((ok) => (diagStatus.textContent = ok ? 'Copied' : "Couldn't copy on this device"));
+        }),
+      ),
+      diagStatus,
     );
 
     body.append(sectionTitle('Start over'));
