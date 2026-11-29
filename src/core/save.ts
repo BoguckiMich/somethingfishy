@@ -216,6 +216,7 @@ function normalizePlayer(v: unknown): PlayerState {
     ...(isNum(p.skipsBest) && p.skipsBest >= 1 ? { skipsBest: Math.min(5, Math.floor(p.skipsBest)) } : {}),
     ...(isValidDate(p.skipsLineDay) ? { skipsLineDay: p.skipsLineDay } : {}),
     ...(isNum(p.luckyStone) && p.luckyStone >= 1 ? { luckyStone: Math.min(5, Math.floor(p.luckyStone)) } : {}),
+    ...(isValidDate(p.welcomeDay) ? { welcomeDay: p.welcomeDay } : {}),
     // Feeding Bestia (slice 30): the treats, today's feed count and the cozy bonus; each key only when there is something to keep.
     ...normalizeFeeding(p),
   };

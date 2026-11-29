@@ -59,3 +59,63 @@ export const SKIP_LOW_LINES: readonly string[] = ['Plip.', 'It sank with dignity
 
 /** Pajkel when she taps a stick in the middle of a round: he will throw it next (slice 26). */
 export const NEXT_ONE_LINE = 'Next one!';
+
+/**
+ * Pajkel's chat (slice 33): what he says when she taps him. Picked by context in core/pajkelChat.ts (first match wins: a fish lost just now,
+ * a medal or gold just now, the lucky stone, a full bag, the weather, Bestia, the time of day, the place, then anything). Generic for now; add
+ * your own lines to any list (about 28 characters each, plain ASCII, names only as {player} {companion} {dog} placeholders).
+ */
+export const CHAT_LINES = {
+  /** A fish got away in the last 2 game minutes: consolation. */
+  lost: ['Next one is yours.', "It'll be back. They always are.", 'Happens to all. Twice to me.', 'Big ones need a second try.', 'That one was just showing off.', "No worries, {player}."],
+  /** A medal or a gold star in the last 2 game minutes: praise. */
+  praise: ['That was something, {player}!', 'I saw that. Wow.', 'You make it look easy.', 'Put that one on the board!', 'Not bad. Not bad at all.', 'Teach me that sometime.'],
+  /** The lucky stone is active: teasing. */
+  lucky: ['Lucky stone, huh? Show-off.', 'Is that my stone doing that?', 'Thank me later. Stone guy.', 'The stone likes you today.', 'Five skips. You are welcome.', 'Fish can feel a lucky stone.'],
+  /** The bag is full or nearly full. */
+  bag: ['Your bag is getting heavy.', 'Maybe visit the shop soon?', 'Room for one more, maybe.', 'The bag is bursting, {player}.', 'Full bag. Good problem.', 'Sell a few? I will watch.'],
+  /** The weather now (rain, wind and fog always; sunny and overcast now and then). */
+  weather: {
+    sunny: ['Not a cloud. Rude, really.', 'Sunny. I brought a hat.', 'Good day for just sitting.', 'The water is a mirror.'],
+    overcast: ['Grey sky. Fish like that.', 'Soft light. Nice.', 'Clouds make a cosy roof.', 'Good sweater weather.'],
+    rain: ['Rain on the water. Lovely.', 'Hear that? Rain on the lake.', 'Wet but happy.', 'Rain makes everything quiet.'],
+    windy: ['Hold on to your hat!', 'Windy! My tea is sideways.', 'The lake is all ripples.', 'Breezy. Fish are hiding.'],
+    fog: ['Fog. Can you see the far side?', 'Misty. Feels like a story.', 'Foggy. Fish may be odd.', 'It is so quiet in the fog.'],
+  },
+  /** Bestia: asleep, already fed today, or in the middle of a fetch. */
+  dog: {
+    asleep: ['Shh. {dog} is dreaming.', '{dog} is snoring. Cute.', 'Do not wake {dog}. Please.', '{dog} has had a big day.'],
+    fed: ['{dog} had her treat. Happy.', '{dog} is very pleased now.', 'She ate. She is thrilled.', '{dog} loves her snack time.'],
+    fetching: ['{dog} is on stick duty.', 'She never gets tired of it.', 'Stick! Where is the stick?', '{dog} is very busy.'],
+  },
+  /** The time of day (the in-game clock). */
+  time: {
+    dawn: ['Early light. My favourite.', 'The lake is just waking up.', 'Dawn. Coffee time.', 'Fresh and quiet out here.'],
+    day: ['Nice and bright out.', 'Good fishing hours.', 'Lunch soon? Maybe.', 'A fine afternoon, {player}.'],
+    dusk: ['The sky is going orange.', 'Dusk. Fish wake up now.', 'Lovely colours tonight.', 'Golden hour. Hold still.'],
+    night: ['Stars are out, {player}.', 'Quiet night. I like it.', 'The lake is dark and calm.', 'Night fishing is cosy.'],
+  },
+  /** The place (the lake, the river). */
+  place: {
+    lake: ['{place} is a calm one.', 'I could sit here all week.', 'The lake keeps its secrets.', 'Nobody else for miles.', 'Good spot, this dock.', 'Still water. Perfect.'],
+    river: ['The river never stops talking.', '{place}. Hear that current?', 'Rivers hide the good ones.', 'Mind the current, {player}.', 'Cosy hut over there.', 'The water goes somewhere nice.'],
+  },
+  /** Anything else. */
+  generic: ['Hmm?', 'Nice day for it, {player}.', 'Having fun?', 'I was just thinking about lunch.', 'You are doing great.', 'Another one soon, I can tell.', 'Pass the thermos? Never mind.', 'Just enjoying the view.'],
+} as const;
+
+/** Said once on the first launch of a real day, by how long she was away and the time of day (slice 33). "back" is yesterday or the day before, "away" is 3 days or more. */
+export const WELCOME_LINES = {
+  back: {
+    dawn: ['Early again, {player}!', 'Back already? Lovely.', 'Morning! Kettle is on.'],
+    day: ['Welcome back, {player}!', 'There you are again!', 'Back for more? Good.'],
+    dusk: ['Back for the evening bites?', 'Nice to see you, {player}.', 'Evening, {player}. Sit down.'],
+    night: ['A night visit! Cosy.', 'Late one, {player}?', 'Hello, night owl.'],
+  },
+  away: {
+    dawn: ['Long time! Early start?', 'We missed you, {player}!', 'Look who is back! Morning!'],
+    day: ['Where have you been, {player}?', 'We missed you! Truly.', 'The lake missed you, too.'],
+    dusk: ['You are back! Good evening.', 'Been a while, {player}!', 'We kept your spot warm.'],
+    night: ['Long time! Late night, huh?', 'We missed you, {player}.', 'Welcome back, night owl!'],
+  },
+} as const;

@@ -116,6 +116,8 @@ export interface PlayerState {
   skipsLineDay?: string;
   /** The lucky stone (slice 33): fights left (1..5) of the steadier line after a 5-skip throw; missing = none. Read with luckyChargesOf() (core/luckyStone.ts). */
   luckyStone?: number;
+  /** Pajkel's welcome back (slice 33): the real date (YYYY-MM-DD) of the last launch he welcomed her on; missing = never. */
+  welcomeDay?: string;
   /** Feeding Bestia (slice 30): dog treats in the bag, the real date she last ate and how many treats that day, and the cozy bonus waiting (her next finished fetch round counts as a stick round). Read with treatsOf() / fedToday() / cozyPending() (core/feeding.ts). */
   treats?: number;
   fedDay?: string;

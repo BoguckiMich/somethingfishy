@@ -61,7 +61,7 @@ import { addTrophy, boardIds, boardShows, fullBoard } from '../core/rare';
 import { showTrophyCard } from '../ui/trophyCard';
 import { campfireKey, ensureTrophyBoardTexture, windsockKey } from '../art/textures';
 import { BOWL_SIZE } from '../art/bowlArt';
-import { checkFeed, feedDog } from '../core/feeding';
+import { checkFeed, feedDog, fedToday } from '../core/feeding';
 import { TENT_APEX, TENT_DOOR, tentDoorHalf, BED_FRONT_FROM, BED_SIZE, CAMPFIRE_FLAME, CAMPFIRE_FRAMES, CAMPFIRE_SIZE, POLE_ANCHOR, POLE_SIZE, TENT_ANCHOR, TENT_SIZE } from '../art/campArt';
 import { SOCK_ORIGIN_X } from '../art/campLayout';
 import { catchJingle } from '../core/catchSound';
@@ -133,6 +133,8 @@ import { inDockBed, bowlHasFood, bringRequest, treatInBowl, feedRequest, carVari
 import { BEDTIME_LINES, GOLD_LINES, MEDAL_LINES, RECORD_LINES, SKIP_RECORD_LINES, weatherLinesFor } from '../core/data/pajkelLines';
 import { noteSkips, skipText, throwFor, type FlickSample } from '../core/skipping';
 import { pebbleRoute } from './pebbleRoute';
+import { PajkelChat, type ChatSceneInputs } from './PajkelChat';
+import type { DogMood, WelcomeKind } from '../core/pajkelChat';
 import { LUCKY_TOAST, luckyDevFlag } from './luckyStoneDev';
 import { luckyBarGear, luckyChargesOf, spendLucky } from '../core/luckyStone';
 import { finishFetchRound, firstSticks } from '../core/sticks';
@@ -650,6 +652,10 @@ export class LakeScene extends Phaser.Scene {
    */
   /** A line for Pajkel held back while the catch card is up (said once the show-off is over). */
   private lateLine: string | null = null;
+  /** Pajkel's tap chat and welcome back (slice 33; the rules are in core/pajkelChat.ts). */
+  private chat = new PajkelChat();
+  private welcomeForce: WelcomeKind | null = null;
+  private welcomeSettledMs = 0;
   /** New gear waits in the shop (a bundle just unlocked it); cleared when she opens the shop. */
   private shopDot = false;
   private gearToastTimer: Phaser.Time.TimerEvent | undefined;
@@ -772,6 +778,9 @@ export class LakeScene extends Phaser.Scene {
     if (params.get('baits') === 'all') for (const b of BAITS) this.setPlayer(addBait(this.player, b.id, 10));
     // Dev-only (slice 32): ?spinrod=1 ?lures=all ?lure=spinner|wobbler|jig ?rig=spin (see spinDevFlags).
     this.setPlayer(spinDevFlags(this.player, params));
+    // Dev-only (slice 33): ?welcome=1|back|away makes Pajkel say the welcome line (yesterday's or the 3+ days away kind) about 3 s after the lake settles, whatever the date.
+    const welcomeParam = params.get('welcome');
+    this.welcomeForce = welcomeParam === 'away' ? 'away' : welcomeParam === '1' || welcomeParam === 'back' ? 'back' : null;
     // Dev-only (slice 33): ?lucky=N starts with N lucky stone charges (1-5).
     this.setPlayer(luckyDevFlag(this.player, params));
     // Dev-only (slice 23d, 25f): ?rare=goldenTench|mossback|silverGhost|lantern|barbelKing|ferryPike makes that fish bite on the next cast; ?trophies=all fills the board.
@@ -1583,7 +1592,8 @@ export class LakeScene extends Phaser.Scene {
     }
     this.storyLineMs = Math.max(0, this.storyLineMs - deltaMs);
     const calmKind = this.state.kind === 'idle' || this.state.kind === 'waiting';
-    // Pajkel's weather line, once per weather change (real hour), a few seconds after the first calm moment (slice 23b).
+    // Pajkel's welcome back, then his weather line, once per weather change (real hour), a few seconds after the first calm moment (slice 23b).
+    this.updateWelcome(deltaMs, calmKind && !this.panel && !this.nameCardOpen && !this.sleepFade && this.companions.state.bubble === null && this.pajCanSpeak());
     const wid = this.weatherId();
     if (wid && this.elapsed > 3500 && calmKind && !this.panel && !this.nameCardOpen && !this.sleepFade && this.companions.state.bubble === null && this.pajCanSpeak() && weatherLineDue(this.player.weatherSeen, this.weatherKey)) {
       this.setPlayer({ ...this.player, weatherSeen: this.weatherKey });
@@ -1881,6 +1891,7 @@ export class LakeScene extends Phaser.Scene {
     // Not while he is off to bed or asleep in the car: then the car only puffs a sleepy Zzz.
     const medal = this.catchStar === 'medal';
     const gold = isGoldOrBetter(this.catchStar) && r.outcome.kind === 'normal';
+    if (medal || isGoldOrBetter(this.catchStar)) this.chat.notePraise(this.clock); // his chat may praise it for the next 2 game minutes
     if ((r.outcome.kind === 'newRecord' || gold || medal) && !trophyFirst) {
       const c = this.companions.state;
       if (c.mode !== 'bed') this.sayAfterShowOff(pickLine(medal ? MEDAL_LINES : gold ? GOLD_LINES : RECORD_LINES));
@@ -2158,6 +2169,7 @@ export class LakeScene extends Phaser.Scene {
         this.spin.onEvent(e, this.bobberPosition());
         break;
       case 'fishLost':
+        this.chat.noteLost(this.clock);
         this.showToast(e.snapped ? 'The line snapped!' : e.slipped ? 'It slipped the hook!' : 'It got away…');
         vibrate(e.snapped ? HAPTICS.snapped : HAPTICS.escaped);
         sound.play('slack');
@@ -2524,7 +2536,7 @@ export class LakeScene extends Phaser.Scene {
     }
     const paj = this.companions.pajRect();
     if (pajVisible(this.companions.state) && this.companions.state.mode !== 'bed' && paj.contains(x, y)) {
-      this.showTag(1, this.profile.companion, paj.centerX, paj.y - 2);
+      this.tapPajkel(paj);
       return true;
     }
     // His empty chair (with the thermos) while he is away or asleep in the car: a tap never casts.
@@ -2534,6 +2546,41 @@ export class LakeScene extends Phaser.Scene {
     // Her food bowl by the car (slice 30): a tap puts a treat in, a hold still casts. Petting her wins where she stands at it.
     if (this.holdHit('bowl', x, y)) return this.objectTouched('bowl');
     return false;
+  }
+
+  /** A tap on Pajkel (slice 33): the very first one ever shows his name tag as a hint; after that he says one line by context (the rules: core/pajkelChat.ts). */
+  private tapPajkel(paj: Phaser.Geom.Rectangle): void {
+    if (this.panel || this.sleepFade) return;
+    if (!isSeen(this.player.seen, 'pajChat')) {
+      this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, 'pajChat') });
+      this.showTag(1, this.profile.companion, paj.centerX, paj.y - 2);
+      return;
+    }
+    const line = this.chat.tap(this.chatInputs(), this.elapsed);
+    if (line !== null) this.companions.say(line);
+  }
+
+  /** What Pajkel's chat needs to know right now. */
+  private chatInputs(): ChatSceneInputs {
+    const c = this.companions.state;
+    const dog: DogMood[] = [];
+    if (c.dog.shape === 'sleep' || c.dog.shape === 'curl') dog.push('asleep');
+    if (c.mode === 'play' || c.mode === 'leaving' || c.mode === 'returning') dog.push('fetching');
+    if (fedToday(this.player, this.today) > 0) dog.push('fed');
+    return { clock: this.clock, lucky: luckyChargesOf(this.player) > 0, bagCount: this.player.bag.length, bagSlots: SHOP.bagSlots, weather: this.weatherId(), dog, place: this.loc.id === RIVER_BEND.id ? 'river' : 'lake' };
+  }
+
+  /** The welcome back (slice 33): once per launch, a few calm seconds in; saved as the real date so it is said on the first launch of each day. */
+  private updateWelcome(deltaMs: number, calm: boolean): void {
+    if (this.sandbox && !this.welcomeForce) return;
+    if (calm) this.welcomeSettledMs += deltaMs;
+    const w = this.chat.welcome(this.player, this.today, this.clock, calm ? this.welcomeSettledMs : 0, this.elapsed, this.welcomeForce);
+    if (!w) return;
+    if (w.saveDay) this.setPlayer({ ...this.player, welcomeDay: w.saveDay });
+    if (w.line !== null) {
+      this.companions.say(w.line);
+      this.storyLineMs = Math.max(this.storyLineMs, 4000);
+    }
   }
 
   /** Does this point hit the shore object, and can it be touched in the current state? */
