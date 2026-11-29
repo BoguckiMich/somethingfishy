@@ -16,6 +16,10 @@ export function shadowHalfWidth(u: number, len: number): number {
   return girth * (0.28 + 1.0 * ((u - 0.78) / 0.22)) * (1 - 0.35 * ((u - 0.78) / 0.22)); // the tail fin flares then closes
 }
 
+/** Pixel keys pack (x, y) into one number; the offset keeps negative coordinates (a shadow off the left edge) from wrapping. */
+const KEY_OFF = 4096;
+const KEY_SPAN = 8192;
+
 /** Every pixel a shadow covers: [x, y, layer] with layer 0 the dark core and 1 the soft rim; `wag` bends the tail (-1..1). Whole pixels, no duplicates. */
 export function shadowPixels(s: Pick<Shadow, 'x' | 'y' | 'heading' | 'lengthCm'>, wag: number): Array<[number, number, 0 | 1]> {
   const len = shadowSizePx(s.lengthCm);
@@ -23,7 +27,7 @@ export function shadowPixels(s: Pick<Shadow, 'x' | 'y' | 'heading' | 'lengthCm'>
   const sin = Math.sin(s.heading);
   const seen = new Map<number, 0 | 1>();
   const put = (x: number, y: number, layer: 0 | 1) => {
-    const key = Math.round(x) * 4096 + Math.round(y);
+    const key = (Math.round(x) + KEY_OFF) * KEY_SPAN + (Math.round(y) + KEY_OFF);
     const had = seen.get(key);
     if (had === undefined || layer < had) seen.set(key, layer);
   };
@@ -41,7 +45,7 @@ export function shadowPixels(s: Pick<Shadow, 'x' | 'y' | 'heading' | 'lengthCm'>
       put(px, py, Math.abs(w) <= hw ? 0 : 1);
     }
   }
-  return [...seen.entries()].map(([key, layer]) => [Math.floor(key / 4096), key % 4096, layer]);
+  return [...seen.entries()].map(([key, layer]) => [Math.floor(key / KEY_SPAN) - KEY_OFF, (key % KEY_SPAN) - KEY_OFF, layer]);
 }
 
 export class ShadowView {

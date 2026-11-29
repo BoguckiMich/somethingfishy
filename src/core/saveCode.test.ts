@@ -3,7 +3,7 @@ import { SPECIES } from './data/fish';
 import { newPlayer } from './inventory';
 import type { Profile } from './profile';
 import { newSave, type SaveData } from './save';
-import { base64UrlDecode, base64UrlEncode, checksum, decodeSaveCode, encodeSaveCode } from './saveCode';
+import { base64UrlDecode, base64UrlEncode, checksum, decodeSaveCode, encodeSaveCode, MAX_CODE_CHARS } from './saveCode';
 
 const profile: Profile = { player: 'Żaneta', companion: 'Paweł Ł.', dog: 'Bestia' };
 
@@ -80,6 +80,16 @@ describe('save code', () => {
     expect(r.ok && r.save.player.coins).toBe(0);
     expect(r.ok && r.save.player.rodId).toBe('bamboo');
     expect(r.ok && r.profile).toEqual({ player: 'Alex', companion: 'Pajkel', dog: 'Bestia' });
+  });
+});
+
+describe('paste size cap', () => {
+  it('a full save code is far below the cap', () => {
+    expect(encodeSaveCode(fullSave(), profile).length).toBeLessThan(MAX_CODE_CHARS / 5);
+  });
+  it('rejects an oversized paste before decoding it', () => {
+    expect(decodeSaveCode('RYBKI1-' + 'A'.repeat(MAX_CODE_CHARS + 1))).toEqual({ ok: false, reason: 'notACode' });
+    expect(decodeSaveCode(' '.repeat(MAX_CODE_CHARS * 2 + 1))).toEqual({ ok: false, reason: 'notACode' });
   });
 });
 

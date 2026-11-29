@@ -66,3 +66,12 @@ describe('boot guard', () => {
     expect(cb).not.toHaveBeenCalled();
   });
 });
+
+describe('absurd timestamps', () => {
+  it('are clamped so formatErrorLog never throws', () => {
+    const log = normalizeErrorLog([{ t: 1e20, kind: 'error', msg: 'x' }, { t: -1e20, msg: 'y' }]);
+    expect(() => formatErrorLog(log)).not.toThrow();
+    expect(log[0].t).toBe(8.64e15);
+    expect(log[1].t).toBe(-8.64e15);
+  });
+});
