@@ -52,15 +52,17 @@ export const isMethod = (v: unknown): v is CookMethod => v === 'grill' || v === 
  * The two ways to cook. `minutes` is on the GAME clock (one in-game day = 20 real minutes, so the grill's 60 min is about 50 s and the smoker's
  * 240 min about 3 min 20 s). Price of a dish = fish price x (`mult` + a spice bonus).
  *
- * The multipliers are the ones the economy sim allowed (2026-11-29): the first draft (grill x1.5, smoker x2.0, spice +0.4, favourite +1.0) made a bot
- * that cooks at every shop visit earn about 80 % more per hour; these give about +25 % (docs/ECONOMY_SIM.md, "Pajkel's kitchen").
+ * The multipliers are the spec's. Income is capped by `dailyLimit` instead of by value (decided 2026-11-29 after the economy sim: lower
+ * multipliers made cooking barely worth it, uncapped it was +80 %). See docs/ECONOMY_SIM.md, "Pajkel's kitchen".
  */
 export const COOK = {
-  grill: { slots: 1, minutes: 60, mult: 1.2, verb: 'Grilled', name: 'Grill' },
-  smoker: { slots: 3, minutes: 240, mult: 1.3, verb: 'Smoked', name: 'Smoker' },
+  grill: { slots: 1, minutes: 60, mult: 1.5, verb: 'Grilled', name: 'Grill' },
+  smoker: { slots: 3, minutes: 240, mult: 2.0, verb: 'Smoked', name: 'Smoker' },
   /** Any spice adds this to the multiplier; the species' favourite adds `favBonus` instead (not both). */
-  spiceBonus: 0.1,
-  favBonus: 0.4,
+  spiceBonus: 0.4,
+  favBonus: 1.0,
+  /** Pajkel cooks at most this many dishes per method per in-game day (counted when cooking starts). */
+  dailyLimit: 2,
   /** The most finished dishes she can hold, counting the ones still cooking. */
   maxDishes: 20,
   /** The third miss with the wrong spice: Pajkel gives the answer. */

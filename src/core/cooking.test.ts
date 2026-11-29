@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buyCampItem } from './camp';
 import {
-  ALL_RECIPES, RECIPE_CARDS, addSpice, allRecipes, allSpices, buySpice, collectDone, cookCheck, cookable, devDishes, dishMultiplier, dishName, dishPrice, dishesOf, dishesValue,
+  cooksLeft, ALL_RECIPES, RECIPE_CARDS, addSpice, allRecipes, allSpices, buySpice, collectDone, cookCheck, cookable, devDishes, dishMultiplier, dishName, dishPrice, dishesOf, dishesValue,
   gameMinute, hintLine, isFavourite, jobProgress, jobsOf, normalizeKitchen, ownedSpices, recipeFound, recipeKey, revealLine, sellAllDishes, sellDish, slotsFree, spiceCount, startCooking,
 } from './cooking';
 import { COOK, COOK_METHODS, FAVOURITES, SPICES, SPICE_IDS, SPICE_JAR_USES, SPICE_MAX, favouriteSpice, isCookable } from './data/kitchen';
@@ -67,14 +67,14 @@ describe('spices and favourites (data)', () => {
 
 describe('prices and names', () => {
   it('multiplies by the method, a spice and the favourite', () => {
-    expect(dishMultiplier('perch', 'grill', undefined)).toBe(1.2);
-    expect(dishMultiplier('perch', 'grill', 'salt')).toBeCloseTo(1.3, 10);
-    expect(dishMultiplier('perch', 'grill', 'lemon')).toBeCloseTo(1.6, 10);
-    expect(dishMultiplier('eel', 'smoker', undefined)).toBe(1.3);
-    expect(dishMultiplier('eel', 'smoker', 'dill')).toBeCloseTo(1.4, 10);
-    expect(dishMultiplier('eel', 'smoker', 'juniper')).toBeCloseTo(1.7, 10);
-    expect(dishPrice(20, 'perch', 'grill', 'lemon')).toBe(32);
-    expect(dishPrice(7, 'roach', 'grill', undefined)).toBe(8); // 8.4 rounds
+    expect(dishMultiplier('perch', 'grill', undefined)).toBe(1.5);
+    expect(dishMultiplier('perch', 'grill', 'salt')).toBeCloseTo(1.9, 10);
+    expect(dishMultiplier('perch', 'grill', 'lemon')).toBeCloseTo(2.5, 10);
+    expect(dishMultiplier('eel', 'smoker', undefined)).toBe(2);
+    expect(dishMultiplier('eel', 'smoker', 'dill')).toBeCloseTo(2.4, 10);
+    expect(dishMultiplier('eel', 'smoker', 'juniper')).toBeCloseTo(3, 10);
+    expect(dishPrice(20, 'perch', 'grill', 'lemon')).toBe(50);
+    expect(dishPrice(7, 'roach', 'grill', undefined)).toBe(11); // 10.5 rounds
   });
 
   it('names the dish', () => {
@@ -98,7 +98,7 @@ describe('starting a dish', () => {
     const s = r.state;
     expect(s.bag.map((f) => f.speciesId)).toEqual(['roach']);
     expect(spiceCount(s, 'lemon')).toBe(4);
-    expect(jobsOf(s)).toEqual([{ speciesId: 'perch', method: 'grill', spice: 'lemon', price: 32, startAt: 100 }]);
+    expect(jobsOf(s)).toEqual([{ speciesId: 'perch', method: 'grill', spice: 'lemon', price: 50, startAt: 100 }]);
     expect(slotsFree(s, 'grill')).toBe(0);
   });
 
@@ -112,7 +112,7 @@ describe('starting a dish', () => {
     const s = startCooking(p, 0, 'smoker', undefined, 0, NONE).state;
     expect(s.spices).toEqual(p.spices);
     expect(jobsOf(s)[0].spice).toBeUndefined();
-    expect(jobsOf(s)[0].price).toBe(26); // 20 x 1.3
+    expect(jobsOf(s)[0].price).toBe(40); // 20 x 2.0
   });
 
   it('needs the method, a free slot and the spice', () => {
@@ -128,10 +128,11 @@ describe('starting a dish', () => {
 
   it('holds one fish in the grill and three in the smoker', () => {
     let s = cook(['roach', 'rudd', 'bleak', 'perch', 'ide']);
-    for (let i = 0; i < 3; i++) s = startCooking(s, 0, 'smoker', undefined, 0, NONE).state;
+    // The daily limit counts per game day, so the three go in on different days to fill the slots.
+    for (let i = 0; i < 3; i++) s = startCooking(s, 0, 'smoker', undefined, 1440 * i, NONE).state;
     expect(slotsFree(s, 'smoker')).toBe(0);
-    expect(startCooking(s, 0, 'smoker', undefined, 0, NONE)).toMatchObject({ ok: false, error: 'full' });
-    s = startCooking(s, 0, 'grill', undefined, 0, NONE).state;
+    expect(startCooking(s, 0, 'smoker', undefined, 1440 * 2, NONE)).toMatchObject({ ok: false, error: 'full' });
+    s = startCooking(s, 0, 'grill', undefined, 1440 * 2, NONE).state;
     expect(jobsOf(s)).toHaveLength(4);
     expect(s.bag).toHaveLength(1);
   });
@@ -166,6 +167,43 @@ describe('starting a dish', () => {
     const snap = JSON.stringify(p);
     startCooking(p, 0, 'grill', 'salt', 5, NONE);
     expect(JSON.stringify(p)).toBe(snap);
+  });
+});
+
+describe('the daily limit', () => {
+  const day = (d: number, minute = 600) => (d - 1) * 1440 + minute;
+  const fill = (n: number) => cook(Array.from({ length: n }, () => 'roach'));
+
+  it('lets Pajkel cook the daily limit of grill dishes and smoker dishes a day, counted when cooking starts', () => {
+    let s = fill(9);
+    expect(cooksLeft(s, 'grill', day(1))).toBe(COOK.dailyLimit);
+    for (let i = 0; i < COOK.dailyLimit; i++) {
+      s = startCooking(s, 0, 'grill', undefined, day(1, 100 + i * 100), NONE).state;
+      s = collectDone(s, day(1, 100 + i * 100 + 60)).player; // the slot is free again
+    }
+    expect(cooksLeft(s, 'grill', day(1, 700))).toBe(0);
+    expect(cooksLeft(s, 'smoker', day(1, 700))).toBe(COOK.dailyLimit);
+    expect(cookCheck(s, 0, 'grill', undefined, NONE, day(1, 700))).toBe('doneToday');
+    expect(startCooking(s, 0, 'grill', undefined, day(1, 700), NONE)).toMatchObject({ ok: false, error: 'doneToday' });
+    expect(startCooking(s, 0, 'smoker', undefined, day(1, 700), NONE).ok).toBe(true);
+  });
+
+  it('resets when the game day changes (also across midnight and a nap)', () => {
+    let s = fill(4);
+    for (let i = 0; i < COOK.dailyLimit; i++) {
+      s = startCooking(s, 0, 'smoker', undefined, day(1, 1300), NONE).state;
+    }
+    expect(cooksLeft(s, 'smoker', day(1, 1439))).toBe(0);
+    expect(cooksLeft(s, 'smoker', day(2, 0))).toBe(COOK.dailyLimit);
+    s = collectDone(s, day(2, 600)).player;
+    expect(startCooking(s, 0, 'smoker', undefined, day(2, 600), NONE).state.cookDay).toEqual({ day: 2, grill: 0, smoker: 1 });
+  });
+
+  it('saves the day and counts, bounded', () => {
+    const roundTrip = (cookDay: unknown) => normalizeSave({ player: { ...newPlayer(), cookDay }, clock: {} }).player.cookDay;
+    expect(roundTrip({ day: 4, grill: 2, smoker: 1 })).toEqual({ day: 4, grill: 2, smoker: 1 });
+    expect(roundTrip({ day: 4, grill: 99, smoker: -3 })).toEqual({ day: 4, grill: COOK.dailyLimit, smoker: 0 });
+    for (const junk of [null, 5, { day: 'x', grill: 1 }, { day: 0, grill: 1 }, { day: 2, grill: 0, smoker: 0 }, []]) expect(roundTrip(junk)).toBeUndefined();
   });
 });
 
@@ -225,12 +263,14 @@ describe('timing on the game clock', () => {
   });
 });
 
+let dayCounter = 0;
 describe('recipes and Pajkel\'s hints', () => {
   const cookDish = (p: PlayerState, speciesId: string, method: 'grill' | 'smoker', spice: Parameters<typeof startCooking>[3]) => {
     const withFish = { ...p, bag: [fish(speciesId)], camp: ['grill', 'smoker'] };
-    const started = startCooking(withFish, 0, method, spice, 0, NONE);
+    const at = 1440 * ++dayCounter; // a new game day each time: the daily limit is not what these tests are about
+    const started = startCooking(withFish, 0, method, spice, at, NONE);
     expect(started.ok).toBe(true);
-    return collectDone(started.state, 1000);
+    return collectDone(started.state, at + 1000);
   };
 
   it('finds a recipe the first time the favourite spice is used, and not again', () => {
@@ -439,6 +479,6 @@ describe('saving the kitchen', () => {
 
   it('prices a dish from the bag fish price, not from a fresh roll', () => {
     const sp = speciesById('perch')!;
-    expect(dishPrice(priceFor(sp, 20), 'perch', 'grill', 'lemon')).toBe(Math.round(priceFor(sp, 20) * 1.6));
+    expect(dishPrice(priceFor(sp, 20), 'perch', 'grill', 'lemon')).toBe(Math.round(priceFor(sp, 20) * 2.5));
   });
 });

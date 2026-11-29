@@ -208,19 +208,24 @@ salt & pepper otherwise (a spice is skipped when the coins it adds are less than
 2 x 1400 + 2600 = 4000 more coins), 'cook' = it cooks. The steady-state rows start with the best gear and the whole old camp and measure fish + dish sales
 in minutes 30-150. The bot cooks at shop visits only; a player who cooks from the bag whenever the slots are free earns a little more.
 
-First draft of the spec (grill x1.5, smoker x2.0, any spice +0.4, favourite +1.0): steady state **+80 %** sales per minute (dishes were 83 % of the sales;
-the slots, 4 fish per 5-minute visit, are no cap, because a fish is caught about every 40 s and the grill is ready in 50 s). Too much, so the multipliers
-were tuned down to **grill x1.2, smoker x1.3, spice +0.1, favourite +0.4** (best dish: grill x1.6, smoker x1.7; a plain smoked fish x1.3):
+With the spec's multipliers (grill x1.5, smoker x2.0, any spice +0.4, favourite +1.0) and no cap, steady state was **+80 %** sales per minute (dishes
+83 % of the sales; the slots are no cap, a fish is caught about every 40 s and the grill is ready in 50 s). Tuning the multipliers down to x1.2 / x1.3 / +0.1 /
++0.4 gave +25 % but made cooking barely worth it, which defeats the idea. Decision (2026-11-29, main session): **keep the spec multipliers and cap the
+throughput instead: Pajkel cooks at most N dishes per method per in-game day** (`COOK.dailyLimit`, counted when cooking starts, reset when the game day changes;
+a game day is 20 real minutes). The bot cooks its best fish within the cap.
 
-| 16 seeds | none | buy (never cooks) | cook |
+| Steady state, sales coins/min (16 seeds) | no cooking | cap 3 + 3 a day | cap 2 + 2 a day (built) |
+|---|---|---|---|
+| Normal | 76.9 | 102.6 (+33 %) | 94.4 (**+23 %**) |
+| Abuser | 76.9 | 104.5 (+36 %) | 98.0 (**+27 %**) |
+
+3 + 3 was above +30 %, so the cap was lowered to **2 + 2** (not the multipliers). Dishes are about 44 % of the steady-state sales and 13-19 % over the whole run.
+
+| 16 seeds, cap 2 + 2 | none | buy (never cooks) | cook |
 |---|---|---|---|
 | Normal: whole shop (old shop + grill + smoker) | 4.2 h (day 7) | 5.0 h (day 8) | 4.7 h (day 8) |
-| Normal: six bundles | 4.4 h | 5.2 h | 5.0 h |
-| Abuser: whole shop | 3.5 h (day 6) | 4.1 h (day 7) | 4.1 h (day 7) |
-| Steady state, sales coins/min (normal) | 76.9 | | 96.2 (**+25 %**) |
-| Steady state, sales coins/min (abuser) | 76.9 | | 98.3 (**+28 %**) |
+| Normal: six bundles | 4.4 h | 5.2 h | 4.9 h |
+| Abuser: whole shop | 3.5 h (day 6) | 4.1 h (day 7) | 3.9 h (day 6) |
 
-Dishes are about 72 % of the steady-state sales and 16 % over the whole run. Reading: the kitchen adds 4000 coins to the shop and pays it back in about
-half an hour of play ("whole shop" 5.0 h without cooking, 4.7 h with it, against 4.2 h before the kitchen), and in the long run it adds about a quarter to
-the income per hour, which is the target. Other options if it should be less: fewer slots or longer times change little (the visits cap it, not the slots);
-the multipliers are the lever (`COOK` in `core/data/kitchen.ts`).
+Reading: the kitchen adds 4000 coins to the shop and pays it back in about half an hour of play, and in the long run adds about a quarter to the income per
+hour. Side effect: with 2 dishes a method a day the smoker's third slot only fills across a day change; the slots stay as specced.

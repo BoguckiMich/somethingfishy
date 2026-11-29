@@ -325,7 +325,15 @@ export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWi
             b.style.fontSize = `${Math.round(FS.body * 0.84)}px`;
             b.style.whiteSpace = 'nowrap';
             b.style.padding = '0 2px';
-            if (tabs.children.length > 3) b.style.fontSize = `${Math.round(FS.body * 0.7)}px`;
+            if (tabs.children.length > 3) {
+              // Four tabs: the count goes on a second line so no label is cut or runs past the card.
+              b.style.fontSize = `${Math.round(FS.body * 0.72)}px`;
+              b.style.minWidth = '0';
+              b.style.overflow = 'hidden';
+              b.style.whiteSpace = 'pre-line';
+              b.style.lineHeight = '1.15';
+              b.textContent = (b.textContent ?? '').replace(/ (\d+\/\d+)$/, '\n$1');
+            }
           }
         }
         pinned.append(tabs);

@@ -61,7 +61,7 @@ import {
   type PlayerState,
 } from '../core/inventory';
 import { COOK, SPICES, SPICE_JAR_USES, spiceById, type CookMethod, type SpiceId } from '../core/data/kitchen';
-import { buySpice, cookCheck, cookable, dishName, dishesOf, dishesValue, jobLeft, jobsOf, jobsOn, methodsOwned, sellAllDishes, sellDish, slotsFree, spiceCount, startCooking, ownedSpices } from '../core/cooking';
+import { buySpice, cooksLeft, cookCheck, cookable, dishName, dishesOf, dishesValue, jobLeft, jobsOf, jobsOn, methodsOwned, sellAllDishes, sellDish, slotsFree, spiceCount, startCooking, ownedSpices } from '../core/cooking';
 import { DAY_LENGTH_REAL_MS, MINUTES_PER_DAY } from '../core/clock';
 import { sound } from '../audio/sound';
 import { fishBoxCanvas } from './logPanel';
@@ -291,7 +291,7 @@ export function openCookCard(store: PlayerStore, index: number, place: Location,
   const fish = store.get().bag[index];
   if (!fish || !store.now) return undefined;
   const now = store.now;
-  let method: CookMethod = methodsOwned(store.get()).find((m) => slotsFree(store.get(), m) > 0) ?? methodsOwned(store.get())[0] ?? 'grill';
+  let method: CookMethod = methodsOwned(store.get()).find((m) => slotsFree(store.get(), m) > 0 && cooksLeft(store.get(), m, now()) > 0) ?? methodsOwned(store.get())[0] ?? 'grill';
   let spice: SpiceId | undefined;
   const panel: PanelHandle = openPanel(
     'Cook',
@@ -302,8 +302,9 @@ export function openCookCard(store: PlayerStore, index: number, place: Location,
       for (const m of methodsOwned(p)) {
         const free = slotsFree(p, m);
         const first = jobsOn(p, m).map((j) => jobLeft(j, now())).sort((x, y) => x - y)[0];
-        const status = free > 0 ? `Free, takes ${realTimeText(COOK[m].minutes)}` : `Full, next in ${realTimeText(first ?? 0)}`;
-        body.append(pickBox(`${COOK[m].name} (${COOK[m].slots === 1 ? '1 fish' : `${COOK[m].slots} fish`})`, status, method === m, free > 0, () => { method = m; panel.refresh(); }, m));
+        const left = cooksLeft(p, m, now());
+        const status = left <= 0 ? (m === 'grill' ? "Pajkel's done grilling for today." : "Pajkel's done smoking for today.") : free > 0 ? `${left} left today, takes ${realTimeText(COOK[m].minutes)}` : `Full, next in ${realTimeText(first ?? 0)}`;
+        body.append(pickBox(`${COOK[m].name} (${COOK[m].slots === 1 ? '1 fish' : `${COOK[m].slots} fish`})`, status, method === m, free > 0 && left > 0, () => { method = m; panel.refresh(); }, m));
       }
       body.append(sectionTitle('Spice'));
       body.append(pickBox('No spice', 'Just the fish', spice === undefined, true, () => { spice = undefined; panel.refresh(); }));
@@ -311,7 +312,7 @@ export function openCookCard(store: PlayerStore, index: number, place: Location,
         body.append(pickBox(`${spiceById(o.id)!.name} (${o.count})`, spiceById(o.id)!.effect, spice === o.id, true, () => { spice = o.id; panel.refresh(); }, o.id));
       }
       if (ownedSpices(p).length === 0) body.append(el('div', `font-size:${FS.small}px;color:${COLORS.cream};padding:2px 0`, 'No spices yet. The shop sells them in the Buy tab.'));
-      const err = cookCheck(p, index, method, spice, place.checklistId);
+      const err = cookCheck(p, index, method, spice, place.checklistId, now());
       const go = woodButton('Start cooking', () => {
         const r = startCooking(store.get(), index, method, spice, now(), place.checklistId);
         if (!r.ok) return;
@@ -319,7 +320,7 @@ export function openCookCard(store: PlayerStore, index: number, place: Location,
         store.set(r.state);
         panel.close();
         onDone();
-      }, err ? { disabledReason: err === 'full' ? 'full' : err === 'dishesFull' ? 'too many dishes' : '' } : { sfx: null });
+      }, err ? { disabledReason: err === 'full' ? 'full' : err === 'doneToday' ? 'done for today' : err === 'dishesFull' ? 'too many dishes' : '' } : { sfx: null });
       go.style.cssText += ';width:100%;margin-top:8px';
       footer.append(go);
     },

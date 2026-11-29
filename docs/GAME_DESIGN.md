@@ -1118,10 +1118,12 @@ The user's idea: Pajkel grills or smokes fish so they sell for more, and special
 - **Economy guard:** slots and times cap the extra income; re-run the economy sim with a cooking bot (grill from when it
   is affordable, smoker when affordable, favourite spice half the time) and note the change to "whole shop" time in
   ECONOMY_SIM.md. Target: cooking adds no more than ~25 % to coin income per hour.
-- **Tuned 2026-11-29 (slice 40 build):** the economy sim showed the multipliers above make a bot that cooks at every shop visit earn about +80 % per hour
-  (the slots are no cap: a fish is caught about every 40 s, the grill is ready in 50 s). Built with **grill x1.2, smoker x1.3, spice +0.1, favourite +0.4**
-  (best dish grill x1.6, smoker x1.7; prices in the text above are the first draft) which gives about +25 % to +28 %. Numbers in `ECONOMY_SIM.md`
-  ("Pajkel's kitchen"). Open for the user: if dishes should feel bigger, raise `COOK` in `core/data/kitchen.ts` and accept the income.
+- **Daily cap, decided 2026-11-29 (slice 40 review):** the economy sim showed the spec's multipliers give about +80 % income per hour for a bot that cooks at
+  every shop visit (the slots are no cap), and lowering the multipliers (x1.2 / x1.3, spice +0.1, favourite +0.4: +25 %) made cooking barely worth it. So the
+  multipliers stay as specced (grill x1.5, smoker x2.0, spice +0.4, favourite +1.0) and the throughput is capped instead: **Pajkel cooks at most 2 grill
+  dishes and 2 smoker dishes per in-game day** (counted when cooking starts, reset when the game day changes; `COOK.dailyLimit`). 3 + 3 gave +33 % to +36 %,
+  2 + 2 gives about +23 % to +27 %. The cook card shows "n left today" and greys a used-up method ("Pajkel's done grilling for today."). Numbers in
+  `ECONOMY_SIM.md` ("Pajkel's kitchen").
 - **Built choices where the spec was silent (2026-11-29):** the favourites follow the examples (so eel/juniper and bream/paprika break the "places where the
   fish lives" rule, the spice of a later place is the aspirational favourite); a hint names a taste family ("fresher", "warmer", "sharper"), the first miss
   hints, the third reveals, a plain "No spice" dish is no try; hints and recipes come when the dish is finished; a dish counts against the 20 cap from the

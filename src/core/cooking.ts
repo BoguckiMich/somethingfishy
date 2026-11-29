@@ -52,6 +52,15 @@ export const KITCHEN_LIMITS = { dishes: COOK.maxDishes, misses: 9, recipes: 80 }
 /** The game clock as one number: minutes since the first morning (day 1, 00:00 = 0). */
 export const gameMinute = (c: GameClock): number => (c.day - 1) * MINUTES_PER_DAY + c.minute;
 
+/** The game day (1-based) of a game minute. */
+export const dayOfMinute = (now: number): number => Math.floor(Math.max(0, now) / MINUTES_PER_DAY) + 1;
+
+/** Dishes still allowed in this method today (the counts reset when the game day changes). */
+export function cooksLeft(p: PlayerState, m: CookMethod, now: number): number {
+  const used = p.cookDay && p.cookDay.day === dayOfMinute(now) ? p.cookDay[m] : 0;
+  return Math.max(0, COOK.dailyLimit - used);
+}
+
 export const recipeKey = (speciesId: string, method: CookMethod): string => `${speciesId}:${method}`;
 
 /** Every recipe of the book: each cookable species (fish data order) x each method. */
@@ -104,18 +113,19 @@ export const isFavourite = (d: { speciesId: string; method: CookMethod; spice?: 
 
 // ---- Starting a dish -------------------------------------------------------------------------------
 
-export type CookError = 'badIndex' | 'noMethod' | 'full' | 'keeper' | 'notCookable' | 'noSpice' | 'dishesFull';
+export type CookError = 'badIndex' | 'noMethod' | 'doneToday' | 'full' | 'keeper' | 'notCookable' | 'noSpice' | 'dishesFull';
 export type CookOutcome = { ok: true; state: PlayerState } | { ok: false; state: PlayerState; error: CookError };
 
 const cookFail = (state: PlayerState, error: CookError): CookOutcome => ({ ok: false, state, error });
 
 /** Can this bag fish go in the method at all (the cook card greys what cannot)? Keepers (slice 37) stay out; `place` is the checklist id of where she is. */
-export function cookCheck(p: PlayerState, bagIndex: number, method: CookMethod, spice: SpiceId | undefined, place?: string | null): CookError | undefined {
+export function cookCheck(p: PlayerState, bagIndex: number, method: CookMethod, spice: SpiceId | undefined, place?: string | null, now?: number): CookError | undefined {
   const fish = p.bag[bagIndex];
   if (!fish) return 'badIndex';
   if (!isCookable(speciesById(fish.speciesId)) || keeperReason(p, fish, place) !== undefined) return keeperReason(p, fish, place) !== undefined ? 'keeper' : 'notCookable';
   if (!hasMethod(p, method)) return 'noMethod';
   if (slotsFree(p, method) <= 0) return 'full';
+  if (now !== undefined && cooksLeft(p, method, now) <= 0) return 'doneToday';
   if (spice !== undefined && spiceCount(p, spice) <= 0) return 'noSpice';
   if (dishesOf(p).length + jobsOf(p).length >= COOK.maxDishes) return 'dishesFull';
   return undefined;
@@ -129,11 +139,14 @@ export const cookable = (p: PlayerState, bagIndex: number, place?: string | null
 
 /** Puts a bag fish in the grill or the smoker with a spice (or none). The fish leaves the bag, one use of the spice is used up. */
 export function startCooking(p: PlayerState, bagIndex: number, method: CookMethod, spice: SpiceId | undefined, now: number, place?: string | null): CookOutcome {
-  const err = cookCheck(p, bagIndex, method, spice, place);
+  const err = cookCheck(p, bagIndex, method, spice, place, now);
   if (err) return cookFail(p, err);
   const fish = p.bag[bagIndex];
   const job: CookJob = { speciesId: fish.speciesId, method, ...(spice ? { spice } : {}), price: dishPrice(fish.price, fish.speciesId, method, spice), startAt: Math.max(0, now) };
-  let next: PlayerState = { ...p, bag: p.bag.filter((_, i) => i !== bagIndex), cooking: [...jobsOf(p), job] };
+  const day = dayOfMinute(now);
+  const cookDay = { day, grill: COOK.dailyLimit - cooksLeft(p, 'grill', now), smoker: COOK.dailyLimit - cooksLeft(p, 'smoker', now) };
+  cookDay[method]++;
+  let next: PlayerState = { ...p, bag: p.bag.filter((_, i) => i !== bagIndex), cooking: [...jobsOf(p), job], cookDay };
   if (spice) {
     const spices = { ...next.spices };
     const left = spiceCount(p, spice) - 1;
@@ -374,7 +387,15 @@ export function normalizeMisses(v: unknown): Record<string, number> {
 }
 
 /** The kitchen's saved fields, each key only when there is something to keep (older saves have none). */
-export function normalizeKitchen(p: Obj): Pick<PlayerState, 'spices' | 'dishes' | 'cooking' | 'recipes' | 'cookMiss'> {
+/** The daily counts: a day number and the counts per method, each at most the limit; no key when nothing was cooked. */
+export function normalizeCookDay(v: unknown): PlayerState['cookDay'] {
+  if (!isObj(v) || !isNum(v.day) || v.day < 1) return undefined;
+  const n = (x: unknown) => (isNum(x) ? Math.min(COOK.dailyLimit, Math.max(0, Math.floor(x))) : 0);
+  const out = { day: Math.min(99_999, Math.floor(v.day)), grill: n(v.grill), smoker: n(v.smoker) };
+  return out.grill + out.smoker > 0 ? out : undefined;
+}
+
+export function normalizeKitchen(p: Obj): Pick<PlayerState, 'spices' | 'dishes' | 'cooking' | 'recipes' | 'cookMiss' | 'cookDay'> {
   const spices = normalizeSpices(p.spices);
   const dishes = normalizeDishes(p.dishes);
   const cooking = normalizeJobs(p.cooking, dishes.length);
@@ -386,5 +407,6 @@ export function normalizeKitchen(p: Obj): Pick<PlayerState, 'spices' | 'dishes' 
     ...(cooking.length > 0 ? { cooking } : {}),
     ...(recipes.length > 0 ? { recipes } : {}),
     ...(Object.keys(misses).length > 0 ? { cookMiss: misses } : {}),
+    ...(normalizeCookDay(p.cookDay) ? { cookDay: normalizeCookDay(p.cookDay) } : {}),
   };
 }

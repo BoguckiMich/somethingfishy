@@ -151,6 +151,8 @@ export interface PlayerState {
   dishes?: Dish[];
   recipes?: string[];
   cookMiss?: Record<string, number>;
+  /** The dishes started today per method (the daily limit): the game day they count for and the counts; missing = none. Read with cooksLeft(). */
+  cookDay?: { day: number; grill: number; smoker: number };
 }
 
 export function newPlayer(): PlayerState {
