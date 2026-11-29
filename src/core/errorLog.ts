@@ -52,7 +52,7 @@ export function normalizeErrorLog(v: unknown, max = ERROR_LOG_MAX): ErrorEntry[]
   for (const e of v) {
     if (!isObj(e) || typeof e.t !== 'number' || !Number.isFinite(e.t) || typeof e.msg !== 'string') continue;
     out.push({
-      t: Math.floor(e.t),
+      t: Math.min(8.64e15, Math.max(-8.64e15, Math.floor(e.t))),
       kind: typeof e.kind === 'string' ? cut(e.kind, 20) : 'error',
       msg: cut(e.msg, MSG_MAX),
       ...(typeof e.stack === 'string' && e.stack ? { stack: cut(e.stack, STACK_MAX) } : {}),

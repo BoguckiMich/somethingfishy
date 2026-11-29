@@ -39,7 +39,7 @@ import {
 } from '../art/layout';
 import { PAL } from '../art/palette';
 import { FONT, FS, textPad } from '../font';
-import { applyCameraZoom, sharpenTexts } from '../renderScale';
+import { applyCameraZoom, renderScale, sharpenTexts } from '../renderScale';
 import { drawFrame } from './frameDraw';
 import { mulberry32 } from '../art/raster';
 import { ALEX_FEET_Y, ALEX_HANDS_KEY, DOG_SIZE, ALEX_HAND, SHOW_OFF_FISH_ANCHOR, alexCrankKey, alexKey, alexShowOffKey } from '../art/characters';
@@ -443,6 +443,7 @@ export class LakeScene extends Phaser.Scene {
   private lookOverride: LookDir | null = null;
   private companions!: CompanionView;
   private profile: Profile = DEFAULT_PROFILE;
+  private hintColor = '';
   private tags: { text: Phaser.GameObjects.Text; age: number }[] = [];
   private swallowUp = false;
   /** Today's date on the device (YYYY-MM-DD), re-read every few seconds. */
@@ -2802,7 +2803,7 @@ export class LakeScene extends Phaser.Scene {
     const flow = (age: number) => (this.loc.current ? -Math.min(1, age / 900) * 5 : 0);
     while (this.pebbleDigits.length < 5) {
       this.pebbleDigits.push(
-        this.add.text(0, 0, '', { fontFamily: FONT, fontSize: `${FS.small}px`, color: '#fff6e0', stroke: '#241a2e', strokeThickness: 2, padding: textPad(2, 1) }).setOrigin(0.5, 1).setDepth(Z.angler + 0.7).setVisible(false),
+        this.add.text(0, 0, '', { fontFamily: FONT, fontSize: `${FS.small}px`, color: '#fff6e0', stroke: '#241a2e', strokeThickness: 2, padding: textPad(2, 1) }).setOrigin(0.5, 1).setDepth(Z.angler + 0.7).setVisible(false).setResolution(renderScale()),
       );
     }
     this.pebbleDigits.forEach((t, i) => {
@@ -3745,7 +3746,12 @@ export class LakeScene extends Phaser.Scene {
       : s.kind === 'caught' ? (slipsAway(s.hooked.speciesId) ? 'Tap to let it go' : 'Tap to continue')
       : '';
     if (this.hint.text !== hintText) this.hint.setText(hintText);
-    this.hint.setColor(s.kind === 'bite' ? ALERT : TEXT);
+    // setColor re-rasterises the text every call: only when the colour changed.
+    const hintColor = s.kind === 'bite' ? ALERT : TEXT;
+    if (hintColor !== this.hintColor) {
+      this.hintColor = hintColor;
+      this.hint.setColor(hintColor);
+    }
     this.drawPanels();
   }
 
@@ -4949,7 +4955,7 @@ export class LakeScene extends Phaser.Scene {
     panel(this.hint);
     panel(this.devTag);
     for (const t of this.tags) {
-      t.age += 16;
+      t.age += Math.min(100, this.game.loop.delta || 16); // the real frame time (a 30 fps phone ages them at the same speed)
       t.text.setVisible(t.age < 2400);
       panel(t.text);
     }

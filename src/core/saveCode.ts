@@ -58,9 +58,13 @@ export type DecodeResult =
   | { ok: true; save: SaveData; profile: Profile }
   | { ok: false; reason: 'notACode' | 'incomplete' | 'tooNew' | 'unreadable' };
 
+/** Longest paste worth decoding (characters). A full late-game save is a few tens of KB; this is far above that. */
+export const MAX_CODE_CHARS = 1_000_000;
+
 export function decodeSaveCode(text: string): DecodeResult {
+  if (text.length > MAX_CODE_CHARS * 2) return { ok: false, reason: 'notACode' };
   const code = text.replace(/\s+/g, '');
-  if (!code.startsWith(PREFIX)) return { ok: false, reason: 'notACode' };
+  if (!code.startsWith(PREFIX) || code.length > MAX_CODE_CHARS) return { ok: false, reason: 'notACode' };
   const rest = code.slice(PREFIX.length);
   const dash = rest.lastIndexOf('-');
   // The alphabet itself has '-', so the checksum is always the last 6 chars after the last dash.
