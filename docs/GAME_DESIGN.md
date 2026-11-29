@@ -912,6 +912,19 @@ Content first, polish later (user). Three parts, one branch `slice/33-shore-chat
 - **Deviations / choices.** Toast on two lines (one line was clipped at 360 px). Pip on the chip's top edge (it overlaps the hint line while that shows). Chat: rain, wind, fog and the dog asleep or mid-fetch always speak; calm sunny / overcast weather and "fed today" only some of the time, and the time of day, the place and generic lines share the rest equally (otherwise the first of them would win every tap). Welcome for an old save without `welcomeDay` is "back"; a brand-new game gets none (only the date is recorded). Weekly night quest asks 8-12 fish (the spec's 2-3 is the daily's size, minutes of play for a week), tunable in `WEEKLY_TUNING.targets`; weekly worms reward is 0 (coins and bait only); the kind is never the same two weeks running; the weekly "done" shows as a toast, the sign's notes do not glow for it. The weekly bait is chosen at the week's roll (glow x2, or 5 of the shop bait she owns least of).
 - **Not verified.** Motion and feel: the pebble touch-downs at the river (stills only), the bubble timing, the toast order after a 5-skip, the gauge outline in play (faint by design), every sound.
 
+### Slice 34: fish log pages per place (decided by the main session 2026-11-29, user may veto)
+Closes the M2 item "fish log pages per place". The user asked for content while away; choices are the main session's.
+- The Log panel gets a page per place: tabs "Quiet Lake" and "River bend" at the top (the same tab look as the notice
+  board), opening on the place she stands at. A place's tab shows only once that place is open on the map (before the
+  River bend is reached, the panel looks as today, with no tabs).
+- A page lists the species that live at that place (its fish pools, trophies and its legendary), with "found n/m" for
+  the page under the tabs. A species that lives at both places shows on both pages, with the same record (one log).
+- Trophies and the legendary sit at the end of their place's page, as now. The "where" line stays.
+- The bottom bar's "Log n/29" stays the total over all places.
+- A small gold check on a tab whose page is complete (every species found).
+- Pure: which species belong to which place comes from location data (`core/data/locations.ts` pools + trophies),
+  as a function in `core/fishLog.ts` with tests. Future places (the quarry) get a page by adding their data only.
+
 ### Ideas (not scheduled)
 - **Our own catch mechanic:** decided, see "Catch mechanic v2" above (slice 28).
 - **Feed Bestia (testers, 2026-11-26):** players want to feed the dog. Open questions: what (treats from the
