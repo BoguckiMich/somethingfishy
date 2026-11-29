@@ -36,10 +36,10 @@ describe('camp sprites', () => {
     expect(at(13, 6)).not.toBe(at(13, 2));
     expect(at(13, 2)).toBe(PAL.denimLight);
     expect(at(13, 10)).toBe(PAL.denimDark);
-    // The curled dog (about 18 px wide) fits inside the bed's 28 px with rim to spare.
+    // The curled dog (about 22 px wide with her outline) fits inside the bed's 28 px with the rim round her.
     const dog = dogSprite({ shape: 'curl', tail: 0, perked: false, step: 0 });
     const xs = dog.pixels.map((c, i) => (c !== TRANSPARENT ? i % dog.width : -1)).filter((x) => x >= 0);
-    expect(Math.max(...xs) - Math.min(...xs) + 1).toBeLessThanOrEqual(BED_SIZE.w - 6);
+    expect(Math.max(...xs) - Math.min(...xs) + 1).toBeLessThanOrEqual(BED_SIZE.w - 4);
     expect(BED_FRONT_FROM).toBeGreaterThan(0);
     expect(BED_FRONT_FROM).toBeLessThan(BED_SIZE.h);
   });
@@ -48,7 +48,8 @@ describe('camp sprites', () => {
     const a = dogSprite({ shape: 'curl', tail: 0, perked: false, step: 0 });
     const b = dogSprite({ shape: 'curl', tail: 0, perked: false, step: 1 });
     expect(same(a, b)).toBe(false);
-    const top = (s: Sprite) => s.pixels.findIndex((c) => c !== TRANSPARENT) / s.width;
+    // The back (left of the head and its ear, x < 17): the ear stays put, the back rises.
+    const top = (s: Sprite) => s.pixels.findIndex((c, i) => c !== TRANSPARENT && i % s.width < 17) / s.width;
     expect(Math.floor(top(b))).toBe(Math.floor(top(a)) - 1);
     expect(allDogFrames().filter((f) => f.shape === 'curl')).toHaveLength(2);
   });
