@@ -11,7 +11,10 @@ const rows: [string, ReturnType<typeof weatherSprite>][] = [
   ...SHOP_ICON_IDS.map((id): [string, ReturnType<typeof weatherSprite>] => [id, shopIconSprite(id)!]),
   ...WEATHER_IDS.map((id): [string, ReturnType<typeof weatherSprite>] => [`weather-${id}`, weatherSprite(id)]),
 ];
+// ?only=bamboo,carbon shows just those rows.
+const only = new URLSearchParams(location.search).get('only')?.split(',');
 for (const [id, s] of rows) {
+  if (only && !only.includes(id)) continue;
   const row = document.createElement('div');
   row.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid #0006';
   row.append(id.padEnd(11, ' '));
