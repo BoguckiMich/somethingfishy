@@ -18,8 +18,10 @@ Stardew Valley / Terraria fan. Her character (Alex, the default name) fishes fro
 chair and talks, and their dog (Bestia) plays fetch "no take, only throw". There is a light spooky-whimsical story told
 through bottle letters from a mysterious "W.".
 
-The game may later go public on Google Play (milestone M3/M5), so judge it two ways: **as a gift for one person who will play
-a little every day for weeks**, and **as a product strangers would install**.
+**It is no longer only a gift.** The developer wants it to become a real side project for more people: released on Google
+Play (milestone M3 is a closed test, M5 the public v2.0), with the hope of earning some money along the way. Judge it
+**first as a product strangers would install, keep and maybe pay for**, and second as the gift it started as (his wife still
+plays it daily, and the personal touches are part of its charm; say what to keep, make optional or cut for the public).
 
 What exists today:
 - **Three places reached by car:**
@@ -78,29 +80,40 @@ What exists today:
    spooky-whimsical arc. Tone consistency, repetition fatigue (how soon do lines repeat?), whether the story pulls her back
    tomorrow, missing emotional beats, places where the gift could feel more personal, and what to cut. Quote at most a few
    short lines as evidence.
-4. **CEO / studio head.** Is this a great gift, and is it a viable product? Scope versus a solo developer's time, what to
-   stop building, the single biggest risk, the M3 (closed test with 12+ testers) versus more content trade-off, and a go /
-   no-go verdict for each milestone with conditions.
+4. **CEO / studio head.** Is this a viable product that strangers keep playing and maybe pay for, and does it stay a great gift? Scope versus a solo developer's time, what to
+   stop building, the single biggest risk, the M3 (closed test with 12+ testers) versus more content trade-off, the monetisation decision
+   (taking the marketing lead's proposal), a realistic "few bucks" expectation for year one, and a go / no-go verdict for each
+   milestone with conditions.
 5. **Marketing / growth lead.** Hook, positioning against Stardew-likes and cozy fishing games, the store listing (what would
    the first screenshot and the one-line pitch be?), what is shareable (screenshots, a trophy card, a weekly moment),
-   personal content that would have to change for the public (real names, the "DS4" car, band nods), and pricing / free
-   with no ads / premium.
+   personal content that would have to change for the public (real names, the "DS4" car, band nods). **Monetisation:**
+   propose a realistic model for a solo developer's cozy game (premium price, free + one unlock, cosmetics, a supporter
+   pack, a season pass, ads or not), with rough numbers, what players of this genre accept, and what would poison the
+   cozy feel. The CEO decides.
 
 ## The big extra task: daily casual engagement
 
 All five together, then the CEO ranks: **propose new ideas that make a casual player want to open the game every day for a
-few minutes, for weeks.** Constraints:
-- **Cozy, never punishing.** No energy timers that block play, no hunger or sadness meters, no FOMO that takes something
-  away, no ads, no loot boxes. Missing a day must never feel bad; coming back should feel good.
-- **Offline and on device:** no servers, no accounts. Real date and time are fine.
+few minutes, for weeks or months.** Guidelines (the developer's own, push back on any of them with reasons):
+- **Cozy by default, but not toothless.** The current design never punishes the player (no energy timers, no hunger or
+  sadness, no FOMO, no loss for a missed day). The developer suspects that "never punishing" weakens attachment. If you
+  think some stakes would help (streaks that can break, things that spoil or wither, a time-limited event, a rival, a
+  companion who misses her), make a **concrete proposal and argue why** it raises attachment without breaking the cozy
+  tone, and what the softer fallback is. Equally, say where stakes would hurt. Hard no's: loot boxes and pay-to-skip
+  punishment.
+- **Online is allowed in the plan.** Today it is offline, with no accounts and no servers. Leaderboards, competitions,
+  tournaments, friends, shared events and cloud saves are on the developer's wish list for later. Propose online features
+  where they earn their cost, say what the smallest backend would be (and what it costs a solo developer to run and
+  moderate), and keep a version of each idea that still works offline.
 - Fits a 1-5 minute session as well as a 30 minute one.
 - Uses what exists: places, weather, the clock, Pajkel, Bestia, W., the kitchen, the log, trophies, quests.
-- Small enough for a solo developer: mark each idea **S** (≤1 day), **M** (≤1 week) or **L**.
+- Mark each idea for a solo developer: **S** (≤1 day), **M** (≤1 week) or **L** (more).
 
 For each idea give: the one-line pitch; what the player does on day 1, day 7 and day 30; why she comes back tomorrow; what
 it costs to build; the risk (grind, clutter, tone); and which existing system it hooks into. Give at least 12 ideas,
-including at least 3 that are mostly story or character (not new items), and at least 2 that are surprises she cannot
-predict. Also say which **existing** systems already do this job badly and how to fix them before adding new ones (the
+including at least 3 that are mostly story or character (not new items), at least 2 surprises the player cannot
+predict, at least 2 with real stakes (see above), at least 2 social/online ones, and say which ideas also help
+monetisation or word of mouth. Also say which **existing** systems already do this job badly and how to fix them before adding new ones (the
 daily quests, bait box, fish of the day, weekly quest and weather may overlap).
 
 ## Output
