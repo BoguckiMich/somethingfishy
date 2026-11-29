@@ -64,7 +64,7 @@ import { FISH_PATTERNS, type FishProfile } from '../core/catchBar';
 import { beginFight, holdFight, CATCH_STYLES, type CatchStyle } from '../core/fight';
 import { LINE_FIGHT_TUNING } from '../core/data/lineFight';
 import { inGold, lineGearOf, surgeLevel, warnLevel } from '../core/lineFight';
-import { isLegendary, isTrophy, speciesById, SPECIES } from '../core/data/fish';
+import { isLegendary, isTrophy, isUnique, speciesById, SPECIES } from '../core/data/fish';
 import { BOAT_NOTE, HINT_GAP_MS, PAJKEL_HINT_FISH, PAJKEL_HINT_LINES, RARE_TUNING, TROPHY_BAIT_LINE, TROPHY_NOW_LINES, TROPHY_SHORT, TROPHY_TEXT } from '../core/data/rare';
 import { addTrophy, boardIds, boardShows, fullBoard, trophyBaitMiss, trophyWindowNow } from '../core/rare';
 import { showTrophyCard } from '../ui/trophyCard';
@@ -126,6 +126,7 @@ import { showBagFullCard } from '../ui/bagFullCard';
 import { showBagWarnCard } from '../ui/bagWarnCard';
 import { ackBagWarning, bagSlotsOf, newBagWarning, nextBag, shouldWarnAtCast, syncBagWarning, type BagWarning } from '../core/bags';
 import { BAGS } from '../core/data/bags';
+import { showOffGuardMs } from '../core/showOffGuard';
 import { openBagPanel, openShopPanel } from '../ui/bagShop';
 import { openLogPanel } from '../ui/logPanel';
 import { openSoundBoard } from '../ui/soundBoard';
@@ -1033,7 +1034,7 @@ export class LakeScene extends Phaser.Scene {
       // Dev only: the ?debug=caught card is frozen (no ticks, so the guard never passes); a tap thaws it and dismisses it.
       if (this.freezeCaught && this.state.kind === 'caught') {
         this.freezeCaught = false;
-        this.state = { ...this.state, shownMs: FIGHT_TUNING.showOffGuardMs };
+        this.state = { ...this.state, shownMs: this.ctx.showOffGuardMs ?? FIGHT_TUNING.showOffGuardMs };
       }
       if (this.warnFullBag()) {
         this.swallowUp = true;
@@ -2078,7 +2079,7 @@ export class LakeScene extends Phaser.Scene {
       trophyFirst = t.first;
     }
     const showOffMs = slipsAway(hooked.speciesId) ? PALE_ONE.showOffMs : trophyFirst ? RARE_TUNING.showOffMs : r.outcome.kind === 'newSpecies' ? NEW_SPECIES_SHOW_OFF_MS : undefined;
-    this.ctx = { ...this.ctx, showOffMs };
+    this.ctx = { ...this.ctx, showOffMs, showOffGuardMs: showOffGuardMs({ outcome: r.outcome.kind, tier: this.catchStar, unique: isUnique(species) }) };
     if (celebrate && r.outcome.kind !== 'normal') companionEvent(this.companions.state, 'fishCaught', true);
     // The Ironjaw is too heavy for Alex alone: Pajkel cheers and Bestia spins on the first one (slice 35e).
     if (hooked.speciesId === IRONJAW.speciesId && r.outcome.kind === 'newSpecies') trophyCheer(this.companions.state);
@@ -2218,7 +2219,7 @@ export class LakeScene extends Phaser.Scene {
     };
     const onClose = () => (this.panel = null);
     this.panel =
-      kind === 'bag' ? openBagPanel(store, onClose, () => { this.panel?.close(); this.openPlayerPanel('shop'); })
+      kind === 'bag' ? openBagPanel(store, onClose, () => { this.panel?.close(); this.openPlayerPanel('shop'); }, this.loc)
       : kind === 'shop' ? openShopPanel(store, onClose, shopTab, this.loc)
       : kind === 'bait' ? openRigPicker(store, onClose)
       : kind === 'settings' ? openSettingsPanel(this.settingsStore(), onClose)
