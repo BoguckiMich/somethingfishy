@@ -245,6 +245,28 @@ export const SPECIES: Species[] = [
     showOff: 'hug',
   },
   {
+    // The Old quarry's three trophies (slice 35e, docs/OLD_QUARRY.md section 5): written like the river's, rules in core/data/rare.ts.
+    id: 'oldCopper', name: 'Old Copper', zone: 'shallow', times: ['dawn'], rarity: 'trophy', pattern: 'smooth', difficulty: 0.8,
+    lengthCm: [60, 85], nibbles: [2, 4], bodyFactor: 0.012, basePrice: 500,
+    fact: 'Golden orfe live for twenty years, and the old ones turn the colour of a coin that has been in a pocket for a long time.',
+    logHint: 'At first light, when the sky is grey, something copper patrols the ledge.',
+    showOff: 'hug',
+  },
+  {
+    id: 'glassPike', name: 'Glass pike', zone: 'deep', times: ['day'], rarity: 'trophy', pattern: 'darting', difficulty: 0.85,
+    lengthCm: [90, 130], nibbles: [1, 3], bodyFactor: 0.0033, basePrice: 600,
+    fact: 'In very clear water a pike can look half made of glass. You can count its ribs. It can count yours.',
+    logHint: 'Not every shadow belongs to a small fish.',
+    showOff: 'hug',
+  },
+  {
+    id: 'miner', name: 'The Miner', zone: 'deep', times: ['night'], rarity: 'trophy', pattern: 'sinker', difficulty: 0.9,
+    lengthCm: [95, 130], nibbles: [2, 4], bodyFactor: 0.0072, basePrice: 650,
+    fact: 'Burbot hunt in the dark and the cold, and this one carries a pale lamp. Nobody asked it to work nights.',
+    logHint: 'When it rains on the quarry at night, the Miner goes back to work.',
+    showOff: 'hug',
+  },
+  {
     // Legendary (slice 12): not in the weighted pool. Spawn rule and tunables: core/data/legendary.ts.
     // basePrice 0: it is never sold. `times` is only informational; the rule is the clock window.
     id: 'pale', name: 'The Pale One', zone: 'deep', times: ['night'], rarity: 'legendary', pattern: 'abyssal', difficulty: 0.9,
@@ -259,6 +281,14 @@ export const SPECIES: Species[] = [
     lengthCm: [220, 320], nibbles: [0, 1], bodyFactor: 0.0055, basePrice: 0,
     fact: 'Sturgeons are older than the dinosaurs, and this one acts like it.',
     logHint: 'The deep pool by the far post, at dusk, when the rope creaks by itself.',
+    showOff: 'hug',
+  },
+  {
+    // The Ironjaw (slice 35e): the quarry's legendary, an armoured placoderm. Not in the weighted pool; rule and tunables in core/data/legendary.ts.
+    id: 'ironjaw', name: 'The Ironjaw', zone: 'deep', times: ['day'], rarity: 'legendary', pattern: 'abyssal', difficulty: 0.9,
+    lengthCm: [280, 400], nibbles: [0, 1], bodyFactor: 0.0055, basePrice: 0,
+    fact: 'Its kind died out 360 million years ago. It did not get the message.',
+    logHint: 'The deepest water at noon, when the light reaches the bottom.',
     showOff: 'hug',
   },
 ];

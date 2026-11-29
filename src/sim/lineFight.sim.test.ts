@@ -345,3 +345,38 @@ describe.skipIf(process.env.PROBE === undefined)('probe', () => {
     console.log(trace.join(String.fromCharCode(10)) + ' ' + JSON.stringify(r));
   });
 });
+
+/** The Old quarry's trophies and the Ironjaw (slice 35e): where each is hooked (m) and the rods it is fished with. The Ironjaw only bites 30 m or more out (carbon). */
+const QUARRY_TROPHY_SIM: [string, number, [string, BarGear][]][] = [
+  ['oldCopper', 8, [['bamboo', BAMBOO], ['fiberglass', FIBER], ['carbon', CARBON]]],
+  ['glassPike', 20, [['bamboo', BAMBOO], ['fiberglass', FIBER], ['carbon', CARBON]]],
+  ['miner', 33, [['fiberglass', FIBER], ['carbon', CARBON]]],
+  ['ironjaw', 34, [['carbon', CARBON], ['top gear', TOP]]],
+];
+
+describe.skipIf(!ON)('quarry trophies sim (slice 35e, SIM=1)', () => {
+  it('decent and skilled bot: land rate and seconds of a landed fight, Line and Classic', { timeout: 900_000 }, () => {
+    const rows: string[] = ['fish        rod         bot      line land / med s (p25-p75)   classic land / med s   first-try (line)'];
+    for (const [id, startM, sets] of QUARRY_TROPHY_SIM) {
+      if (ONLY && !ONLY.includes(id)) continue;
+      for (const [label, gear] of sets) {
+        for (const [bn, bot] of [['decent', DECENT], ['skilled', SKILLED]] as const) {
+          const sp = speciesById(id)!;
+          const line: Played[] = [];
+          const classic: Played[] = [];
+          for (const seed of seeds(N)) {
+            const fish = fightProfile(sp, rollLength(sp, seededRng(seed * 977)));
+            line.push(playLine(fish, bot, seed, gear, startM, id));
+            classic.push(playClassic(fish, bot, seed, gear));
+          }
+          const secs = (rs: Played[]) => rs.filter((r) => r.caught).map((r) => r.ms / 1000).sort((a, b) => a - b);
+          const l = secs(line);
+          const c = secs(classic);
+          const q = (xs: number[], p: number) => (xs.length ? xs[Math.floor(xs.length * p)].toFixed(1) : '-');
+          rows.push(`${id.padEnd(11)} ${label.padEnd(11)} ${bn.padEnd(8)} ${pct(l.length / N).padStart(4)} / ${q(l, 0.5).padStart(5)} (${q(l, 0.25)}-${q(l, 0.75)})        ${pct(c.length / N).padStart(4)} / ${q(c, 0.5).padStart(5)}`);
+        }
+      }
+    }
+    console.log(rows.join(String.fromCharCode(10)));
+  });
+});

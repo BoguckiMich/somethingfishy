@@ -1,7 +1,8 @@
 import type { AmbientMix } from './ambientMix';
 import { EERIE_TUNING } from './data/legendary';
-import { FERRY_WINDOW, FERRYMAN } from './data/legendary';
-import { inFerrymanWindow, inPaleWindow } from './legendary';
+import { FERRY_WINDOW, FERRYMAN, IRONJAW, NOON_WINDOW } from './data/legendary';
+import type { WeatherId } from './data/weather';
+import { inFerrymanWindow, inIronjawWindow, inPaleWindow, noonLightReaches } from './legendary';
 
 /**
  * How eerie the lake is (pure): 0 normal, 1 the Pale One's window (02:00-04:00: still water, a slight
@@ -52,6 +53,21 @@ export function ferryCreak(sinceMs: number): FerryCreak {
 
 /** Does the creak window apply now? Only at the River bend, while the clock is at dusk. */
 export const ferryWindowOpen = (placeId: string, minute: number): boolean => placeId === FERRYMAN.placeId && inFerrymanWindow(minute);
+
+/**
+ * The Ironjaw's noon window (slice 35e, pure): at the Old quarry, 11:00 to 13:00 on a sunny or overcast day (`devOpen` holds it open).
+ * The scene eases between open and closed over `NOON_WINDOW.ease`.
+ */
+export const noonWindowOpen = (placeId: string, minute: number, weather: WeatherId | undefined, devOpen = false): boolean =>
+  placeId === IRONJAW.placeId && (devOpen || (inIronjawWindow(minute) && noonLightReaches(weather)));
+
+/** The noon window at `k` (0 closed .. 1 open): the water's white overlay, the ring's alpha, the cricket factor and the hum's gain. */
+export const noonLook = (k: number): { brighten: number; ring: number; crickets: number; hum: number } => ({
+  brighten: NOON_WINDOW.brighten * k,
+  ring: NOON_WINDOW.ring * k,
+  crickets: 1 + (NOON_WINDOW.crickets - 1) * k,
+  hum: NOON_WINDOW.hum * k,
+});
 
 /** What the picture does at a level: green overlay alpha and how still the water is (0..1). */
 export function eerieLook(level: EerieLevel): { tint: number; calm: number } {

@@ -1,5 +1,5 @@
 import { timeOfDay } from './clock';
-import { LAKE_ID, RARE_RULES, RARE_TUNING, RIVER_ID, TROPHY_IDS, trophyIdsAt, type RareRule } from './data/rare';
+import { LAKE_ID, QUARRY_ID, RARE_RULES, RARE_TUNING, RIVER_ID, TROPHY_IDS, trophyIdsAt, type RareRule } from './data/rare';
 import { speciesById, type Species } from './data/fish';
 import { tierFor } from './data/stars';
 import { isValidDate } from './daily/dates';
@@ -27,6 +27,8 @@ export interface RareCast {
   weather?: WeatherId;
   /** The bait on the hook; undefined or 'worm' is the plain worm. */
   baitId?: string;
+  /** The cast was made at a fish shadow (slice 35c's `sight`): the Glass pike's rule needs it. */
+  sight?: boolean;
 }
 
 const MINUTES_PER_DAY = 24 * 60;
@@ -41,6 +43,7 @@ export function ruleMet(rule: RareRule, c: RareCast): boolean {
   if (rule.hours && !(minute >= rule.hours.from * 60 && minute < rule.hours.to * 60)) return false;
   if (rule.zone && c.zone !== rule.zone) return false;
   if (rule.baitId && c.baitId !== rule.baitId) return false;
+  if (rule.sight && c.sight !== true) return false;
   if (rule.minDistanceM !== undefined && c.distanceM < rule.minDistanceM) return false;
   if (rule.maxDistanceM !== undefined && c.distanceM >= rule.maxDistanceM) return false;
   return true;
@@ -111,7 +114,7 @@ export function normalizeTrophies(v: unknown): TrophyState {
 }
 
 /** The legendary of each place: it is on that place's board once it is in the log. */
-export const BOARD_LEGENDARY: Record<string, string> = { [LAKE_ID]: 'pale', [RIVER_ID]: 'ferryman' };
+export const BOARD_LEGENDARY: Record<string, string> = { [LAKE_ID]: 'pale', [RIVER_ID]: 'ferryman', [QUARRY_ID]: 'ironjaw' };
 
 /** The ids that are on a place's board (default Quiet Lake): its caught trophies (in board order), then its legendary when it is in the log. */
 export function boardIds(trophies: TrophyState | undefined, log: Record<string, unknown>, placeId: string = LAKE_ID): string[] {

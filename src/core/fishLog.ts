@@ -1,7 +1,7 @@
 import type { TimeOfDay } from './clock';
 import { POOL_SPECIES, SPECIES, speciesById, type Species } from './data/fish';
 import { TIER_RANK, isGoldOrBetter, isTier, starFor, tierFor, type Tier } from './data/stars';
-import { FERRYMAN, PALE_ONE } from './data/legendary';
+import { FERRYMAN, IRONJAW, PALE_ONE } from './data/legendary';
 import { RARE_RULES } from './data/rare';
 import type { HookedFish } from './fish';
 import { LOCATIONS, OLD_QUARRY, RIVER_BEND, locationById } from './data/locations';
@@ -83,7 +83,7 @@ const TIME_PHRASE: Record<TimeOfDay, string> = { dawn: 'at dawn', day: 'by day',
 
 /** The place a trophy or a legendary belongs to (the lake's three and the Pale One, the river's three and the Ferryman). */
 const homeOf = (species: Species): string =>
-  (species.rarity === 'trophy' ? RARE_RULES.find((r) => r.speciesId === species.id)?.placeId : species.id === FERRYMAN.speciesId ? FERRYMAN.placeId : undefined) ?? 'quiet-lake';
+  (species.rarity === 'trophy' ? RARE_RULES.find((r) => r.speciesId === species.id)?.placeId : species.id === FERRYMAN.speciesId ? FERRYMAN.placeId : species.id === IRONJAW.speciesId ? IRONJAW.placeId : undefined) ?? 'quiet-lake';
 
 /**
  * The species on one place's log page (slice 34), in log order: the fish of its pools, then its trophies, then its legendary.
@@ -171,6 +171,7 @@ export function lockedHint(species: Species): LockedHint {
 /** "Shallow water · day", "Deep water · dusk, night", "Deep water · any time". */
 export function whereWhen(species: Species): string {
   if (species.id === FERRYMAN.speciesId) return `Deep pool, ${FERRYMAN.minDistanceM} m or more · dusk`;
+  if (species.id === IRONJAW.speciesId) return `The pit, ${IRONJAW.minDistanceM} m or more · noon, sunny or overcast`;
   if (species.rarity === 'legendary') {
     const hh = (h: number) => `${String(h).padStart(2, '0')}:00`;
     return `Deep water, ${PALE_ONE.minDistanceM} m or more · ${hh(PALE_ONE.fromHour)} to ${hh(PALE_ONE.toHour)}`;

@@ -75,6 +75,8 @@ export const STORY_LINES: Record<string, string> = {
   r4b: 'Fine. Duck is family now. Duck, sit.',
   r6: "Road to the quarry. I'm driving!",
   ferryman: 'It nodded. At you. A fish nodded at you.',
+  // The Ironjaw bonus beat (slice 35e); STORY.md has no Pajkel line for it, this one is the build's.
+  ironjaw: 'Armour. On a FISH. I am fine. I am fine.',
   // Old quarry (slice 35d)
   o1: '{dog}, no swimming. Stick only.',
   o2: 'Who digs a lake by accident?',
@@ -196,6 +198,13 @@ export const FERRYMAN_BEAT = {
   after: ['ferryman'],
 } as const;
 
+/** The Ironjaw bonus beat (slice 35e, STORY.md section 3): the card shown the first time it is let go, and Pajkel's line. */
+export const IRONJAW_BEAT = {
+  title: 'The Ironjaw',
+  lines: ['It has armour instead of scales.', "It looks at you like you're the odd one.", 'Fair.'],
+  after: ['ironjaw'],
+} as const;
+
 /** The icons of the journal (slice 22d): a picture per way a chapter is told. */
 export type JournalIcon = 'bottle' | 'duck' | 'star' | 'prints' | 'car' | 'pale' | 'stick' | 'hut' | 'key' | 'sign' | 'fossil' | 'ring' | 'eye';
 
@@ -262,6 +271,12 @@ export const JOURNAL_FERRYMAN: JournalDef = {
   by: 'alex',
   text: "It's as old as it looks. On its back, a barnacle shaped like a W. It nodded, and swam on.",
   thought: 'W. said to be polite. I was. It nodded.',
+};
+export const JOURNAL_IRONJAW: JournalDef = {
+  icon: 'pale',
+  by: 'alex',
+  text: "It has armour instead of scales. It looked at me like I'm the odd one. Fair.",
+  thought: 'Three hundred and sixty million years, and it still has opinions.',
 };
 /** The journal counts the seven chapters Q1-Q7 (the Pale One and the road-fixed pages are bonuses). */
 export const JOURNAL_TOTAL = 7;

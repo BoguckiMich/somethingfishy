@@ -164,9 +164,10 @@ export const LINE_FIGHT_TUNING = {
 /**
  * Each trophy has one signature move on top of its pattern (core/lineFight.ts):
  * `flash` = two quick strong surges back to back; `feint` = the splash, then the fish goes limp (the line sags), then it bolts;
- * `dive` = a very long, very heavy pull with a long warning.
+ * `dive` = a very long, very heavy pull with a long warning;
+ * `plated` (the Ironjaw, slice 35e) = every surge is a heavy one with a long telegraph, the fish never cuts sideways, and it tires in waves (every third surge is a weak one).
  */
-export type SignatureMove = 'flash' | 'feint' | 'dive';
+export type SignatureMove = 'flash' | 'feint' | 'dive' | 'plated';
 export const SIGNATURE_MOVES: Record<string, SignatureMove> = {
   goldenTench: 'flash',
   silverGhost: 'feint',
@@ -176,6 +177,11 @@ export const SIGNATURE_MOVES: Record<string, SignatureMove> = {
   lantern: 'flash',
   barbelKing: 'dive',
   ferryPike: 'feint',
+  // Old quarry (slice 35e): the Ironjaw is armoured; the quarry's three trophies keep to the moves of the fish they are built on.
+  oldCopper: 'dive',
+  glassPike: 'feint',
+  miner: 'dive',
+  ironjaw: 'plated',
 };
 
 export const SIGNATURE_TUNING = {
@@ -191,6 +197,14 @@ export const SIGNATURE_TUNING = {
   diveStrength: 0.6,
   diveRunS: 2.2,
   diveWarnS: 0.9,
+  /** The Ironjaw's plated surge: the strength floor and cap, the long telegraph, the run, and the weak surge of each wave (x strength). */
+  platedStrength: 0.8,
+  platedMaxStrength: 0.92,
+  platedWarnS: 1.1,
+  platedRunS: 2.4,
+  platedWeakMul: 0.7,
+  /** Every this many surges one is a weak one (the wave's lull). */
+  platedWave: 3,
 };
 
 /**
@@ -212,6 +226,12 @@ export interface SpeciesLineTune {
   holdMul?: number;
   /** x on how fast the tension climbs under the thumb. */
   riseMul?: number;
+  /** x on the calm gaps between surges (more = fewer surges). */
+  everyMul?: number;
+  /** x on how fast the reel gains line against this fish (the Ironjaw is a long fight). */
+  reelMul?: number;
+  /** The fish never cuts sideways (the Ironjaw). */
+  noCuts?: boolean;
   /** Overrides `SIGNATURE_TUNING.oneIn` (the signature replaces a normal surge one time in this many). */
   oneIn?: number;
 }
@@ -222,6 +242,9 @@ export const SPECIES_LINE_TUNING: Record<string, SpeciesLineTune> = {
   barbelKing: { flexMul: 1.3 },
   pale: { flexMul: 0.75, flexSlope: 1 },
   ferryman: { flexMul: 0.75, flexSlope: 1 },
+  ironjaw: { oneIn: 1, noCuts: true, everyMul: 1.2, reelMul: 0.3, flexMul: 0.12, flexSlope: 1.5, strengthMul: 1.1 },
+  glassPike: { flexMul: 1, flexSlope: 1.2, slackMul: 2.2, releasedMul: 2.5, strengthMul: 1 },
+  oldCopper: { strengthMul: 1.1, flexMul: 0.8 },
   mossback: { flexMul: 0.93 },
   eel: { releasedMul: 1.35, slackMul: 1.4 },
   pike: { strengthMul: 1.03 },

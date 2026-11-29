@@ -249,6 +249,11 @@ function startSurge(s: LineFightState, fish: FishProfile, cfg: LinePattern, gear
     } else if (s.signature === 'feint') {
       s.feint = true;
       strength = Math.min(Math.max(strength * 1.25, 0.7), SIGNATURE_TUNING.feintMaxStrength);
+    } else if (s.signature === 'plated') {
+      const weak = s.surgeCount % SIGNATURE_TUNING.platedWave === 0 ? SIGNATURE_TUNING.platedWeakMul : 1;
+      strength = Math.min(Math.max(strength, SIGNATURE_TUNING.platedStrength), SIGNATURE_TUNING.platedMaxStrength) * weak;
+      warn = SIGNATURE_TUNING.platedWarnS;
+      run = SIGNATURE_TUNING.platedRunS;
     } else {
       strength = SIGNATURE_TUNING.diveStrength;
       warn = SIGNATURE_TUNING.diveWarnS;
@@ -287,7 +292,7 @@ export function tickLineFight(
   const slackLimit = (trophy ? T.trophySlackS : T.slackS) * (tune?.slackMul ?? 1);
   [s.goldLo, s.goldHi] = goldBandOf(fish, barGear, s.lucky);
   s.perfectNeed = perfectNeedOf(d);
-  const reelRate = s.startM * T.reelBase * gear.reel * (1 - T.reelHeavy * d) * (T.reelEasy + (1 - T.reelEasy) * Math.min(1, d / T.reelEasyTo)) * cfg.reel;
+  const reelRate = s.startM * T.reelBase * gear.reel * (1 - T.reelHeavy * d) * (T.reelEasy + (1 - T.reelEasy) * Math.min(1, d / T.reelEasyTo)) * cfg.reel * (tune?.reelMul ?? 1);
 
   s.fullReelMps = reelRate;
   while (s.accMs >= T.stepMs) {
@@ -317,7 +322,7 @@ export function tickLineFight(
         s.runT = Math.max(0.5, s.runT * 0.7);
       } else {
         s.phase = 'calm';
-        s.phaseT = s.phaseTotal = calmGap(cfg, d, gear, rng, fish.pattern === 'erratic', s.calmMul);
+        s.phaseT = s.phaseTotal = calmGap(cfg, d, gear, rng, fish.pattern === 'erratic', (s.calmMul ?? 1) * (tune?.everyMul ?? 1));
       }
     }
     const surge = surgeLevel(s);
@@ -333,7 +338,7 @@ export function tickLineFight(
       }
     } else {
       s.cutTimer -= h;
-      if (s.cutTimer <= 0 && s.phase === 'calm') {
+      if (s.cutTimer <= 0 && s.phase === 'calm' && !tune?.noCuts) {
         const reach = lerp(cfg.cutReach, d);
         s.cutTarget = clamp(s.lateral + (rng() < 0.5 ? -1 : 1) * randRange(rng, 0.4, 1) * reach * 1.4, -1, 1);
         s.cutWarn = T.cutWarnS;

@@ -5,7 +5,7 @@ import { TROPHY_TEXT } from '../core/data/rare';
 import { formatCatchSize } from '../core/fish';
 import type { FishLog } from '../core/fishLog';
 import { boardIds, BOARD_LEGENDARY, type TrophyState } from '../core/rare';
-import { LAKE_ID } from '../core/data/rare';
+import { LAKE_ID, QUARRY_ID } from '../core/data/rare';
 import { fishCanvas } from './logPanel';
 import { starRow } from './starRow';
 import { COLORS, el, openPanel, woodButton, type PanelHandle } from './panel';
@@ -22,7 +22,7 @@ export function trophyDate(date: string): string {
 export function showTrophyCard(trophies: TrophyState | undefined, log: FishLog, onClose: () => void, placeId: string = LAKE_ID): PanelHandle {
   const legend = BOARD_LEGENDARY[placeId];
   const panel: PanelHandle = openPanel(
-    placeId === LAKE_ID ? TROPHY_TEXT.board.title : TROPHY_TEXT.riverBoardTitle,
+    placeId === LAKE_ID ? TROPHY_TEXT.board.title : placeId === QUARRY_ID ? TROPHY_TEXT.quarryBoardTitle : TROPHY_TEXT.riverBoardTitle,
     (body) => {
       const ids = boardIds(trophies, log, placeId);
       if (ids.length === 0) body.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream};padding:6px 0`, TROPHY_TEXT.board.empty));

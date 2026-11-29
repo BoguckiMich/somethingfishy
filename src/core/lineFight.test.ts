@@ -320,7 +320,7 @@ describe('personalities', () => {
   });
 
   it('each trophy has its own signature move', () => {
-    expect(Object.keys(SIGNATURE_MOVES).sort()).toEqual(['barbelKing', 'ferryPike', 'goldenTench', 'lantern', 'mossback', 'silverGhost']);
+    expect(Object.keys(SIGNATURE_MOVES).sort()).toEqual(['barbelKing', 'ferryPike', 'glassPike', 'goldenTench', 'ironjaw', 'lantern', 'miner', 'mossback', 'oldCopper', 'silverGhost']);
     const seen = (speciesId: string, want: (s: LineFightState) => boolean) => {
       const rng = seededRng(31);
       const fish: FishProfile = { pattern: 'darting', difficulty: 0.8, slipAfterMs: 2500 };

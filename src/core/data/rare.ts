@@ -28,6 +28,8 @@ export interface RareRule {
   minDistanceM?: number;
   /** ... and less than this far out (the Ferry pike's seam under the rope, 18-26 m); missing = no limit. */
   maxDistanceM?: number;
+  /** The cast must be "at a shadow" (the `sight` flag of slice 35c): the bobber showed its bait to a fish shadow (the Glass pike). */
+  sight?: true;
   /** After it is caught, the log card says where and when, in words. */
   where: string;
 }
@@ -44,6 +46,7 @@ export const RARE_TUNING = {
 /** The ids of the places the rules are written for (the same strings as Location.id; core/data/locations imports nothing from here). */
 export const LAKE_ID = 'quiet-lake';
 export const RIVER_ID = 'river-bend';
+export const QUARRY_ID = 'old-quarry';
 
 /** The Ferry pike must land in the seam under the rope: the whole seam, 18 to 26 m (decided 2026-11-26, docs/RIVER_BEND.md section 5). */
 export const FERRY_PIKE_BAND = { fromM: 18, toM: 26 } as const;
@@ -67,6 +70,16 @@ export const RARE_RULES: readonly RareRule[] = [
   },
   {
     speciesId: 'ferryPike', placeId: RIVER_ID, weather: 'windy', times: ['day'], bandId: 'seam', minDistanceM: FERRY_PIKE_BAND.fromM, maxDistanceM: FERRY_PIKE_BAND.toM, where: 'Under the ferry rope, 18 to 26 m · windy · day',
+  },
+  // Old quarry (slice 35e). Bands are the quarry's own.
+  {
+    speciesId: 'oldCopper', placeId: QUARRY_ID, weather: 'overcast', times: ['dawn'], bandId: 'ledge', baitId: 'corn', where: 'The ledge · overcast · dawn · corn',
+  },
+  {
+    speciesId: 'glassPike', placeId: QUARRY_ID, weather: 'sunny', times: ['day'], bandId: 'dropoff', sight: true, where: 'The drop-off · sunny · day · cast at a shadow',
+  },
+  {
+    speciesId: 'miner', placeId: QUARRY_ID, weather: 'rain', times: ['night'], bandId: 'pit', baitId: 'strip', where: 'The pit · rain · night · fish strip',
   },
 ];
 
@@ -97,10 +110,19 @@ export const PAJKEL_HINT_LINES: Record<string, readonly string[]> = {
     'Hear the rope? Something hunts under it when the wind shakes it.',
     'A pike under the ferry rope. Windy day, any bait, right under it.',
   ],
+  // The quarry's (slice 35e): Pajkel hints at Old Copper and the Glass pike; the Miner's hint is on the quarry board's notice.
+  oldCopper: [
+    'Something copper patrols the ledge at first light. When the sky is grey.',
+    'Grey dawn, the ledge, a bit of corn. Just saying.',
+  ],
+  glassPike: [
+    'See a big shadow? Not every one is small.',
+    'Bright day, the drop-off. Cast near the biggest shadow you can see.',
+  ],
 };
 
 /** Which place Pajkel's idle hints belong to: each place hints at the one trophy he has a line for (until it is caught). */
-export const PAJKEL_HINT_FISH: Record<string, readonly string[]> = { [LAKE_ID]: ['mossback'], [RIVER_ID]: ['barbelKing', 'ferryPike'] };
+export const PAJKEL_HINT_FISH: Record<string, readonly string[]> = { [LAKE_ID]: ['mossback'], [RIVER_ID]: ['barbelKing', 'ferryPike'], [QUARRY_ID]: ['oldCopper', 'glassPike'] };
 
 /**
  * The river's bottle note (slice 25f): the River bend has no bottle moment, so a paper boat that holds no worms may carry a folded hint
@@ -121,10 +143,15 @@ export const TROPHY_TEXT = {
     lantern: 'The Lantern! The river lit up!',
     barbelKing: 'The Barbel King! Look at that moustache!',
     ferryPike: 'The ferry pike! It is real!',
+    oldCopper: 'Old Copper! A coin with fins!',
+    glassPike: 'The glass pike! I can see its ribs!',
+    miner: 'The Miner! Its little lamp!',
   } as Record<string, string>,
   /** Said when a later catch of the same trophy is not bigger than the one on the board. */
   backInLake: 'Back into {water} it goes',
   /** The river board's title (slice 25f): the lake's stays 'Trophy board'. */
   riverBoardTitle: 'River trophies',
+  /** The quarry board's title (slice 35e). */
+  quarryBoardTitle: 'Quarry trophies',
   board: { title: 'Trophy board', empty: 'Nothing mounted yet.' },
 };

@@ -43,6 +43,8 @@ export const article = (word: string): 'a' | 'an' => (/^[aeiou]/i.test(word.trim
 /** New shared UI strings live here (placeholders allowed). Add River Bend copy here too. */
 export const EN = {
   releasedBack: 'Released it back into {water}',
+  /** The Ironjaw's noon window opens (slice 35e), once per session. */
+  noonToast: 'Something hums below...',
   noPagesYet: 'No pages yet. Watch {water} for bottles and odd things.',
   roadFixedLines: ['The road to the river is fixed.', '{companion} packs the car.', '{dog} packs a stick.'],
   newRecord: 'New record!',

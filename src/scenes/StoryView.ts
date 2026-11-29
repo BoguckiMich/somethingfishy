@@ -3,6 +3,7 @@ import type { SfxName } from '../audio/sound';
 import { W } from '../art/layout';
 import { ringPoints } from '../art/momentArt';
 import { Q } from '../art/quarryArt';
+import { drawRingStones } from './QuarryView';
 import { PAL } from '../art/palette';
 import { momentKey } from '../art/textures';
 import { MOMENT_TUNING } from '../core/data/moments';
@@ -608,19 +609,7 @@ export class StoryView {
       const breathe = 0.85 + 0.15 * Math.sin(a.age / 900);
       this.fillEllipse(cx, cy, RING_AT.rx + 8, RING_AT.ry + 4, PAL.foam, 0.16 * alpha * breathe);
       this.fillEllipse(cx, cy, RING_AT.rx - 8, RING_AT.ry - 3, Q.w9, 0.16 * alpha * breathe);
-      // Fourteen carved stones round the ellipse, the far ones first.
-      const stones = Array.from({ length: 14 }, (_, i) => {
-        const t = (i / 14) * Math.PI * 2 + 0.2;
-        return { x: cx + Math.round(Math.cos(t) * RING_AT.rx), y: cy + Math.round(Math.sin(t) * RING_AT.ry), i };
-      }).sort((p, q) => p.y - q.y);
-      for (const s of stones) {
-        this.fx.fillStyle(PAL.outline, 0.8 * alpha).fillRect(s.x - 6, s.y - 4, 13, 9);
-        this.fx.fillStyle(multiply(Q.slateDark, tint), 0.95 * alpha).fillRect(s.x - 5, s.y - 3, 11, 7);
-        this.fx.fillStyle(multiply(Q.slateLight, tint), 1 * alpha).fillRect(s.x - 5, s.y - 3, 11, 4);
-        this.fx.fillStyle(multiply(Q.slate, tint), 0.95 * alpha).fillRect(s.x - 5, s.y + 1, 11, 1);
-        // The carving: two short dark grooves, in a different place on every stone.
-        this.fx.fillStyle(PAL.outline, 0.85 * alpha).fillRect(s.x - 3 + (s.i % 3), s.y - 2, 1, 4).fillRect(s.x + 1 + (s.i % 2), s.y - 1, 2, 1).fillRect(s.x + 1 + (s.i % 2), s.y + 1, 1, 1);
-      }
+      drawRingStones(this.fx, cx, cy, alpha, tint);
     }
     // The cloud: a broad shadow sweeps from the left over the water and the pit.
     if (a.tappedAge >= 0) {

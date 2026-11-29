@@ -36,15 +36,18 @@ describe('Old quarry as data (slice 35a)', () => {
     expect(zoneAt(OLD_QUARRY, 99).id).toBe('pit');
   });
 
-  it('has its own checklist, story and moments (35d) but no current or trophies yet', () => {
+  it('has its own checklist, story, moments (35d) and trophies (35e) but no current', () => {
     expect(OLD_QUARRY.checklistId).toBe('old-quarry');
     expect(OLD_QUARRY.storyPlaceId).toBe('old-quarry');
     expect(OLD_QUARRY.momentsId).toBe('quarry');
-    expect(OLD_QUARRY.fishPool.specials).toBe(false);
+    expect(OLD_QUARRY.fishPool.specials).toBe(true);
+    expect(OLD_QUARRY.current).toBeUndefined();
   });
 
   it('shares the lake spots and the companions ground (the shelf stands where the dock stands)', () => {
-    expect(OLD_QUARRY.spots).toEqual({ ...QUIET_LAKE.spots, companions: QUIET_LAKE.spots.companions });
+    // ...except the trophy board, which stands by the rusted gate (35e).
+    expect(OLD_QUARRY.spots).toEqual({ ...QUIET_LAKE.spots, trophy: OLD_QUARRY.spots.trophy, companions: QUIET_LAKE.spots.companions });
+    expect(OLD_QUARRY.spots.trophy).not.toEqual(QUIET_LAKE.spots.trophy);
   });
 
   it('the quarry species are not river or lake exclusives: the river-only fish never bite here', () => {
