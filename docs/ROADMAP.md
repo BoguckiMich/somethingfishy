@@ -180,7 +180,7 @@ Dunwater, gulls, the Other Angler, the finale at dawn, the Pale Scale pendant, t
 ## 6. Idea pool (not scheduled; pick by mood)
 
 **Most liked / cheapest first**
-- **Pajkel's grill, smoker and spice dishes** (user, 2026-11-29; design in GAME_DESIGN → Ideas): cook bag fish into named dishes that sell for more; spices bought per place.
+- ~~**Pajkel's grill, smoker and spice dishes**~~ built 2026-11-29 (slice 40, GAME_DESIGN → Slice 40).
 - ~~Tap Pajkel to chat~~ (done, slice 33).
 - "Pajkel's Version": trophy board captions that grow taller with the days since the catch (pitch #4, S).
 - Pajkel's glovebox Polaroids on trip milestones, album in the car (pitch #3, M).
