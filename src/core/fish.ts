@@ -103,8 +103,10 @@ export function rollHookedFish(zone: ZoneId, time: TimeOfDay, rng: Rng, forcedId
   const specials = !fishPool || fishPool.specials;
   const species =
     (forcedId ? speciesById(forcedId) : undefined) ??
-    (place && specials ? rollLegendary(place.distanceM, place.minute, rng, place.placeId, place.bandId, fx?.id) : undefined) ??
+    // The trophy before the legendary (2026-11-29: the Ferryman shares the King's pool at dusk and took 5 casts in 5, the King none). A trophy's rule is
+    // narrow (weather, bait, band), so when it all holds she is fishing for it; the legendary keeps its chance on every cast the trophy misses.
     (place && specials ? rollRare({ placeId: place.placeId, bandId: place.bandId, zone, distanceM: place.distanceM, minute: place.minute, weather: fx?.id, baitId, sight: place.sight }, rng) : undefined) ??
+    (place && specials ? rollLegendary(place.distanceM, place.minute, rng, place.placeId, place.bandId, fx?.id) : undefined) ??
     pickSpecies(zone, time, rng, baitId, fotdId, fx, fishPool);
   const lengthCm = rollLength(species, rng, fishPool, sizeSkewMul);
   return { speciesId: species.id, lengthCm, weightG: weightG(species, lengthCm) };

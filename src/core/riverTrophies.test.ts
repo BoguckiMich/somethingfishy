@@ -60,6 +60,18 @@ describe('The Barbel King: overcast + dawn or dusk + bend pool + fish strip', ()
     expect(rareCanSpawn('barbelKing', { ...KING, minute: hm(6, 59) })).toBe(true);
     expect(rareCanSpawn('barbelKing', { ...KING, minute: hm(7) })).toBe(false);
   });
+  it('wins over the Ferryman when both can bite (same pool at dusk; 2026-11-29: 5 Ferrymen, 0 Kings)', () => {
+    let king = 0;
+    let ferry = 0;
+    const n = 2000;
+    for (let seed = 1; seed <= n; seed++) {
+      const h = rollHookedFish('deep', 'dusk', seededRng(seed), undefined, { placeId: RIVER_ID, bandId: 'pool', distanceM: 32, minute: hm(18, 30) }, 'strip', undefined, weatherEffects('overcast'), poolAt(RIVER_BEND, 32));
+      if (h.speciesId === 'barbelKing') king++;
+      if (h.speciesId === 'ferryman') ferry++;
+    }
+    expect(king / n).toBeGreaterThan(0.17); // RARE_TUNING.chance 0.2
+    expect(ferry / n).toBeGreaterThan(0.17); // 0.8 x 0.25
+  });
   it("Pajkel's window nudge: place, weather and time right, not caught yet", () => {
     const none = () => false;
     expect(trophyWindowNow(RIVER_ID, 'overcast', hm(18, 30), none)).toBe('barbelKing');
