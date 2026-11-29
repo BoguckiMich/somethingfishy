@@ -95,11 +95,11 @@ Ordered by how much Alex (or a tester) would notice. **Checked** = confirmed in 
 ### 3c. Known weak spots we left ourselves (HANDOFF)
 11. **Sound never heard on a phone**: rain, wind, fire, river beds, stingers, creak. Levels are guesses; a
     listening pass on the `?debug=sounds` board with the phone speaker.
-12. Bestia: curled in the 12 px bed reads as a ginger blob at night; the bed edge touches the crate's tap box;
-    a napDue spin ends the play session early.
-13. Pebbles: flick thresholds never felt on a phone; 2 px pebble hard to see; stones merge with the shore.
-14. Trophy art: lake trophies are recolours (silver ghost reads as a pale bleak), board minis are 15 px.
-15. Rod shop icons weak (bamboo/fiberglass reel reads as a grey blob).
+12. ~~Bestia: curled in the 12 px bed reads as a ginger blob at night; the bed edge touches the crate's tap box;
+    a napDue spin ends the play session early.~~ Slice 39: sprite redrawn, tap boxes apart (tested); the nap was already only decided after the last round (test added). Still small at night in the 12 px bed.
+13. Pebbles: flick thresholds never felt on a phone; ~~2 px pebble hard to see; stones merge with the shore.~~ (slice 39: 3x3 outlined pebble, dark-rimmed stones; thresholds untouched, still to feel).
+14. Trophy art: lake trophies are recolours (silver ghost reads as a pale bleak), ~~board minis are 15 px~~ (slice 39: 13 px with a 1 px light outline).
+15. ~~Rod shop icons weak (bamboo/fiberglass reel reads as a grey blob).~~ Done in slice 39.
 
 ### 3d. Engineering debt (do it as we touch things, strangler-fig)
 16. **`LakeScene.ts` is 4,283 lines** (3,320 at the review; it grew by a third). Extract what the next slices

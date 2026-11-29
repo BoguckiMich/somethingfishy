@@ -17,7 +17,8 @@ export const QUARRY_SLOT_IDS: readonly string[] = ['oldCopper', 'glassPike', 'mi
 export const slotsFor = (mounted: readonly string[]): readonly string[] =>
   mounted.some((id) => QUARRY_SLOT_IDS.includes(id)) ? QUARRY_SLOT_IDS : mounted.some((id) => RIVER_SLOT_IDS.includes(id)) ? RIVER_SLOT_IDS : TROPHY_SLOT_IDS;
 const SLOT = { w: 17, h: 9, gap: 1, x0: 3, y0: 3 };
-const FISH_W = 15;
+/** The mounted fish are 13 px wide so a 1 px outline fits the 17 x 9 slot (slice 39). */
+const FISH_W = 13;
 
 const BOARD_H = 24;
 const ROWS = [
@@ -48,7 +49,7 @@ export function trophyBoardSprite(mounted: readonly string[]): Sprite {
     const { x, y } = slotXY(i);
     // The slot: a dark recess (the shelf), lighter once something hangs in it.
     const has = mounted.includes(id);
-    for (let sy = 0; sy < SLOT.h; sy++) for (let sx = 0; sx < SLOT.w; sx++) put(x + sx, y + sy, has ? PAL.woodDark : PAL.wood);
+    for (let sy = 0; sy < SLOT.h; sy++) for (let sx = 0; sx < SLOT.w; sx++) put(x + sx, y + sy, has ? PAL.woodDeep : PAL.wood);
     if (!has) {
       // An empty slot: two small nails, so the board reads as waiting for more.
       put(x + 3, y + 4, PAL.woodDark);
@@ -58,6 +59,13 @@ export function trophyBoardSprite(mounted: readonly string[]): Sprite {
     const fish = fishMini(id, FISH_W);
     const ox = x + Math.floor((SLOT.w - fish.width) / 2);
     const oy = y + Math.floor((SLOT.h - fish.height) / 2);
+    // A 1 px light outline round the fish (slice 39) so its silhouette stands out of the dark recess, then the fish itself.
+    const solid = (fx: number, fy: number) => fx >= 0 && fy >= 0 && fx < fish.width && fy < fish.height && fish.pixels[fy * fish.width + fx] !== TRANSPARENT;
+    for (let fy = -1; fy <= fish.height; fy++) {
+      for (let fx = -1; fx <= fish.width; fx++) {
+        if (!solid(fx, fy) && (solid(fx - 1, fy) || solid(fx + 1, fy) || solid(fx, fy - 1) || solid(fx, fy + 1))) put(ox + fx, oy + fy, PAL.sandLight);
+      }
+    }
     for (let fy = 0; fy < fish.height; fy++) {
       for (let fx = 0; fx < fish.width; fx++) {
         const c = fish.pixels[fy * fish.width + fx];
