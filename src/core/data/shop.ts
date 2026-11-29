@@ -2,8 +2,6 @@
 export const SHOP = {
   startWorms: 10,
   startCoins: 0,
-  /** Slots in the bag. */
-  bagSlots: 10,
   /** One pack of worms. */
   wormPackSize: 10,
   wormPackPrice: 10,

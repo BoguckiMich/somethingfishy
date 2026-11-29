@@ -16,8 +16,8 @@ const CAST_IDS = ['cast1', 'cast2', 'cast3'] as const;
 export const HINT_SPIN_CASTS = 3;
 const SPIN_CAST_IDS = ['spin1', 'spin2', 'spin3'] as const;
 
-/** Every id `seen` may hold: a glint tapped once, the n-th cast made, the river's eddy line (slice 25c) said, the river gear's first-cast lines (slice 25g), the n-th spin cast and Pajkel's line when the spinning rod was bought (slice 32), the first tap on Pajkel, which shows his name tag (slice 33), and Pajkel's line at the first shadow of the quarry (slice 35c). */
-export const SEEN_IDS: readonly string[] = [...GLINTS, ...CAST_IDS, 'eddy', 'riverFloat', 'riverLead', ...SPIN_CAST_IDS, 'spinLine', 'pajChat', 'shadows'];
+/** Every id `seen` may hold: a glint tapped once, the n-th cast made, the river's eddy line (slice 25c) said, the river gear's first-cast lines (slice 25g), the n-th spin cast and Pajkel's line when the spinning rod was bought (slice 32), the first tap on Pajkel, which shows his name tag (slice 33), Pajkel's line at the first shadow of the quarry (slice 35c) and his bigger-creel line at the first full-bag warning (slice 36). */
+export const SEEN_IDS: readonly string[] = [...GLINTS, ...CAST_IDS, 'eddy', 'riverFloat', 'riverLead', ...SPIN_CAST_IDS, 'spinLine', 'pajChat', 'shadows', 'bagLine'];
 
 /** How long the one-off lines (3 and later) stay up, and how often a glint twinkles. */
 export const TIP_TUNING = { onceMs: 6000, glintEveryMs: 4000, glintMs: 900 } as const;

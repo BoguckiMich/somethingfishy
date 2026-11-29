@@ -1,4 +1,5 @@
 import { SHOP_BAITS } from './baits';
+import { SHOP_BAG_IDS } from './bags';
 import { CAMP_ITEMS } from './camp';
 import { NIGHT_KIT } from './nightKit';
 import { RODS } from './rods';
@@ -15,6 +16,8 @@ export interface ShopStock {
   gear: readonly string[];
   /** Camp items (the camp stands at the lake). */
   camp: readonly string[];
+  /** The bag tiers (slice 36), sold at every place. */
+  bags: readonly string[];
   /** Shown in place of the Upgrades list when `gear` has nothing for sale here; omitted when the place sells gear. */
   gearEmpty?: string;
   /** The gear section's title when it is not the lake's "Upgrades" (the river's "River tackle"). */
@@ -29,6 +32,7 @@ export const QUIET_LAKE_STOCK: ShopStock = {
   bait: BASIC_BAIT,
   gear: [...RODS.filter((r) => r.price > 0).map((r) => r.id), ...LINES.map((l) => l.id), ...REELS.map((r) => r.id), NIGHT_KIT.id],
   camp: CAMP_ITEMS.map((c) => c.id),
+  bags: SHOP_BAG_IDS,
 };
 
 /** River bend: the basics and the "River tackle" section (the trotting float and heavy lead, slice 25g; the spinning rod and the three lures, slice 32). Camp items stay at the lake. */
@@ -36,6 +40,7 @@ export const RIVER_BEND_STOCK: ShopStock = {
   bait: BASIC_BAIT,
   gear: [...RIVER_GEAR_ITEMS.map((g) => g.id), SPIN_ROD_ID, ...LURES.map((l) => l.id)],
   camp: [],
+  bags: SHOP_BAG_IDS,
   gearTitle: 'River tackle',
 };
 
@@ -44,9 +49,10 @@ export const OLD_QUARRY_STOCK: ShopStock = {
   bait: BASIC_BAIT,
   gear: [],
   camp: [],
+  bags: SHOP_BAG_IDS,
   gearTitle: 'Quarry tackle',
   gearEmpty: "W.'s quarry tackle comes later.",
 };
 
 /** Is this item id sold under this stock (any section)? */
-export const sold = (stock: ShopStock, id: string): boolean => stock.bait.includes(id) || stock.gear.includes(id) || stock.camp.includes(id);
+export const sold = (stock: ShopStock, id: string): boolean => stock.bait.includes(id) || stock.gear.includes(id) || stock.camp.includes(id) || stock.bags.includes(id);

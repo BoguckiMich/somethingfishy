@@ -6,6 +6,8 @@ import type { Sprite } from '../art/pixelGrid';
 import { SHOP_BAITS } from '../core/data/baits';
 import { speciesById } from '../core/data/fish';
 import { SHOP } from '../core/data/shop';
+import { BAGS } from '../core/data/bags';
+import { bagSlotsOf } from '../core/bags';
 import { sold } from '../core/data/shopStock';
 import { TREATS } from '../core/data/treats';
 import { treatsOf } from '../core/feeding';
@@ -24,6 +26,7 @@ import { gateText, gearUnlocked } from '../core/gearGates';
 import {
   bagValue,
   baitCount,
+  buyBag,
   buyBait,
   buyLine,
   buyNightKit,
@@ -241,7 +244,7 @@ const emptyNote = (text: string) => el('div', `font-size:${FS.body}px;color:${CO
 /** The bag: what she caught, its size and price, and the total value. Once there is fish, a footer sends her to the Shop (`goShop`). */
 export function openBagPanel(store: PlayerStore, onClose: () => void, goShop?: () => void): PanelHandle {
   return openPanel(
-    `Bag (${store.get().bag.length}/${SHOP.bagSlots})`,
+    `Bag (${store.get().bag.length}/${bagSlotsOf(store.get())})`,
     (body, _pinned, footer) => {
       const { bag } = store.get();
       if (bag.length === 0) body.append(emptyNote('The bag is empty. Go catch something!'));
@@ -538,6 +541,27 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
               },
             }),
       );
+
+      // Bags (slice 36): sold at every place, each replaces the last. The ones she has outgrown show as owned; a bigger one behind the checklist is locked.
+      if (stock.bags.length > 0) body.append(sectionTitle(tr(EN.bagsHeading)));
+      for (const bag of BAGS.filter((b) => sold(stock, b.id))) {
+        body.append(
+          bag.slots <= bagSlotsOf(p)
+            ? itemCard({ id: bag.id, name: bag.name, note: 'Owned', effect: bag.effect, coins: p.coins })
+            : itemCard({
+                gate: gateOf(bag.id),
+                id: bag.id,
+                name: bag.name,
+                price: bag.price,
+                effect: bag.effect,
+                coins: p.coins,
+                buy: () => {
+                  apply(buyBag(store.get(), bag.id, stock), bag.id);
+                  panel.refresh();
+                },
+              }),
+        );
+      }
 
       // The camp (slice 23e): small things for the grass by the car, mostly cosmetic; each is bought once.
       if (stock.camp.length > 0) body.append(sectionTitle('Camp'));

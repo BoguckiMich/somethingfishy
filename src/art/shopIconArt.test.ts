@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BAGS } from '../core/data/bags';
 import { BAITS } from '../core/data/baits';
 import { LINES, REELS } from '../core/data/tackle';
 import { CAMP_ITEMS } from '../core/data/camp';
@@ -24,6 +25,7 @@ const GROUPS: Record<string, string[]> = {
   camp: CAMP_ITEMS.map((c) => c.id),
   riverGear: RIVER_GEAR_ITEMS.map((g) => g.id),
   spinning: [SPIN_ROD_ID, ...LURES.map((l) => l.id)],
+  bags: BAGS.filter((b) => b.price > 0).map((b) => b.id),
 };
 
 describe('shop icons', () => {

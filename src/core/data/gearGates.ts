@@ -18,6 +18,9 @@ const RIVER_MAIN_ONLY = ['ferry-fare'] as const;
 export const GEAR_GATES: Readonly<Record<string, GearGate>> = {
   braided: { count: 1, excluding: MAIN_ONLY },
   smooth: { count: 1, excluding: MAIN_ONLY },
+  // Bags (slice 36): the canvas creel is open; the wicker creel waits for the first lake bundle, the keep net for three.
+  wicker: { count: 1, excluding: MAIN_ONLY },
+  keepnet: { count: 3, excluding: MAIN_ONLY },
   carbon: { bundle: 'bottom-of-things' },
   fluoro: { bundle: 'night-shift' },
   pro: { bundle: 'night-shift' },

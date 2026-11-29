@@ -11,6 +11,8 @@ import { RODS } from './data/rods';
 import { LURES, lureById } from './data/spinning';
 import { TIER_RANK, isTier, starFor } from './data/stars';
 import { SHOP } from './data/shop';
+import { BAGS } from './data/bags';
+import { bagSlotsOf } from './bags';
 import { LINES, REELS } from './data/tackle';
 import { newPlayer, type BagFish, type PlayerState } from './inventory';
 import { isValidDate } from './daily/dates';
@@ -197,13 +199,16 @@ export function normalizeLureReturns(v: unknown): string[] {
 function normalizePlayer(v: unknown): PlayerState {
   const p = isObj(v) ? v : {};
   const bag = Array.isArray(p.bag) ? p.bag.map(normalizeBagFish).filter((f): f is BagFish => f !== null) : [];
+  // The bag tier (slice 36): a known bought tier or no key (the starter bag); the fish are kept up to the owned size.
+  const bagId = BAGS.some((b) => b.id === p.bagId && b.price > 0) ? (p.bagId as string) : undefined;
   return {
     coins: intAtLeast(p.coins, 0, SHOP.startCoins),
     worms: intAtLeast(p.worms, 0, SHOP.startWorms),
     // Special baits and the chosen one: nothing stored when there is nothing (older saves have neither key).
     ...(Object.keys(normalizeBaits(p.baits)).length > 0 ? { baits: normalizeBaits(p.baits) } : {}),
     ...(typeof p.baitId === 'string' && baitById(p.baitId) ? { baitId: p.baitId } : {}),
-    bag: bag.slice(0, SHOP.bagSlots),
+    bag: bag.slice(0, bagSlotsOf({ bagId })),
+    ...(bagId ? { bagId } : {}),
     rodId: RODS.some((r) => r.id === p.rodId) ? (p.rodId as string) : RODS[0].id,
     // Line and reel: only a known id is kept (an unknown one means none); no key at all when none.
     ...(LINES.some((l) => l.id === p.lineId) ? { lineId: p.lineId as string } : {}),

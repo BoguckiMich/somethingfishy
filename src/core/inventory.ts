@@ -25,6 +25,8 @@ import type { MilestoneFlags, StoryState } from './story/story';
 import { gearUnlocked } from './gearGates';
 import { QUIET_LAKE_STOCK, sold, type ShopStock } from './data/shopStock';
 import { TREATS } from './data/treats';
+import { BAGS } from './data/bags';
+import { bagSlotsOf } from './bags';
 import { addTreats } from './feeding';
 
 /**
@@ -69,6 +71,8 @@ export interface PlayerState {
   /** The bait she chose; missing or 'worm' = worms. Read with chosenBait(), which also handles a used-up choice. */
   baitId?: string;
   bag: BagFish[];
+  /** The bag tier bought (slice 36), an id of core/data/bags; missing = the starter bag. Read with bagSlotsOf() (core/bags.ts). */
+  bagId?: string;
   rodId: string;
   /** The best line / reel owned (slice 15a); missing = none. Read with equippedLine() / equippedReel(). */
   lineId?: string;
@@ -276,7 +280,7 @@ export function addCatch(
   ctx?: CatchContext,
 ): { state: PlayerState; result: 'added' | 'bagFull'; fish: BagFish } {
   const fish = toBagFish(hooked, fotdId, perfect, minute, ctx);
-  if (state.bag.length >= SHOP.bagSlots) return { state, result: 'bagFull', fish };
+  if (state.bag.length >= bagSlotsOf(state)) return { state, result: 'bagFull', fish };
   return { state: { ...state, bag: [...state.bag, fish] }, result: 'added', fish };
 }
 
@@ -472,6 +476,18 @@ export function buyLure(state: PlayerState, id: string, stock: ShopStock = QUIET
   if (!gearUnlocked(lure.id, state)) return fail(state, 'locked');
   if (state.coins < lure.price) return fail(state, 'needCoins', lure.price - state.coins);
   return { ok: true, state: addLure({ ...state, coins: state.coins - lure.price }, lure.id, 1) };
+}
+
+// ---- Bags (slice 36) -------------------------------------------------------------------------------
+
+/** Buys the next bag tier (a bigger one replaces the one she has; a smaller one is already outgrown): sold at every place; the bigger ones wait for lake bundles. The fish stay in the new bag. */
+export function buyBag(state: PlayerState, id: string, stock: ShopStock = QUIET_LAKE_STOCK): Outcome {
+  const bag = BAGS.find((b) => b.id === id && b.price > 0);
+  if (!bag || !sold(stock, bag.id)) return fail(state, 'notSoldHere');
+  if (bag.slots <= bagSlotsOf(state)) return fail(state, 'owned');
+  if (!gearUnlocked(bag.id, state)) return fail(state, 'locked');
+  if (state.coins < bag.price) return fail(state, 'needCoins', bag.price - state.coins);
+  return { ok: true, state: { ...state, coins: state.coins - bag.price, bagId: bag.id } };
 }
 
 // ---- The night kit (slice 16) ----------------------------------------------------------------

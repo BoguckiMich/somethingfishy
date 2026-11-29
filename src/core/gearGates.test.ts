@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { allButPetrol, withBundlesDone } from './checklist/checklist';
 import { ALL_BUNDLES, CHECKLIST } from './data/checklist';
+import { BAGS } from './data/bags';
 import { GEAR_GATES } from './data/gearGates';
 import { LINES, REELS } from './data/tackle';
 import { RIVER_GEAR_ITEMS } from './data/riverGear';
@@ -25,7 +26,7 @@ describe('gear gates (slice 23a, reworked in balance A2)', () => {
     expect(GEAR_GATES.braided).toMatchObject({ count: 1, excluding: ['duck-tax', 'petrol'] });
     expect(GEAR_GATES.smooth).toMatchObject({ count: 1, excluding: ['duck-tax', 'petrol'] });
     for (const id of Object.keys(GEAR_GATES)) {
-      expect([...RODS, ...LINES, ...REELS, ...RIVER_GEAR_ITEMS, SPIN_ROD, ...LURES].some((g) => g.id === id)).toBe(true);
+      expect([...RODS, ...LINES, ...REELS, ...BAGS, ...RIVER_GEAR_ITEMS, SPIN_ROD, ...LURES].some((g) => g.id === id)).toBe(true);
     }
     for (const g of Object.values(GEAR_GATES)) if ('bundle' in g) expect(CHECKLIST.some((b) => b.id === g.bundle)).toBe(true);
   });
@@ -93,7 +94,7 @@ describe('gear gates (slice 23a, reworked in balance A2)', () => {
 
 describe('gearOpenedBy (A3: the "new gear" cue)', () => {
   it('names the gear a just-finished bundle opened', () => {
-    expect(gearOpenedBy('bottom-of-things', withDone(['bottom-of-things'])).sort()).toEqual(['braided', 'carbon', 'smooth']); // the first main bundle also opens the count gates
+    expect(gearOpenedBy('bottom-of-things', withDone(['bottom-of-things'])).sort()).toEqual(['braided', 'carbon', 'smooth', 'wicker']); // the first main bundle also opens the count gates (the wicker creel too, slice 36)
     expect(gearOpenedBy('night-shift', withDone(['bottom-of-things', 'night-shift'])).sort()).toEqual(['fluoro', 'pro']);
   });
   it('a bundle that opens nothing, or Duck Tax and Petrol Money, gives nothing', () => {
@@ -142,6 +143,6 @@ describe('river gear gates (slice 25g)', () => {
     expect(gearOpenedBy('swift-water', riverDone(['swift-water']))).toEqual(['float', 'spinrod']);
     expect(gearOpenedBy('the-hunter', riverDone(['swift-water', 'the-hunter']))).toEqual(['lead', 'wobbler']);
     expect(gearOpenedBy('ferry-fare', riverDone(['ferry-fare']))).toEqual([]);
-    expect(gearOpenedBy('dawn-chorus', riverDone(['swift-water', 'the-hunter', 'dawn-chorus']))).toEqual(['braided', 'smooth']);
+    expect(gearOpenedBy('dawn-chorus', riverDone(['swift-water', 'the-hunter', 'dawn-chorus']))).toEqual(['braided', 'smooth', 'wicker']);
   });
 });
