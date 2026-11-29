@@ -1,10 +1,10 @@
 import type { TimeOfDay } from './clock';
-import { POOL_SPECIES, speciesById, type Species } from './data/fish';
+import { POOL_SPECIES, SPECIES, speciesById, type Species } from './data/fish';
 import { TIER_RANK, isGoldOrBetter, isTier, starFor, tierFor, type Tier } from './data/stars';
 import { FERRYMAN, PALE_ONE } from './data/legendary';
 import { RARE_RULES } from './data/rare';
 import type { HookedFish } from './fish';
-import { LOCATIONS, RIVER_BEND } from './data/locations';
+import { LOCATIONS, RIVER_BEND, locationById } from './data/locations';
 import { livesAt, zonesOfSpecies } from './location';
 
 /**
@@ -84,6 +84,25 @@ const TIME_PHRASE: Record<TimeOfDay, string> = { dawn: 'at dawn', day: 'by day',
 /** The place a trophy or a legendary belongs to (the lake's three and the Pale One, the river's three and the Ferryman). */
 const homeOf = (species: Species): string =>
   (species.rarity === 'trophy' ? RARE_RULES.find((r) => r.speciesId === species.id)?.placeId : species.id === FERRYMAN.speciesId ? FERRYMAN.placeId : undefined) ?? 'quiet-lake';
+
+/**
+ * The species on one place's log page (slice 34), in log order: the fish of its pools, then its trophies, then its legendary.
+ * A species that lives at two places is on both pages. A place with no data of its own gets an empty page.
+ */
+export function speciesAtPlace(placeId: string): Species[] {
+  const place = LOCATIONS.find((l) => l.id === placeId);
+  if (!place) return [];
+  const pool = SPECIES.filter((s) => s.rarity !== 'legendary' && s.rarity !== 'trophy' && livesAt(place, s.id));
+  const specials = (rarity: 'trophy' | 'legendary') => SPECIES.filter((s) => s.rarity === rarity && locationById(homeOf(s)).id === placeId);
+  return [...pool, ...specials('trophy'), ...specials('legendary')];
+}
+
+/** "Found n/m" for one page, and whether it is complete (every species found; an empty page is never complete). */
+export function pageProgress(log: FishLog, placeId: string): { found: number; total: number; complete: boolean } {
+  const list = speciesAtPlace(placeId);
+  const found = list.filter((s) => log[s.id]).length;
+  return { found, total: list.length, complete: list.length > 0 && found === list.length };
+}
 
 /** The places (by name, in map order) where this species bites; each trophy and legendary belongs to one place. One book, one "where" line per card (slice 25d). */
 export function placesOf(species: Species): string[] {
