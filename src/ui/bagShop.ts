@@ -60,6 +60,9 @@ import {
   type Outcome,
   type PlayerState,
 } from '../core/inventory';
+import { COOK, SPICES, SPICE_JAR_USES, spiceById, type CookMethod, type SpiceId } from '../core/data/kitchen';
+import { buySpice, cookCheck, cookable, dishName, dishesOf, dishesValue, jobLeft, jobsOf, jobsOn, methodsOwned, sellAllDishes, sellDish, slotsFree, spiceCount, startCooking, ownedSpices } from '../core/cooking';
+import { DAY_LENGTH_REAL_MS, MINUTES_PER_DAY } from '../core/clock';
 import { sound } from '../audio/sound';
 import { fishBoxCanvas } from './logPanel';
 import { COLORS, el, openPanel, woodButton, type PanelHandle } from './panel';
@@ -71,6 +74,8 @@ import { starRow } from './starRow';
 export interface PlayerStore {
   get(): PlayerState;
   set(p: PlayerState): void;
+  /** The game clock in minutes since day 1 00:00 (cooking times); missing = cooking is not offered. */
+  now?(): number;
 }
 
 export const fishName = (f: BagFish): string => speciesById(f.speciesId)?.name ?? f.speciesId;
@@ -256,17 +261,106 @@ function tackleCard(
 
 const emptyNote = (text: string) => el('div', `font-size:${FS.body}px;color:${COLORS.cream};padding:6px 0`, text);
 
-/** The bag: what she caught, its size and price, and the total value. Once there is fish, a footer sends her to the Shop (`goShop`). */
+/** Real seconds a stretch of game minutes takes ("50 s", "3 min 20 s"). */
+export function realTimeText(gameMinutes: number): string {
+  const sec = Math.max(1, Math.round((gameMinutes * DAY_LENGTH_REAL_MS) / MINUTES_PER_DAY / 1000));
+  return sec < 90 ? `${sec} s` : `${Math.floor(sec / 60)} min${sec % 60 ? ` ${sec % 60} s` : ''}`;
+}
+
+/** A selectable box (a method, a spice) on the cook card: gold edge when picked, dim when it cannot be chosen. */
+function pickBox(label: string, sub: string, picked: boolean, enabled: boolean, onPick: () => void, iconId?: string): HTMLElement {
+  const box = el('button', `display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;margin:0 0 4px;padding:4px 6px;text-align:left;cursor:${enabled ? 'pointer' : 'default'};font:${FS.body}px/${LINE} ${FONT};color:${enabled ? COLORS.text : COLORS.dim};background:${picked ? COLORS.woodLight : '#2a1a12'};border:2px solid ${picked ? COLORS.gold : COLORS.outline}`);
+  box.type = 'button';
+  box.dataset.pick = label;
+  if (iconId) {
+    const sprite = shopIconSprite(iconId);
+    if (sprite) box.append(spriteCanvas(sprite, 32));
+  }
+  const text = el('div', 'flex:1;min-width:0');
+  text.append(el('div', '', label), el('div', `font-size:${FS.small}px;color:${enabled ? COLORS.cream : COLORS.dim}`, sub));
+  box.append(text);
+  if (enabled) box.addEventListener('click', () => { sound.play('tap'); onPick(); });
+  return box;
+}
+
+/**
+ * The cook card (slice 40): pick the method and the spice for one bag fish. The fish leaves the bag when she starts. The price is not shown, so the
+ * favourite spice is Pajkel's to hint at, not the card's.
+ */
+export function openCookCard(store: PlayerStore, index: number, place: Location, onDone: () => void): PanelHandle | undefined {
+  const fish = store.get().bag[index];
+  if (!fish || !store.now) return undefined;
+  const now = store.now;
+  let method: CookMethod = methodsOwned(store.get()).find((m) => slotsFree(store.get(), m) > 0) ?? methodsOwned(store.get())[0] ?? 'grill';
+  let spice: SpiceId | undefined;
+  const panel: PanelHandle = openPanel(
+    'Cook',
+    (body, _pinned, footer) => {
+      const p = store.get();
+      body.append(fishRow(fish));
+      body.append(sectionTitle('How'));
+      for (const m of methodsOwned(p)) {
+        const free = slotsFree(p, m);
+        const first = jobsOn(p, m).map((j) => jobLeft(j, now())).sort((x, y) => x - y)[0];
+        const status = free > 0 ? `Free, takes ${realTimeText(COOK[m].minutes)}` : `Full, next in ${realTimeText(first ?? 0)}`;
+        body.append(pickBox(`${COOK[m].name} (${COOK[m].slots === 1 ? '1 fish' : `${COOK[m].slots} fish`})`, status, method === m, free > 0, () => { method = m; panel.refresh(); }, m));
+      }
+      body.append(sectionTitle('Spice'));
+      body.append(pickBox('No spice', 'Just the fish', spice === undefined, true, () => { spice = undefined; panel.refresh(); }));
+      for (const o of ownedSpices(p)) {
+        body.append(pickBox(`${spiceById(o.id)!.name} (${o.count})`, spiceById(o.id)!.effect, spice === o.id, true, () => { spice = o.id; panel.refresh(); }, o.id));
+      }
+      if (ownedSpices(p).length === 0) body.append(el('div', `font-size:${FS.small}px;color:${COLORS.cream};padding:2px 0`, 'No spices yet. The shop sells them in the Buy tab.'));
+      const err = cookCheck(p, index, method, spice, place.checklistId);
+      const go = woodButton('Start cooking', () => {
+        const r = startCooking(store.get(), index, method, spice, now(), place.checklistId);
+        if (!r.ok) return;
+        sound.play(method === 'grill' ? 'sizzle' : 'tap');
+        store.set(r.state);
+        panel.close();
+        onDone();
+      }, err ? { disabledReason: err === 'full' ? 'full' : err === 'dishesFull' ? 'too many dishes' : '' } : { sfx: null });
+      go.style.cssText += ';width:100%;margin-top:8px';
+      footer.append(go);
+    },
+    () => undefined,
+  );
+  return panel;
+}
+
+/** The kitchen's list in the bag: what is cooking and how long it has left. */
+function kitchenList(p: PlayerState, now: number): HTMLElement | undefined {
+  const jobs = jobsOf(p);
+  if (jobs.length === 0) return undefined;
+  const wrap = el('div', '');
+  wrap.append(sectionTitle('In the kitchen'));
+  for (const j of jobs) {
+    const row = el('div', `display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid ${COLORS.woodLight};font-size:${FS.body}px`);
+    row.append(iconSlot(j.method, 32), el('div', `flex:1;min-width:0;color:${COLORS.text}`, dishName(j)), el('div', `color:${COLORS.cream};white-space:nowrap`, realTimeText(jobLeft(j, now))));
+    wrap.append(row);
+  }
+  return wrap;
+}
+
+/** The bag: what she caught, its size and price, and the total value. Once there is fish, a footer sends her to the Shop (`goShop`). A fish she may cook has a Cook button. */
 export function openBagPanel(store: PlayerStore, onClose: () => void, goShop?: () => void, place: Location = QUIET_LAKE): PanelHandle {
-  return openPanel(
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const panel: PanelHandle = openPanel(
     `Bag (${store.get().bag.length}/${bagSlotsOf(store.get())})`,
     (body, _pinned, footer) => {
       const { bag } = store.get();
       if (bag.length === 0) body.append(emptyNote('The bag is empty. Go catch something!'));
-      for (const f of bag) body.append(fishRow(f, undefined, keeperReason(store.get(), f, place.checklistId)));
+      bag.forEach((f, i) => {
+        const cook = store.now && cookable(store.get(), i, place.checklistId)
+          ? woodButton('Cook', () => { openCookCard(store, i, place, () => panel.refresh()); }, { small: true, variant: 'wood' })
+          : undefined;
+        body.append(fishRow(f, cook, keeperReason(store.get(), f, place.checklistId)));
+      });
       const total = el('div', `margin-top:10px;font:${FS.body}px/${LINE} ${FONT};color:${COLORS.gold};display:flex;justify-content:flex-end;align-items:center;gap:6px`, 'Total value:');
       total.append(coinAmount(bagValue(bag)));
       body.append(total);
+      const kitchen = store.now ? kitchenList(store.get(), store.now()) : undefined;
+      if (kitchen) body.append(kitchen);
       if (bag.length > 0 && goShop) {
         const go = el('div', `display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:2px solid ${COLORS.woodLight}`);
         go.append(el('div', `flex:1;min-width:0;font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream}`, 'Sell fish at the Shop'));
@@ -276,8 +370,14 @@ export function openBagPanel(store: PlayerStore, onClose: () => void, goShop?: (
         footer.append(go);
       }
     },
-    onClose,
+    () => {
+      if (timer) clearInterval(timer);
+      onClose();
+    },
   );
+  // The times in the kitchen list tick down while the bag is open.
+  if (jobsOf(store.get()).length > 0 && store.now) timer = setInterval(() => panel.refresh(), 1000);
+  return panel;
 }
 
 /** One of the two shop tabs: 44 px tall, the active one lighter wood with a gold underline. */
@@ -338,7 +438,7 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
 
       const tabs = el('div', 'display:flex;gap:4px;margin:8px 0 6px');
       tabs.append(
-        shopTab(`Sell (${p.bag.length})`, tab === 'sell', () => {
+        shopTab(`Sell (${p.bag.length + dishesOf(p).length})`, tab === 'sell', () => {
           tab = 'sell';
           panel.refresh(true);
         }),
@@ -350,8 +450,34 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
       pinned.append(tabs);
 
       if (tab === 'sell') {
+        const dishes = dishesOf(p);
+        const dishBlock = () => {
+          if (dishes.length === 0) return;
+          body.append(sectionTitle(`Dishes (${dishes.length})`));
+          dishes.forEach((d, i) => {
+            const row = el('div', `display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid ${COLORS.woodLight}`);
+            row.append(iconSlot(d.method, 32), el('div', `flex:1;min-width:0;font-size:${FS.body}px;color:${COLORS.text}`, dishName(d)), coinAmount(d.price));
+            row.append(woodButton('Sell', () => {
+              const r = sellDish(store.get(), i);
+              if (r.ok) store.set(r.state);
+              panel.refresh();
+            }, { small: true, sfx: 'coin', variant: 'wood' }));
+            body.append(row);
+          });
+        };
+        if (dishes.length > 0) {
+          const allDishes = woodButton('Sell dishes', () => {
+            const r = sellAllDishes(store.get());
+            if (r.ok) store.set(r.state);
+            panel.refresh();
+          }, { sfx: 'coin', variant: 'wood' });
+          coinButtonLabel(allDishes, 'Sell dishes +', dishesValue(dishes));
+          allDishes.style.cssText += ';width:100%;margin-bottom:4px';
+          pinned.append(allDishes);
+        }
         if (p.bag.length === 0) {
-          body.append(emptyNote('Nothing to sell.'));
+          if (dishes.length === 0) body.append(emptyNote('Nothing to sell.'));
+          dishBlock();
           return;
         }
         // "Sell all" is pinned above the list; each row's own Sell is wood so it is the only gold button.
@@ -379,6 +505,7 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
             ),
           );
         });
+        dishBlock();
         return;
       }
 
@@ -431,6 +558,26 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
             },
           }),
         );
+      }
+
+      // The spices (slice 40): jars of five, by place; shown once she owns a grill or a smoker.
+      if (stock.spices.length > 0 && methodsOwned(p).length > 0) {
+        body.append(sectionTitle('Spices'));
+        for (const sp of SPICES.filter((x) => sold(stock, x.id))) {
+          body.append(
+            itemCard({
+              id: sp.id,
+              name: spiceCount(p, sp.id) > 0 ? `${sp.name} (have ${spiceCount(p, sp.id)})` : sp.name,
+              price: sp.price,
+              effect: `${SPICE_JAR_USES} uses. ${sp.effect}`,
+              coins: p.coins,
+              buy: () => {
+                apply(buySpice(store.get(), sp.id, stock) as unknown as Outcome, sp.id);
+                panel.refresh();
+              },
+            }),
+          );
+        }
       }
 
       // Your tackle: the rod, line and reel she owns (slice 15b), then the next upgrades as cards.

@@ -24,6 +24,8 @@ import { normalizeSticks } from '../core/sticks';
 import { FOSSILS } from '../core/data/fossils';
 import { normalizeFossils } from '../core/fossils';
 import { fossilIconSprite } from '../art/fossilArt';
+import { RECIPE_CARDS, dishName } from '../core/cooking';
+import { COOK } from '../core/data/kitchen';
 
 /** A fish sprite on a canvas, scaled by whole pixels. */
 export function fishCanvas(sprite: Sprite, maxW: number, maxScale: number): HTMLCanvasElement {
@@ -226,11 +228,41 @@ function fossilsView(body: HTMLElement, have: readonly string[]): void {
   body.append(col);
 }
 
+/** One card of the recipe book (slice 40): the fish and its dish with the favourite spice, or "???" until Pajkel's recipe is found. */
+function recipeRow(card: (typeof RECIPE_CARDS)[number], found: boolean): HTMLElement {
+  const row = el('div', `box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 8px;min-height:44px;background:${found ? COLORS.woodLight : '#2a1a12'};color:${COLORS.text}`);
+  row.className = 'rb-box';
+  row.dataset.recipe = card.key;
+  const sp = SPECIES.find((x) => x.id === card.speciesId)!;
+  const pic = fishBoxCanvas(fishSprite(card.speciesId, fishSizeClass(card.speciesId, sp.lengthCm[1])), 32);
+  if (!found) (pic as HTMLElement).style.filter = 'brightness(0) opacity(0.4)';
+  const text = el('div', 'flex:1;min-width:0');
+  if (found) {
+    text.append(el('div', `font:${FS.small}px/${LINE} ${FONT};color:${COLORS.cream}`, "Pajkel's recipe"), el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.gold}`, dishName({ speciesId: card.speciesId, method: card.method, spice: card.spice })));
+  } else {
+    text.append(el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.dim}`, `${COOK[card.method].verb} ${sp.name.toLowerCase()}: ???`), el('div', `font:${FS.small}px/${LINE} ${FONT};color:${COLORS.dim}`, 'Cook it with the right spice.'));
+  }
+  row.append(pic, text);
+  return row;
+}
+
+/** The Recipes tab: every species x method, found ones with their spice; "Found n/m" on top. */
+function recipesView(body: HTMLElement, have: readonly string[]): void {
+  body.append(el('div', `text-align:center;margin-bottom:8px;font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream}`, `Found ${have.length}/${RECIPE_CARDS.length}`));
+  if (have.length === 0) body.append(el('div', `text-align:center;margin-bottom:8px;font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream};opacity:0.75`, 'Cook a fish with the spice it loves and Pajkel writes the recipe down. He drops hints when you miss.'));
+  const col = el('div', 'display:flex;flex-direction:column;gap:6px');
+  for (const c of RECIPE_CARDS) col.append(recipeRow(c, have.includes(c.key)));
+  body.append(col);
+}
+
 /** What the Sticks and Fossils tabs need: the sticks she has, which place's museum it is, the fossils (the tab shows once the quarry was visited or a fossil found), and the lines chapters add to a fish's page. */
 export interface LogSticks {
   sticks: () => readonly string[];
   placeId: string;
-  startTab?: 'fish' | 'sticks' | 'fossils';
+  startTab?: 'fish' | 'sticks' | 'fossils' | 'recipes';
+  /** The recipes found (keys) and whether the Recipes tab shows at all (slice 40: once she owns a grill or smoker or found one). */
+  recipes?: () => readonly string[];
+  recipeTab?: () => boolean;
   /** The fossils found, and whether the Fossils tab shows at all (slice 35d). */
   fossils?: () => readonly string[];
   fossilTab?: () => boolean;
@@ -264,7 +296,7 @@ function placeTab(placeId: string, active: boolean, complete: boolean, onPick: (
 /** The fish log: a page per open place (3x4-ish grid of species), and a detail card for the ones she has caught. */
 export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWith?: string, museum?: LogSticks, spinRod: () => boolean = () => false, pages?: LogPages): PanelHandle {
   let selected: string | null = startWith ?? null;
-  let tab: 'fish' | 'sticks' | 'fossils' = museum && (museum.startTab === 'sticks' || (museum.startTab === 'fossils' && museum.fossilTab?.())) ? museum.startTab : 'fish';
+  let tab: 'fish' | 'sticks' | 'fossils' | 'recipes' = museum && (museum.startTab === 'sticks' || (museum.startTab === 'fossils' && museum.fossilTab?.()) || (museum.startTab === 'recipes' && museum.recipeTab?.())) ? museum.startTab : 'fish';
   const openPlaces = (): readonly string[] => (pages ? pages.open() : []);
   let page = pages?.startPage && openPlaces().includes(pages.startPage) ? pages.startPage : pages?.current ?? 'quiet-lake';
   // Opened on a species: show the page it is on (this place's when it lives here too).
@@ -284,13 +316,16 @@ export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWi
           shopTab(`Sticks ${total.filter((d) => have.includes(d.id)).length}/${total.length}`, tab === 'sticks', () => { tab = 'sticks'; panel.refresh(true); }),
         );
         const fossilsHave = normalizeFossils(museum.fossils?.() ?? []);
-        if (museum.fossilTab?.()) {
-          tabs.append(shopTab(`Fossils ${fossilsHave.length}/${FOSSILS.length}`, tab === 'fossils', () => { tab = 'fossils'; panel.refresh(true); }));
-          // Three tabs on one line at 360 px: a smaller label that never wraps.
+        const recipesHave = museum.recipes?.() ?? [];
+        if (museum.fossilTab?.()) tabs.append(shopTab(`Fossils ${fossilsHave.length}/${FOSSILS.length}`, tab === 'fossils', () => { tab = 'fossils'; panel.refresh(true); }));
+        if (museum.recipeTab?.()) tabs.append(shopTab(`Recipes ${recipesHave.length}/${RECIPE_CARDS.length}`, tab === 'recipes', () => { tab = 'recipes'; panel.refresh(true); }));
+        if (tabs.children.length > 2) {
+          // Three or four tabs on one line at 360 px: a smaller label that never wraps.
           for (const b of Array.from(tabs.children) as HTMLElement[]) {
             b.style.fontSize = `${Math.round(FS.body * 0.84)}px`;
             b.style.whiteSpace = 'nowrap';
             b.style.padding = '0 2px';
+            if (tabs.children.length > 3) b.style.fontSize = `${Math.round(FS.body * 0.7)}px`;
           }
         }
         pinned.append(tabs);
@@ -300,6 +335,10 @@ export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWi
         }
         if (tab === 'fossils') {
           fossilsView(body, fossilsHave);
+          return;
+        }
+        if (tab === 'recipes') {
+          recipesView(body, recipesHave);
           return;
         }
       }

@@ -599,4 +599,4 @@ export function applyEvent(state: PlayerState, event: GameEvent, rng: Rng): { st
 }
 
 /** The tab the shop opens on (slice 22b): Sell when the bag has fish, else Buy. */
-export const shopStartTab = (p: PlayerState): 'sell' | 'buy' => (p.bag.length > 0 ? 'sell' : 'buy');
+export const shopStartTab = (p: PlayerState): 'sell' | 'buy' => (p.bag.length > 0 || (p.dishes?.length ?? 0) > 0 ? 'sell' : 'buy');
