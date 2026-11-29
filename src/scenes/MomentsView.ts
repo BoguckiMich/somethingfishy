@@ -369,7 +369,7 @@ export class MomentsView {
       case 'fossilGlint':
         return canOpenCard && a.age > 600 ? box(a.x, a.y, 44, 44) : null;
       case 'bats':
-        return a.stage === 0 && a.age > 900 && a.age < a.life - 3000 ? box(BAT_CRACK.x - 70, BAT_CRACK.y - 30, 150, 90) : null;
+        return a.stage === 0 && a.age > 900 && a.age < a.life - 3000 ? box(BAT_CRACK.x - 30, BAT_CRACK.y + 5, 160, 100) : null;
       case 'steam':
         return a.age > 600 ? box(a.x, a.y - 14, 44, 56) : null;
       case 'deepGlow':

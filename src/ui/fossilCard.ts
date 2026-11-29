@@ -5,7 +5,7 @@ import { COLORS, el, openPanel, woodButton, type PanelHandle } from './panel';
 import { spriteCanvas } from './spriteCanvas';
 
 /** The picture box of a fossil: its 16 x 16 icon at 6x on a wood card, like the fish card's picture. */
-export function fossilPicture(id: string, px = 96, found = true): HTMLElement {
+export function fossilPicture(id: string, px = 128, found = true): HTMLElement {
   const art = el('div', `box-sizing:border-box;width:100%;height:${px + 16}px;display:flex;align-items:center;justify-content:center;background:${COLORS.woodLight}`);
   art.className = 'rb-box';
   const pic = spriteCanvas(fossilIconSprite(id), px);

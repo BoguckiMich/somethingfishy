@@ -201,9 +201,9 @@ function sticksView(body: HTMLElement, placeId: string, have: readonly string[])
 function fossilRow(def: { id: string; name: string; fact: string }, found: boolean): HTMLElement {
   const row = el('div', `box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 8px;min-height:52px;background:${found ? COLORS.woodLight : '#2a1a12'};color:${COLORS.text}`);
   row.className = 'rb-box';
-  const pic = spriteCanvas(fossilIconSprite(def.id), 40);
+  const pic = spriteCanvas(fossilIconSprite(def.id), 64);
   if (!found) pic.style.filter = 'brightness(0) opacity(0.4)';
-  const art = el('div', 'flex:none;width:44px;display:flex;align-items:center;justify-content:center');
+  const art = el('div', 'flex:none;width:68px;display:flex;align-items:center;justify-content:center');
   art.append(pic);
   const text = el('div', 'flex:1;min-width:0;display:flex;flex-direction:column;gap:1px');
   if (found) text.append(el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.gold}`, def.name), el('div', `font:${FS.small}px/${LINE} ${FONT};color:${COLORS.cream}`, def.fact));
@@ -279,7 +279,15 @@ export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWi
           shopTab(`Sticks ${total.filter((d) => have.includes(d.id)).length}/${total.length}`, tab === 'sticks', () => { tab = 'sticks'; panel.refresh(true); }),
         );
         const fossilsHave = normalizeFossils(museum.fossils?.() ?? []);
-        if (museum.fossilTab?.()) tabs.append(shopTab(`Fossils ${fossilsHave.length}/${FOSSILS.length}`, tab === 'fossils', () => { tab = 'fossils'; panel.refresh(true); }));
+        if (museum.fossilTab?.()) {
+          tabs.append(shopTab(`Fossils ${fossilsHave.length}/${FOSSILS.length}`, tab === 'fossils', () => { tab = 'fossils'; panel.refresh(true); }));
+          // Three tabs on one line at 360 px: a smaller label that never wraps.
+          for (const b of Array.from(tabs.children) as HTMLElement[]) {
+            b.style.fontSize = `${Math.round(FS.body * 0.84)}px`;
+            b.style.whiteSpace = 'nowrap';
+            b.style.padding = '0 2px';
+          }
+        }
         pinned.append(tabs);
         if (tab === 'sticks') {
           sticksView(body, museum.placeId, have);
