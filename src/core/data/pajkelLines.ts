@@ -119,3 +119,12 @@ export const WELCOME_LINES = {
     night: ['Long time! Late night, huh?', 'We missed you, {player}.', 'Welcome back, night owl!'],
   },
 } as const;
+
+/** Pajkel's dino jokes when a fossil is found at the Old quarry (slice 35d). One bubble line each, plain ASCII, at most 40 characters; `{dog}` is the dog. */
+export const FOSSIL_LINES: readonly string[] = [
+  'A fossil! I can feel the history.',
+  '{dog} wants to bury it. No.',
+  "It's a dinosaur. Don't argue.",
+  'Millions of years old. Like my jokes.',
+  'I knew a dinosaur once. Briefly.',
+];

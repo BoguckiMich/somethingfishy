@@ -3,6 +3,7 @@ import type { SfxName } from '../audio/sound';
 import { W } from '../art/layout';
 import { BUBBLE_BIG, BUBBLE_BIG_HIGHLIGHT, BUBBLE_SMALL, ringPoints } from '../art/momentArt';
 import { PAL } from '../art/palette';
+import { CRACK, Q, WALL_TOP } from '../art/quarryArt';
 import { momentKey } from '../art/textures';
 import { MOMENTS, MOMENT_TUNING, type MomentKind } from '../core/data/moments';
 import { easeMomentDim, isUncanny, tickMomentAge } from '../core/moments/moments';
@@ -23,6 +24,8 @@ export interface MomentHooks {
   openBottle(): void;
   /** A paper boat was caught: grant its worms (about 1 in 4 holds some) and return how many (0 = an empty boat); `note` = the empty boat held a folded hint, and its card opens (slice 25f). */
   claimBoat(): { worms: number; note: boolean };
+  /** A fossil glint was tapped (the Old quarry): the scene gives the next fossil and opens its card; false when it could not (nothing happens). */
+  claimFossil(): boolean;
 }
 
 /** Layers (the scene's Z: waterFx 8, waterDecor 9, nearShore 10). */
@@ -47,6 +50,20 @@ const LANTERN_Y = { min: 262, max: 300 };
 const BOAT_Y = { min: 262, max: 322 };
 /** The heron's feet: in the shallows by the right bank. */
 const HERON_FEET = { x: 300, y: 350 };
+/** The Old quarry's moments (slice 35d): the glints in the cliff wall, where the bats come out, where the loop-the-dock bat circles, and where the steam and the glow can be. */
+const GLINT_SPOTS = [
+  { x: 104, y: 118 },
+  { x: 212, y: 104 },
+  { x: 58, y: 138 },
+] as const;
+const BAT_CRACK = { x: CRACK.x + 3, y: WALL_TOP + 95 };
+const BAT_LOOP = { x: 152, y: 392, r: 30 };
+const STEAM_AREA = { x: [96, 270], y: [236, 322] } as const;
+const GLOW_AREA = { x: [96, 262], y: [204, 232] } as const;
+/** The pebble's fall: from where on the cliff it lets go, and the waterline it lands on (the far side of the water). */
+const PEBBLE_LAND = { x: [64, 300], y: [184, 226] } as const;
+const PEBBLE_FALL_MS = 560;
+
 /** The kingfisher's timeline (ms): fly in, hover, dive, under the water, emerge with a fish, fly away. */
 const KF = { inEnd: 2000, hoverEnd: 2500, diveEnd: 2850, underEnd: 3400, emergeEnd: 4200, end: 7200 } as const;
 
@@ -78,6 +95,22 @@ interface Ring {
   ry: number;
 }
 
+interface Bat {
+  /** Ms after the start that it leaves the crack, its heading (px/s, left and up) and the wobble of its flight. */
+  at: number;
+  vx: number;
+  vy: number;
+  phase: number;
+  wob: number;
+}
+
+interface Wisp {
+  x: number;
+  y: number;
+  age: number;
+  phase: number;
+}
+
 interface Active {
   kind: MomentKind;
   age: number;
@@ -101,6 +134,8 @@ interface Active {
   /** Bubbles: spawn clock and the next bubbling sound. */
   spawnIn: number;
   nextSound: number;
+  /** Bats (quarry): the swarm. */
+  bats?: Bat[];
 }
 
 export class MomentsView {
@@ -117,6 +152,9 @@ export class MomentsView {
   /** 1 = full, MOMENT_TUNING.pausedAlpha = fully dimmed; eased so it does not pop. */
   private dim = 1;
   private bubbles: Bubble[] = [];
+  private wisps: Wisp[] = [];
+  /** A layer above the angler, for the one bat that loops round the dock (quarry). */
+  private topFx: Phaser.GameObjects.Graphics;
   private rings: Ring[] = [];
   /** A star sparkle after a tap (burst at x, y). */
   private burst: { x: number; y: number; age: number } | null = null;
@@ -128,6 +166,7 @@ export class MomentsView {
   ) {
     this.fx = scene.add.graphics().setDepth(DEPTH.water + 0.05);
     this.skyFx = scene.add.graphics().setDepth(DEPTH.sky);
+    this.topFx = scene.add.graphics().setDepth(14.6);
     this.main = scene.add.image(0, 0, momentKey('duck')).setOrigin(0.5, 0.5).setVisible(false);
     this.second = scene.add.image(0, 0, momentKey('duck')).setOrigin(0.5, 0.5).setVisible(false);
     this.floatText = scene.add
@@ -145,7 +184,9 @@ export class MomentsView {
 
   /** An uncanny moment is on screen (the crickets dip). */
   get uncanny(): boolean {
-    return this.active !== null && isUncanny(this.active.kind);
+    const a = this.active;
+    // The quarry's steam and glow stop being eerie the moment they are tapped (the crickets come back).
+    return a !== null && isUncanny(a.kind) && !((a.kind === 'steam' || a.kind === 'deepGlow') && a.tappedAge >= 0);
   }
 
   // ---- Spawning ---------------------------------------------------------------------------
@@ -238,6 +279,28 @@ export class MomentsView {
         a.x = HERON_FEET.x;
         a.y = HERON_FEET.y;
         break;
+      case 'pebbleFall':
+        // `x`, `y` are where it lands; it starts on the cliff a little above.
+        a.x = Math.round(randRange(r, PEBBLE_LAND.x[0], PEBBLE_LAND.x[1]));
+        a.y = Math.round(randRange(r, PEBBLE_LAND.y[0], PEBBLE_LAND.y[1]));
+        break;
+      case 'fossilGlint': {
+        const s = GLINT_SPOTS[Math.floor(r() * GLINT_SPOTS.length)];
+        a.x = s.x;
+        a.y = s.y;
+        break;
+      }
+      case 'bats':
+        a.bats = Array.from({ length: 16 }, (_, i) => ({ at: i * 330 + randInt(r, 0, 220), vx: randRange(r, 38, 70), vy: randRange(r, 6, 22), phase: r() * 6.28, wob: randRange(r, 4, 11) }));
+        break;
+      case 'steam':
+        a.x = Math.round(randRange(r, STEAM_AREA.x[0], STEAM_AREA.x[1]));
+        a.y = Math.round(randRange(r, STEAM_AREA.y[0], STEAM_AREA.y[1]));
+        break;
+      case 'deepGlow':
+        a.x = Math.round(randRange(r, GLOW_AREA.x[0], GLOW_AREA.x[1]));
+        a.y = Math.round(randRange(r, GLOW_AREA.y[0], GLOW_AREA.y[1]));
+        break;
     }
     this.active = a;
   }
@@ -246,12 +309,14 @@ export class MomentsView {
   clear(): void {
     this.active = null;
     this.bubbles = [];
+    this.wisps = [];
     this.rings = [];
     this.burst = null;
     this.main.setVisible(false);
     this.second.setVisible(false);
     this.fx.clear();
     this.skyFx.clear();
+    this.topFx.clear();
   }
 
   /**
@@ -299,6 +364,16 @@ export class MomentsView {
         return box(a.x, a.y, 44, 36);
       case 'heron':
         return a.stage === 0 && a.age > 600 ? box(a.x, a.y - 14, 40, 52) : null;
+      case 'pebbleFall':
+        return null; // no tap, just rings
+      case 'fossilGlint':
+        return canOpenCard && a.age > 600 ? box(a.x, a.y, 44, 44) : null;
+      case 'bats':
+        return a.stage === 0 && a.age > 900 && a.age < a.life - 3000 ? box(BAT_CRACK.x - 30, BAT_CRACK.y + 5, 160, 100) : null;
+      case 'steam':
+        return a.age > 600 ? box(a.x, a.y - 14, 44, 56) : null;
+      case 'deepGlow':
+        return a.age > 1500 ? box(a.x, a.y, 70, 38) : null;
     }
   }
 
@@ -370,6 +445,28 @@ export class MomentsView {
         a.stage = 1;
         a.leftAt = a.age;
         break;
+      case 'fossilGlint':
+        // The scene opens the card; if it cannot (a panel is up), the glint stays for another try.
+        if (!this.hooks.claimFossil()) {
+          a.tappedAge = -1;
+          return false;
+        }
+        this.hooks.sfx('sparkle');
+        this.burst = { x: a.x, y: a.y, age: 0 };
+        break;
+      case 'bats':
+        // One bat peels off and loops round the dock, Bestia says so, and it is gone with the rest.
+        this.hooks.sfx('boof');
+        a.stage = 1;
+        a.leftAt = a.age;
+        this.showFloat('Whoosh!', BAT_LOOP.x, BAT_LOOP.y - 40, false);
+        break;
+      case 'steam':
+        this.showFloat('...', a.x, a.y - 24, false);
+        break;
+      case 'deepGlow':
+        this.showFloat('...', a.x, a.y + 14, false);
+        break;
     }
     return true;
   }
@@ -390,6 +487,7 @@ export class MomentsView {
     const g = this.fx;
     g.clear();
     this.skyFx.clear();
+    this.topFx.clear();
     for (const r of this.rings) r.age += dtMs;
     this.rings = this.rings.filter((r) => r.age < r.ms);
     if (this.burst) {
@@ -452,11 +550,27 @@ export class MomentsView {
       case 'heron':
         done = this.updateHeron(a, dtMs, alpha, tint) || done;
         break;
+      case 'pebbleFall':
+        done = this.updatePebbleFall(a, tint);
+        break;
+      case 'fossilGlint':
+        done = this.updateFossilGlint(a, alpha) || done;
+        break;
+      case 'bats':
+        done = this.updateBats(a);
+        break;
+      case 'steam':
+        done = this.updateSteam(a, dtMs, alpha, tint) || done;
+        break;
+      case 'deepGlow':
+        done = this.updateDeepGlow(a, alpha) || done;
+        break;
     }
     this.main.setAlpha(this.main.alpha * this.dim);
     this.second.setAlpha(this.second.alpha * this.dim);
     this.fx.setAlpha(this.dim);
     this.skyFx.setAlpha(this.dim);
+    this.topFx.setAlpha(this.dim);
     this.drawRings(tint);
     this.drawBurst();
     if (done) this.clearActive();
@@ -465,6 +579,7 @@ export class MomentsView {
   private clearActive(): void {
     this.active = null;
     this.bubbles = [];
+    this.wisps = [];
     this.main.setVisible(false);
     this.second.setVisible(false);
   }
@@ -866,6 +981,156 @@ export class MomentsView {
     this.main.setOrigin(0.5, 1).setFlipX(false);
     if (Math.floor(since / 420) !== Math.floor((since - dtMs) / 420)) this.rings.push({ x: a.x, y: a.y, age: 0, ms: 900, rx: 6, ry: 1.8 });
     return a.x > 372;
+  }
+
+  // ---- Old quarry moments (slice 35d) ----------------------------------------------------------
+
+  /** A pebble lets go of the cliff and plinks into the water; the clear, still water carries the rings very far (four, one after another, wide and slow). No tap. */
+  private updatePebbleFall(a: Active, tint: number): boolean {
+    if (a.age < PEBBLE_FALL_MS) {
+      const t = a.age / PEBBLE_FALL_MS;
+      const drop = 70;
+      const px = Math.round(a.x + 3 * t);
+      const py = Math.round(a.y - drop + drop * t * t);
+      this.fx.fillStyle(PAL.outline, 1).fillRect(px - 1, py - 1, 4, 4);
+      this.fx.fillStyle(multiply(Q.slateLight, tint), 1).fillRect(px, py, 2, 2);
+      return false;
+    }
+    // Each ring starts a beat after the last: the first one small and quick, the rest broad.
+    const since = a.age - PEBBLE_FALL_MS;
+    while (a.stage < 4 && since >= a.stage * 520) {
+      if (a.stage === 0) this.hooks.sfx('plop');
+      this.rings.push({ x: a.x + 3, y: a.y, age: 0, ms: 3600 + a.stage * 300, rx: a.stage === 0 ? 14 : 62 + a.stage * 12, ry: a.stage === 0 ? 3.5 : 12 + a.stage * 2.4 });
+      a.stage++;
+    }
+    return a.stage >= 4 && since > 520 * 3 + 4200;
+  }
+
+  /** A glint in the cliff wall: a twinkle that swells and shrinks. The tap (while she is idle) gives the next fossil and opens its card. */
+  private updateFossilGlint(a: Active, alpha: number): boolean {
+    if (a.tappedAge >= 0) return a.tappedAge > 700;
+    const x = Math.round(a.x);
+    const y = Math.round(a.y);
+    const left = Math.min(1, Math.max(0, (a.life - a.age) / 1500));
+    const al = alpha * left;
+    const pulse = 0.5 + 0.5 * Math.sin(a.age / 420);
+    const arm = 2 + Math.round(pulse * 4);
+    this.fx.fillStyle(PAL.white, 0.1 * al).fillRect(x - 12, y - 12, 24, 24);
+    this.fx.fillStyle(PAL.white, (0.4 + 0.5 * pulse) * al).fillRect(x - arm, y, arm * 2 + 1, 1).fillRect(x, y - arm, 1, arm * 2 + 1);
+    this.fx.fillStyle(PAL.gold, 0.85 * al).fillRect(x - 1, y - 1, 3, 3);
+    this.fx.fillStyle(PAL.white, al).fillRect(x, y, 1, 1);
+    return false;
+  }
+
+  /** One bat: a dark flap of two wings and a body, 7 x 3 px, wings up or down. */
+  private bat(g: Phaser.GameObjects.Graphics, x: number, y: number, flap: boolean, alpha: number): void {
+    g.fillStyle(0x16131f, alpha);
+    g.fillRect(x - 1, y, 3, 2);
+    if (flap) {
+      g.fillRect(x - 4, y - 2, 3, 1).fillRect(x + 2, y - 2, 3, 1).fillRect(x - 3, y - 1, 2, 1).fillRect(x + 2, y - 1, 2, 1);
+    } else {
+      g.fillRect(x - 4, y + 1, 3, 1).fillRect(x + 2, y + 1, 3, 1).fillRect(x - 3, y, 2, 1).fillRect(x + 2, y, 2, 1);
+    }
+    g.fillRect(x - 1, y - 1, 1, 1).fillRect(x + 1, y - 1, 1, 1); // the ears
+  }
+
+  /** The bat swarm: bats pour out of the dark crack one after another and wheel away across the sky. A tap and one of them loops round the dock. */
+  private updateBats(a: Active): boolean {
+    const bats = a.bats ?? [];
+    let alive = false;
+    bats.forEach((b, i) => {
+      const t = (a.age - b.at) / 1000;
+      if (t < 0) {
+        alive = true;
+        return;
+      }
+      const fadeOut = Math.min(1, Math.max(0, 1 - (t - 7.5) / 1.5));
+      if (fadeOut <= 0) return;
+      alive = true;
+      // Out of the crack and up and to the left, in a lazy weave (some turn back above the water).
+      const x = BAT_CRACK.x - b.vx * t + Math.sin(t * 2.4 + b.phase) * b.wob * (0.4 + t / 4);
+      const y = BAT_CRACK.y - b.vy * t * 1.4 + Math.sin(t * 3.1 + b.phase) * b.wob * 0.7 + 4 * t * t * (i % 2 ? 1 : -0.5);
+      const flap = Math.floor((a.age + i * 40) / 110) % 2 === 0;
+      this.bat(this.fx, Math.round(x), Math.round(y), flap, Math.min(1, t * 3) * fadeOut * 0.95);
+    });
+    // The dark crack breathes a little while they come out.
+    if (a.age < 6000) this.fx.fillStyle(0x0e1220, 0.35).fillRect(BAT_CRACK.x - 3, BAT_CRACK.y - 8, 6, 22);
+    if (a.stage === 1) {
+      // One bat leaves the swarm for a loop round the dock (two turns), then flies on.
+      const since = (a.age - a.leftAt) / 1000;
+      const loopS = 2.6;
+      let bx: number;
+      let by: number;
+      if (since < 0.9) {
+        const k = since / 0.9;
+        bx = BAT_CRACK.x + (BAT_LOOP.x + BAT_LOOP.r - BAT_CRACK.x) * k;
+        by = BAT_CRACK.y + (BAT_LOOP.y - BAT_CRACK.y) * k * k;
+      } else if (since < 0.9 + loopS) {
+        const ang = ((since - 0.9) / loopS) * Math.PI * 4;
+        bx = BAT_LOOP.x + Math.cos(ang) * BAT_LOOP.r;
+        by = BAT_LOOP.y + Math.sin(ang) * BAT_LOOP.r * 0.5;
+      } else {
+        const k = since - 0.9 - loopS;
+        bx = BAT_LOOP.x + BAT_LOOP.r - k * 90;
+        by = BAT_LOOP.y - k * 50;
+      }
+      if (bx > -10 && by > -10) this.bat(this.topFx, Math.round(bx), Math.round(by), Math.floor(a.age / 90) % 2 === 0, Math.max(0, 1 - Math.max(0, since - 4.2) / 0.8));
+      if (since > 5.2) return true;
+    }
+    return !alive && a.age >= a.life - 2000;
+  }
+
+  /** Thin steam rising from one spot of the water, as if it were warm there. A tap and it stops. */
+  private updateSteam(a: Active, dtMs: number, alpha: number, tint: number): boolean {
+    const stopped = a.tappedAge >= 0;
+    if (!stopped && a.age < a.life - 3500) {
+      a.spawnIn -= dtMs;
+      if (a.spawnIn <= 0) {
+        a.spawnIn = randRange(this.rng, 90, 190);
+        this.wisps.push({ x: a.x + randInt(this.rng, -7, 7), y: a.y, age: 0, phase: this.rng() * 6.28 });
+      }
+    }
+    // A dark patch of calmer water where it comes from, and the warm ring.
+    const calm = alpha * (stopped ? Math.max(0, 1 - a.tappedAge / 900) : Math.min(1, (a.life - a.age) / 2000));
+    this.fx.fillStyle(multiply(PAL.foam, tint), 0.18 * calm);
+    for (const p of ringPoints(11, 2.8)) this.fx.fillRect(Math.round(a.x) + p.x, Math.round(a.y) + 2 + p.y, 1, 1);
+    const RISE_MS = 3600;
+    for (const w of this.wisps) w.age += dtMs * (stopped ? 2.4 : 1);
+    for (const w of this.wisps) {
+      const t = w.age / RISE_MS;
+      if (t >= 1) continue;
+      const x = Math.round(w.x + Math.sin(w.phase + t * 5) * (2 + t * 4));
+      const y = Math.round(w.y - 40 * t);
+      const al = Math.sin(Math.min(1, t) * Math.PI) * 0.8 * alpha;
+      const size = t < 0.3 ? 2 : 3;
+      this.fx.fillStyle(multiply(PAL.white, lift(tint)), al).fillRect(x, y, size, size + (t > 0.5 ? 1 : 0));
+      if (t > 0.25 && t < 0.85) this.fx.fillStyle(multiply(PAL.white, lift(tint)), al * 0.6).fillRect(x + 3, y - 3, 2, 2).fillRect(x - 3, y - 1, 1, 2);
+    }
+    this.wisps = this.wisps.filter((w) => w.age < RISE_MS);
+    if (stopped) return this.wisps.length === 0 || a.tappedAge > 1200;
+    return a.age >= a.life && this.wisps.length === 0;
+  }
+
+  /** A faint pale glow far down in the pit, very slow: it swells over seconds and fades the same way. A tap dims it. */
+  private updateDeepGlow(a: Active, alpha: number): boolean {
+    const gone = a.tappedAge >= 0 ? Math.max(0, 1 - a.tappedAge / 1400) : 1;
+    const env = Math.min(1, a.age / 5000) * Math.min(1, Math.max(0, (a.life - a.age) / 5000)) * gone;
+    if (env <= 0) return a.tappedAge >= 0 || a.age >= a.life;
+    const breathe = 0.7 + 0.3 * Math.sin(a.age / 1500);
+    const cx = Math.round(a.x);
+    const cy = Math.round(a.y);
+    // Stepped, soft ellipses of pale water-green, brightest in the middle (it is a light, so the day tint does not touch it).
+    for (let i = 4; i >= 0; i--) {
+      const rx = 8 + i * 8;
+      const ry = 3 + i * 2.6;
+      const al = 0.05 * (5 - i) * env * breathe * alpha;
+      this.fx.fillStyle(i === 0 ? 0xd8fff0 : 0x9be6d6, al);
+      for (let dy = -Math.round(ry); dy <= Math.round(ry); dy++) {
+        const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy / ry) ** 2)));
+        this.fx.fillRect(cx - half, cy + dy, half * 2 + 1, 1);
+      }
+    }
+    return false;
   }
 
   private updateShape(a: Active, dtMs: number, tint: number): boolean {

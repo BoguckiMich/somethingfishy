@@ -9,7 +9,7 @@ import type { RiverGearOwned } from './current';
 import { LURES, SPIN_ROD, SPIN_ROD_ID, lureById, type Lure } from './data/spinning';
 import { DEEP_NIGHT_PRICE_MULT, RARITY_PRICE_MULT, SHOP } from './data/shop';
 import { inSleepWindow } from './bedtime';
-import { timeOfDay } from './clock';
+import { inWarmWindow, timeOfDay } from './clock';
 import { FOTD_TUNING } from './data/fotd';
 import type { GameEvent } from './events';
 import { sizeShare, type HookedFish } from './fish';
@@ -44,14 +44,21 @@ export interface BagFish {
   river?: true;
   dusk?: true;
   fetch?: true;
+  /** Caught at the Old quarry / by day / between 01:00 and 05:00 / by casting at a shadow (slice 35d, the quarry checklist's story slots). Stored only when true. */
+  quarry?: true;
+  day?: true;
+  warm?: true;
+  sight?: true;
 }
 
-/** Where and how a fish was caught, for the river checklist (slice 25e). */
+/** Where and how a fish was caught, for the river and quarry checklists (slices 25e, 35d). */
 export interface CatchContext {
   /** The place id she fished at. */
   place?: string;
   /** Bestia was playing fetch on the grass at the time. */
   fetch?: boolean;
+  /** The cast showed the bait to a fish shadow (slice 35c). */
+  sight?: boolean;
 }
 
 export interface PlayerState {
@@ -107,6 +114,8 @@ export interface PlayerState {
   camp?: string[];
   /** Where she is (slice 25a): a Location id; missing = Quiet Lake. Read with placeOf() (core/place.ts). */
   place?: string;
+  /** The fossils found at the Old quarry (slice 35d), ids of core/data/fossils in the order found; missing = none. Read with fossilsOf(). */
+  fossils?: string[];
   /** The Stick Museum (slice 26): ids of core/data/sticks in the order found, the fetch rounds finished, and how many sticks were found on which real date (the daily cap). Read with sticksOf() / fetchRoundsOf(). */
   sticks?: string[];
   fetchRounds?: number;
@@ -221,6 +230,7 @@ export function toBagFish(hooked: HookedFish, fotdId?: string, perfect = false, 
   const mult = (fotdId && hooked.speciesId === fotdId ? FOTD_TUNING.priceMult : 1) * (minute !== undefined && inSleepWindow(minute) ? DEEP_NIGHT_PRICE_MULT : 1);
   // The river checklist's story slots (slice 25e): only a river catch carries the tags.
   const river = ctx?.place === 'river-bend';
+  const quarry = ctx?.place === 'old-quarry';
   return {
     ...hooked,
     price: Math.round(priceFor(species, hooked.lengthCm) * mult),
@@ -228,6 +238,11 @@ export function toBagFish(hooked: HookedFish, fotdId?: string, perfect = false, 
     ...(river ? { river: true as const } : {}),
     ...(river && minute !== undefined && timeOfDay(minute) === 'dusk' ? { dusk: true as const } : {}),
     ...(river && ctx?.fetch ? { fetch: true as const } : {}),
+    // The quarry checklist's story slots (slice 35d): only a quarry catch carries these.
+    ...(quarry ? { quarry: true as const } : {}),
+    ...(quarry && minute !== undefined && timeOfDay(minute) === 'day' ? { day: true as const } : {}),
+    ...(quarry && minute !== undefined && inWarmWindow(minute) ? { warm: true as const } : {}),
+    ...(quarry && ctx?.sight ? { sight: true as const } : {}),
   };
 }
 

@@ -102,7 +102,7 @@ export const RIVER_BEND: Location = {
  * Ledge = golden orfe, ruffe, perch, tench; drop-off = whitefish, vendace, perch, pike; the pit = whitefish, burbot, lamprey. The weights are multipliers on
  * the rarity weight (common 60, uncommon 30, rare 10; the burbot is rare, so it has x3 to weigh as much as an uncommon). `times` widen a shared species'
  * hours so every band bites at every hour (the pit's burbot also comes at dusk and its lamprey at dawn: something to catch at the edges of the day).
- * No checklist, story, moments or trophies yet (35d, 35e), so those ids are null and the scene copes. The shelf stands where the dock stands.
+ * Slice 35d gave it a checklist, a story and moments; no trophies yet (35e), so `specials` is off. The shelf stands where the dock stands.
  */
 export const OLD_QUARRY: Location = {
   id: 'old-quarry',
@@ -121,9 +121,10 @@ export const OLD_QUARRY: Location = {
   fishPool: { species: { orfe: 1, ruffe: 1, perch: 1, tench: 1, whitefish: 1, vendace: 1, pike: 1, burbot: 1, lamprey: 1 }, specials: false },
   background: 'quarry',
   spots: { ...QUIET_LAKE.spots, companions: QUIET_COMPANIONS },
-  momentsId: null,
-  checklistId: null,
-  storyPlaceId: null,
+  // Slice 35d: its own moments, checklist "Deep Time" and chapters O1-O7. No trophies yet (35e).
+  momentsId: 'quarry',
+  checklistId: 'old-quarry',
+  storyPlaceId: 'old-quarry',
   shop: OLD_QUARRY_STOCK,
   // Clear water (slice 35c): the cast is aimed with the thumb, and shadows cruise over the ledge and the drop-off (never the pit).
   aim: { minX: 30, maxX: 330, homeX: 256 },

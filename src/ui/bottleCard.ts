@@ -33,9 +33,22 @@ export function showChapterCard(card: ChapterCard, onClose: () => void): PanelHa
   const panel: PanelHandle = openPanel(
     tr(card.title),
     (body) => {
+      // The lines from `plate.from` on are one rusty sign or one folded note (the quarry's O2 and O7).
+      const plateFrom = card.plate?.from ?? card.lines.length;
+      let plate: HTMLElement | null = null;
       card.lines.forEach((raw, i) => {
         const t = tr(raw);
-        if (card.tagLast && i === card.lines.length - 1) {
+        if (card.plate && i >= plateFrom) {
+          if (!plate) {
+            const rust = card.plate.look === 'rust';
+            plate = el(
+              'div',
+              `margin:8px 4px 2px;padding:8px 6px;border:3px solid ${COLORS.outline};border-radius:2px;background:${rust ? '#8a4a2e' : '#f3e3bf'};color:${rust ? '#f3d9a8' : '#241a2e'};font-size:${FS.body}px;line-height:${LINE};letter-spacing:0px;text-align:${rust ? 'center' : 'left'};transform:rotate(${rust ? -1.5 : 1}deg);box-shadow:${rust ? 'inset 0 0 0 2px #6b3a2a, ' : ''}0 2px 0 ${COLORS.outline}`,
+            );
+            body.append(plate);
+          }
+          plate.append(el('div', 'padding:1px 0', t));
+        } else if (card.tagLast && i === card.lines.length - 1) {
           const tag = el(
             'div',
             `display:inline-block;margin:6px 0 2px 8px;padding:6px 12px;border:3px solid ${COLORS.outline};border-radius:3px;background:#f3e3bf;color:#241a2e;font-weight:bold;font-size:${FS.body}px;line-height:${LINE};letter-spacing:1px;transform:rotate(-2deg);box-shadow:0 2px 0 ${COLORS.outline}`,

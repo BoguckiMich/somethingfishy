@@ -11,10 +11,19 @@ export type ChecklistSlot =
   | { kind: 'star'; min: 'silver' | 'gold' }
   /** A river fish with a story told by its catch (slice 25e): caught at dusk, while {dog} played fetch, or perfectly. `label` is what the slot says. */
   | { kind: 'tag'; tag: CatchTag; label: string }
+  /** A fossil found at the Old quarry (slice 35d): shown, not handed in (she keeps it). `label` is what the slot says. */
+  | { kind: 'fossil'; label: string }
   | { kind: 'coins'; amount: number };
 
-/** What a river catch can carry (stored on the bag fish): caught at dusk, while Bestia played fetch, or perfectly. All three also need the fish to come from the River bend. */
-export type CatchTag = 'dusk' | 'fetch' | 'perfect';
+/**
+ * What a catch can carry (stored on the bag fish). The river's: caught at dusk, while Bestia played fetch, or perfectly (all three also need the
+ * fish to come from the River bend). The quarry's (slice 35d): caught by day, between 01:00 and 05:00 ("warm"), or by casting at a shadow ("sight";
+ * all three need a fish of the Old quarry).
+ */
+export type CatchTag = 'dusk' | 'fetch' | 'perfect' | 'day' | 'warm' | 'sight';
+
+/** The tags a quarry catch carries (the rest belong to the river). */
+export const QUARRY_TAGS: readonly CatchTag[] = ['day', 'warm', 'sight'];
 
 export interface ChecklistBundle {
   id: string;
@@ -108,6 +117,46 @@ export const RIVER_CHECKLIST: readonly ChecklistBundle[] = [
   },
 ];
 
+/**
+ * The Old quarry checklist "Deep Time" (slice 35d): STORY.md section 5 plus OLD_QUARRY.md section 8 (the two extra bundles). Bundle ids are saved: never rename.
+ * Clear Water takes any three quarry fish caught by day (deviation: not three different species). Living Fossils wants the two odd catches of the pit.
+ * Gate Key Fund never counts for the gear gates (those count the lake's bundles only).
+ */
+export const QUARRY_CHECKLIST_TITLE = 'Deep Time';
+
+export const QUARRY_CHECKLIST: readonly ChecklistBundle[] = [
+  {
+    id: 'clear-water', name: 'Clear Water', flavour: 'If you can see them, they can see you.',
+    slots: [tag('day', 'a daylight catch'), tag('day', 'a daylight catch'), tag('day', 'a daylight catch')],
+    reward: { coins: 150, worms: 0, bait: { id: 'corn', n: 10 } },
+  },
+  {
+    id: 'living-fossils', name: 'Living Fossils', flavour: 'Older than they look. Much older.',
+    slots: [sp('burbot'), sp('lamprey')],
+    reward: { coins: 250, worms: 0, bait: { id: 'strip', n: 10 } },
+  },
+  {
+    id: 'warm-spring', name: 'Warm Spring', flavour: 'The water came up warm.',
+    slots: [tag('warm', 'a catch at 01 to 05'), tag('warm', 'a catch at 01 to 05')],
+    reward: { coins: 250, worms: 0, bait: { id: 'glow', n: 3 } },
+  },
+  {
+    id: 'gate-key-fund', name: 'Gate Key Fund', flavour: 'Someone has to fix the gate properly.',
+    slots: [{ kind: 'coins', amount: 1500 }],
+    reward: { coins: 0, worms: 0 },
+  },
+  {
+    id: 'sight-unseen', name: 'Sight Unseen', flavour: 'You saw it. It saw you. You won.',
+    slots: [tag('sight', 'a shadow catch'), tag('sight', 'a shadow catch')],
+    reward: { coins: 300, worms: 0 },
+  },
+  {
+    id: 'rock-collection', name: 'Rock Collection', flavour: 'Bestia wants to bury them. No.',
+    slots: [{ kind: 'fossil', label: 'a fossil found' }, { kind: 'fossil', label: 'a fossil found' }],
+    reward: { coins: 0, worms: 10 },
+  },
+];
+
 /** A place's checklist: what the panel is called, what the map button says, and its bundles. */
 export interface PlaceChecklist {
   id: string;
@@ -122,6 +171,7 @@ export interface PlaceChecklist {
 export const CHECKLISTS: readonly PlaceChecklist[] = [
   { id: 'quiet-lake', title: CHECKLIST_TITLE, panelTitle: CHECKLIST_TITLE, label: 'Quiet Lake checklist', bundles: CHECKLIST },
   { id: 'river-bend', title: RIVER_CHECKLIST_TITLE, panelTitle: 'River checklist', label: 'River bend checklist', bundles: RIVER_CHECKLIST },
+  { id: 'old-quarry', title: QUARRY_CHECKLIST_TITLE, panelTitle: 'Quarry checklist', label: 'Old quarry checklist', bundles: QUARRY_CHECKLIST },
 ];
 
 /** The checklist of a place (Quiet Lake's for anything unknown). */

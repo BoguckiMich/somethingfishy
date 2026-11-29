@@ -1,4 +1,5 @@
 import { PAL } from './palette';
+import { FOSSIL_WALL } from './fossilArt';
 import { sprite, type Sprite } from './pixelGrid';
 
 /**
@@ -496,4 +497,6 @@ export const MOMENT_SPRITES: Record<string, Sprite> = {
   heronStand: HERON_STAND,
   heronStep: HERON_STEP,
   stick: STICK,
+  // Old quarry (slice 35d): the fossil fish in the wall (O3)
+  fossilWall: FOSSIL_WALL,
 };
