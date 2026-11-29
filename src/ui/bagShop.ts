@@ -18,6 +18,7 @@ import { RODS } from '../core/data/rods';
 import { NIGHT_KIT } from '../core/data/nightKit';
 import { CAMP_ITEMS } from '../core/data/camp';
 import { RIVER_GEAR_ITEMS, riverGearItem } from '../core/data/riverGear';
+import { QUARRY_GEAR_ITEMS, quarryGearItem } from '../core/data/quarryGear';
 import { LURES, SPIN_ROD } from '../core/data/spinning';
 import { EN, tr } from '../i18n/en';
 import { buyCampItem, hasCamp } from '../core/camp';
@@ -35,6 +36,7 @@ import {
   buyReel,
   buyLure,
   buyRiverGear,
+  buyQuarryGear,
   buySpinRod,
   buyRod,
   buyTreats,
@@ -43,9 +45,11 @@ import {
   equippedReel,
   freeWormsIfStuck,
   hasRiverGear,
+  hasQuarryGear,
   hasSpinRod,
   lureCount,
   ownedRiverGear,
+  ownedQuarryGear,
   nextLine,
   nextReel,
   nextRod,
@@ -421,11 +425,12 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
         tackleEntry(equippedReel(p), 'No reel yet'),
         ...(hasNightKit(p) ? [tackleEntry(NIGHT_KIT, '')] : []),
         ...ownedRiverGear(p).map((g) => tackleEntry(g, '')),
+        ...ownedQuarryGear(p).map((g) => tackleEntry(g, '')),
         ...(hasSpinRod(p) ? [tackleEntry(SPIN_ROD, '')] : []),
       );
 
       // Rods, lines and reels are the lake's section ("Upgrades"); the river sells its own items under `stock.gearTitle` ("River tackle", slice 25g).
-      const lakeGear = stock.gear.some((id) => !riverGearItem(id));
+      const lakeGear = stock.gear.some((id) => !riverGearItem(id) && !quarryGearItem(id));
       body.append(sectionTitle(lakeGear ? 'Upgrades' : stock.gearTitle ?? 'River gear'));
       if (stock.gear.length === 0) body.append(emptyNote(stock.gearEmpty ?? 'Nothing for sale here yet.'));
       const rod = nextRod(p);
@@ -479,6 +484,26 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
                 coins: p.coins,
                 buy: () => {
                   apply(buyRiverGear(store.get(), item.id, stock), item.id);
+                  panel.refresh();
+                },
+              }),
+        );
+      }
+
+      // Quarry tackle (slice 35f): the polarised glasses and the deep sinker, bought once each, behind quarry checklist bundles.
+      for (const item of QUARRY_GEAR_ITEMS.filter((g) => sold(stock, g.id))) {
+        body.append(
+          hasQuarryGear(p, item.id)
+            ? itemCard({ id: item.id, name: item.name, note: 'Owned', effect: item.effect, coins: p.coins })
+            : itemCard({
+                gate: gateOf(item.id),
+                id: item.id,
+                name: item.name,
+                price: item.price,
+                effect: item.effect,
+                coins: p.coins,
+                buy: () => {
+                  apply(buyQuarryGear(store.get(), item.id, stock), item.id);
                   panel.refresh();
                 },
               }),

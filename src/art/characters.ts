@@ -220,9 +220,9 @@ export const ALEX_FEET_Y = 55;
 
 export type AlexHead = 'forward' | 'left' | 'right';
 export const ALEX_HEADS: readonly AlexHead[] = ['forward', 'left', 'right'];
-export const alexKey = (head: AlexHead, breath: 0 | 1) => `alex:${head}:${breath}`;
+export const alexKey = (head: AlexHead, breath: 0 | 1, glasses = false) => `alex:${glasses ? 'g:' : ''}${head}:${breath}`;
 /** The two crank frames (slice 32): the same Alex with her right fist turning the spinning reel. */
-export const alexCrankKey = (head: AlexHead, crank: 0 | 1) => `alex:${head}:crank${crank}`;
+export const alexCrankKey = (head: AlexHead, crank: 0 | 1, glasses = false) => `alex:${glasses ? 'g:' : ''}${head}:crank${crank}`;
 
 /**
  * Hair colour for a pixel. Colours are sampled in head-local rows (y - dy), so the strand pattern
@@ -268,8 +268,8 @@ function paintAlexLegs(p: Pix): void {
   }
 }
 
-/** `crank` (slice 32): one of the two reeling frames of the spinning rod; absent = the usual pose. */
-export function alexSprite(head: AlexHead, breath: 0 | 1, crank?: 0 | 1): Sprite {
+/** `crank` (slice 32): one of the two reeling frames of the spinning rod; absent = the usual pose. `glasses` (slice 35f): the polarised glasses, a dark band over her eye in profile (seen from behind, forward, there is nothing to show). */
+export function alexSprite(head: AlexHead, breath: 0 | 1, crank?: 0 | 1, glasses = false): Sprite {
   const p = new Pix(32, 56);
   const dy = breath;
   // Slim black band tee: narrow shoulders, a waist, a slight flare at the hem.
@@ -333,6 +333,13 @@ export function alexSprite(head: AlexHead, breath: 0 | 1, crank?: 0 | 1): Sprite
     f(12, 10, PAL.alexHairDark);
     f(9, 8, PAL.alexHairLight);
     f(11, 7, PAL.alexHairHi);
+    if (glasses) {
+      // A dark lens over the eye and the arm running back over the temple.
+      f(8, 12, PAL.outline);
+      f(9, 12, PAL.outline);
+      f(10, 12, PAL.outline);
+      f(11, 12, PAL.outline);
+    }
   }
   return p.outline().done();
 }
@@ -354,9 +361,9 @@ export function alexShowOffHandsSprite(): Sprite {
   }
   return p.outline().done();
 }
-export const alexShowOffKey = (breath: 0 | 1) => `alex:showoff:${breath}`;
+export const alexShowOffKey = (breath: 0 | 1, glasses = false) => `alex:showoff:${glasses ? 'g:' : ''}${breath}`;
 
-export function alexShowOffSprite(breath: 0 | 1): Sprite {
+export function alexShowOffSprite(breath: 0 | 1, glasses = false): Sprite {
   const p = new Pix(32, 56);
   const dy = breath;
   // Slim black band tee, seen from the front; the small jagged logo sits low on the chest.
@@ -404,6 +411,15 @@ export function alexShowOffSprite(breath: 0 | 1): Sprite {
   // Minimal face: 1 px eyes, a faint nose, a tiny smile.
   p.set(13, 10 + dy, PAL.outline);
   p.set(18, 10 + dy, PAL.outline);
+  if (glasses) {
+    // Polarised glasses (slice 35f): two dark lenses, a bridge and the arms to the hair.
+    p.rect(12, 10 + dy, 3, 1, PAL.outline);
+    p.rect(17, 10 + dy, 3, 1, PAL.outline);
+    p.set(15, 10 + dy, PAL.outline);
+    p.set(16, 10 + dy, PAL.outline);
+    p.set(11, 10 + dy, PAL.outline);
+    p.set(20, 10 + dy, PAL.outline);
+  }
   p.set(16, 12 + dy, PAL.skinShade);
   p.set(14, 14 + dy, PAL.skinShade);
   p.set(15, 15 + dy, PAL.skinShade);

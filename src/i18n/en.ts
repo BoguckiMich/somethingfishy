@@ -61,6 +61,9 @@ export const EN = {
   /** Pajkel, the first cast at the river with the trotting float / the heavy lead (slice 25g). */
   floatLine: 'That float rides it nicely. Longer in the seam.',
   leadLine: 'The lead holds it down there. Patient fish like that.',
+  /** Pajkel, the first cast at the quarry with the polarised glasses / the first cast into the pit with the deep sinker (slice 35f). */
+  glassesLine: 'Glasses on. Now I can see them glaring back.',
+  sinkerLine: 'That sinker gets it right down to the old ones.',
   /** Pajkel, when the spinning rod is bought (slice 32); W.'s note on the River bend's notice board (there is no tappable hut note, so the board carries it). */
   spinLine: 'Hold to reel, let go to let it flutter. Watch for a shadow.',
   spinNoteW: "Fast for trout and asp, slow for pike. They hit when you stop. Don't let it rest on the roots. - W.",

@@ -56,7 +56,8 @@ import { showMapPanel } from '../ui/mapPanel';
 import { canOpenMap, napAvailable, openPlaceIds } from '../core/carMap';
 import { showNapCard } from '../ui/napCard';
 import { aimCastX, castDistance, chargePower } from '../core/casting';
-import { forceShadows, lureShadow, newShadows, releaseShadow, shadowField, sightAt, spookShadow, takeShadow, tickShadows, weatherClarity, castable, type Shadow, type ShadowEnv, type ShadowField } from '../core/shadows';
+import { QUARRY_GEAR, glassesOn } from '../core/quarryGear';
+import { forceShadows, lureShadow, newShadows, releaseShadow, shadowField, sightAt, lureRadius, spookShadow, takeShadow, tickShadows, weatherClarity, castable, type Shadow, type ShadowEnv, type ShadowField } from '../core/shadows';
 import { ShadowView } from './ShadowView';
 import { advanceClock, daylight, formatClock, NEW_GAME_CLOCK, timeOfDay, type GameClock } from '../core/clock';
 import { FISH_PATTERNS, type FishProfile } from '../core/catchBar';
@@ -110,6 +111,7 @@ import {
   newPlayer,
   releasePending,
   riverGearOf,
+  quarryGearOf,
   takeLureReturn,
   swapForCheapest,
   toBagFish,
@@ -389,9 +391,10 @@ export class LakeScene extends Phaser.Scene {
     weatherFx: () => this.weatherNow(),
     flow: () => this.riverFlowRate() * this.devFlow,
     riverGear: () => riverGearOf(this.player),
+    quarryGear: () => quarryGearOf(this.player),
     catchStyle: () => this.catchStyleNow(),
     lucky: () => luckyChargesOf(this.player) > 0,
-    sight: (x, distanceM) => sightAt(this.shadows, x, distanceToY(distanceM)),
+    sight: (x, distanceM) => sightAt(this.shadows, x, distanceToY(distanceM), lureRadius(this.glassesOn())),
   };
   /** A DOM panel (bag, shop) or the bag-full card is open: the lake waits. */
   private panel: PanelHandle | null = null;
@@ -762,6 +765,9 @@ export class LakeScene extends Phaser.Scene {
     const gearParam = (params.get('gear') ?? '').split(',');
     if (gearParam.includes('float')) this.setPlayer({ ...this.player, riverFloat: true });
     if (gearParam.includes('lead')) this.setPlayer({ ...this.player, riverLead: true });
+    // Slice 35f: ?gear=glasses,sinker owns the quarry gear.
+    if (gearParam.includes('glasses')) this.setPlayer({ ...this.player, glasses: true });
+    if (gearParam.includes('sinker')) this.setPlayer({ ...this.player, sinker: true });
     if (params.get('debug') === 'bedtime') this.clock = { ...this.clock, minute: 23 * 60 + 59.5 };
     if (params.get('debug') === 'warn') this.clock = { ...this.clock, minute: 59 + 50 / 60 };
     if (params.get('debug') === 'sleep') this.clock = { ...this.clock, minute: 119.5 };
@@ -2426,7 +2432,10 @@ export class LakeScene extends Phaser.Scene {
           const castsBefore = spinCastCount(this.player.seen);
           this.setPlayer({ ...this.player, seen: markSpinCast(this.player.seen) });
           this.spin.begin(e.lure, castsBefore);
-        } else this.onRiverGearCast();
+        } else {
+          this.onRiverGearCast();
+          this.onQuarryGearCast(e.distanceM);
+        }
         // The state is still the charging one: a fuller charge makes a higher, louder whoosh.
         sound.play('cast', { charge: s.kind === 'charging' ? chargePower(s.heldMs) : 0.5 });
         break;
@@ -2448,6 +2457,17 @@ export class LakeScene extends Phaser.Scene {
     if (!next) return;
     this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, next) });
     this.companions.say(next === 'riverFloat' ? EN.floatLine : EN.leadLine);
+  }
+
+  /** The first cast at the quarry with the polarised glasses, and the first into the pit with the deep sinker, Pajkel says so (saved like the hints; once each). */
+  private onQuarryGearCast(distanceM: number): void {
+    if (this.loc.id !== QUARRY_GEAR.placeId || !this.pajCanSpeak() || this.companions.state.bubble !== null) return;
+    const gear = quarryGearOf(this.player);
+    const inPit = zoneAt(this.loc, distanceM).id === QUARRY_GEAR.sinkerBandId;
+    const next = gear.glasses && !isSeen(this.player.seen, 'glassesLine') ? 'glassesLine' : gear.sinker && inPit && !isSeen(this.player.seen, 'sinkerLine') ? 'sinkerLine' : undefined;
+    if (!next) return;
+    this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, next) });
+    this.companions.say(next === 'glassesLine' ? EN.glassesLine : EN.sinkerLine);
   }
 
   private addRipple(distanceM: number, big: boolean): void {
@@ -3417,7 +3437,8 @@ export class LakeScene extends Phaser.Scene {
     const showingOff = this.state.kind === 'caught';
     const cranking = this.state.kind === 'spinning' && this.state.spin.holding;
     const head = this.lookOverride ?? this.look.dir;
-    this.alexImg.setTexture(showingOff ? alexShowOffKey(breath) : cranking ? alexCrankKey(head, crankFrame(this.elapsed)) : alexKey(head, breath));
+    const gl = this.glassesOn();
+    this.alexImg.setTexture(showingOff ? alexShowOffKey(breath, gl) : cranking ? alexCrankKey(head, crankFrame(this.elapsed), gl) : alexKey(head, breath, gl));
     this.showOffFish.setVisible(showingOff);
     this.showOffHands.setVisible(showingOff);
     if (this.state.kind === 'caught') {
@@ -4409,7 +4430,12 @@ export class LakeScene extends Phaser.Scene {
 
   /** What the shadows need to know about the world right now (slice 35c). */
   private shadowEnv(): ShadowEnv {
-    return { field: this.shadowArea!, location: this.loc, timeOfDay: timeOfDay(this.clock.minute), minute: this.clock.minute, weather: this.weatherId() };
+    return { field: this.shadowArea!, location: this.loc, timeOfDay: timeOfDay(this.clock.minute), minute: this.clock.minute, weather: this.weatherId(), glasses: this.glassesOn() };
+  }
+
+  /** The polarised glasses are on (slice 35f): owned, and at the quarry. */
+  private glassesOn(): boolean {
+    return glassesOn(quarryGearOf(this.player), this.loc.id);
   }
 
   /** How strongly a shadow with this fade (`life`) shows: the weathers' clarity mixed by how much of each is on screen, so a change of weather crossfades. */
@@ -4419,7 +4445,7 @@ export class LakeScene extends Phaser.Scene {
     for (const id of WEATHER_IDS) {
       const v = this.weatherVis(id);
       shown += v;
-      c += v * weatherClarity(id, this.shadows.clockMs, phase);
+      c += v * weatherClarity(id, this.shadows.clockMs, phase, this.glassesOn());
     }
     return life * (c + Math.max(0, 1 - shown));
   }

@@ -6,6 +6,7 @@ import { CAMP_ITEMS } from '../core/data/camp';
 import { NIGHT_KIT } from '../core/data/nightKit';
 import { RODS } from '../core/data/rods';
 import { RIVER_GEAR_ITEMS } from '../core/data/riverGear';
+import { QUARRY_GEAR_ITEMS } from '../core/data/quarryGear';
 import { LURES, SPIN_ROD_ID } from '../core/data/spinning';
 import { PAL } from './palette';
 import { TRANSPARENT, type Sprite } from './pixelGrid';
@@ -24,6 +25,7 @@ const GROUPS: Record<string, string[]> = {
   nightKit: [NIGHT_KIT.id],
   camp: CAMP_ITEMS.map((c) => c.id),
   riverGear: RIVER_GEAR_ITEMS.map((g) => g.id),
+  quarryGear: QUARRY_GEAR_ITEMS.map((g) => g.id),
   spinning: [SPIN_ROD_ID, ...LURES.map((l) => l.id)],
   bags: BAGS.filter((b) => b.price > 0).map((b) => b.id),
 };

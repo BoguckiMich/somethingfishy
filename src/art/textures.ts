@@ -281,11 +281,14 @@ export { dogKey };
 
 /** Alex, Pajkel (seated and walking), the dog, plus the small props. */
 function createCharacterTextures(scene: Phaser.Scene): void {
-  for (const head of ALEX_HEADS) {
-    for (const b of [0, 1] as const) addRaster(scene, alexKey(head, b), () => Raster.fromSprite(alexSprite(head, b)));
-    for (const c of [0, 1] as const) addRaster(scene, alexCrankKey(head, c), () => Raster.fromSprite(alexSprite(head, 0, c)));
+  // Alex also has a pair with the polarised glasses on (slice 35f), keyed `alex:g:...`.
+  for (const g of [false, true]) {
+    for (const head of ALEX_HEADS) {
+      for (const b of [0, 1] as const) addRaster(scene, alexKey(head, b, g), () => Raster.fromSprite(alexSprite(head, b, undefined, g)));
+      for (const c of [0, 1] as const) addRaster(scene, alexCrankKey(head, c, g), () => Raster.fromSprite(alexSprite(head, 0, c, g)));
+    }
+    for (const b of [0, 1] as const) addRaster(scene, alexShowOffKey(b, g), () => Raster.fromSprite(alexShowOffSprite(b, g)));
   }
-  for (const b of [0, 1] as const) addRaster(scene, alexShowOffKey(b), () => Raster.fromSprite(alexShowOffSprite(b)));
   addRaster(scene, ALEX_HANDS_KEY, () => Raster.fromSprite(alexShowOffHandsSprite()));
   for (const sp of SPECIES) {
     for (const cls of FISH_SIZE_CLASSES) addRaster(scene, fishKey(sp.id, cls), () => Raster.fromSprite(fishSprite(sp.id, cls)));

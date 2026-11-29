@@ -6,6 +6,8 @@ import { NIGHT_KIT } from './data/nightKit';
 import { LINES, REELS } from './data/tackle';
 import { RIVER_GEAR_ITEMS, riverGearItem } from './data/riverGear';
 import type { RiverGearOwned } from './current';
+import { QUARRY_GEAR_ITEMS, quarryGearItem } from './data/quarryGear';
+import type { QuarryGearOwned } from './quarryGear';
 import { LURES, SPIN_ROD, SPIN_ROD_ID, lureById, type Lure } from './data/spinning';
 import { DEEP_NIGHT_PRICE_MULT, RARITY_PRICE_MULT, SHOP } from './data/shop';
 import { inSleepWindow } from './bedtime';
@@ -88,6 +90,9 @@ export interface PlayerState {
   /** Owns the river gear (slice 25g): the trotting float and the heavy lead; missing = no. Read with riverGearOf(). */
   riverFloat?: boolean;
   riverLead?: boolean;
+  /** Owns the quarry gear (slice 35f): the polarised glasses and the deep sinker; missing = no. Read with quarryGearOf(). */
+  glasses?: boolean;
+  sinker?: boolean;
   /** The spinning rod (slice 32), bought at the River bend; missing = no. Read with hasSpinRod(). */
   spinRod?: boolean;
   /** Lures owned, by lure id (slice 32); missing = none. Read with lureCount(). */
@@ -393,6 +398,29 @@ export function buyRiverGear(state: PlayerState, id: string, stock: ShopStock = 
 
 /** The river gear she owns, as the items (for "Your tackle"). */
 export const ownedRiverGear = (p: PlayerState) => RIVER_GEAR_ITEMS.filter((g) => p[g.flag] === true);
+
+// ---- Quarry gear (slice 35f) -----------------------------------------------------------------
+
+/** Which quarry gear she owns (both passive and always on; they act only at the Old quarry). */
+export const quarryGearOf = (p: PlayerState): QuarryGearOwned => ({ glasses: p.glasses === true, sinker: p.sinker === true });
+
+export const hasQuarryGear = (p: PlayerState, id: string): boolean => {
+  const item = quarryGearItem(id);
+  return item !== undefined && p[item.flag] === true;
+};
+
+/** Buys the polarised glasses or the deep sinker (once each): sold at the quarry only, behind quarry checklist bundles. */
+export function buyQuarryGear(state: PlayerState, id: string, stock: ShopStock = QUIET_LAKE_STOCK): Outcome {
+  const item = quarryGearItem(id);
+  if (!item || !sold(stock, item.id)) return fail(state, 'notSoldHere');
+  if (hasQuarryGear(state, id)) return fail(state, 'owned');
+  if (!gearUnlocked(item.id, state)) return fail(state, 'locked');
+  if (state.coins < item.price) return fail(state, 'needCoins', item.price - state.coins);
+  return { ok: true, state: { ...state, coins: state.coins - item.price, [item.flag]: true } };
+}
+
+/** The quarry gear she owns, as the items (for "Your tackle"). */
+export const ownedQuarryGear = (p: PlayerState) => QUARRY_GEAR_ITEMS.filter((g) => p[g.flag] === true);
 
 // ---- Spinning (slice 32) ---------------------------------------------------------------------------
 
