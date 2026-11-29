@@ -30,9 +30,11 @@ describe('napAvailable', () => {
   it('says why not while they play fetch', () => {
     for (const mode of ['play', 'leaving', 'returning']) expect(napAvailable({ ...dock, mode })).toEqual({ available: false, reason: '{companion} is busy playing' });
   });
-  it('says why not while asleep or on the way', () => {
-    expect(napAvailable({ ...dock, mode: 'bed', asleepInCar: true }).reason).toBe("They're already asleep");
-    expect(napAvailable({ ...dock, mode: 'bed' }).available).toBe(false);
+  it('works while they are asleep in the car (2026-11-29), not while they are on the way', () => {
+    expect(napAvailable({ ...dock, mode: 'bed', asleepInCar: true })).toEqual({ available: true, reason: '' });
+    expect(napAvailable({ ...dock, mode: 'bed', asleepInCar: true, fishing: 'waiting' }).available).toBe(false);
+    expect(napAvailable({ ...dock, mode: 'bed', asleepInCar: true, cooldownLeftMs: 5000 }).available).toBe(false);
+    expect(napAvailable({ ...dock, mode: 'bed' })).toEqual({ available: false, reason: "They're heading to the car" });
   });
   it('not while the bobber waits', () => {
     expect(napAvailable({ ...dock, fishing: 'waiting' })).toEqual({ available: false, reason: 'Reel in first' });

@@ -1360,18 +1360,23 @@ export class LakeScene extends Phaser.Scene {
     }
   }
 
-  /** The nap card: only from the dock, with Alex idle. */
+  /** The nap card: from the dock, or with them already asleep in the car (2026-11-29), with Alex idle. */
   private openNapCard(): void {
     const c = this.companions.state;
-    if (this.state.kind !== 'idle' || this.panel || c.mode !== 'dock') return;
+    if (this.state.kind !== 'idle' || this.panel || (c.mode !== 'dock' && !isInCar(c))) return;
     this.swallowUp = false;
     this.panel = showNapCard(
       hasNightKit(this.player),
       (o) => {
         this.napTarget = o;
-        startNap(this.companions.state);
-        // The walk to the car takes a while before the screen fades: say so (balance A2).
-        this.showToast('Off to nap...');
+        const cs = this.companions.state;
+        // Already asleep in the car: no walk, the night's sleep becomes the nap and the fade starts at once (2026-11-29).
+        if (isInCar(cs) && cs.bed) cs.bed.kind = 'nap';
+        else {
+          startNap(cs);
+          // The walk to the car takes a while before the screen fades: say so (balance A2).
+          this.showToast('Off to nap...');
+        }
       },
       () => {
         this.panel = null;
