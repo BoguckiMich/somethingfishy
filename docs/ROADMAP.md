@@ -151,8 +151,10 @@ Review phase B folded in.
 - [ ] Choose your character (Alex the default); decide personal vs public content (Pajkel, Bestia, "DS4", band nods)
 - [ ] Polish translation with real plurals; migrate remaining strings into `src/i18n/`
 - [ ] Capacitor Android build (target API 36), edge-to-edge safe areas, Android Back closes panels
-- [ ] Save durability (Capacitor Preferences mirror, bounded numbers, migration test), local error log + "Copy
-      diagnostic log", `webglcontextlost` recovery, pause/persist on app state change
+- [ ] Save durability (Capacitor Preferences mirror, ~~bounded numbers~~, migration test), ~~local error log + "Copy
+      diagnostic log"~~, ~~`webglcontextlost` recovery~~, ~~pause/persist on app state change~~ — partly done in slice 38 (built, awaiting
+      review): bounded save numbers, local error log + diagnostic copy button, boot error screen, WebGL context-loss reload,
+      save on hide/pagehide (already existed). Still open: Capacitor Preferences mirror, migration test.
 - [ ] Performance + battery on a mid-range Android (FPS overlay, atlas, pre-baked glows)
 - [ ] Accessibility: dim text contrast, ≥44 px map pins, reduced motion
 - [ ] Privacy page, About & licences (VT323 OFL, Phaser MIT), Data safety, store art and screenshots

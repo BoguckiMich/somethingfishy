@@ -65,11 +65,17 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 /** Integer ≥ min, or the fallback for anything that is not a finite number. */
 const intAtLeast = (v: unknown, min: number, fallback: number): number => (isNum(v) ? Math.max(min, Math.floor(v)) : fallback);
 
+/** Generous caps (slice 38): a corrupted or hand-edited save can never make a number absurd; far above anything play reaches. */
+export const SAVE_LIMITS = { coins: 9_999_999, worms: 99_999, day: 99_999, counter: 999_999, bagLength: 1_000, bagWeight: 1_000_000, bagPrice: 1_000_000, target: 999 } as const;
+
+/** Integer in [min, max], or the fallback for anything that is not a finite number (Infinity, NaN, strings...). */
+export const clampInt = (v: unknown, min: number, max: number, fallback: number): number => (isNum(v) ? Math.min(max, Math.max(min, Math.floor(v))) : fallback);
+
 function normalizeBagFish(v: unknown): BagFish | null {
   if (!isObj(v) || typeof v.speciesId !== 'string' || !speciesById(v.speciesId)) return null;
   if (!isNum(v.lengthCm) || !isNum(v.weightG) || !isNum(v.price)) return null;
   if (v.lengthCm <= 0 || v.weightG <= 0 || v.price < 0) return null;
-  return { speciesId: v.speciesId, lengthCm: v.lengthCm, weightG: v.weightG, price: v.price, ...(v.perfect === true ? { perfect: true as const } : {}), ...(v.river === true ? { river: true as const } : {}), ...(v.dusk === true ? { dusk: true as const } : {}), ...(v.fetch === true ? { fetch: true as const } : {}), ...(v.quarry === true ? { quarry: true as const } : {}), ...(v.day === true && v.quarry === true ? { day: true as const } : {}), ...(v.warm === true && v.quarry === true ? { warm: true as const } : {}), ...(v.sight === true && v.quarry === true ? { sight: true as const } : {}) };
+  return { speciesId: v.speciesId, lengthCm: Math.min(SAVE_LIMITS.bagLength, v.lengthCm), weightG: Math.min(SAVE_LIMITS.bagWeight, v.weightG), price: Math.min(SAVE_LIMITS.bagPrice, v.price), ...(v.perfect === true ? { perfect: true as const } : {}), ...(v.river === true ? { river: true as const } : {}), ...(v.dusk === true ? { dusk: true as const } : {}), ...(v.fetch === true ? { fetch: true as const } : {}), ...(v.quarry === true ? { quarry: true as const } : {}), ...(v.day === true && v.quarry === true ? { day: true as const } : {}), ...(v.warm === true && v.quarry === true ? { warm: true as const } : {}), ...(v.sight === true && v.quarry === true ? { sight: true as const } : {}) };
 }
 
 function normalizeLog(v: unknown): FishLog {
@@ -83,7 +89,7 @@ function normalizeLog(v: unknown): FishLog {
     const sp = speciesById(id)!;
     const base = starFor(sp, e.bestLengthCm);
     const bestTier = isTier(e.bestTier) && TIER_RANK[e.bestTier] > TIER_RANK[base] ? { bestTier: e.bestTier } : {};
-    log[id] = { count: Math.floor(e.count), bestLengthCm: e.bestLengthCm, bestWeightG: e.bestWeightG, ...bestTier };
+    log[id] = { count: Math.min(SAVE_LIMITS.counter, Math.floor(e.count)), bestLengthCm: Math.min(SAVE_LIMITS.bagLength, e.bestLengthCm), bestWeightG: Math.min(SAVE_LIMITS.bagWeight, e.bestWeightG), ...bestTier };
   }
   return log;
 }
@@ -101,7 +107,7 @@ function normalizeQuest(v: unknown): Quest | null {
   if (!isObj(v) || !QUEST_KINDS.includes(v.kind as Quest['kind']) || !isObj(v.params) || !isObj(v.reward)) return null;
   const kind = v.kind as Quest['kind'];
   if (!isNum(v.params.target) || v.params.target < 1) return null;
-  const target = Math.floor(v.params.target);
+  const target = Math.min(SAVE_LIMITS.target, Math.floor(v.params.target));
   const params: Quest['params'] = { target };
   if (kind === 'catchSpecies') {
     const sp = typeof v.params.speciesId === 'string' ? speciesById(v.params.speciesId) : undefined;
@@ -202,8 +208,8 @@ function normalizePlayer(v: unknown): PlayerState {
   // The bag tier (slice 36): a known bought tier or no key (the starter bag); the fish are kept up to the owned size.
   const bagId = BAGS.some((b) => b.id === p.bagId && b.price > 0) ? (p.bagId as string) : undefined;
   return {
-    coins: intAtLeast(p.coins, 0, SHOP.startCoins),
-    worms: intAtLeast(p.worms, 0, SHOP.startWorms),
+    coins: clampInt(p.coins, 0, SAVE_LIMITS.coins, SHOP.startCoins),
+    worms: clampInt(p.worms, 0, SAVE_LIMITS.worms, SHOP.startWorms),
     // Special baits and the chosen one: nothing stored when there is nothing (older saves have neither key).
     ...(Object.keys(normalizeBaits(p.baits)).length > 0 ? { baits: normalizeBaits(p.baits) } : {}),
     ...(typeof p.baitId === 'string' && baitById(p.baitId) ? { baitId: p.baitId } : {}),
@@ -242,7 +248,7 @@ function normalizePlayer(v: unknown): PlayerState {
     // The date of Pajkel's weather line (slice 23b): a valid date or no key.
     ...(normalizeWeatherSeen(p.weatherSeen) ? { weatherSeen: normalizeWeatherSeen(p.weatherSeen) } : {}),
     // The last nap (balance A2): a finite stamp or no key.
-    ...(typeof p.napAt === 'number' && Number.isFinite(p.napAt) && p.napAt > 0 ? { napAt: Math.floor(p.napAt) } : {}),
+    ...(typeof p.napAt === 'number' && Number.isFinite(p.napAt) && p.napAt > 0 ? { napAt: Math.min(8.64e15, Math.floor(p.napAt)) } : {}),
     // The trophy board (slice 23d): stored only when a rare fish was caught (older saves have no key).
     ...(Object.keys(normalizeTrophies(p.trophies)).length > 0 ? { trophies: normalizeTrophies(p.trophies) } : {}),
     // Where she is (slice 25a): stored only away from Quiet Lake (older saves have no key).
@@ -253,7 +259,7 @@ function normalizePlayer(v: unknown): PlayerState {
     ...(normalizeFossils(p.fossils).length > 0 ? { fossils: normalizeFossils(p.fossils) } : {}),
     // The Stick Museum and the skip record (slice 26): each key only when there is something to keep (older saves have none).
     ...(normalizeSticks(p.sticks).length > 0 ? { sticks: normalizeSticks(p.sticks) } : {}),
-    ...(isNum(p.fetchRounds) && p.fetchRounds >= 1 ? { fetchRounds: Math.floor(p.fetchRounds) } : {}),
+    ...(isNum(p.fetchRounds) && p.fetchRounds >= 1 ? { fetchRounds: Math.min(SAVE_LIMITS.counter, Math.floor(p.fetchRounds)) } : {}),
     ...(isValidDate(p.stickDay) && isNum(p.stickDayN) && p.stickDayN >= 1 ? { stickDay: p.stickDay, stickDayN: Math.min(99, Math.floor(p.stickDayN)) } : {}),
     ...(isNum(p.skipsBest) && p.skipsBest >= 1 ? { skipsBest: Math.min(5, Math.floor(p.skipsBest)) } : {}),
     ...(isValidDate(p.skipsLineDay) ? { skipsLineDay: p.skipsLineDay } : {}),
@@ -269,7 +275,7 @@ function normalizePlayer(v: unknown): PlayerState {
 function normalizeClock(v: unknown): GameClock {
   const c = isObj(v) ? v : {};
   const minute = isNum(c.minute) ? c.minute : NEW_GAME_CLOCK.minute;
-  return { day: intAtLeast(c.day, 1, 1), minute: Math.min(Math.max(0, minute), MINUTES_PER_DAY - 0.001) };
+  return { day: clampInt(c.day, 1, SAVE_LIMITS.day, 1), minute: Math.min(Math.max(0, minute), MINUTES_PER_DAY - 0.001) };
 }
 
 /** Anything → a valid current-version save. Never throws. */

@@ -7,9 +7,20 @@ import { loadFonts } from './font';
 import { pickRenderScale } from './renderScale';
 import { LakeScene } from './scenes/LakeScene';
 import { setupUpdateToast } from './ui/updateToast';
+import { createBootGuard } from './core/errorLog';
+import { installErrorLog, logError } from './errorLog';
+import { installWebglRecovery } from './webglRecovery';
+import { showBootError } from './ui/bootError';
 
 export const GAME_WIDTH = 360;
 export const GAME_HEIGHT = 640;
+
+// Errors go to the local log (slice 38); any that arrive before the first frames show the boot error card.
+const bootGuard = createBootGuard(() => showBootError());
+installErrorLog((e) => bootGuard.fail(e));
+// Dev only: ?debug=booterror shows the boot error card at once (pageParams is empty in production).
+const bootErrorFlag = pageParams().get('debug') === 'booterror';
+if (bootErrorFlag) showBootError();
 
 // Sound unlocks on the first tap; dev-flag URLs (the sandbox) never write the settings.
 let storage: Storage | undefined;
@@ -23,7 +34,7 @@ sound.init(storage, !isSandbox([...pageParams().keys()]));
 // Phaser draws text on a canvas, so the pixel font must be ready before any text is created.
 setupUpdateToast();
 
-void loadFonts().then(() => {
+if (!bootErrorFlag) void loadFonts().then(() => {
   const k = pickRenderScale();
   const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -39,6 +50,8 @@ void loadFonts().then(() => {
   },
   scene: [LakeScene],
   });
+  game.events.on(Phaser.Core.Events.POST_STEP, () => bootGuard.frame());
+  game.events.once(Phaser.Core.Events.READY, () => installWebglRecovery(game.canvas));
   game.events.once(Phaser.Core.Events.READY, () => installHarness(game));
   // pixelArt makes the canvas nearest-neighbour; when the CSS size is not the backing size (non-integer
   // phone scale) a smooth resample keeps the hi-res text clean instead of dropping pixels.
@@ -46,4 +59,8 @@ void loadFonts().then(() => {
     const exact = Math.abs(Math.min(window.innerWidth / GAME_WIDTH, window.innerHeight / GAME_HEIGHT) * (window.devicePixelRatio || 1) - k) < 0.02;
     if (!exact) game.canvas.style.imageRendering = 'auto';
   });
+}).catch((e: unknown) => {
+  // The game could not be created at all (WebGL missing, a bad scene, ...).
+  logError('boot', e);
+  showBootError();
 });
