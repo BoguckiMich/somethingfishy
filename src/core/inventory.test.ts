@@ -225,6 +225,17 @@ describe('freeWormsIfStuck (soft-lock guard)', () => {
     expect(r.granted).toBe(true);
     expect(r.state.worms).toBe(5);
   });
+  it('does nothing while she has dishes, a cooking job or a lure', () => {
+    const dish = { speciesId: 'perch', method: 'grill', price: 5 } as never;
+    const job = { speciesId: 'perch', method: 'grill', startAt: 0, price: 5 } as never;
+    for (const p of [
+      { ...newPlayer(), worms: 0, coins: 0, dishes: [dish] },
+      { ...newPlayer(), worms: 0, coins: 0, cooking: [job] },
+      { ...newPlayer(), worms: 0, coins: 0, spinRod: true, lures: { wobbler: 1 } },
+    ] as PlayerState[]) {
+      expect(freeWormsIfStuck(p).granted).toBe(false);
+    }
+  });
   it('does nothing if any way out remains', () => {
     for (const p of [
       { ...newPlayer(), worms: 1 },

@@ -104,7 +104,6 @@ import {
   canCast,
   chosenBait,
   chosenLure,
-  cheapestIndex,
   effectiveBarGear,
   equippedRod,
   freeWormsIfStuck,
@@ -118,15 +117,15 @@ import {
   riverGearOf,
   quarryGearOf,
   takeLureReturn,
-  swapForCheapest,
   toBagFish,
   type BagFish,
   type PlayerState,
 } from '../core/inventory';
-import { FIGHT_TUNING, INITIAL_STATE, step, type FishingInput, type FishingState, type SessionContext } from '../core/fishingSession';
+import { FIGHT_TUNING, INITIAL_STATE, gearOfFight, step, type FishingInput, type FishingState, type SessionContext } from '../core/fishingSession';
 import type { SoundSettings } from '../core/soundSettings';
 import { clearProfile, DEFAULT_PROFILE, loadProfile, normalizeProfile, saveProfile, type Profile } from '../core/profile';
 import { EN, setTextContext, tr, WATER_BY_BACKGROUND } from '../i18n/en';
+import { cheapestSwappable, swapForCheapestOrdinary } from '../core/keepers';
 import { showBagFullCard } from '../ui/bagFullCard';
 import { showBagWarnCard } from '../ui/bagWarnCard';
 import { ackBagWarning, bagSlotsOf, newBagWarning, nextBag, shouldWarnAtCast, syncBagWarning, type BagWarning } from '../core/bags';
@@ -598,6 +597,8 @@ export class LakeScene extends Phaser.Scene {
   private catchFotd = false;
   /** The caught fish fits an open checklist slot and has room in the bag (slice 20). */
   private catchFits = false;
+  /** The game minute the catch was noted at (the bag entry and the checklist check use this one, not the clock seconds later). */
+  private catchMinute = 0;
   private caughtFits!: Phaser.GameObjects.Text;
   private caughtFitsBack!: Phaser.GameObjects.Graphics;
   private caughtStarsBack!: Phaser.GameObjects.Graphics;
@@ -1288,10 +1289,9 @@ export class LakeScene extends Phaser.Scene {
     if (this.kitchenCheckMs >= 400 && jobsOf(this.player).length > 0) {
       this.kitchenCheckMs = 0;
       const r = collectDone(this.player, gameMinute(this.clock));
-      if (r.events.length > 0) {
-        this.setPlayer(r.player);
-        for (const e of r.events) this.onDishDone(e);
-      }
+      // The player can change without an event (a job from the future is clamped back), so apply it whenever it differs.
+      if (r.player !== this.player) this.setPlayer(r.player);
+      for (const e of r.events) this.onDishDone(e);
     }
     // One line at a time, once the bubble is free and Pajkel is up and about.
     const c = this.companions.state;
@@ -2109,10 +2109,11 @@ export class LakeScene extends Phaser.Scene {
     const r = recordCatch(this.player.log, hooked, perfect);
     const species = speciesById(hooked.speciesId);
     this.catchPerfect = perfect;
+    this.catchMinute = this.clock.minute;
     this.catchFetch = this.companions.state.mode === 'play';
     this.catchStar = species ? catchTierFor(species, hooked.lengthCm, perfect) : 'none';
     this.catchFotd = hooked.speciesId === this.fotdId();
-    this.catchFits = !slipsAway(hooked.speciesId) && !isTrophy(species) && this.player.bag.length < bagSlotsOf(this.player) && this.loc.checklistId !== null && fittingSlots(this.player, toBagFish(hooked, undefined, perfect, this.clock.minute, this.catchCtx()), this.loc.checklistId).length > 0;
+    this.catchFits = !slipsAway(hooked.speciesId) && !isTrophy(species) && this.player.bag.length < bagSlotsOf(this.player) && this.loc.checklistId !== null && fittingSlots(this.player, toBagFish(hooked, undefined, perfect, this.catchMinute, this.catchCtx()), this.loc.checklistId).length > 0;
     // The catch also moves today's quests (the game clock gives the time of day, the log the record).
     const q = applyCatchToPlayer({ ...this.player, log: r.log }, {
       speciesId: hooked.speciesId,
@@ -2200,7 +2201,7 @@ export class LakeScene extends Phaser.Scene {
       else if (this.catchTrophy === 'same') this.showToast(TROPHY_TEXT.backInLake);
       return;
     }
-    const r = addCatch(this.player, hooked, this.fotdId(), this.catchPerfect, this.clock.minute, this.catchCtx());
+    const r = addCatch(this.player, hooked, this.fotdId(), this.catchPerfect, this.catchMinute, this.catchCtx());
     if (r.result === 'added') {
       this.setPlayer(r.state);
       this.showToast(`${speciesById(hooked.speciesId)?.name ?? 'Fish'} goes in the bag`);
@@ -2236,7 +2237,8 @@ export class LakeScene extends Phaser.Scene {
   }
 
   private askBagFull(fish: BagFish): void {
-    const cheapest = this.player.bag[cheapestIndex(this.player.bag)];
+    const swap = cheapestSwappable(this.player, this.loc.checklistId);
+    const cheapest = this.player.bag[swap.index];
     this.swallowUp = false;
     this.panel = showBagFullCard(
       fish,
@@ -2247,10 +2249,11 @@ export class LakeScene extends Phaser.Scene {
         this.showToast(EN.releasedBack);
       },
       () => {
-        this.setPlayer(swapForCheapest(this.player, fish).state);
+        this.setPlayer(swapForCheapestOrdinary(this.player, fish, this.loc.checklistId).state);
         this.panel = null;
         this.showToast('Swapped');
       },
+      swap.keeper,
     );
   }
 
@@ -3613,10 +3616,10 @@ export class LakeScene extends Phaser.Scene {
     const barTint = lerpColor(0xffffff, look.worldTint, 0.35);
     if (s.kind === 'fighting' && s.line) {
       this.catchBar.hide();
-      this.lineView.update(s.line, this.ctx.barGear, barTint, this.elapsed, s.fish.slipAfterMs, this.fightAnchor());
+      this.lineView.update(s.line, gearOfFight(s, this.ctx.barGear, undefined), barTint, this.elapsed, s.fish.slipAfterMs, this.fightAnchor());
     } else if (s.kind === 'fighting') {
       this.lineView.hide();
-      this.catchBar.update(s.bar, s.lucky ? luckyBarGear(this.ctx.barGear) : this.ctx.barGear, barTint, s.hooked.speciesId, s.fish.slipAfterMs);
+      this.catchBar.update(s.bar, s.lucky ? luckyBarGear(gearOfFight(s, this.ctx.barGear, undefined)) : gearOfFight(s, this.ctx.barGear, undefined), barTint, s.hooked.speciesId, s.fish.slipAfterMs);
     } else {
       this.catchBar.hide();
       this.lineView.hide();

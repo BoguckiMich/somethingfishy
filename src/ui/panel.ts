@@ -86,11 +86,11 @@ function scrollFade(edge: 'top' | 'bottom'): HTMLElement {
  * closes it. Pass `dismissable: false` for a card that insists on a choice.
  *
  * The header is one line: the title is cut with an ellipsis if it is too long (keep titles short and put the
- * rest in the optional `subtitle`, FS.small cream; a function is re-read on every refresh). The body scrolls
+ * rest in the optional `subtitle`, FS.small cream; a function is re-read on every refresh; the title may be a function too). The body scrolls
  * with a thin wood scrollbar; a fade at the bottom (and at the top once scrolled) shows only when there is more.
  */
 export function openPanel(
-  title: string,
+  title: string | (() => string),
   build: (body: HTMLElement, pinned: HTMLElement, footer: HTMLElement) => void,
   onClose: () => void,
   dismissable = true,
@@ -127,7 +127,8 @@ export function openPanel(
   card.className = 'rb-panel';
   const head = el('div', 'display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;min-width:0');
   const titles = el('div', 'flex:1;min-width:0');
-  titles.append(el('div', `font:${FS.heading}px/${LINE} ${FONT};color:${COLORS.gold};white-space:nowrap;overflow:hidden;text-overflow:ellipsis`, title));
+  const titleEl = el('div', `font:${FS.heading}px/${LINE} ${FONT};color:${COLORS.gold};white-space:nowrap;overflow:hidden;text-overflow:ellipsis`, typeof title === 'function' ? title() : title);
+  titles.append(titleEl);
   const sub = el('div', `font:${FS.small}px/${LINE} ${FONT};color:${COLORS.cream};white-space:nowrap;overflow:hidden;text-overflow:ellipsis`);
   const subWrap = el('div', 'margin:-6px 0 8px');
   subWrap.append(sub);
@@ -196,6 +197,7 @@ export function openPanel(
     body.replaceChildren();
     pinned.replaceChildren();
     footer.replaceChildren();
+    if (typeof title === 'function') titleEl.textContent = title();
     setSub();
     build(body, pinned, footer);
     body.scrollTop = keep;

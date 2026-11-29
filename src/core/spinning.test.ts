@@ -9,7 +9,7 @@ import { weatherEffects } from './daily/weather';
 import type { GameEvent } from './events';
 import { fightProfile, rollHookedFish } from './fish';
 import { beginFight } from './fight';
-import { INITIAL_STATE, spinBarGear, step, type FishingInput, type FishingState, type SessionContext } from './fishingSession';
+import { INITIAL_STATE, fightGear, gearOfFight, spinBarGear, step, type FishingInput, type FishingState, type SessionContext } from './fishingSession';
 import { lineGearOf } from './lineFight';
 import { zoneAt } from './location';
 import { seededRng, type Rng } from './random';
@@ -563,6 +563,25 @@ describe('inside the session', () => {
     expect(flex(SPIN_ROD.barGear.zoneSize)).toBeGreaterThan(flex(RODS[1].barGear.zoneSize));
     expect(flex(SPIN_ROD.barGear.zoneSize)).toBeLessThan(flex(carbon.barGear.zoneSize));
     expect(spinBarGear(carbon.barGear).zoneSize).toBe(SPIN_ROD.barGear.zoneSize);
+  });
+
+  it('a lure fight keeps the spin gear every tick and gets no bait calm; a float fight gets the bait', () => {
+    const gear = RODS[0].barGear;
+    expect(gearOfFight({ lure: 'jig' }, gear, 'corn')).toEqual(spinBarGear(gear));
+    expect(gearOfFight({ lure: 'jig' }, gear, 'corn').baitCalm).toBe(gear.baitCalm);
+    expect(gearOfFight({}, gear, 'corn')).toEqual(fightGear(gear, 'corn'));
+    expect(gearOfFight({}, gear, 'corn').baitCalm).toBeGreaterThan(gear.baitCalm);
+    // through step(): the same ticks with and without corn on the line give the same lure fight
+    const play = (baitId?: string) => {
+      const rng = seededRng(7);
+      const fish = fightProfile(speciesById('pike')!, 60);
+      const fight = beginFight('classic', fish, spinBarGear(gear), rng, 15, 'pike');
+      let st: FishingState = { kind: 'fighting', distanceM: 15, zone: 'deep', hooked: { speciesId: 'pike', lengthCm: 60, weightG: 1700 }, fish, ...fight, lure: 'jig' };
+      const ctx = spinCtx({ rng, catchStyle: () => 'classic', ...(baitId ? { baitId: () => baitId } : {}) });
+      for (let i = 0; i < 200 && st.kind === 'fighting'; i++) st = step(st, { type: 'tick', dtMs: 16 }, ctx).state;
+      return st;
+    };
+    expect(play('corn')).toEqual(play(undefined));
   });
 
   /** A fight on the line style with this fish, played with the thumb held forever (a snap) or never (a slip). */

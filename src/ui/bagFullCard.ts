@@ -13,6 +13,8 @@ export function showBagFullCard(
   cheapest: BagFish,
   onRelease: () => void,
   onSwap: () => void,
+  /** Every fish in the bag is a keeper, so Swap gives up one of them. */
+  cheapestIsKeeper = false,
 ): PanelHandle {
   const panel: PanelHandle = openPanel(
     'Bag is full',
@@ -31,7 +33,7 @@ export function showBagFullCard(
           onRelease();
         }, { variant: 'wood' }),
       );
-      const note = el('div', `display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;font-size:${FS.small}px;color:${COLORS.cream};margin-top:8px`, `Swapping lets the ${fishName(cheapest)} go:`);
+      const note = el('div', `display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;font-size:${FS.small}px;color:${COLORS.cream};margin-top:8px`, `${cheapestIsKeeper ? 'It is a keeper, and every fish in the bag is. ' : ''}Swapping lets the ${fishName(cheapest)} go:`);
       note.append(coinAmount(cheapest.price, COLORS.cream));
       body.append(col, note);
     },
