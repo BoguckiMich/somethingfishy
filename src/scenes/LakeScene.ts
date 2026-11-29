@@ -14,7 +14,7 @@ import { FOSSIL_LINES } from '../core/data/pajkelLines';
 import { FOSSILS } from '../core/data/fossils';
 import { StoryView } from './StoryView';
 import { CHAPTERS, FERRYMAN_BEAT, PALE_BEAT, STORY_TUNING, type ChapterDef } from '../core/data/story';
-import { blinkIsNight, blinkLines, eyeLines, glintMomentLocked, recordQuarryCatch, recordQuarryVisit, rollQuarryGlint, storyFactsFor, chapterById, chaptersOf, chapterWaits, q7Lines, lineText, ferrymanBeatDue, markFerrymanSeen, markPaleSeen, markSecondBlink, markSeen, secondBlinkDue, nextLine, paleBeatDue, queueLines, recordMilestones, recordRiverCatch, recordRiverVisit, storyMilestones, storyOf, todaysChapter, isNightVisit, withFlag } from '../core/story/story';
+import { blinkIsNight, blinkLines, eyeLines, recordQuarryCatch, recordQuarryVisit, rollQuarryGlint, storyFactsFor, chapterById, chaptersOf, chapterWaits, q7Lines, lineText, ferrymanBeatDue, markFerrymanSeen, markPaleSeen, markSecondBlink, markSeen, secondBlinkDue, nextLine, paleBeatDue, queueLines, recordMilestones, recordRiverCatch, recordRiverVisit, storyMilestones, storyOf, todaysChapter, isNightVisit, withFlag } from '../core/story/story';
 import { boatNote, claimBoat, claimStar, inHourWindow, momentClockRunning, newScheduler, openBottle, pickMoment, tickScheduler, type Scheduler } from '../core/moments/moments';
 import { MOMENT_KINDS, type MomentKind } from '../core/data/moments';
 import { MomentsView } from './MomentsView';
@@ -1555,8 +1555,8 @@ export class LakeScene extends Phaser.Scene {
         return;
       }
     }
-    const locked: MomentKind[] = this.loc.id === OLD_QUARRY.id && glintMomentLocked(storyOf(this.player)) ? ['fossilGlint'] : [];
-    this.startMoment(pickMoment(this.clock.minute, Math.random, this.lastMoment, this.loc.momentsId ?? undefined, locked));
+    // The random glint is no longer held back until O3 (fix 2026-11-29): with two chapters a day, O1 + O2 filled the first quarry day and no fossil could be found.
+    this.startMoment(pickMoment(this.clock.minute, Math.random, this.lastMoment, this.loc.momentsId ?? undefined));
   }
 
   /**
@@ -1564,10 +1564,20 @@ export class LakeScene extends Phaser.Scene {
    * makes his dino joke. Only while she is idle (the card needs her calm); false when it cannot open now, and nothing is given.
    */
   private openFossilCard(story: boolean): boolean {
-    if (this.state.kind !== 'idle' || this.panel) return false;
+    const calm = this.state.kind === 'idle' && !this.panel;
+    // A random glint tapped while fishing (fix 2026-11-29): the fossil is kept at once with a toast; the card is skipped so the line stays in the water.
+    if (!calm && !story) {
+      const f = findFossil(this.player, Math.random);
+      this.setPlayer(this.withGlintFlag(f.player));
+      sound.play(f.fossil ? 'trophy' : 'coin');
+      this.showToast(f.fossil ? `Fossil found: ${f.fossil.name}!` : `+${f.coins} coins`);
+      if (f.fossil && this.pajCanSpeak()) this.companions.say(pickLine(FOSSIL_LINES));
+      return true;
+    }
+    if (!calm) return false;
     this.swallowUp = false;
     const f = findFossil(this.player, Math.random);
-    this.setPlayer(f.player);
+    this.setPlayer(story ? f.player : this.withGlintFlag(f.player));
     sound.play(f.fossil ? 'trophy' : 'coin');
     this.panel = showFossilCard({ fossil: f.fossil, coins: f.coins, have: fossilsOf(f.player).length, total: FOSSIL_TOTAL }, () => {
       this.panel = null;
@@ -1577,6 +1587,11 @@ export class LakeScene extends Phaser.Scene {
       if (!story && f.fossil && this.pajCanSpeak()) this.companions.say(pickLine(FOSSIL_LINES));
     });
     return true;
+  }
+
+  /** A random glint found before O3 also counts as O3's glint, so the chapter follows when today's cap allows. */
+  private withGlintFlag(p: PlayerState): PlayerState {
+    return this.loc.id === OLD_QUARRY.id && p.milestones?.glint !== true ? withFlag(p, 'glint') : p;
   }
 
   /** O3: the fossil showed in the wall. The chapter counts as seen, and the first fossil (the fish with one eye too many) gets its card. */

@@ -389,7 +389,7 @@ describe('the quarry moments', () => {
     // The pebble can come at any hour and is the commonest; the glint is the rare one by day.
     expect(MOMENTS.pebbleFall.fromHour).toBe(0);
     expect(MOMENTS.pebbleFall.toHour).toBe(24);
-    expect(MOMENTS.fossilGlint.weight).toBeLessThan(MOMENTS.pebbleFall.weight / 3);
+    expect(MOMENTS.fossilGlint.weight).toBeGreaterThanOrEqual(2); // about once per in-game quarry day (raised 2026-11-29)
     expect(MOMENTS.deepGlow.weight).toBeLessThan(MOMENTS.steam.weight);
   });
   it('the glint can be held back until O3 was told, and the same kind is not picked twice in a row', () => {

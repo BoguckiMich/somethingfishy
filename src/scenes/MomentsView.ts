@@ -367,7 +367,7 @@ export class MomentsView {
       case 'pebbleFall':
         return null; // no tap, just rings
       case 'fossilGlint':
-        return canOpenCard && a.age > 600 ? box(a.x, a.y, 44, 44) : null;
+        return a.age > 600 ? box(a.x, a.y, 44, 44) : null; // tappable while fishing too: the find is kept and the card waits (fix 2026-11-29)
       case 'bats':
         return a.stage === 0 && a.age > 900 && a.age < a.life - 3000 ? box(BAT_CRACK.x - 30, BAT_CRACK.y + 5, 160, 100) : null;
       case 'steam':
