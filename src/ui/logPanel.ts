@@ -6,7 +6,7 @@ import { spriteToRgba, TRANSPARENT, type Sprite } from '../art/pixelGrid';
 import { PAL } from '../art/palette';
 import { isLegendary, isTrophy, isUnique, POOL_SPECIES, SPECIES, type Species } from '../core/data/fish';
 import { formatCatchSize } from '../core/fish';
-import { bestStar, goldCount, lockedHint, pageProgress, speciesAtPlace, speciesCaught, wherePlaces, whereWhen, type FishLog } from '../core/fishLog';
+import { ODD_TAG, bestStar, goldCount, lockedHint, pageProgress, speciesAtPlace, speciesCaught, wherePlaces, whereWhen, type FishLog } from '../core/fishLog';
 import { locationById } from '../core/data/locations';
 import { weatherSprite } from '../art/weatherArt';
 import { knowledgeRows, type KnowledgeRow } from '../core/fishKnowledge';
@@ -140,6 +140,7 @@ function detail(s: Species, log: FishLog, onBack: () => void, spinRod = false): 
   col.append(
     art,
     el('div', `font:${FS.heading}px/${LINE} ${FONT};color:${COLORS.text}`, s.name),
+    ...(s.odd ? [el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream};letter-spacing:1px`, ODD_TAG)] : []),
     el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.gold}`, `Record: ${formatCatchSize(entry.bestLengthCm, entry.bestWeightG)}`),
     ...[starRow(bestStar(log, s), 2)].filter((x): x is HTMLCanvasElement => !!x),
     el('div', `font-size:${FS.body}px;color:${COLORS.cream}`, `Caught x${entry.count}`),

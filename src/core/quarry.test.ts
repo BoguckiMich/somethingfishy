@@ -1,21 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { mulberry32 } from '../art/raster';
 import { NO_QUARRY_MIX, quarryMix } from './ambientMix';
 import { openPlaceIds } from './carMap';
 import { CALL_DELAY_MS } from './callSchedule';
-import { weatherEffects } from './daily/weather';
 import { WEATHER_IDS } from './data/weather';
 import { LOCATIONS, MAP_PLACES, OLD_QUARRY, QUIET_LAKE, RIVER_BEND, locationById } from './data/locations';
 import { BASIC_BAIT, sold } from './data/shopStock';
-import { SPECIES, speciesById } from './data/fish';
-import { candidates, pickSpecies } from './fish';
-import { pageProgress, placesOf, speciesAtPlace, wherePlaces } from './fishLog';
-import { poolAt, zoneAt } from './location';
+import { SPECIES } from './data/fish';
+import { speciesAtPlace } from './fishLog';
+import { zoneAt } from './location';
 import { normalizePlace, locationOf, withPlace } from './place';
 import { newPlayer } from './inventory';
 
-const TIMES = ['dawn', 'day', 'dusk', 'night'] as const;
-const SHARED = ['perch', 'pike', 'tench', 'roach', 'bream'];
 
 describe('Old quarry as data (slice 35a)', () => {
   it('is a known place with the same reach as the other places', () => {
@@ -52,28 +47,6 @@ describe('Old quarry as data (slice 35a)', () => {
     expect(OLD_QUARRY.spots).toEqual({ ...QUIET_LAKE.spots, companions: QUIET_LAKE.spots.companions });
   });
 
-  it('placeholder fish are the shared species only, and every band at every time and weather can produce one', () => {
-    expect(Object.keys(OLD_QUARRY.fishPool.species).sort()).toEqual([...SHARED].sort());
-    for (const z of OLD_QUARRY.zones) {
-      const d = (z.fromM + z.toM) / 2;
-      const pool = poolAt(OLD_QUARRY, d);
-      for (const id of Object.keys(pool.species)) {
-        expect(SHARED, `${z.id} ${id}`).toContain(id);
-        expect(Object.keys(OLD_QUARRY.fishPool.species)).toContain(id);
-      }
-      for (const t of TIMES) {
-        for (const w of [undefined, ...WEATHER_IDS]) {
-          const fx = w ? weatherEffects(w, 12 * 60) : undefined;
-          expect(candidates(z.fishZone, t, fx, pool).length, `${z.id} ${t} ${w}`).toBeGreaterThanOrEqual(2);
-        }
-        for (let seed = 1; seed <= 40; seed++) {
-          const s = pickSpecies(z.fishZone, t, mulberry32(seed), undefined, undefined, undefined, pool);
-          expect(Object.keys(pool.species), `${z.id} ${t}`).toContain(s.id);
-        }
-      }
-    }
-  });
-
   it('the quarry species are not river or lake exclusives: the river-only fish never bite here', () => {
     for (const id of ['trout', 'grayling', 'nase', 'chub', 'barbel', 'vimba', 'asp']) expect(OLD_QUARRY.fishPool.species[id]).toBeUndefined();
   });
@@ -107,16 +80,6 @@ describe('the road map opens the quarry (slice 35a)', () => {
 });
 
 describe('the fish log with a third place', () => {
-  it('the quarry page lists the five shared species, and the shared fish name it in their "where" line', () => {
-    expect(speciesAtPlace('old-quarry').map((s) => s.id).sort()).toEqual([...SHARED].sort());
-    expect(pageProgress({}, 'old-quarry')).toEqual({ found: 0, total: 5, complete: false });
-    expect(placesOf(speciesById('perch')!)).toEqual(['Quiet Lake', 'River bend', 'Old quarry']);
-    expect(wherePlaces(speciesById('perch')!)).toBe('Quiet Lake: shallow water · River bend: deep pool (long cast) · Old quarry');
-    expect(wherePlaces(speciesById('pike')!)).toBe('Quiet Lake · River bend · Old quarry');
-    expect(wherePlaces(speciesById('roach')!)).toBe('Quiet Lake · Old quarry');
-    expect(wherePlaces(speciesById('bream')!)).toBe('Quiet Lake · Old quarry');
-  });
-
   it('the lake and river pages are unchanged', () => {
     expect(speciesAtPlace('quiet-lake').some((s) => s.id === 'trout')).toBe(false);
     expect(speciesAtPlace('river-bend').map((s) => s.id)).toContain('trout');

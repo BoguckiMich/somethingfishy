@@ -850,7 +850,7 @@ export class LakeScene extends Phaser.Scene {
     if (dbg === 'log') this.setPlayer({ ...this.player, log: debugLog('half') });
     if (params.get('log') === 'all') this.setPlayer({ ...this.player, log: debugLog('all') });
     // Dev-only: ?log=lake / ?log=river fills just that place's page (a complete page shows the gold check on its tab, slice 34).
-    for (const pid of ['lake', 'river']) if (params.get('log') === pid) this.setPlayer({ ...this.player, log: Object.fromEntries(speciesAtPlace(pid === 'lake' ? 'quiet-lake' : 'river-bend').map((s) => [s.id, debugLog('all')[s.id]])) });
+    for (const [pid, placeId] of [['lake', 'quiet-lake'], ['river', 'river-bend'], ['quarry', 'old-quarry']]) if (params.get('log') === pid) this.setPlayer({ ...this.player, log: Object.fromEntries(speciesAtPlace(placeId).map((s) => [s.id, debugLog('all')[s.id]])) });
     // Dev-only: ?perfect=1 with a dev log gives every species the medal as its best tier (the log tiles and cards show the medal).
     if (params.get('perfect') === '1' && Object.keys(this.player.log).length > 0) {
       const log: FishLog = {};

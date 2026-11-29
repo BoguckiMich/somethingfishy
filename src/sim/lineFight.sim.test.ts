@@ -216,6 +216,34 @@ const RIVER_SIM: [string, [string, BarGear][]][] = [
   ['ferryman', [['carbon', CARBON], ['top gear', TOP]]],
 ];
 
+/** The Old quarry's species (slice 35b) and the rod each is fished with: the ledge fish with bamboo and fiberglass, the drop-off and pit fish with fiberglass and carbon. */
+const QUARRY_SIM: [string, [string, BarGear][]][] = [
+  ['orfe', [['bamboo', BAMBOO], ['fiberglass', FIBER]]],
+  ['ruffe', [['bamboo', BAMBOO], ['fiberglass', FIBER]]],
+  ['vendace', [['bamboo', BAMBOO], ['fiberglass', FIBER]]],
+  ['whitefish', [['fiberglass', FIBER], ['carbon', CARBON]]],
+  ['lamprey', [['fiberglass', FIBER], ['carbon', CARBON]]],
+  ['burbot', [['fiberglass', FIBER], ['carbon', CARBON]]],
+  ['barbel', [['fiberglass', FIBER], ['carbon', CARBON]]],
+  ['tench', [['fiberglass', FIBER], ['carbon', CARBON]]],
+  ['trout', [['bamboo', BAMBOO], ['fiberglass', FIBER]]],
+];
+
+describe.skipIf(!ON)('quarry fish sim (slice 35b, SIM=1)', () => {
+  it('decent bot: catch share and median seconds of the new species next to river and lake fish of the same weight class', { timeout: 600_000 }, () => {
+    const rows: string[] = ['species     rod         classic         line'];
+    for (const [id, sets] of QUARRY_SIM) {
+      if (ONLY && !ONLY.includes(id)) continue;
+      for (const [label, gear] of sets) {
+        const c = cell(id, 'classic', DECENT, gear);
+        const l = cell(id, 'line', DECENT, gear);
+        rows.push(`${id.padEnd(11)} ${label.padEnd(11)} ${pct(c.catchShare).padStart(4)} ${c.medianS.toFixed(1).padStart(5)}s     ${pct(l.catchShare).padStart(4)} ${l.medianS.toFixed(1).padStart(5)}s`);
+      }
+    }
+    console.log(rows.join(String.fromCharCode(10)));
+  });
+});
+
 describe.skipIf(!ON)('river current sim (slice 25c, SIM=1)', () => {
   it('decent bot: catch rate at the river, without and with the current surges (dry, rain)', { timeout: 900_000 }, () => {
     // SIM_MUL=0.9 SIM_RAINMUL=0.9 tries other numbers; SIM_ONLY limits the species.

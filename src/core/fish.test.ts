@@ -6,16 +6,17 @@ import type { ZoneId } from './location';
 import { RARE_TUNING } from './data/rare';
 import { seededRng } from './random';
 
-const RIVER_IDS = ['trout', 'grayling', 'nase', 'chub', 'barbel', 'vimba'];
+// Not at Quiet Lake: the river's own and (slice 35b) the quarry's own.
+const RIVER_IDS = ['trout', 'grayling', 'nase', 'chub', 'barbel', 'vimba', 'orfe', 'ruffe', 'vendace', 'whitefish', 'lamprey'];
 const ZONES: ZoneId[] = ['shallow', 'deep'];
 const TIMES: TimeOfDay[] = ['dawn', 'day', 'dusk', 'night'];
 const seeds = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
 describe('roster data', () => {
-  it('has the 21 pool species (15 lake, 6 river) plus the 6 trophies and the 2 legendaries, unique ids and sane ranges', () => {
-    expect(SPECIES).toHaveLength(29);
-    expect(POOL_SPECIES).toHaveLength(21);
-    expect(new Set(SPECIES.map((s) => s.id)).size).toBe(29);
+  it('has the 26 pool species (15 lake, 6 river, 5 quarry) plus the 6 trophies and the 2 legendaries, unique ids and sane ranges', () => {
+    expect(SPECIES).toHaveLength(34);
+    expect(POOL_SPECIES).toHaveLength(26);
+    expect(new Set(SPECIES.map((s) => s.id)).size).toBe(34);
     expect(SPECIES.filter((s) => s.rarity === 'legendary').map((s) => s.id)).toEqual(['pale', 'ferryman']);
     expect(SPECIES.filter((s) => s.rarity === 'trophy').map((s) => s.id)).toEqual(['goldenTench', 'mossback', 'silverGhost', 'lantern', 'barbelKing', 'ferryPike']);
     expect(POOL_SPECIES.some((s) => s.rarity === 'trophy' || s.rarity === 'legendary')).toBe(false);

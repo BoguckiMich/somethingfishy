@@ -6,7 +6,8 @@ import { QUIET_LAKE, RIVER_BEND } from './data/locations';
 import { candidates, pickSpecies, spawnWeight } from './fish';
 import { poolAt, zoneAt, type Location } from './location';
 
-const RIVER_IDS = ['trout', 'grayling', 'nase', 'chub', 'barbel', 'vimba'];
+// Not at Quiet Lake: the river's own and (slice 35b) the quarry's own.
+const RIVER_IDS = ['trout', 'grayling', 'nase', 'chub', 'barbel', 'vimba', 'orfe', 'ruffe', 'vendace', 'whitefish', 'lamprey'];
 /** A pool of every lake species (the zone-class check applies): what "no pool" meant before the river species existed. */
 const LAKE_ONLY = { species: Object.fromEntries(POOL_SPECIES.filter((s) => !RIVER_IDS.includes(s.id)).map((s) => [s.id, 1])), specials: true };
 const TIMES = ['dawn', 'day', 'dusk', 'night'] as const;
