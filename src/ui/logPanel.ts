@@ -212,10 +212,15 @@ function fossilRow(def: { id: string; name: string; fact: string }, found: boole
   return row;
 }
 
+/** Shown on an empty Fossils page: they come with the quarry's story and, by day, a glint in the cliff. */
+const FOSSIL_HINT = 'None yet. The quarry story gets to them in a few days; by day, watch the cliff for a glint.';
+
 /** The Fossils tab (slice 35d): the six fossils in their order, found ones with their fact; "Found n/6" on top. */
 function fossilsView(body: HTMLElement, have: readonly string[]): void {
   const n = FOSSILS.filter((f) => have.includes(f.id)).length;
   body.append(el('div', `text-align:center;margin-bottom:8px;font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream}`, `Found ${n}/${FOSSILS.length}`));
+  // None yet (2026-11-29, user): say where they come from, so an empty page does not look broken.
+  if (n === 0) body.append(el('div', `text-align:center;margin-bottom:8px;font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream};opacity:0.75`, FOSSIL_HINT));
   const col = el('div', 'display:flex;flex-direction:column;gap:6px');
   for (const f of FOSSILS) col.append(fossilRow(f, have.includes(f.id)));
   body.append(col);
