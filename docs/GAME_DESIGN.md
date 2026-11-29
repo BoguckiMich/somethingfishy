@@ -940,6 +940,17 @@ Closes the M2 item "fish log pages per place". The user asked for content while 
 - **Built (on slice/36-bags):** `core/data/bags.ts` (tiers), `core/bags.ts` (`bagSlotsOf`, `nextBag`, and the pure warning-episode rule `syncBagWarning` / `shouldWarnAtCast` / `ackBagWarning`, with tests in `core/bags.test.ts`), `buyBag` in `core/inventory.ts`, `bagId` in the save (bag cut to the owned size), a "Bags" section in the shop at every place (`ShopStock.bags`), icons `canvas` / `wicker` / `keepnet`, `ui/bagWarnCard.ts`, the press intercept in `LakeScene.warnFullBag()`. Dev flags: `?bag=canvas|wicker|keepnet`, `?debug=bag&bagn=N`. Shots in docs/shots/slice36/. Decisions where the spec was open: the wicker creel gate is "1 main lake bundle" (Duck Tax and Petrol Money do not count, like braided/smooth), the keep net "3"; a bigger tier can be bought skipping the middle one (it replaces what she has; a smaller one shows "Owned"); the finished-first-bundle shop cue now also lists the wicker creel; Pajkel's bigger-creel line is a one-off saved as the hint flag `bagLine` (so the sandbox, which pretends every hint was seen, never shows it); the warning rule is not saved (a reload asks once more).
 
 ### Ideas (not scheduled)
+- **Pajkel's grill and smoker (user, 2026-11-29):** Pajkel cooks fish from the bag so they sell for more.
+  Proposal by the main session (not built, user to confirm):
+  - Two camp items in the camp shop: **Grill** (cheaper, fast: a fish is done in ~1 in-game hour, sells x1.5)
+    and **Smoker** (dearer, slow: ~4 in-game hours or overnight, sells x2.2). Both stand by the car next to the campfire.
+  - She gives a fish from the bag (a "Cook" button on the bag row, like Sell); it leaves the bag, so cooking also frees
+    bag space. Pajkel leaves his chair, stands at the grill (tongs, smoke puffs, sizzle), comes back when done;
+    the smoker just puffs on its own. Finished fish wait in a "Cooked" row in the shop's Sell tab (no spoiling).
+  - One fish at a time per device (grill 1, smoker up to 3 slots) so it is a small daily rhythm, not a grind;
+    keepers (checklist fits, gold, medal, trophies) can't be cooked, so nothing precious is lost by mistake.
+  - Open questions: price numbers vs the economy sim (whole-shop target); should some species cook better
+    (eel/bream smoked, perch/trout grilled) as a "Pajkel knows" log line; does Bestia beg at the grill.
 - **Our own catch mechanic:** decided, see "Catch mechanic v2" above (slice 28).
 - **Feed Bestia (testers, 2026-11-26):** players want to feed the dog. Open questions: what (treats from the
   shop? a small fish from the bag?), how often (once per real day, like the bait box?), what it gives (a happy
