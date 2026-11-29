@@ -154,6 +154,21 @@ died out 360 million years ago. It did not get the message."* Bonus card from ST
    Not done / for later: no quarry sticks (the Sticks tab says 0/0), Pajkel's chat uses the lake's lines, the drip and quarry sounds are not heard yet, the gate plate is not tappable (O2 comes with 35d).
 2. **35b Quarry fish**: the 6 species (data, art, facts, line tuning), per-band pools, weather likes,
    log page data.
+   **Built (35b, branch `slice/35b-quarry-fish`, 2026-11-29):** five new species in `core/data/fish.ts` (golden orfe, ruffe, vendace, whitefish, lamprey; pixel art in `art/fishSprites.ts`,
+   small/medium/icon sizes come from the code shrink) plus the **burbot, which already existed as a lake species** (rare, erratic, night, rain/fog, 60 coins) and is simply shared with the pit,
+   so the log counts 34 species, 9 on the quarry page. `Species.odd` (burbot, lamprey) is data for the "Living Fossils" bundle (35d); the log card shows an "Odd catch" line (`ODD_TAG`).
+   Pools (`OLD_QUARRY` in `data/locations.ts`, the weights are multipliers on the rarity weight): ledge = orfe 1, ruffe 1, perch 0.6, tench 0.6 (tench also bites at night here); drop-off = whitefish 1,
+   vendace 1, perch 0.8 (any hour), pike 0.5 (day, dusk, night); the pit = whitefish 1 (dawn, day, dusk), burbot x3 (dusk, night: x3 because it is "rare", so it weighs like an uncommon), lamprey 1
+   (dawn, night), with `sizeSkew` so the pit rolls bigger fish (whitefish 1.3, burbot 1.4, lamprey 1.5). Every band bites at every hour in every weather; the roach and bream placeholders are gone.
+   Numbers (length cm, base price, difficulty, pattern): orfe 20-55, 10, 0.14 smooth; ruffe 8-22, 5, 0.20 darting; vendace 12-32, 8, 0.18 floater (depth class "shallow", it is a small shoal fish);
+   whitefish 25-65, 24, 0.50 smooth (deep); lamprey 25-60, 36, 0.70 sinker (deep, odd). The Line sim (`SIM=1 ... -t "quarry fish sim"`) puts the lamprey with the barbel (Line 100 % / 6.8 s,
+   Classic 99 % carbon); whitefish and the commons are easy as intended. Log: quarry-only species say their bands ("Old quarry: the pit", locked tile "The pit · at dawn and night"), shared ones add
+   them ("Quiet Lake · Old quarry: the pit"). Dev: `?log=quarry` fills the quarry page. Shots: `docs/shots/slice35b/`.
+   **Deviations:** (1) the burbot keeps its lake numbers (rare, erratic) instead of "uncommon, sinker": changing it would change the lake; (2) the lamprey is `sinker`, the heaviest normal pattern
+   (there is no "abyssal-lite"; abyssal is the legendaries'); (3) pit hours widened a little (burbot also at dusk, lamprey also at dawn) so every band has two kinds of bite at the edges of the day;
+   (4) whitefish and lamprey difficulty raised from the first guess to 0.50 and 0.70 because the existing test wants every deep species to take a good player 8-15 s with fiberglass; (5) the log order
+   is the roster order (perch, tench, pike, burbot, then the new fish), not the bands. Not done: "Fits the checklist!" still shows at the quarry (the scene falls back to the lake checklist when a place
+   has none), no per-species `SPECIES_LINE_TUNING` was needed.
 3. **35c Clear water**: fish shadows + aimed cast at the quarry (pure rules in `core/`, sim of bite times,
    tests that lake and river are unchanged).
 4. **35d Story + checklist + moments + fossils**: O1-O7, "Deep Time", the five quarry moments, the fossil
