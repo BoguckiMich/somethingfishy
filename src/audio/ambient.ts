@@ -4,12 +4,12 @@ import { vary } from '../core/variation';
 import type { AudioGraph } from './AudioEngine';
 import { burst, tone } from './synth';
 
-export const AMBIENT_LAYERS = ['water', 'birds', 'frogs', 'crickets', 'drone', 'rain', 'wind', 'fire', 'current'] as const;
+export const AMBIENT_LAYERS = ['water', 'birds', 'frogs', 'crickets', 'drone', 'rain', 'wind', 'fire', 'current', 'drip'] as const;
 export type AmbientLayer = (typeof AMBIENT_LAYERS)[number];
 export type LayerGains = Record<AmbientLayer, number>;
 
 /** Loudness of each layer at gain 1: the ambience sits well under the effects. */
-const LEVEL: LayerGains = { water: 0.28, birds: 0.5, frogs: 0.42, crickets: 0.05, drone: 0.5, rain: 0.4, wind: 0.36, fire: 0.42, current: 0.4 };
+const LEVEL: LayerGains = { water: 0.28, birds: 0.5, frogs: 0.42, crickets: 0.05, drone: 0.5, rain: 0.4, wind: 0.36, fire: 0.42, current: 0.4, drip: 0.55 };
 /** Seconds the layer gains take to follow the time of day (a smooth crossfade). */
 const FADE_TC = 1.2;
 /** The drone swells in and out more slowly than the rest (seconds). */
@@ -17,7 +17,7 @@ const DRONE_FADE_TC = 2.2;
 /** Rain and wind come and go slowly, like the weather's own 10 s crossfade (seconds). */
 const WEATHER_FADE_TC = 2.5;
 /** The layer whose gain says whether a scheduled event is worth playing. */
-const EVENT_LAYER: Record<CallKind, AmbientLayer> = { birds: 'birds', frogs: 'frogs', drops: 'rain', crackle: 'fire' };
+const EVENT_LAYER: Record<CallKind, AmbientLayer> = { birds: 'birds', frogs: 'frogs', drops: 'rain', crackle: 'fire', drip: 'drip' };
 /** A call is skipped when its layer is quieter than this. */
 const AUDIBLE = 0.03;
 
@@ -28,7 +28,7 @@ const AUDIBLE = 0.03;
  */
 export class AmbientBed {
   private layers = {} as Record<AmbientLayer, GainNode>;
-  private targets: LayerGains = { water: 0, birds: 0, frogs: 0, crickets: 0, drone: 0, rain: 0, wind: 0, fire: 0, current: 0 };
+  private targets: LayerGains = { water: 0, birds: 0, frogs: 0, crickets: 0, drone: 0, rain: 0, wind: 0, fire: 0, current: 0, drip: 0 };
   private frogFilter: BiquadFilterNode;
   private sources: (AudioScheduledSourceNode | undefined)[] = [];
   private timers: Partial<Record<CallKind, ReturnType<typeof setTimeout>>> = {};
@@ -63,6 +63,7 @@ export class AmbientBed {
     this.schedule('frogs');
     this.schedule('drops');
     this.schedule('crackle');
+    this.schedule('drip');
   }
 
   /** Gains 0..1 per layer (the ambient mix, or a solo choice); eased in over about a second. */
@@ -331,7 +332,15 @@ export class AmbientBed {
     const { ctx } = this.g;
     const v = vary(this.rng, 0.12);
     const t = ctx.currentTime + 0.02;
-    if (kind === 'drops') {
+    if (kind === 'drip') {
+      // A drip in the quarry: a round plink that bends upward, answered by two softer, lower echoes off the rock.
+      const f0 = (900 + this.rng() * 900) * v.pitch;
+      for (let i = 0; i < 3; i++) {
+        const k = 1 - 0.12 * i;
+        tone(this.g, this.layers.drip, t, { f0: f0 * k, f1: f0 * k * 1.7, at: i * (0.27 + 0.05 * i), dur: 0.08 + 0.04 * i, attack: 0.003, peak: 0.2 * v.volume * Math.pow(0.42, i) });
+      }
+      burst(this.g, this.layers.drip, t, { filter: 'lowpass', f0: 700, q: 0.8, dur: 0.06, attack: 0.003, peak: 0.08 * v.volume });
+    } else if (kind === 'drops') {
       // A soft droplet: a tiny rising plip on the water, now and then a leaf tick beside it.
       const f0 = (900 + this.rng() * 1400) * v.pitch;
       tone(this.g, this.layers.rain, t, { f0, f1: f0 * 1.7, dur: 0.045 + this.rng() * 0.03, attack: 0.004, peak: 0.07 * v.volume });

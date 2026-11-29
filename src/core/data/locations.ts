@@ -1,7 +1,7 @@
 import type { CompanionSpots, Location } from '../location';
 import { RIVER_CURRENT } from '../current';
 import { POOL_SPECIES } from './fish';
-import { QUIET_LAKE_STOCK, RIVER_BEND_STOCK } from './shopStock';
+import { OLD_QUARRY_STOCK, QUIET_LAKE_STOCK, RIVER_BEND_STOCK } from './shopStock';
 
 /** The species that live at the River bend only (slice 25d): they never bite at Quiet Lake. */
 const ANY_HOURS = ['dawn', 'day', 'dusk', 'night'] as const;
@@ -95,7 +95,30 @@ export const RIVER_BEND: Location = {
   current: RIVER_CURRENT,
 };
 
-export const LOCATIONS: readonly Location[] = [QUIET_LAKE, RIVER_BEND];
+/**
+ * The Old quarry (slice 35a, docs/OLD_QUARRY.md sections 2 and 3). Clear water you look into: a pale ledge, the drop-off and the black pit. Placeholder fish
+ * from the shared species only (35b brings the quarry's own); no checklist, story, moments or trophies yet (35d, 35e), so those ids are null and the scene copes.
+ * The shelf stands where the dock stands, so the companions' ground is the same as at the river.
+ */
+export const OLD_QUARRY: Location = {
+  id: 'old-quarry',
+  name: 'Old quarry',
+  maxDistanceM: 40,
+  zones: [
+    { id: 'ledge', name: 'Ledge', fromM: 0, toM: 12, fishZone: 'shallow', fishPool: { perch: 1, roach: 1, tench: 0.6, bream: 0.4 }, times: { perch: ANY_HOURS, roach: ANY_HOURS } },
+    { id: 'dropoff', name: 'Drop-off', fromM: 12, toM: 26, fishZone: 'deep', fishPool: { perch: 1, pike: 1, tench: 0.6, bream: 0.8 }, times: { pike: ANY_HOURS, perch: ANY_HOURS } },
+    { id: 'pit', name: 'The pit', fromM: 26, toM: 40, fishZone: 'deep', fishPool: { pike: 1, bream: 1, tench: 0.6 }, times: { pike: ANY_HOURS, tench: ANY_HOURS } },
+  ],
+  fishPool: { species: { perch: 1, roach: 1, tench: 1, bream: 1, pike: 1 }, specials: false },
+  background: 'quarry',
+  spots: { ...QUIET_LAKE.spots, companions: QUIET_COMPANIONS },
+  momentsId: null,
+  checklistId: null,
+  storyPlaceId: null,
+  shop: OLD_QUARRY_STOCK,
+};
+
+export const LOCATIONS: readonly Location[] = [QUIET_LAKE, RIVER_BEND, OLD_QUARRY];
 
 /** The place with that id, or Quiet Lake for anything unknown. */
 export const locationById = (id: string | undefined): Location => LOCATIONS.find((l) => l.id === id) ?? QUIET_LAKE;

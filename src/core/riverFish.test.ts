@@ -201,11 +201,11 @@ describe('the fish log is one book', () => {
     expect(SPECIES).toHaveLength(29);
     expect(SPECIES.filter((s) => s.rarity !== 'legendary' && s.rarity !== 'trophy')).toHaveLength(21);
     for (const id of RIVER_IDS) expect(wherePlaces(speciesById(id)!), id).toBe('River bend');
-    for (const id of SHARED) expect(placesOf(speciesById(id)!)).toEqual(['Quiet Lake', 'River bend']);
-    expect(wherePlaces(speciesById('perch')!)).toBe('Quiet Lake: shallow water · River bend: deep pool (long cast)');
+    for (const id of SHARED) expect(placesOf(speciesById(id)!)).toEqual(id === 'asp' ? ['Quiet Lake', 'River bend'] : ['Quiet Lake', 'River bend', 'Old quarry']); // the quarry's placeholder fish are perch and pike too (35a)
+    expect(wherePlaces(speciesById('perch')!)).toBe('Quiet Lake: shallow water · River bend: deep pool (long cast) · Old quarry');
     expect(wherePlaces(speciesById('asp')!)).toBe('Quiet Lake · River bend');
-    expect(wherePlaces(speciesById('pike')!)).toBe('Quiet Lake · River bend');
-    expect(placesOf(speciesById('roach')!)).toEqual(['Quiet Lake']);
+    expect(wherePlaces(speciesById('pike')!)).toBe('Quiet Lake · River bend · Old quarry');
+    expect(placesOf(speciesById('roach')!)).toEqual(['Quiet Lake', 'Old quarry']);
     expect(placesOf(speciesById('carp')!)).toEqual(['Quiet Lake']);
     expect(placesOf(speciesById('mossback')!)).toEqual(['Quiet Lake']);
     expect(placesOf(speciesById('pale')!)).toEqual(['Quiet Lake']);

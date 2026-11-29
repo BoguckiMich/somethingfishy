@@ -4,7 +4,7 @@ import { TIER_RANK, isGoldOrBetter, isTier, starFor, tierFor, type Tier } from '
 import { FERRYMAN, PALE_ONE } from './data/legendary';
 import { RARE_RULES } from './data/rare';
 import type { HookedFish } from './fish';
-import { LOCATIONS, RIVER_BEND, locationById } from './data/locations';
+import { LOCATIONS, OLD_QUARRY, RIVER_BEND, locationById } from './data/locations';
 import { livesAt, zonesOfSpecies } from './location';
 
 /**
@@ -118,7 +118,14 @@ const RIVER_WORDS: Record<string, string> = { riffle: 'Shallows (short cast)', s
  * depth at each place, "Quiet Lake: shallow water · River bend: deep pool".
  */
 export function wherePlaces(species: Species): string {
-  const places = placesOf(species);
+  // The Old quarry (slice 35a) is simply named at the end; its own bands get words with its fish in slice 35b.
+  const all = placesOf(species);
+  const places = all.filter((n) => n !== OLD_QUARRY.name);
+  const base = lakeRiverWhere(species, places);
+  return all.length > places.length ? [base, OLD_QUARRY.name].filter((x) => x !== '').join(' · ') : base;
+}
+
+function lakeRiverWhere(species: Species, places: string[]): string {
   if (places.length < 2) return places.join('');
   const lakeDeep = species.zone === 'deep';
   const bands = zonesOfSpecies(RIVER_BEND, species);

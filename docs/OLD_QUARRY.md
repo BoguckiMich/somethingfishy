@@ -141,6 +141,17 @@ died out 360 million years ago. It did not get the message."* Bonus card from ST
    quarry pin opens after R6 (`?travel=1` dev), quarry background art (cliffs, clear water with the shelf
    and drop-off, gate, stone shelf), ambience (still water, a faint drip echo, crickets, no current),
    placeholder fish pools from shared species.
+   **Built (35a, branch `slice/35a-quarry-place`, 2026-11-29):** `OLD_QUARRY` in `core/data/locations.ts` (`background: 'quarry'`; ledge 0-12 / drop-off 12-26 / the pit 26-40 with
+   per-band placeholder pools from perch, roach, tench, bream, pike and `times` overrides so every band bites at every hour; no checklist, story, moments or trophies: those ids
+   are `null`, `specials: false`; the spots are the lake's, so the shelf stands where the dock stands and the companions, bed, naps, bowl, stones and pebble outing just work);
+   shop `OLD_QUARRY_STOCK` (basics, an empty "Quarry tackle" section with "W.'s quarry tackle comes later."); `MAP_PLACES` unchanged, the pin opens in `ui/mapPanel.ts` when the
+   River checklist is done or `?travel=1` (which now opens both places), `openPlaceIds(roadFixed, current, riverDone)` feeds the Log's tabs, the checklist button is hidden
+   at the quarry. Art `src/art/quarryArt.ts` (own colours `Q`, the shared palette is full): wall (3 terraces of slate and ochre, birches, the dark crack `CRACK`, a rail stub, ragged foot),
+   water (`dropEdgeY`/`pitEdgeY` follow the 12 m and 26 m lines of `distanceToY`; pale ledge with submerged boulders, lit lip and a dark step, teal face, blue-black pit), flagstone shelf with
+   two old planks and an iron ring, gravel flat with dry-grass patches and a faint track, the rusted gate with its plate (`GATE_BOX`), five boulders; `scenes/QuarryView.ts` adds the gate,
+   boulders and the shimmer bands. Ambience: `quarryMix` (a `drip` layer with a stony echo, lapping x0.5, no frogs; crickets as usual), `Sound.setQuarry`. Dev: `?place=old-quarry`,
+   `?debug=waiting&dist=N` now moves the dev line at any place. Tests: `art/quarryArt.test.ts`, `core/quarry.test.ts`, `scenes/companions/quarrySpots.test.ts`, `scenes/pebbleQuarry.test.ts`.
+   Not done / for later: no quarry sticks (the Sticks tab says 0/0), Pajkel's chat uses the lake's lines, the drip and quarry sounds are not heard yet, the gate plate is not tappable (O2 comes with 35d).
 2. **35b Quarry fish**: the 6 species (data, art, facts, line tuning), per-band pools, weather likes,
    log page data.
 3. **35c Clear water**: fish shadows + aimed cast at the quarry (pure rules in `core/`, sim of bite times,

@@ -17,7 +17,7 @@ export interface TextContext extends Profile {
 export const DEFAULT_TEXT_CONTEXT: TextContext = { ...DEFAULT_PROFILE, place: 'Quiet Lake', water: 'the lake' };
 
 /** "the lake" or "the river": what the player is standing at, by the place's background. */
-export const WATER_BY_BACKGROUND: Record<'lake' | 'river', string> = { lake: 'the lake', river: 'the river' };
+export const WATER_BY_BACKGROUND: Record<'lake' | 'river' | 'quarry', string> = { lake: 'the lake', river: 'the river', quarry: 'the quarry' };
 
 /** Fills `{player}`, `{companion}`, `{dog}`, `{place}` and `{water}` from the context (a bare Profile fills the names only). */
 export function fill(template: string, ctx: Partial<TextContext>): string {
