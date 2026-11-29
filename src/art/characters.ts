@@ -1192,12 +1192,21 @@ export function dogSprite(frame: DogFrame): Sprite {
     p.set(12, top, PAL.harnessDark);
     p.line(8, top + 1, 11, top, PAL.gingerLight); // a light ridge of fur along the spine
     plume(p, 6, 21, 12, 23, 1); // the tail wraps round her bottom and along her front
+    p.set(12, 23, 0xffd9a0); // the tail's pale tip, tucked under her chin
+    p.rect(7, 19, 2, 2, PAL.gingerDark); // the rump of the tail curl, a darker ring so the curl reads as a tail
     p.ell(21.5, 20.5, 3.4, 2.8, fur); // the head, resting low
     p.rect(23, 21, 3, 2, PAL.gingerLight); // snout
     p.set(25, 21, PAL.outline); // nose
-    p.rect(21, 20, 2, 1, PAL.outline); // closed eye
-    p.rect(18, 18, 3, 3, PAL.gingerDark); // the folded ear
+    p.rect(20, 20, 3, 1, PAL.outline); // closed eye, a clear dark line
+    p.set(23, 21, PAL.gingerLight);
+    // One ear standing up from the head (a small triangle, lit at the tip), so the head reads as a dog's even at night.
+    p.rect(19, 18, 3, 2, PAL.ginger);
+    p.rect(20, 17, 2, 1, PAL.ginger);
+    p.set(21, 16, PAL.gingerLight);
+    p.set(20, 17, PAL.gingerLight);
+    p.set(19, 19, PAL.gingerDark);
     p.rect(19, 23, 5, 1, PAL.gingerLight); // paws under her chin
+    p.outline(); // a dark outline all round, so she stays a shape against the dark bed after dusk
   } else if (f.shape === 'eat') {
     // Eating from her bowl (slice 30): standing, the head down at the ground in front of her; `step` is the munch: frame 1 dips the
     // head 1 px and shows the snout a little open. The tail wags (`tail` 0/1) like the standing frames.
