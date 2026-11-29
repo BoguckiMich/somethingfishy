@@ -131,7 +131,7 @@ describe('the place in the player state', () => {
     expect(normalizePlace('nowhere')).toBe('quiet-lake');
     expect(normalizePlace(7)).toBe('quiet-lake');
     expect(locationById(undefined)).toBe(QUIET_LAKE);
-    expect(LOCATIONS.map((l) => l.id)).toEqual(['quiet-lake', 'river-bend']);
+    expect(LOCATIONS.map((l) => l.id)).toEqual(['quiet-lake', 'river-bend', 'old-quarry']);
   });
 
   it('stores only the river, and Quiet Lake leaves no key', () => {

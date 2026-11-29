@@ -38,6 +38,7 @@ import {
 } from './sprites';
 import { boulderTextureSprite, hutRaster, riverFarBankRaster, riverLandingRaster, riverNearBankRaster, ferryRaster, ferryReflectionRaster, ferrySignRaster, jettyRaster, jettyReflectionRaster, riverFarReflectionRaster, riverRightBankRaster, riverRightReflectionRaster, riverWaterRaster, ropePostRaster } from './riverArt';
 import { BOULDER_SIZES, weatheredPostSprite, type BoulderSize } from './riverSprites';
+import { quarryBoulderSeed, quarryBoulderSprite, quarryGateRaster, quarryNearShoreRaster, quarryReflectionRaster, quarryShelfRaster, quarryWallRaster, quarryWaterRaster } from './quarryArt';
 import {
   cloudRaster,
   dockRaster,
@@ -74,6 +75,13 @@ export const TEX = {
   riverRightReflection: ['riverRightReflect0', 'riverRightReflect1', 'riverRightReflect2'],
   riverPost: 'riverPost',
   ropePost: 'ropePost',
+  /** The Old quarry's pictures (slice 35a). */
+  quarryWall: 'quarryWall',
+  quarryReflection: ['quarryReflect0', 'quarryReflect1', 'quarryReflect2'],
+  quarryWater: 'quarryWater',
+  quarryNearShore: 'quarryNearShore',
+  quarryShelf: 'quarryShelf',
+  quarryGate: 'quarryGate',
   clouds: ['cloud0', 'cloud1', 'cloud2'],
   sun: 'sun',
   moon: 'moon',
@@ -141,6 +149,9 @@ export function ensureTrophyBoardTexture(scene: Phaser.Scene, mounted: readonly 
 /** Texture key of a river boulder size (slice 25b). */
 export const boulderKey = (size: BoulderSize) => `boulder:${size}`;
 
+/** Texture key of a quarry boulder size (slice 35a). */
+export const quarryBoulderKey = (size: BoulderSize) => `qboulder:${size}`;
+
 /** Texture key of the dock lantern (unlit / lit). */
 export const lanternKey = (lit: boolean) => `lantern:${lit ? 'on' : 'off'}`;
 
@@ -180,6 +191,19 @@ export function createRiverTextures(scene: Phaser.Scene): void {
   addRaster(scene, TEX.riverPost, () => Raster.fromSprite(weatheredPostSprite(POST)));
   addRaster(scene, TEX.ropePost, () => ropePostRaster());
   for (const size of Object.keys(BOULDER_SIZES) as BoulderSize[]) addRaster(scene, boulderKey(size), () => Raster.fromSprite(boulderTextureSprite(size)));
+}
+
+/** Bakes the Old quarry's scenery (slice 35a); only the quarry scene needs it. */
+export function createQuarryTextures(scene: Phaser.Scene): void {
+  let wallMemo: Raster | undefined;
+  const wall = () => (wallMemo ??= quarryWallRaster());
+  addRaster(scene, TEX.quarryWall, wall);
+  TEX.quarryReflection.forEach((key, i) => addRaster(scene, key, () => quarryReflectionRaster(wall(), i)));
+  addRaster(scene, TEX.quarryWater, () => quarryWaterRaster());
+  addRaster(scene, TEX.quarryNearShore, () => quarryNearShoreRaster());
+  addRaster(scene, TEX.quarryShelf, () => quarryShelfRaster());
+  addRaster(scene, TEX.quarryGate, () => quarryGateRaster());
+  for (const size of Object.keys(BOULDER_SIZES) as BoulderSize[]) addRaster(scene, quarryBoulderKey(size), () => Raster.fromSprite(quarryBoulderSprite(size, quarryBoulderSeed(size))));
 }
 
 /** Bakes every sprite and scenery raster into textures. Call once at scene start. */

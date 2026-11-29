@@ -39,5 +39,14 @@ export const RIVER_BEND_STOCK: ShopStock = {
   gearTitle: 'River tackle',
 };
 
+/** Old quarry (slice 35a): the basics only. The "Quarry tackle" section is there but empty until 35f (polarised glasses, deep sinker). Camp items stay at the lake. */
+export const OLD_QUARRY_STOCK: ShopStock = {
+  bait: BASIC_BAIT,
+  gear: [],
+  camp: [],
+  gearTitle: 'Quarry tackle',
+  gearEmpty: "W.'s quarry tackle comes later.",
+};
+
 /** Is this item id sold under this stock (any section)? */
 export const sold = (stock: ShopStock, id: string): boolean => stock.bait.includes(id) || stock.gear.includes(id) || stock.camp.includes(id);

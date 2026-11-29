@@ -106,3 +106,24 @@ export function riverMix(river: boolean, weather: WeatherId | undefined): RiverM
   if (!river) return NO_RIVER_MIX;
   return { current: (weather && CURRENT_LEVEL[weather]) || CURRENT_BASE, waterDuck: RIVER_WATER_DUCK };
 }
+
+// ---- The Old quarry (slice 35a) ---------------------------------------------------------------
+
+/** The quarry bed: still clear water under cliffs. */
+export interface QuarryMix {
+  /** A drip with a stony echo now and then (the dripping wall and the pit). */
+  drip: number;
+  /** Factor on the lake's lapping: the pit hardly laps. */
+  waterDuck: number;
+  /** Factor on the frogs: there are none in the quarry (the crickets stay). */
+  frogDuck: number;
+}
+
+export const NO_QUARRY_MIX: QuarryMix = { drip: 0, waterDuck: 1, frogDuck: 1 };
+const QUARRY_WATER_DUCK = 0.5;
+
+/** The quarry's layers for a place and today's weather (pure): nothing away from the quarry; the drips are a little busier in the rain. */
+export function quarryMix(quarry: boolean, weather: WeatherId | undefined): QuarryMix {
+  if (!quarry) return NO_QUARRY_MIX;
+  return { drip: weather === 'rain' ? 1 : 0.75, waterDuck: QUARRY_WATER_DUCK, frogDuck: 0 };
+}

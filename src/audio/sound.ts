@@ -1,4 +1,4 @@
-import { ambientMix, NO_RIVER_MIX, NO_WEATHER_MIX, riverMix, weatherMix } from '../core/ambientMix';
+import { ambientMix, NO_QUARRY_MIX, NO_RIVER_MIX, NO_WEATHER_MIX, quarryMix, riverMix, weatherMix } from '../core/ambientMix';
 import type { WeatherId } from '../core/data/weather';
 import { eerieMix, type EerieLevel } from '../core/eerie';
 import { dipCrickets } from '../core/moments/moments';
@@ -34,6 +34,7 @@ class Sound {
   private ownsFire = false;
   private debugWeather: WeatherId | null = null;
   private river = false;
+  private quarry = false;
 
   /**
    * Call once at startup: loads the settings and hooks the first-tap unlock and the page
@@ -136,6 +137,13 @@ class Sound {
     this.applyMix();
   }
 
+  /** The place is the Old quarry (slice 35a): still water, the drip echo, no frogs. Cheap to call every frame. */
+  setQuarry(on: boolean): void {
+    if (on === this.quarry) return;
+    this.quarry = on;
+    this.applyMix();
+  }
+
   /** Dev: pins the weather of the sound board (null follows the game's weather again). */
   setDebugWeather(weather: WeatherId | null): void {
     this.debugWeather = weather;
@@ -150,7 +158,8 @@ class Sound {
     const wx = this.eerie === 2 ? { ...NO_WEATHER_MIX, birdDuck: 1 } : weatherMix(this.debugWeather ?? this.weather, minute, this.ownsFire || this.debugMinute !== null);
     // The river's current (M2 groundwork B); the Pale One's fight (a lake thing) silences it too.
     const rv = this.eerie === 2 ? NO_RIVER_MIX : riverMix(this.river, this.debugWeather ?? this.weather);
-    const gains = { ...clock, water: clock.water * rv.waterDuck, birds: clock.birds * wx.birdDuck, rain: wx.rain, wind: wx.wind, fire: wx.fire, current: rv.current } as LayerGains;
+    const qm = this.eerie === 2 ? NO_QUARRY_MIX : quarryMix(this.quarry, this.debugWeather ?? this.weather);
+    const gains = { ...clock, water: clock.water * rv.waterDuck * qm.waterDuck, frogs: clock.frogs * qm.frogDuck, birds: clock.birds * wx.birdDuck, rain: wx.rain, wind: wx.wind, fire: wx.fire, current: rv.current, drip: qm.drip } as LayerGains;
     if (this.solo) for (const l of AMBIENT_LAYERS) gains[l] = this.solo.has(l) ? 1 : 0;
     return gains;
   }

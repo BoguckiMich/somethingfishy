@@ -41,7 +41,7 @@ import { ALEX_FEET_Y, ALEX_HANDS_KEY, DOG_SIZE, ALEX_HAND, SHOW_OFF_FISH_ANCHOR,
 import { crankFrame, lureScreenPos } from '../art/spinFx';
 import { lookEvent, newLook, tickLook, type LookDir, type LookState } from './anglerLook';
 import { fishHugKey, fishKey, fishSizeClass, isHugged } from '../art/fishArt';
-import { boulderKey, createRiverTextures, createTextures, ensureSignTexture, lanternKey, repaintSky, TEX, weatherKey } from '../art/textures';
+import { boulderKey, createQuarryTextures, createRiverTextures, createTextures, ensureSignTexture, lanternKey, repaintSky, TEX, weatherKey } from '../art/textures';
 import { SIGN_GLINT, SIGN_SIZE, signNoteCenter, signSlots, type SignLook } from '../art/signArt';
 import { activeGlints, allSeen, GLINTS, glintPhase, isSeen, markCast, markSeen as markHintSeen, markSpinCast, spinCastCount, pickTip, signAction, TIP_TUNING, type Glint, type Tip } from '../core/tips';
 import { CAR_PARTS, CAR_SIZE, carKey } from '../art/carArt';
@@ -75,6 +75,8 @@ import { LOCATIONS, QUIET_LAKE, RIVER_BEND } from '../core/data/locations';
 import { zoneAt, type Location, type Spots } from '../core/location';
 import { TRAVEL_MINUTES, canTravel, locationOf, withPlace } from '../core/place';
 import { showRoadCard, type RoadCardHandle } from '../ui/roadCard';
+import { QuarryView } from './QuarryView';
+import { onQuarryWater, WALL_TOP } from '../art/quarryArt';
 import { bandBendY, cottageWindow, EDDY_X, onOpenWater, FERRY, FERRY_SIGN_FEET, HUT_FEET, JETTY, jettyBox, HUT_SIZE, RIGHT_BANK, RIVER_ROCKS, ROPE_FAR, ROPE_POST_POS } from '../art/riverArt';
 import { glintAlpha, makeGlints, makeStreaks, ropePixels, ropePoints, ropeSway, rockFoam, spitFoam, STREAK_RAIN_BOOST, streakAt, streakSegments, type RiffleGlint, type Streak } from '../art/riverFx';
 import { setHandoff, takeHandoff } from './travelHandoff';
@@ -608,6 +610,8 @@ export class LakeScene extends Phaser.Scene {
   private ferryImg?: Phaser.GameObjects.Image;
   private ferryReflectImg?: Phaser.GameObjects.Image;
   private ropeFx?: Phaser.GameObjects.Graphics;
+  /** The Old quarry's gate, boulders and shimmer (slice 35a); only there. */
+  private quarryView?: QuarryView;
   private riverStreaks: Streak[] = [];
   private riverGlints: RiffleGlint[] = [];
   /** The river's flow clock: real time scaled by the weather, so a rain shower speeds the streaks up without a jump. */
@@ -866,9 +870,9 @@ export class LakeScene extends Phaser.Scene {
     this.travelAny = params.get('travel') === '1';
     this.applyPlace(locationOf(this.player));
     // ?debug=waiting at moving water: the dev line drifts like a real cast (and ?dist=N moves it out).
-    if (this.state.kind === 'waiting' && this.loc.current) {
+    if (this.state.kind === 'waiting' && (this.loc.current || Number(params.get('dist')) > 0)) {
       const distanceM = Number(params.get('dist')) > 0 ? Number(params.get('dist')) : this.state.distanceM;
-      this.state = { ...this.state, distanceM, zone: zoneAt(this.loc, distanceM).fishZone, drift: 0 };
+      this.state = { ...this.state, distanceM, zone: zoneAt(this.loc, distanceM).fishZone, ...(this.loc.current ? { drift: 0 } : {}) };
     }
     this.syncRod();
     this.syncQuestsNow();
@@ -1031,7 +1035,11 @@ export class LakeScene extends Phaser.Scene {
     this.syncText();
     this.hits = hitRects(loc.spots);
     this.ctx = { ...this.ctx, location: loc };
-    this.bg = loc.background === 'river' ? { farShore: TEX.riverFarBank, reflection: TEX.riverReflection, water: TEX.riverWater, nearShore: TEX.riverNearBank } : { farShore: TEX.farShore, reflection: TEX.reflection, water: TEX.water, nearShore: TEX.nearShore };
+    this.bg = loc.background === 'river'
+      ? { farShore: TEX.riverFarBank, reflection: TEX.riverReflection, water: TEX.riverWater, nearShore: TEX.riverNearBank }
+      : loc.background === 'quarry'
+        ? { farShore: TEX.quarryWall, reflection: TEX.quarryReflection, water: TEX.quarryWater, nearShore: TEX.quarryNearShore }
+        : { farShore: TEX.farShore, reflection: TEX.reflection, water: TEX.water, nearShore: TEX.nearShore };
   }
 
   /**
@@ -1804,6 +1812,7 @@ export class LakeScene extends Phaser.Scene {
     sound.setMinute(this.clock.minute);
     sound.setCamp(this.weatherId(), hasCamp(this.player, 'campfire')); // slice 27: the rain, wind and campfire beds
     sound.setRiver(this.loc.background === 'river'); // M2 groundwork B: the river current layer
+    sound.setQuarry(this.loc.background === 'quarry'); // slice 35a: still water, a drip echo, no frogs
     sound.reel(deltaMs, (this.state.kind === 'fighting' && this.state.bar.holding) || (this.state.kind === 'spinning' && this.state.spin.holding));
     const play = this.companions.state;
     const phase = play.mode === 'play' ? play.play.phase : null;
@@ -2004,7 +2013,7 @@ export class LakeScene extends Phaser.Scene {
       : kind === 'shop' ? openShopPanel(store, onClose, undefined, this.loc)
       : kind === 'bait' ? openRigPicker(store, onClose)
       : kind === 'settings' ? openSettingsPanel(this.settingsStore(), onClose)
-      : openLogPanel(() => this.player.log, onClose, startWith, { sticks: () => this.player.sticks ?? [], placeId: this.loc.id, startTab: tab }, () => hasSpinRod(this.player), { open: () => openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id), current: this.loc.id, startPage: pageParams().get('logpage') ?? undefined });
+      : openLogPanel(() => this.player.log, onClose, startWith, { sticks: () => this.player.sticks ?? [], placeId: this.loc.id, startTab: tab }, () => hasSpinRod(this.player), { open: () => openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend')), current: this.loc.id, startPage: pageParams().get('logpage') ?? undefined });
   }
 
   /** What the settings panel may ask of the scene. */
@@ -2845,11 +2854,13 @@ export class LakeScene extends Phaser.Scene {
     }
 
     if (this.loc.background === 'river') createRiverTextures(this);
+    const quarry = this.loc.background === 'quarry';
+    if (quarry) createQuarryTextures(this);
     // At the river the far bank (with the farmstead) is drawn above the water glow and the water layers: its picture holds no pixel below `farShoreY`, so nothing washes over it.
-    img(this.bg.farShore, 0, FAR_SHORE_TOP, this.loc.background === 'river' ? Z.reflection + 0.5 : Z.farShore);
+    img(this.bg.farShore, 0, quarry ? WALL_TOP : FAR_SHORE_TOP, this.loc.background === 'river' ? Z.reflection + 0.5 : Z.farShore);
     this.waterImg = img(this.bg.water, 0, FAR_SHORE_Y, Z.water, false);
     this.waterGlow = this.add.graphics().setDepth(Z.waterGlow);
-    this.reflectionImg = this.add.image(0, this.loc.background === 'river' ? FAR_SHORE_Y : FAR_SHORE_Y + 4, this.bg.reflection[0]).setOrigin(0, 0).setDepth(Z.reflection).setAlpha(this.loc.background === 'river' ? 0.42 : 0.7);
+    this.reflectionImg = this.add.image(0, this.loc.background === 'river' ? FAR_SHORE_Y : FAR_SHORE_Y + 4, this.bg.reflection[0]).setOrigin(0, 0).setDepth(Z.reflection).setAlpha(this.loc.background === 'river' ? 0.42 : quarry ? 0.6 : 0.7);
     this.waterFx = this.add.graphics().setDepth(Z.waterFx);
     this.eerieFx = this.add.graphics().setDepth(Z.waterFx + 0.5);
     if (this.loc.background === 'river') {
@@ -2888,7 +2899,9 @@ export class LakeScene extends Phaser.Scene {
 
     img(this.bg.nearShore, 0, NEAR_SHORE_TOP, Z.nearShore);
     const river = this.loc.background === 'river';
-    img(river ? TEX.riverLanding : TEX.dock, this.spots.dock.x, this.spots.dock.y, Z.dock);
+    img(river ? TEX.riverLanding : quarry ? TEX.quarryShelf : TEX.dock, this.spots.dock.x, this.spots.dock.y, Z.dock);
+    // The quarry's rusted gate, boulders and water shimmer (no dock posts there: the shelf is rock).
+    if (quarry) this.quarryView = new QuarryView(this, Z.nearShore, Z.waterFx, (i) => this.worldImgs.push(i));
     if (river) {
       // W.'s hut on the near bank at the right, behind the sign and the windsock; the boulders along the bank and in the riffle; the rope post on the landing's left edge.
       img(TEX.hut, HUT_FEET.x - HUT_SIZE.w / 2, HUT_FEET.y - HUT_SIZE.h, Z.nearShore + 0.5);
@@ -2915,7 +2928,7 @@ export class LakeScene extends Phaser.Scene {
     }
 
     // Dock posts standing in the water.
-    for (const [x, base] of POST_BASES) {
+    for (const [x, base] of quarry ? [] : POST_BASES) {
       const p = this.add.image(x, base, river ? TEX.riverPost : TEX.post).setOrigin(0.5, 1).setDepth(Z.posts);
       this.worldImgs.push(p);
     }
@@ -3019,6 +3032,7 @@ export class LakeScene extends Phaser.Scene {
       };
       // At the river the gravel bars rise out of the water: no sparkles on dry stones.
       if (this.loc.background === 'river' && !onOpenWater(sp.x, sp.y, 3)) continue;
+      if (quarry && !onQuarryWater(sp.x, sp.y, 3)) continue;
       this.sparkles.push(sp);
     }
     for (let i = 0; i < 16; i++) {
@@ -3919,7 +3933,7 @@ export class LakeScene extends Phaser.Scene {
     // Drifting dashes (a windy day: more of them, and faster).
     const windy = this.weatherVis('windy');
     g.fillStyle(sparkleColor, (0.22 + 0.08 * windy) * lightLevel * still);
-    for (let i = 0; i < (this.loc.background === 'river' ? 0 : Math.round(12 + 14 * windy)); i++) {
+    for (let i = 0; i < (this.loc.background === 'river' ? 0 : this.loc.background === 'quarry' ? Math.round(2 + 10 * windy) : Math.round(12 + 14 * windy)); i++) {
       const y = FAR_SHORE_Y + 14 + ((i * 97) % (SHORE_Y - FAR_SHORE_Y - 40));
       const speed = 4 + (i % 3) * 3;
       const x = ((i * 53 + this.driftT * speed * (1 + 1.6 * windy)) % (W + 40)) - 20;
@@ -3928,6 +3942,8 @@ export class LakeScene extends Phaser.Scene {
 
     const rainVis = this.weatherVis('rain');
     if (rainVis > 0) this.drawRainRipples(g, sparkleColor, lightLevel, still * rainVis);
+    // The quarry's clear water: slow shimmer bands, fewer in rain, fog and wind (the surface is broken up) and none in the still calm.
+    this.quarryView?.draw(t, lightLevel * still * (1 - 0.7 * rainVis) * (1 - 0.5 * this.weatherVis('fog')), sparkleColor);
 
     // Glitter under whichever body is up: short twinkling sparkles, densest at the horizon.
     const sun = sunArc(this.clock.minute);
@@ -3955,6 +3971,7 @@ export class LakeScene extends Phaser.Scene {
       const len = 1 + Math.floor(r3 * 3);
       // At the river the glitter stays on open water: not over the far bank and the farmstead, the point, the hut or the gravel.
       if (this.loc.background === 'river' && !(onOpenWater(Math.round(x), Math.round(y)) && onOpenWater(Math.round(x) + len, Math.round(y)))) continue;
+      if (this.loc.background === 'quarry' && !(onQuarryWater(Math.round(x), Math.round(y)) && onQuarryWater(Math.round(x) + len, Math.round(y)))) continue;
       g.fillStyle(color, v * strength * (1 - u * 0.7)).fillRect(Math.round(x), Math.round(y), len, 1);
     }
   }
@@ -4038,6 +4055,7 @@ export class LakeScene extends Phaser.Scene {
       const y = FAR_SHORE_Y + 12 + depth * span;
       const k = 0.5 + depth * 0.8;
       if (this.loc.background === 'river' && !onOpenWater(Math.round(x), Math.round(y), 8)) continue;
+      if (this.loc.background === 'quarry' && !onQuarryWater(Math.round(x), Math.round(y), 8)) continue;
       pixelEllipse(g, Math.round(x), Math.round(y), (1 + p * 5) * k, (0.5 + p * 1.6) * k, color, (1 - p) * 0.95 * Math.max(0.5, lightLevel) * still);
     }
   }
@@ -4104,6 +4122,7 @@ export class LakeScene extends Phaser.Scene {
     g.clear();
     const t = this.elapsed / 1000;
     const color = multiply(PAL.foam, look.waterTint);
+    if (this.loc.background === 'quarry') return; // the shelf has no posts to ripple around
     for (let i = 0; i < POST_BASES.length; i++) {
       const [x, base] = POST_BASES[i];
       for (let k = 0; k < 2; k++) {

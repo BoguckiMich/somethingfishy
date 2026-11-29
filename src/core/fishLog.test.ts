@@ -104,8 +104,8 @@ describe('log pages per place (slice 34)', () => {
     expect(new Set(ids('river-bend')).size).toBe(ids('river-bend').length);
   });
   it('an unknown place has an empty page', () => {
-    expect(speciesAtPlace('old-quarry')).toEqual([]);
-    expect(pageProgress({}, 'old-quarry').complete).toBe(false);
+    expect(speciesAtPlace('sea-pier')).toEqual([]);
+    expect(pageProgress({}, 'sea-pier').complete).toBe(false);
   });
   it('page progress counts found species and flags a complete page', () => {
     const full: FishLog = {};

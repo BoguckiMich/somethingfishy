@@ -118,7 +118,7 @@ export interface Spots {
 }
 
 /** Which picture painter the scene uses for a place. */
-export type BackgroundId = 'lake' | 'river';
+export type BackgroundId = 'lake' | 'river' | 'quarry';
 
 export interface Location {
   id: string;

@@ -206,9 +206,12 @@ export interface LogPages {
   startPage?: string;
 }
 
-/** A place tab: the place's name, and a small gold check when every species of its page is found. */
+/** Short tab labels, so three places fit on one line at 360 px ("Old quarry" wrapped). */
+const PLACE_TAB: Record<string, string> = { 'quiet-lake': 'Lake', 'river-bend': 'River', 'old-quarry': 'Quarry' };
+
+/** A place tab: the place's short name, and a small gold check when every species of its page is found. */
 function placeTab(placeId: string, active: boolean, complete: boolean, onPick: () => void): HTMLButtonElement {
-  const b = shopTab(locationById(placeId).name, active, onPick);
+  const b = shopTab(PLACE_TAB[placeId] ?? locationById(placeId).name, active, onPick);
   b.style.height = '38px';
   b.style.display = 'flex';
   b.style.alignItems = 'center';
