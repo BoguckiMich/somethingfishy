@@ -21,6 +21,9 @@ import { shopTab } from './bagShop';
 import { stickGroundSprite } from '../art/characters';
 import { sticksAt } from '../core/data/sticks';
 import { normalizeSticks } from '../core/sticks';
+import { FOSSILS } from '../core/data/fossils';
+import { normalizeFossils } from '../core/fossils';
+import { fossilIconSprite } from '../art/fossilArt';
 
 /** A fish sprite on a canvas, scaled by whole pixels. */
 export function fishCanvas(sprite: Sprite, maxW: number, maxScale: number): HTMLCanvasElement {
@@ -131,7 +134,7 @@ function knowledgeLine(r: KnowledgeRow): HTMLElement {
   return row;
 }
 
-function detail(s: Species, log: FishLog, onBack: () => void, spinRod = false): HTMLElement {
+function detail(s: Species, log: FishLog, onBack: () => void, spinRod = false, storyFacts: readonly string[] = []): HTMLElement {
   const entry = log[s.id]!;
   const col = el('div', 'display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center');
   const art = el('div', `box-sizing:border-box;width:100%;height:96px;display:flex;align-items:center;justify-content:center;background:${COLORS.woodLight}`);
@@ -145,6 +148,8 @@ function detail(s: Species, log: FishLog, onBack: () => void, spinRod = false): 
     ...[starRow(bestStar(log, s), 2)].filter((x): x is HTMLCanvasElement => !!x),
     el('div', `font-size:${FS.body}px;color:${COLORS.cream}`, `Caught x${entry.count}`),
     el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.text}`, s.fact),
+    // A line a chapter added (slice 35d: the Pale One's page after O3).
+    ...storyFacts.map((f) => el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.gold}`, f)),
     el('div', `font-size:${FS.small}px;color:${COLORS.cream}`, whereWhen(s)),
     el('div', `font-size:${FS.small}px;color:${COLORS.dim}`, wherePlaces(s)),
   );
@@ -192,11 +197,40 @@ function sticksView(body: HTMLElement, placeId: string, have: readonly string[])
   if (n === 0) body.append(el('div', `margin-top:8px;text-align:center;font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream}`, tr('{dog} brings one now and then, when you leave them to play on the grass.')));
 }
 
-/** What the Sticks tab needs: the sticks she has, and which place's museum it is. */
+/** One row of the Fossils tab: the fossil's icon with its name and one-line fact, or a dim "???" for one not found yet. */
+function fossilRow(def: { id: string; name: string; fact: string }, found: boolean): HTMLElement {
+  const row = el('div', `box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 8px;min-height:52px;background:${found ? COLORS.woodLight : '#2a1a12'};color:${COLORS.text}`);
+  row.className = 'rb-box';
+  const pic = spriteCanvas(fossilIconSprite(def.id), 40);
+  if (!found) pic.style.filter = 'brightness(0) opacity(0.4)';
+  const art = el('div', 'flex:none;width:44px;display:flex;align-items:center;justify-content:center');
+  art.append(pic);
+  const text = el('div', 'flex:1;min-width:0;display:flex;flex-direction:column;gap:1px');
+  if (found) text.append(el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.gold}`, def.name), el('div', `font:${FS.small}px/${LINE} ${FONT};color:${COLORS.cream}`, def.fact));
+  else text.append(el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.dim}`, '???'), el('div', `font:${FS.small}px/${LINE} ${FONT};color:${COLORS.dim}`, 'Look for a glint in the quarry wall.'));
+  row.append(art, text);
+  return row;
+}
+
+/** The Fossils tab (slice 35d): the six fossils in their order, found ones with their fact; "Found n/6" on top. */
+function fossilsView(body: HTMLElement, have: readonly string[]): void {
+  const n = FOSSILS.filter((f) => have.includes(f.id)).length;
+  body.append(el('div', `text-align:center;margin-bottom:8px;font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream}`, `Found ${n}/${FOSSILS.length}`));
+  const col = el('div', 'display:flex;flex-direction:column;gap:6px');
+  for (const f of FOSSILS) col.append(fossilRow(f, have.includes(f.id)));
+  body.append(col);
+}
+
+/** What the Sticks and Fossils tabs need: the sticks she has, which place's museum it is, the fossils (the tab shows once the quarry was visited or a fossil found), and the lines chapters add to a fish's page. */
 export interface LogSticks {
   sticks: () => readonly string[];
   placeId: string;
-  startTab?: 'fish' | 'sticks';
+  startTab?: 'fish' | 'sticks' | 'fossils';
+  /** The fossils found, and whether the Fossils tab shows at all (slice 35d). */
+  fossils?: () => readonly string[];
+  fossilTab?: () => boolean;
+  /** Story lines added to a species' page, by species id. */
+  facts?: (speciesId: string) => readonly string[];
 }
 
 /** The places the Fish tab has a page for (slice 34): the open ones in map order, and the one she stands at. */
@@ -225,7 +259,7 @@ function placeTab(placeId: string, active: boolean, complete: boolean, onPick: (
 /** The fish log: a page per open place (3x4-ish grid of species), and a detail card for the ones she has caught. */
 export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWith?: string, museum?: LogSticks, spinRod: () => boolean = () => false, pages?: LogPages): PanelHandle {
   let selected: string | null = startWith ?? null;
-  let tab: 'fish' | 'sticks' = museum && museum.startTab === 'sticks' ? 'sticks' : 'fish';
+  let tab: 'fish' | 'sticks' | 'fossils' = museum && (museum.startTab === 'sticks' || (museum.startTab === 'fossils' && museum.fossilTab?.())) ? museum.startTab : 'fish';
   const openPlaces = (): readonly string[] => (pages ? pages.open() : []);
   let page = pages?.startPage && openPlaces().includes(pages.startPage) ? pages.startPage : pages?.current ?? 'quiet-lake';
   // Opened on a species: show the page it is on (this place's when it lives here too).
@@ -244,9 +278,15 @@ export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWi
           shopTab('Fish', tab === 'fish', () => { tab = 'fish'; panel.refresh(true); }),
           shopTab(`Sticks ${total.filter((d) => have.includes(d.id)).length}/${total.length}`, tab === 'sticks', () => { tab = 'sticks'; panel.refresh(true); }),
         );
+        const fossilsHave = normalizeFossils(museum.fossils?.() ?? []);
+        if (museum.fossilTab?.()) tabs.append(shopTab(`Fossils ${fossilsHave.length}/${FOSSILS.length}`, tab === 'fossils', () => { tab = 'fossils'; panel.refresh(true); }));
         pinned.append(tabs);
         if (tab === 'sticks') {
           sticksView(body, museum.placeId, have);
+          return;
+        }
+        if (tab === 'fossils') {
+          fossilsView(body, fossilsHave);
           return;
         }
       }
@@ -262,7 +302,7 @@ export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWi
         return;
       }
       if (open && log[open.id]) {
-        body.append(detail(open, log, () => { selected = null; panel.refresh(); }, spinRod()));
+        body.append(detail(open, log, () => { selected = null; panel.refresh(); }, spinRod(), museum?.facts?.(open.id) ?? []));
         return;
       }
       const list = speciesAtPlace(page);

@@ -48,9 +48,10 @@ export function tickScheduler(s: Scheduler, dtMs: number, active: boolean, rng: 
 // ---- Picking ----------------------------------------------------------------------------------
 
 /** The moments whose clock window is open at this game minute. */
-export function momentsAt(minute: number, momentsId = 'lake'): MomentKind[] {
+export function momentsAt(minute: number, momentsId = 'lake', exclude: readonly MomentKind[] = []): MomentKind[] {
   const pool = MOMENT_POOLS[momentsId] ?? MOMENT_POOLS.lake;
   return pool.filter((k) => {
+    if (exclude.includes(k)) return false;
     const d = MOMENTS[k];
     return inHourWindow(minute, d.fromHour, d.toHour) || (d.alsoFromHour !== undefined && d.alsoToHour !== undefined && inHourWindow(minute, d.alsoFromHour, d.alsoToHour));
   });
@@ -68,8 +69,8 @@ export function momentsAt(minute: number, momentsId = 'lake'): MomentKind[] {
  * bottle 2 = 8 (04-05 has no star: 6), i.e. 4.5 / 12.5 = 0.36 early and 4.5 / 10.5 = 0.43 in the
  * last hour, about 0.38 over the window. The test in moments.test.ts simulates whole nights.
  */
-export function pickMoment(minute: number, rng: Rng, last: MomentKind | null = null, momentsId = 'lake'): MomentKind {
-  let pool = momentsAt(minute, momentsId);
+export function pickMoment(minute: number, rng: Rng, last: MomentKind | null = null, momentsId = 'lake', exclude: readonly MomentKind[] = []): MomentKind {
+  let pool = momentsAt(minute, momentsId, exclude);
   if (pool.length > 1 && last) pool = pool.filter((k) => k !== last);
   const total = pool.reduce((a, k) => a + MOMENTS[k].weight, 0);
   let x = rng() * total;

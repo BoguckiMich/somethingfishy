@@ -2,13 +2,15 @@ import { FONT, FS, LINE } from '../font';
 import { EN, tr } from '../i18n/en';
 import { fishIconSprite } from '../art/fishArt';
 import { coinSprite } from '../art/iconArt';
+import { fossilIconSprite } from '../art/fossilArt';
+import { moonSprite, sunSprite } from '../art/clockIconArt';
 import { checklistFor, type ChecklistBundle, type ChecklistSlot } from '../core/data/checklist';
 import { STICK } from '../art/momentArt';
 import { speciesById } from '../core/data/fish';
 import { bagTier } from '../core/data/stars';
 import {
   allDone, bundleDone, totalOf, canFill, checklistOrder, checklistOf, checklistRewardText, doneCount, firstOpenBundle, giveFish, giveWarning,
-  payCoins, slotBlockReason, slotFilled, type HandIn,
+  payCoins, showFossil, slotBlockReason, slotFilled, type HandIn,
 } from '../core/checklist/checklist';
 import type { PlayerStore } from './bagShop';
 import { fishCanvas } from './logPanel';
@@ -61,7 +63,15 @@ function slotLook(slot: ChecklistSlot): { pic: HTMLElement; text: string } {
       if (row) pic.append(row);
       pic.style.width = '58px';
     } else if (slot.tag === 'fetch') pic.append(spriteCanvas(STICK, 30));
+    else if (slot.tag === 'day') pic.append(spriteCanvas(sunSprite(), 27));
+    else if (slot.tag === 'warm') pic.append(spriteCanvas(moonSprite(), 27));
+    // A shadow under the water: a dark soft oval (the quarry's "Sight Unseen").
+    else if (slot.tag === 'sight') pic.append(el('div', `width:26px;height:11px;border-radius:50%;background:${COLORS.outline};opacity:0.85;box-shadow:0 0 0 2px #1d7a98`));
     else pic.append(el('div', `width:22px;height:11px;border-radius:11px 11px 0 0;background:${COLORS.amber};border-bottom:3px solid ${COLORS.dim}`));
+    return { pic, text: tr(slot.label) };
+  }
+  if (slot.kind === 'fossil') {
+    pic.append(spriteCanvas(fossilIconSprite('ammonite'), 32));
     return { pic, text: tr(slot.label) };
   }
   pic.append(spriteCanvas(coinSprite(), 32));
@@ -79,10 +89,11 @@ function slotRow(store: ChecklistStore, bundle: ChecklistBundle, i: number, act:
   row.append(tick(filled), look.pic, label);
   if (!filled) {
     const isCoins = slot.kind === 'coins';
+    const isFossil = slot.kind === 'fossil';
     const ok = canFill(p, bundle.id, i);
     const btn = woodButton(
-      isCoins ? 'Pay' : 'Give',
-      () => act(isCoins ? payCoins(store.get(), bundle.id, i) : giveFish(store.get(), bundle.id, i)),
+      isCoins ? 'Pay' : isFossil ? 'Show' : 'Give',
+      () => act(isCoins ? payCoins(store.get(), bundle.id, i) : isFossil ? showFossil(store.get(), bundle.id, i) : giveFish(store.get(), bundle.id, i)),
       { small: true, sfx: isCoins ? 'coin' : 'tap', ...(ok ? {} : { disabledReason: '' }) },
     );
     btn.style.minWidth = '56px';

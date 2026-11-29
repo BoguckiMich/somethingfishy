@@ -3,8 +3,8 @@
  * (bottle <= 90 characters, bubble <= 40, card lines <= ~38). The rules live in core/story/; the
  * pictures in scenes/StoryView.ts. Chapter and line ids are saved: never rename them.
  *
- * Every place has its own ordered chapter list (Quiet Lake Q1-Q7, River bend R1-R6 since slice 25e); the quarry
- * and the sea slot in later as more keys of CHAPTERS.
+ * Every place has its own ordered chapter list (Quiet Lake Q1-Q7, River bend R1-R6 since slice 25e, Old quarry O1-O7 since slice 35d);
+ * the sea slots in later as one more key of CHAPTERS.
  */
 
 /** How a chapter is told. */
@@ -22,13 +22,20 @@ export type ChapterKind =
   /** A story card, then Bestia's stick floats upstream out of sight (R1; plays on its own after the card). */
   | 'stick'
   /** The duck comes round the bend with a worm in its beak (R4; plays on its own). */
-  | 'duckWorm';
+  | 'duckWorm'
+  /** A glint in the quarry wall: tap it and the fossil shows (O3; the "Fossil found!" card follows and counts the chapter as seen). */
+  | 'fossil'
+  /** The ring of carved stones on the bottom at noon (O4; a tap and a cloud covers the sun; plays on its own). */
+  | 'ring'
+  /** The closed eye under the shelf by night (O5); the day version is a sealed bottle. */
+  | 'eye';
 
-/** A chapter's card: a title and 2-4 short lines; with `tagLast` the last line is drawn as a gate tag (R6). */
+/** A chapter's card: a title and 2-4 short lines; with `tagLast` the last line is drawn as a gate tag (R6); with `plate` the lines from `from` on are drawn as a rusty sign or a folded note (O2, O7). */
 export interface ChapterCard {
   title: string;
   lines: readonly string[];
   tagLast?: boolean;
+  plate?: { from: number; look: 'rust' | 'paper' };
 }
 
 export interface ChapterDef {
@@ -68,6 +75,13 @@ export const STORY_LINES: Record<string, string> = {
   r4b: 'Fine. Duck is family now. Duck, sit.',
   r6: "Road to the quarry. I'm driving!",
   ferryman: 'It nodded. At you. A fish nodded at you.',
+  // Old quarry (slice 35d)
+  o1: '{dog}, no swimming. Stick only.',
+  o2: 'Who digs a lake by accident?',
+  o3: 'DINOSAUR! ...no. Dino-fish. Close!',
+  /** O5 told by night: Pajkel says it at 05:00 when he wakes (the queue waits while he sleeps). The day bottle has no line. */
+  o5: 'Why is {water}... warm?',
+  o7: "Beach! I'm bringing two sandwiches.",
 };
 
 export const CHAPTERS: Record<string, readonly ChapterDef[]> = {
@@ -121,6 +135,47 @@ export const CHAPTERS: Record<string, readonly ChapterDef[]> = {
       after: ['r6'],
     },
   ],
+  // Old quarry (slice 35d): texts from STORY.md section 3, triggers from OLD_QUARRY.md section 8 (see storyMilestones).
+  'old-quarry': [
+    {
+      id: 'O1',
+      place: 'old-quarry',
+      kind: 'card',
+      card: { title: 'Arrival', lines: ['The Old quarry.', 'The water is so clear', 'you can see thirty metres down.', "You almost wish you couldn't."] },
+      after: ['o1'],
+    },
+    {
+      id: 'O2',
+      place: 'old-quarry',
+      kind: 'card',
+      card: { title: 'Old quarry', lines: ['A rusted sign on the gate:', 'FLOODED IN ONE NIGHT, 1931.', 'THE WATER CAME UP WARM.', 'DO NOT DIG DEEPER.'], plate: { from: 1, look: 'rust' } },
+      after: ['o2'],
+    },
+    { id: 'O3', place: 'old-quarry', kind: 'fossil', after: ['o3'] },
+    { id: 'O4', place: 'old-quarry', kind: 'ring', after: [] },
+    // O5: the night eye, or (day, or no kit) a sealed bottle; the bubble is only said for the night version.
+    { id: 'O5', place: 'old-quarry', kind: 'eye', text: "That extra star in the lake? It's an eye. It's asleep. Mostly. Don't worry. — W.", after: [] },
+    { id: 'O6', place: 'old-quarry', kind: 'bottle', text: "It isn't hungry or angry. It's lonely. Also: the note signed 'The Lake' wasn't me. — W.", after: [] },
+    {
+      id: 'O7',
+      place: 'old-quarry',
+      kind: 'card',
+      card: { title: 'Old quarry', lines: ["W.'s last note was dry, folded small:", 'Every water ends in the sea.', 'So do I. Come and see.'], plate: { from: 1, look: 'paper' } },
+      after: ['o7'],
+    },
+  ],
+};
+
+/** O5's lines by version: the night eye makes Pajkel wonder (said when he is up, 05:00 at the latest); the day bottle says nothing. */
+export const EYE_NIGHT_LINES: readonly string[] = ['o5'];
+export const EYE_DAY_LINES: readonly string[] = [];
+
+/**
+ * A line the log adds to a species' page once a chapter was told (slice 35d): O3's fossil makes the Pale One's page happier.
+ * Said once the chapter is in the story state; plain text, one sentence.
+ */
+export const STORY_FACTS: Record<string, readonly { chapter: string; text: string }[]> = {
+  pale: [{ chapter: 'O3', text: 'Its fossil is in the quarry wall, and the fossil looks happier.' }],
 };
 
 /** The night version of Q4 has its own line: Pajkel was asleep in the car. The day version has none. */
@@ -142,7 +197,7 @@ export const FERRYMAN_BEAT = {
 } as const;
 
 /** The icons of the journal (slice 22d): a picture per way a chapter is told. */
-export type JournalIcon = 'bottle' | 'duck' | 'star' | 'prints' | 'car' | 'pale' | 'stick' | 'hut' | 'key';
+export type JournalIcon = 'bottle' | 'duck' | 'star' | 'prints' | 'car' | 'pale' | 'stick' | 'hut' | 'key' | 'sign' | 'fossil' | 'ring' | 'eye';
 
 /** Who thinks the thought: Alex is the player, Pajkel the companion. */
 export type Thinker = 'alex' | 'paj';
@@ -172,7 +227,21 @@ export const JOURNAL: Record<string, JournalDef> = {
   R4: { icon: 'duck', by: 'paj', text: 'The duck came round the bend with a worm still in its beak. It followed us.', thought: 'Duck is family now. Nobody tell the duck.' },
   R5: { icon: 'bottle', by: 'alex', thought: 'Dreams with fins. Someone is missing them.' },
   R6: { icon: 'key', by: 'paj', text: 'In the hut, a hook for a key. The key is gone. The tag says: OLD QUARRY - GATE.', thought: "A quarry gate and no key. I'll drive anyway." },
+  // Old quarry (slice 35d). O5 has a night and a day version (JOURNAL_EYE_NIGHT, JOURNAL_EYE_DAY).
+  O1: { icon: 'sign', by: 'alex', text: 'The Old quarry. The water is so clear you can see thirty metres down.', thought: 'You can see thirty metres down. I almost wish I could not.' },
+  O2: { icon: 'sign', by: 'paj', text: 'A rusted sign on the gate: FLOODED IN ONE NIGHT, 1931. THE WATER CAME UP WARM. DO NOT DIG DEEPER.', thought: 'Do not dig deeper. Noted. Digging sideways.' },
+  O3: { icon: 'fossil', by: 'paj', text: 'A glint in the cliff wall: a fossil fish, older than the dinosaurs, with one eye too many.', thought: 'Dino-fish. I am calling it Gerald.' },
+  O4: { icon: 'ring', by: 'alex', text: 'At noon the light reached the bottom: a ring of carved stones, like a doorstep. Then a cloud came.', thought: 'Another doorstep. Who keeps leaving these?' },
+  O6: { icon: 'bottle', by: 'alex', thought: 'Lonely. Not hungry, not angry. Lonely. I know that feeling.' },
+  O7: { icon: 'bottle', by: 'paj', text: "W.'s last note, dry and folded small: Every water ends in the sea. So do I. Come and see.", thought: 'The sea. I am bringing two sandwiches.' },
 };
+export const JOURNAL_EYE_NIGHT: JournalDef = {
+  icon: 'eye',
+  by: 'alex',
+  text: 'Right below the shelf, an eye the size of the car. Closed. It twitched, as if dreaming, and the water warmed.',
+  thought: 'It was dreaming. I did not want to wake it.',
+};
+export const JOURNAL_EYE_DAY: JournalDef = { icon: 'bottle', by: 'alex', thought: 'An eye, asleep, mostly. W. says not to worry. I am worried.' };
 export const JOURNAL_BLINK_NIGHT: JournalDef = {
   icon: 'star',
   by: 'alex',
@@ -206,6 +275,12 @@ export const STORY_TUNING = {
   nightFromMinute: 21 * 60,
   /** R4 (the duck) also fires on this many river catches made after R3, so it never stalls behind a time of day (RIVER_BEND.md decision 6). */
   r4FallbackCatches: 3,
+  /** O3 (the fossil glint) is forced on this many quarry catches made after O2, and O4 (the noon ring) on this many made after O3 (OLD_QUARRY.md section 8). */
+  quarryFallbackCatches: 3,
+  /** The quarry's noon: being there between these hours of the game clock opens O4. */
+  quarryNoon: { fromHour: 11, toHour: 13 },
+  /** While O3 is the next chapter, each quarry moment that would come by day is, with this chance, the glint instead (the flag that opens O3). */
+  glintRollChance: 0.5,
   /** Q7 comes when this many checklist bundles are done. */
   q7Bundles: 5,
   /** Q4 unlocks without the night flag once this many bundles are done (day-only players get the bottle version). */

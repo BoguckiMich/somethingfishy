@@ -36,10 +36,10 @@ describe('Old quarry as data (slice 35a)', () => {
     expect(zoneAt(OLD_QUARRY, 99).id).toBe('pit');
   });
 
-  it('has no checklist, story, moments, current or trophies yet, so the scene copes with a bare place', () => {
-    expect(OLD_QUARRY.checklistId).toBeNull();
-    expect(OLD_QUARRY.storyPlaceId).toBeNull();
-    expect(OLD_QUARRY.momentsId).toBeNull();
+  it('has its own checklist, story and moments (35d) but no current or trophies yet', () => {
+    expect(OLD_QUARRY.checklistId).toBe('old-quarry');
+    expect(OLD_QUARRY.storyPlaceId).toBe('old-quarry');
+    expect(OLD_QUARRY.momentsId).toBe('quarry');
     expect(OLD_QUARRY.fishPool.specials).toBe(false);
   });
 

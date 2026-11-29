@@ -56,3 +56,10 @@ export function formatClock(minute: number): string {
   const m = Math.floor(minute);
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 }
+
+/** The warm hours of the Old quarry (slice 35d, STORY.md "Warm Spring"): 01:00 up to, not including, 05:00 on the game clock. */
+export const WARM_WINDOW = { fromHour: 1, toHour: 5 } as const;
+
+export function inWarmWindow(minute: number): boolean {
+  return minute >= WARM_WINDOW.fromHour * 60 && minute < WARM_WINDOW.toHour * 60;
+}

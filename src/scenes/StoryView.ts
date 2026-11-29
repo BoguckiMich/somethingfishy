@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { SfxName } from '../audio/sound';
 import { W } from '../art/layout';
 import { ringPoints } from '../art/momentArt';
+import { Q } from '../art/quarryArt';
 import { PAL } from '../art/palette';
 import { momentKey } from '../art/textures';
 import { MOMENT_TUNING } from '../core/data/moments';
@@ -21,6 +22,8 @@ export interface StoryHooks {
   tapBottle(): void;
   /** A self-playing picture ended: `seen` is false when it was cut short (a fight, a reset). */
   finished(seen: boolean): void;
+  /** The glint in the quarry wall was tapped and the fossil showed (O3): the scene gives the fossil and opens its card (the picture stays up behind it). */
+  tapFossil(): void;
 }
 
 /** Layers (the scene's Z: waterFx 8, waterDecor 9, nearShore 10, dock 11, postFx 12; the angler and companions 14). */
@@ -37,6 +40,15 @@ const DUCK_WORM_Y = 286;
 /** The sandwich lies on the planks at the dock's left edge, next to Pajkel's seat; the duck stops at the edge. */
 export const SANDWICH_AT = { x: 124, y: 414 };
 const DUCK_STOP = { x: 103, y: 410 };
+/** O3: the glint in the quarry wall (the fossil shows in the same spot, the icon at double size). */
+export const FOSSIL_AT = { x: 104, y: 118 };
+/** O4: the ring of carved stones on the bottom of the pit, and O5: the closed eye under the water beside the shelf. */
+export const RING_AT = { x: 176, y: 218, rx: 60, ry: 13 };
+export const EYE_AT = { x: 66, y: 392, rx: 44, ry: 17 };
+/** How long each of the new pictures waits for a tap before it goes by itself (real ms): the glint, the noon ring, the night eye. */
+const FOSSIL_LIFE_MS = 45_000;
+const RING_LIFE_MS = 26_000;
+const EYE_LIFE_MS = 24_000;
 /** The star that blinks. */
 export const BLINK_AT = { x: 150, y: 292 };
 /** The footprints walk down the dock to the car and back (screen px). */
@@ -60,6 +72,11 @@ const multiply = (a: number, b: number): number => {
 };
 const ease = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 2;
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
+/** Half way to white: things that should still read at night. */
+const lift = (tint: number): number => {
+  const ch = (s: number) => ((((tint >> s) & 255) + 255) >> 1) << s;
+  return ch(16) | ch(8) | ch(0);
+};
 
 /** Points every `spacing` px along a polyline, each with the walking direction (unit vector). */
 export function samplePath(path: readonly { x: number; y: number }[], spacing: number): { x: number; y: number; dx: number; dy: number }[] {
@@ -99,6 +116,9 @@ interface Active {
   fadeLeft: number;
   /** The sealed bottle drifts slowly upstream (the river's R3). */
   drift: boolean;
+  /** Eye: the age of the twitch (-1 = not yet), and whether the fossil was revealed (O3: the age it was). */
+  twitchAt: number;
+  revealAt: number;
 }
 
 interface Ring {
@@ -152,20 +172,20 @@ export class StoryView {
   /** How still the lake should be (0..1): the blink asks for calm water while it is on screen. */
   get calm(): number {
     const a = this.active;
-    if (!a || a.kind !== 'blink') return 0;
+    if (!a || (a.kind !== 'blink' && a.kind !== 'eye')) return 0;
     return a.tappedAge >= 0 || a.age >= a.sinkAt ? 0 : clamp01(a.age / 1500);
   }
 
   /** A shiver is on screen: the crickets dip like for the uncanny moments. */
   get uncanny(): boolean {
-    return this.active?.kind === 'blink';
+    return this.active?.kind === 'blink' || this.active?.kind === 'eye';
   }
 
   // ---- Start and stop -----------------------------------------------------------------------
 
   start(kind: ChapterKind, drift = false): void {
     this.clear();
-    const a: Active = { kind, age: 0, tappedAge: -1, stage: 0, x: 0, y: 0, stageAt: 0, quacks: 0, sinkAt: STORY_TUNING.blinkMs, fadeLeft: -1, drift };
+    const a: Active = { kind, age: 0, tappedAge: -1, stage: 0, x: 0, y: 0, stageAt: 0, quacks: 0, sinkAt: STORY_TUNING.blinkMs, fadeLeft: -1, drift, twitchAt: -1, revealAt: -1 };
     switch (kind) {
       case 'bottle':
         a.x = drift ? RIVER_BOTTLE.x : SEALED_BOTTLE.x;
@@ -191,6 +211,21 @@ export class StoryView {
       case 'blink':
         a.x = BLINK_AT.x;
         a.y = BLINK_AT.y;
+        break;
+      case 'fossil':
+        a.x = FOSSIL_AT.x;
+        a.y = FOSSIL_AT.y;
+        a.sinkAt = FOSSIL_LIFE_MS;
+        break;
+      case 'ring':
+        a.x = RING_AT.x;
+        a.y = RING_AT.y;
+        a.sinkAt = RING_LIFE_MS;
+        break;
+      case 'eye':
+        a.x = EYE_AT.x;
+        a.y = EYE_AT.y;
+        a.sinkAt = EYE_LIFE_MS;
         break;
       case 'prints':
       case 'card':
@@ -228,6 +263,9 @@ export class StoryView {
     };
     if (a.kind === 'bottle') return canOpenCard && a.age > 500 ? box(a.x, a.y, 28, 28) : null;
     if (a.kind === 'blink') return a.age > 1200 && a.age < a.sinkAt ? box(a.x, a.y, 30, 30) : null;
+    if (a.kind === 'fossil') return canOpenCard && a.age > 1200 && a.age < a.sinkAt ? box(a.x, a.y, 52, 52) : null;
+    if (a.kind === 'ring') return a.age > 2500 && a.age < a.sinkAt ? box(a.x, a.y, 2 * RING_AT.rx, 2 * RING_AT.ry + 10) : null;
+    if (a.kind === 'eye') return a.age > 2500 && a.age < a.sinkAt ? box(a.x, a.y, 2 * EYE_AT.rx, 2 * EYE_AT.ry + 6) : null;
     if (a.kind === 'stick') return a.age > 400 ? box(a.x, a.y, 44, 36) : null;
     return null;
   }
@@ -246,6 +284,24 @@ export class StoryView {
       return true;
     }
     a.tappedAge = 0;
+    if (a.kind === 'fossil') {
+      // The glint is the corner of a fossil fish: it shows, the card follows a moment later.
+      a.revealAt = a.age;
+      this.hooks.sfx('sparkle');
+      return true;
+    }
+    if (a.kind === 'ring') {
+      // A cloud covers the sun: the light leaves the bottom and the ring is gone.
+      this.hooks.sfx('tap');
+      this.showFloat('...a doorstep.', a.x, a.y + 34);
+      return true;
+    }
+    if (a.kind === 'eye') {
+      this.hooks.sfx('plop');
+      for (let i = 0; i < 3; i++) this.rings.push({ x: a.x, y: a.y, age: -i * 320, ms: 1900, rx: 52, ry: 14 });
+      this.showFloat('...it twitched.', a.x, a.y + 34);
+      return true;
+    }
     if (a.kind === 'stick') {
       // Bestia's stick: a tap and it bobs, glints and is carried off (the chapter is already counted as seen).
       this.hooks.sfx('plop');
@@ -307,6 +363,15 @@ export class StoryView {
         break;
       case 'duckWorm':
         seen = this.updateDuckWorm(a, dtMs, fade, tint);
+        break;
+      case 'fossil':
+        seen = this.updateFossil(a, fade, tint);
+        break;
+      case 'ring':
+        seen = this.updateRing(a, fade, tint);
+        break;
+      case 'eye':
+        seen = this.updateEye(a, fade, tint);
         break;
       case 'card':
         break;
@@ -482,6 +547,151 @@ export class StoryView {
       this.fx.fillStyle(PAL.outline, alpha).fillRect(bx - 3, by - 1, 7, 5);
       this.fx.fillStyle(multiply(PAL.strawLight, tint), alpha).fillRect(bx - 2, by, 5, 1).fillRect(bx - 2, by + 2, 5, 1);
       this.fx.fillStyle(multiply(PAL.pink, tint), alpha).fillRect(bx - 2, by + 1, 5, 1);
+    }
+    return false;
+  }
+
+  /** A filled ellipse made of one-pixel rows. */
+  private fillEllipse(cx: number, cy: number, rx: number, ry: number, color: number, alpha: number): void {
+    this.fx.fillStyle(color, alpha);
+    for (let dy = -ry; dy <= ry; dy++) {
+      const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy / ry) ** 2)));
+      this.fx.fillRect(Math.round(cx) - half, Math.round(cy) + dy, half * 2 + 1, 1);
+    }
+  }
+
+  /** O3: a glint twinkles in the cliff wall. A tap shows the fossil fish in the rock (the scene opens its card a moment later); left alone it fades after a while. */
+  private updateFossil(a: Active, fade: number, tint: number): boolean {
+    const x = Math.round(a.x);
+    const y = Math.round(a.y);
+    if (a.revealAt < 0) {
+      if (a.age >= a.sinkAt) {
+        if (a.fadeLeft < 0) a.fadeLeft = MOMENT_TUNING.fadeOutMs;
+        return false;
+      }
+      const alpha = clamp01(a.age / 1500) * fade;
+      // A paler patch of rock where the fossil lies, and the twinkle: a cross that swells and shrinks, with a soft halo.
+      this.fx.fillStyle(PAL.white, 0.1 * alpha).fillRect(x - 16, y - 16, 32, 32);
+      const pulse = 0.5 + 0.5 * Math.sin(a.age / 380);
+      const arm = 3 + Math.round(pulse * 4);
+      this.fx.fillStyle(PAL.white, (0.35 + 0.5 * pulse) * alpha).fillRect(x - arm, y, arm * 2 + 1, 1).fillRect(x, y - arm, 1, arm * 2 + 1);
+      this.fx.fillStyle(PAL.gold, 0.8 * alpha).fillRect(x - 1, y - 1, 3, 3);
+      this.fx.fillStyle(PAL.white, alpha).fillRect(x, y, 1, 1);
+      return false;
+    }
+    const since = a.age - a.revealAt;
+    const alpha = clamp01(since / 700) * fade;
+    // The fossil shows: the rock round it a little lighter, the fish itself (the icon at double size), and a few sparkles.
+    this.fx.fillStyle(Q.ochreLight, 0.55 * alpha).fillRect(x - 19, y - 19, 38, 38);
+    this.fx.fillStyle(PAL.outline, alpha).fillRect(x - 20, y - 20, 40, 1).fillRect(x - 20, y + 19, 40, 1).fillRect(x - 20, y - 20, 1, 40).fillRect(x + 19, y - 20, 1, 40);
+    this.place(this.main, 'fossilWall', x, y, alpha, tint, DEPTH.water);
+    for (let i = 0; i < 6; i++) {
+      const ang = (i / 6) * Math.PI * 2 + a.age / 900;
+      const d = 24 + 3 * Math.sin(a.age / 300 + i);
+      this.fx.fillStyle(i % 2 ? PAL.white : PAL.gold, 0.8 * alpha * (0.4 + 0.6 * ((i + Math.floor(a.age / 250)) % 2))).fillRect(Math.round(x + Math.cos(ang) * d), Math.round(y + Math.sin(ang) * d * 0.9), 1, 1);
+    }
+    if (a.stage === 0 && since > 1500) {
+      a.stage = 1;
+      this.hooks.tapFossil();
+    }
+    return since > 12_000; // the card normally clears the picture; this is the safety net
+  }
+
+  /** O4: at noon the light reaches the bottom and shows a ring of carved stones. A tap and a cloud's shadow sweeps over: the light leaves the bottom, and the ring is gone. */
+  private updateRing(a: Active, fade: number, tint: number): boolean {
+    const cx = Math.round(a.x);
+    const cy = Math.round(a.y);
+    const gone = a.tappedAge >= 0 ? clamp01((a.tappedAge - 500) / 900) : a.age >= a.sinkAt ? clamp01((a.age - a.sinkAt) / 1800) : 0;
+    const alpha = clamp01(a.age / 3200) * (1 - gone) * fade;
+    if (alpha > 0) {
+      // The light on the bottom: a pale floor inside the ring, slowly breathing.
+      const breathe = 0.85 + 0.15 * Math.sin(a.age / 900);
+      this.fillEllipse(cx, cy, RING_AT.rx + 8, RING_AT.ry + 4, PAL.foam, 0.16 * alpha * breathe);
+      this.fillEllipse(cx, cy, RING_AT.rx - 8, RING_AT.ry - 3, Q.w9, 0.16 * alpha * breathe);
+      // Fourteen carved stones round the ellipse, the far ones first.
+      const stones = Array.from({ length: 14 }, (_, i) => {
+        const t = (i / 14) * Math.PI * 2 + 0.2;
+        return { x: cx + Math.round(Math.cos(t) * RING_AT.rx), y: cy + Math.round(Math.sin(t) * RING_AT.ry), i };
+      }).sort((p, q) => p.y - q.y);
+      for (const s of stones) {
+        this.fx.fillStyle(PAL.outline, 0.8 * alpha).fillRect(s.x - 6, s.y - 4, 13, 9);
+        this.fx.fillStyle(multiply(Q.slateDark, tint), 0.95 * alpha).fillRect(s.x - 5, s.y - 3, 11, 7);
+        this.fx.fillStyle(multiply(Q.slateLight, tint), 1 * alpha).fillRect(s.x - 5, s.y - 3, 11, 4);
+        this.fx.fillStyle(multiply(Q.slate, tint), 0.95 * alpha).fillRect(s.x - 5, s.y + 1, 11, 1);
+        // The carving: two short dark grooves, in a different place on every stone.
+        this.fx.fillStyle(PAL.outline, 0.85 * alpha).fillRect(s.x - 3 + (s.i % 3), s.y - 2, 1, 4).fillRect(s.x + 1 + (s.i % 2), s.y - 1, 2, 1).fillRect(s.x + 1 + (s.i % 2), s.y + 1, 1, 1);
+      }
+    }
+    // The cloud: a broad shadow sweeps from the left over the water and the pit.
+    if (a.tappedAge >= 0) {
+      const t = clamp01(a.tappedAge / 2400);
+      const edge = -90 + t * (W + 180);
+      const shade = Math.sin(clamp01(t) * Math.PI);
+      // Soft edges: four nested bands, each a little wider and taller than the one inside it.
+      for (let i = 0; i < 4; i++) {
+        const half = 70 + i * 22;
+        const x0 = Math.max(0, Math.round(edge - half));
+        const x1 = Math.min(W, Math.round(edge + half));
+        if (x1 > x0) this.fx.fillStyle(Q.w0, 0.09 * shade).fillRect(x0, RING_AT.y - 30 - i * 6, x1 - x0, 64 + i * 12);
+      }
+    }
+    return (a.tappedAge >= 0 && a.tappedAge > 2600) || (a.tappedAge < 0 && a.age >= a.sinkAt + 1900);
+  }
+
+  /** O5 (night): the extra star is an eye under the shelf, huge and closed. Its lid twitches as if it dreamed and the water warms a little; a tap sends ripples and it is gone. */
+  private updateEye(a: Active, fade: number, tint: number): boolean {
+    const sinking = a.tappedAge >= 0 || a.age >= a.sinkAt;
+    if (a.tappedAge < 0 && a.age >= a.sinkAt) {
+      a.tappedAge = 0;
+      this.hooks.sfx('plop');
+      for (let i = 0; i < 2; i++) this.rings.push({ x: a.x, y: a.y, age: -i * 380, ms: 1900, rx: 52, ry: 14 });
+    }
+    const cx = Math.round(a.x);
+    let cy = Math.round(a.y);
+    const FADE_IN = 3200;
+    const TWITCH_AT = 7000;
+    let alpha = clamp01(a.age / FADE_IN) * fade;
+    if (sinking) {
+      const t = clamp01(a.tappedAge / 1500);
+      alpha *= 1 - t;
+      cy += Math.round(t * 8);
+      if (t >= 1) return true;
+    }
+    // The twitch: the whole lid jumps a pixel or two, twice, and a warm patch of water spreads.
+    const tw = a.age - TWITCH_AT;
+    let jolt = 0;
+    if (tw >= 0 && tw < 900) jolt = tw < 220 ? -2 : tw < 420 ? 0 : tw < 640 ? -1 : 0;
+    if (a.twitchAt < 0 && tw >= 0) {
+      a.twitchAt = a.age;
+      for (let i = 0; i < 2; i++) this.rings.push({ x: a.x, y: a.y - 4, age: -i * 500, ms: 2600, rx: 56, ry: 15 });
+    }
+    // The dark water round it, then the lid: an almond with a pale rim along the top, lashes below.
+    this.fillEllipse(cx, cy, EYE_AT.rx + 14, EYE_AT.ry + 9, Q.w0, 0.4 * alpha);
+    this.fillEllipse(cx, cy, EYE_AT.rx + 6, EYE_AT.ry + 4, Q.w1, 0.4 * alpha);
+    const rx = EYE_AT.rx;
+    const ry = EYE_AT.ry;
+    for (let x = -rx; x <= rx; x++) {
+      const k = 1 - (x / rx) ** 2;
+      const top = Math.round(-ry * k) + jolt;
+      const bot = Math.round(ry * 0.55 * k);
+      if (bot - top < 1) continue;
+      this.fx.fillStyle(multiply(0x3f7599, lift(tint)), 0.95 * alpha).fillRect(cx + x, cy + top, 1, bot - top + 1);
+      // The crease where the closed lids meet: a dark line, a little under the middle.
+      if (Math.abs(x) < rx - 2) this.fx.fillStyle(PAL.outline, 0.85 * alpha).fillRect(cx + x, cy + Math.round(ry * 0.12 * k) + jolt, 1, 1);
+      this.fx.fillStyle(0x57c8c6, 0.55 * alpha).fillRect(cx + x, cy + top, 1, 1);
+      this.fx.fillStyle(PAL.outline, 0.6 * alpha).fillRect(cx + x, cy + bot + 1, 1, 1);
+      if (x % 5 === 0 && Math.abs(x) < rx - 3) this.fx.fillStyle(PAL.outline, 0.7 * alpha).fillRect(cx + x, cy + bot + 2, 1, 4 + (jolt !== 0 ? 1 : 0));
+    }
+    // Upper lid shading.
+    for (let x = -rx + 4; x <= rx - 4; x += 2) {
+      const k = 1 - (x / rx) ** 2;
+      this.fx.fillStyle(0x1a3b5c, 0.5 * alpha).fillRect(cx + x, cy + Math.round(-ry * k) + 2 + jolt, 2, Math.round(ry * 0.55 * k));
+    }
+    // The warmth after the twitch: a gold wash on the water that swells and fades.
+    if (a.twitchAt >= 0) {
+      const w = clamp01((a.age - a.twitchAt) / 5000);
+      const warm = Math.sin(w * Math.PI) * alpha;
+      this.fillEllipse(cx, cy, EYE_AT.rx + 22, EYE_AT.ry + 12, PAL.gold, 0.1 * warm);
     }
     return false;
   }

@@ -32,6 +32,8 @@ export interface MapOptions {
   checklist: { done: number; total: number };
   /** The River bend checklist (slice 25e): the Old quarry's hint on the map follows it, and at the river its button replaces the lake's. */
   river: { done: number; total: number };
+  /** The Old quarry checklist (slice 35d): its button at the quarry, and the Sea pier's "checking the tide tables" line once it is done. */
+  quarry: { done: number; total: number };
   /** Whether a nap is possible right now, and why not (read on every render). */
   nap: () => NapStatus;
   /** The place she is at (slice 25a), and the dev flag ?travel=1 that opens the River bend regardless of the checklist. */
@@ -48,6 +50,7 @@ export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle
   const { onNap, onChecklist, checklist } = opts;
   const roadFixed = checklist.done >= checklist.total;
   const riverDone = opts.river.done >= opts.river.total;
+  const quarryDone = opts.quarry.done >= opts.quarry.total;
   /** Open = she can fish there: Quiet Lake always, the River bend once the road is fixed, the Old quarry once the River checklist is done (or with ?travel=1). */
   const isOpen = (p: (typeof MAP_PLACES)[number]): boolean =>
     p.id === opts.current ? true : p.id === 'river-bend' ? roadFixed || opts.travelAny : p.id === 'old-quarry' ? riverDone || opts.travelAny : p.status === 'open';
@@ -57,6 +60,8 @@ export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle
     if (p.id === 'old-quarry' && !isOpen(p)) {
       return isOpen(MAP_PLACES.find((q) => q.id === 'river-bend')!) ? `Past the River bend, behind a gate. Finish the River bend checklist (${opts.river.done}/${opts.river.total})` : p.blurb;
     }
+    // The quarry checklist is done (O7): the Sea pier stays "coming soon", but Pajkel is looking into it.
+    if (p.id === 'sea-pier' && quarryDone) return `${p.blurb} Pajkel is checking the tide tables.`;
     return p.blurb;
   };
   let selected: string = opts.select && MAP_PLACES.some((p) => p.id === opts.select) ? opts.select : opts.current;
@@ -156,15 +161,16 @@ export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle
         );
       }
       const atRiver = opts.current === 'river-bend';
-      // The Old quarry has no checklist yet (slice 35d), so no button there.
-      if (opts.current !== 'old-quarry') {
-        nap.append(
-          woodButton(atRiver ? `River bend checklist ${opts.river.done}/${opts.river.total}` : `Quiet Lake checklist ${checklist.done}/${checklist.total}`, () => {
+      const atQuarry = opts.current === 'old-quarry';
+      nap.append(
+        woodButton(
+          atQuarry ? `Quarry checklist ${opts.quarry.done}/${opts.quarry.total}` : atRiver ? `River bend checklist ${opts.river.done}/${opts.river.total}` : `Quiet Lake checklist ${checklist.done}/${checklist.total}`,
+          () => {
             panel.close();
             onChecklist();
-          }),
-        );
-      }
+          },
+        ),
+      );
       nap.append(
         woodButton('Nap in the car...', () => {
           panel.close();

@@ -8,10 +8,14 @@ import { showQuestPanel, type NoticeTab } from '../ui/questPanel';
 import { showChecklistPanel, showRoadFixedCard } from '../ui/checklistPanel';
 import { allButPetrol, allDone as checklistAllDone, bundleTotal, checklistRewardText, doneCount as checklistDone, fittingSlots, totalOf, withBundlesDone } from '../core/checklist/checklist';
 import { showBottleCard, showChapterCard, showStoryCard } from '../ui/bottleCard';
+import { showFossilCard } from '../ui/fossilCard';
+import { FOSSIL_TOTAL, findFossil, fossilTabVisible, fossilsOf } from '../core/fossils';
+import { FOSSIL_LINES } from '../core/data/pajkelLines';
+import { FOSSILS } from '../core/data/fossils';
 import { StoryView } from './StoryView';
-import { FERRYMAN_BEAT, PALE_BEAT, STORY_TUNING, type ChapterDef } from '../core/data/story';
-import { blinkIsNight, blinkLines, chapterById, chaptersOf, chapterWaits, q7Lines, lineText, ferrymanBeatDue, markFerrymanSeen, markPaleSeen, markSecondBlink, markSeen, secondBlinkDue, nextLine, paleBeatDue, queueLines, recordMilestones, recordRiverCatch, recordRiverVisit, storyMilestones, storyOf, todaysChapter, isNightVisit, withFlag } from '../core/story/story';
-import { boatNote, claimBoat, claimStar, momentClockRunning, newScheduler, openBottle, pickMoment, tickScheduler, type Scheduler } from '../core/moments/moments';
+import { CHAPTERS, FERRYMAN_BEAT, PALE_BEAT, STORY_TUNING, type ChapterDef } from '../core/data/story';
+import { blinkIsNight, blinkLines, eyeLines, glintMomentLocked, recordQuarryCatch, recordQuarryVisit, rollQuarryGlint, storyFactsFor, chapterById, chaptersOf, chapterWaits, q7Lines, lineText, ferrymanBeatDue, markFerrymanSeen, markPaleSeen, markSecondBlink, markSeen, secondBlinkDue, nextLine, paleBeatDue, queueLines, recordMilestones, recordRiverCatch, recordRiverVisit, storyMilestones, storyOf, todaysChapter, isNightVisit, withFlag } from '../core/story/story';
+import { boatNote, claimBoat, claimStar, inHourWindow, momentClockRunning, newScheduler, openBottle, pickMoment, tickScheduler, type Scheduler } from '../core/moments/moments';
 import { MOMENT_KINDS, type MomentKind } from '../core/data/moments';
 import { MomentsView } from './MomentsView';
 import { applyCatchToPlayer, claimableCount, doneCount, questsOf, retargetQuests, rewardText, syncQuests } from '../core/quests/quests';
@@ -73,7 +77,7 @@ import { allCamp, campfireLook, hasCamp, tentGlow, windsockLevel } from '../core
 import { FERRYMAN, PALE_ONE } from '../core/data/legendary';
 import { eerieLevel, eerieLook, ferryCreak, ferryWindowOpen, type FerryCreak } from '../core/eerie';
 import { slipsAway } from '../core/legendary';
-import { LOCATIONS, QUIET_LAKE, RIVER_BEND } from '../core/data/locations';
+import { LOCATIONS, OLD_QUARRY, QUIET_LAKE, RIVER_BEND } from '../core/data/locations';
 import { zoneAt, type Location, type Spots } from '../core/location';
 import { TRAVEL_MINUTES, canTravel, locationOf, withPlace } from '../core/place';
 import { showRoadCard, type RoadCardHandle } from '../ui/roadCard';
@@ -347,7 +351,7 @@ const ARRIVE_MS = 1100;
 const ARRIVE_CLEAR_MS = 800;
 
 /** Lake screen: the angler on the dock, casting a float into the lake. */
-const ALL_MILESTONES: Record<string, boolean> = { Q1: true, Q2: true, Q3: true, Q4: true, Q5: true, Q6: true, Q7: true, R1: true, R2: true, R3: true, R4: true, R5: true, R6: true };
+const ALL_MILESTONES: Record<string, boolean> = Object.fromEntries(Object.values(CHAPTERS).flat().map((c) => [c.id, true]));
 
 export class LakeScene extends Phaser.Scene {
   private state: FishingState = INITIAL_STATE;
@@ -828,6 +832,11 @@ export class LakeScene extends Phaser.Scene {
     }
     const coinsParam = Number(params.get('coins'));
     if (params.has('coins') && Number.isFinite(coinsParam)) this.setPlayer({ ...this.player, coins: Math.max(0, Math.floor(coinsParam)) });
+    // Dev-only (slice 35d): ?fossils=N gives the first N fossils (all with `all`), sandboxed like the others.
+    if (params.has('fossils')) {
+      const n = params.get('fossils') === 'all' ? FOSSIL_TOTAL : Math.max(0, Math.min(FOSSIL_TOTAL, Math.floor(Number(params.get('fossils')) || 0)));
+      this.setPlayer({ ...this.player, fossils: FOSSILS.slice(0, n).map((f) => f.id) });
+    }
     const wormsParam = Number(params.get('worms'));
     if (params.has('worms') && Number.isFinite(wormsParam)) this.setPlayer({ ...this.player, worms: Math.max(0, Math.floor(wormsParam)) });
     // The dev flags below act on the checklist of the place she starts at (?place= is read again further down).
@@ -857,9 +866,9 @@ export class LakeScene extends Phaser.Scene {
     // Dev-only: ?journal=all marks every chapter seen (the night Q4, the Pale One and the road fixed) so the Story tab is full;
     // with `&looked=1` the dot is already read. Nothing is queued, so Pajkel stays quiet.
     if (params.get('journal') === 'all') {
-      const done = Object.fromEntries(['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6'].map((id, i) => [id, `2026-11-${String(i + 1).padStart(2, '0')}`]));
+      const done = Object.fromEntries(['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'O1', 'O2', 'O3', 'O4', 'O5', 'O6', 'O7'].map((id, i) => [id, `2026-11-${String(i + 1).padStart(2, '0')}`]));
       this.journalAll = true;
-      this.setPlayer({ ...this.player, story: { done, queue: [], pale: true, paleOn: '2026-11-04', blinkNight: true, ferryman: true, ferrymanOn: '2026-11-12' } });
+      this.setPlayer({ ...this.player, story: { done, queue: [], pale: true, paleOn: '2026-11-04', blinkNight: true, eyeNight: true, ferryman: true, ferrymanOn: '2026-11-12' } });
     }
     if (dbg === 'log') this.setPlayer({ ...this.player, log: debugLog('half') });
     if (params.get('log') === 'all') this.setPlayer({ ...this.player, log: debugLog('all') });
@@ -1367,6 +1376,7 @@ export class LakeScene extends Phaser.Scene {
         onChecklist: () => this.openChecklist(),
         checklist: { done: checklistDone(this.player), total: bundleTotal },
         river: { done: checklistDone(this.player, 'river-bend'), total: totalOf('river-bend') },
+        quarry: { done: checklistDone(this.player, 'old-quarry'), total: totalOf('old-quarry') },
         current: this.loc.id,
         travelAny: this.travelAny,
         travel: () => this.travelStatus(),
@@ -1528,10 +1538,57 @@ export class LakeScene extends Phaser.Scene {
       } else if (this.loc.momentsId !== null) {
         const r = tickScheduler(this.momentGap, deltaMs, calm, Math.random);
         this.momentGap = r.scheduler;
-        if (r.due) this.startMoment(pickMoment(this.clock.minute, Math.random, this.lastMoment, this.loc.momentsId ?? undefined));
+        if (r.due) this.dueMoment();
       }
     }
     sound.setUncanny(this.moments.uncanny || this.story.uncanny);
+  }
+
+  /** A moment is due: at the quarry, while O3 is next a daytime one may instead be the glint that opens it, and the random glint waits until O3 was told (slice 35d). */
+  private dueMoment(): void {
+    if (this.loc.id === OLD_QUARRY.id) {
+      const day = inHourWindow(this.clock.minute, 7, 19);
+      const roll = rollQuarryGlint(this.player, day, Math.random);
+      if (roll) {
+        this.setPlayer(roll);
+        this.storyTimerMs = Math.min(this.storyTimerMs, 4000);
+        return;
+      }
+    }
+    const locked: MomentKind[] = this.loc.id === OLD_QUARRY.id && glintMomentLocked(storyOf(this.player)) ? ['fossilGlint'] : [];
+    this.startMoment(pickMoment(this.clock.minute, Math.random, this.lastMoment, this.loc.momentsId ?? undefined, locked));
+  }
+
+  /**
+   * A fossil is found (the O3 glint or the random one): the next missing fossil is added (a few coins when all six are found) and its card opens, then Pajkel
+   * makes his dino joke. Only while she is idle (the card needs her calm); false when it cannot open now, and nothing is given.
+   */
+  private openFossilCard(story: boolean): boolean {
+    if (this.state.kind !== 'idle' || this.panel) return false;
+    this.swallowUp = false;
+    const f = findFossil(this.player, Math.random);
+    this.setPlayer(f.player);
+    sound.play(f.fossil ? 'trophy' : 'coin');
+    this.panel = showFossilCard({ fossil: f.fossil, coins: f.coins, have: fossilsOf(f.player).length, total: FOSSIL_TOTAL }, () => {
+      this.panel = null;
+      this.storyLineMs = Math.max(this.storyLineMs, 1000);
+      if (story) this.story.clear();
+      // The story glint's own line comes with the chapter (o3); a random find gets a dino joke, when Pajkel is up to say it.
+      if (!story && f.fossil && this.pajCanSpeak()) this.companions.say(pickLine(FOSSIL_LINES));
+    });
+    return true;
+  }
+
+  /** O3: the fossil showed in the wall. The chapter counts as seen, and the first fossil (the fish with one eye too many) gets its card. */
+  private openStoryFossil(): void {
+    if (!this.storyRun || this.storyRun.chapter.kind !== 'fossil') return;
+    if (!this.openFossilCard(true)) {
+      // She is not idle (a fight came up): the picture goes and the chapter comes back a bit later.
+      this.story.clear();
+      this.storyFinished(false);
+      return;
+    }
+    this.completeChapter();
   }
 
   private startMoment(kind: MomentKind): void {
@@ -1603,6 +1660,11 @@ export class LakeScene extends Phaser.Scene {
     if (this.loc.id === RIVER_BEND.id) {
       const seen = recordRiverVisit(this.player, this.clock.minute);
       if (seen !== this.player) this.setPlayer(seen);
+    }
+    // At the quarry, the visit (O1) and the noon hours (O4) are recorded the same way (slice 35d).
+    if (this.loc.id === OLD_QUARRY.id) {
+      const seenHere = recordQuarryVisit(this.player, this.clock.minute);
+      if (seenHere !== this.player) this.setPlayer(seenHere);
     }
     // The Ferryman's card (slice 25f), like the Pale One's.
     if (this.ferrymanCardPending && this.state.kind === 'idle' && !this.panel && !this.sleepFade) {
@@ -1736,6 +1798,13 @@ export class LakeScene extends Phaser.Scene {
         this.story.start(night ? 'blink' : 'bottle');
         break;
       }
+      case 'eye': {
+        // O5 (slice 35d): the eye under the shelf by night (21:00-05:00), the sealed bottle by day.
+        const night = isNightVisit(this.clock.minute);
+        this.storyRun.night = night;
+        this.story.start(night ? 'eye' : 'bottle');
+        break;
+      }
       default:
         this.story.start(chapter.kind);
     }
@@ -1790,7 +1859,7 @@ export class LakeScene extends Phaser.Scene {
   private completeChapter(): void {
     const run = this.storyRun;
     if (!run) return;
-    const lines = run.chapter.kind === 'blink' ? blinkLines(run.night) : undefined;
+    const lines = run.chapter.kind === 'blink' ? blinkLines(run.night) : run.chapter.kind === 'eye' ? eyeLines(run.night) : undefined;
     // Q7 after the road was fixed: the alternative line, remembered for the journal.
     const late = run.chapter.id === 'Q7' && this.roadFixed();
     this.setPlayer({ ...this.player, story: markSeen(storyOf(this.player), run.chapter.id, this.today, late ? q7Lines(true) : lines, run.night, late) });
@@ -1879,8 +1948,8 @@ export class LakeScene extends Phaser.Scene {
   }
 
   /** Where and how the fish in hand was caught, for the river checklist's story slots (slice 25e). */
-  private catchCtx(): { place: string; fetch: boolean } {
-    return { place: this.loc.id, fetch: this.catchFetch };
+  private catchCtx(): { place: string; fetch: boolean; sight: boolean } {
+    return { place: this.loc.id, fetch: this.catchFetch, sight: this.catchSight };
   }
 
   /**
@@ -1894,7 +1963,7 @@ export class LakeScene extends Phaser.Scene {
     this.catchFetch = this.companions.state.mode === 'play';
     this.catchStar = species ? catchTierFor(species, hooked.lengthCm, perfect) : 'none';
     this.catchFotd = hooked.speciesId === this.fotdId();
-    this.catchFits = !slipsAway(hooked.speciesId) && !isTrophy(species) && this.player.bag.length < SHOP.bagSlots && fittingSlots(this.player, toBagFish(hooked, undefined, perfect, this.clock.minute, this.catchCtx()), this.loc.checklistId ?? undefined).length > 0;
+    this.catchFits = !slipsAway(hooked.speciesId) && !isTrophy(species) && this.player.bag.length < SHOP.bagSlots && this.loc.checklistId !== null && fittingSlots(this.player, toBagFish(hooked, undefined, perfect, this.clock.minute, this.catchCtx()), this.loc.checklistId).length > 0;
     // The catch also moves today's quests (the game clock gives the time of day, the log the record).
     const q = applyCatchToPlayer({ ...this.player, log: r.log }, {
       speciesId: hooked.speciesId,
@@ -1907,7 +1976,7 @@ export class LakeScene extends Phaser.Scene {
     const wk = applyWeeklyCatch(q.player, { speciesId: hooked.speciesId, timeOfDay: timeOfDay(this.clock.minute), isRecord: r.outcome.kind === 'newRecord', gold: isGoldOrBetter(this.catchStar), placeId: this.loc.id, lure });
     if (wk.completed) this.pendingToasts = enqueueToast(this.pendingToasts, 'Weekly quest done! Claim it on the board');
     q.player = wk.player;
-    this.setPlayer(zone === 'deep' && this.loc.id === QUIET_LAKE.id ? withFlag(q.player, 'deep') : this.loc.id === RIVER_BEND.id ? recordRiverCatch(q.player, distanceM === undefined ? 'riffle' : zoneAt(this.loc, distanceM).id) : q.player);
+    this.setPlayer(zone === 'deep' && this.loc.id === QUIET_LAKE.id ? withFlag(q.player, 'deep') : this.loc.id === RIVER_BEND.id ? recordRiverCatch(q.player, distanceM === undefined ? 'riffle' : zoneAt(this.loc, distanceM).id) : this.loc.id === OLD_QUARRY.id ? recordQuarryCatch(q.player) : q.player);
     this.catchOutcome = r.outcome;
     // A rare trophy (slice 23d) goes on the board, not in the bag; its first catch gets the longest show-off and a special cheer.
     let trophyFirst = false;
@@ -2006,7 +2075,7 @@ export class LakeScene extends Phaser.Scene {
     );
   }
 
-  private openPlayerPanel(kind: 'bag' | 'shop' | 'log' | 'bait' | 'settings', startWith?: string, tab?: 'fish' | 'sticks'): void {
+  private openPlayerPanel(kind: 'bag' | 'shop' | 'log' | 'bait' | 'settings', startWith?: string, tab?: 'fish' | 'sticks' | 'fossils'): void {
     if (this.state.kind !== 'idle' || this.panel) return;
     this.swallowUp = false;
     if (kind === 'shop') {
@@ -2033,7 +2102,7 @@ export class LakeScene extends Phaser.Scene {
       : kind === 'shop' ? openShopPanel(store, onClose, undefined, this.loc)
       : kind === 'bait' ? openRigPicker(store, onClose)
       : kind === 'settings' ? openSettingsPanel(this.settingsStore(), onClose)
-      : openLogPanel(() => this.player.log, onClose, startWith, { sticks: () => this.player.sticks ?? [], placeId: this.loc.id, startTab: tab }, () => hasSpinRod(this.player), { open: () => openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend')), current: this.loc.id, startPage: pageParams().get('logpage') ?? undefined });
+      : openLogPanel(() => this.player.log, onClose, startWith, { sticks: () => this.player.sticks ?? [], placeId: this.loc.id, startTab: tab, fossils: () => fossilsOf(this.player), fossilTab: () => fossilTabVisible(this.player, this.visitedQuarry()), facts: (id) => storyFactsFor(storyOf(this.player), id) }, () => hasSpinRod(this.player), { open: () => openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend')), current: this.loc.id, startPage: pageParams().get('logpage') ?? undefined });
   }
 
   /** What the settings panel may ask of the scene. */
@@ -2116,7 +2185,16 @@ export class LakeScene extends Phaser.Scene {
         const lengthCm = Math.round(sp.lengthCm[0] + (sp.lengthCm[1] - sp.lengthCm[0]) * share);
         return toBagFish({ speciesId: id, lengthCm, weightG: Math.round(sp.bodyFactor * lengthCm ** 3) }, undefined, perfect, minute, { place: RIVER_BEND.id, fetch });
       };
-      const bag = river
+      // At the quarry the bag holds quarry fish: three by day, one of them cast at a shadow, two in the warm hours, the burbot and the lamprey.
+      const quarry = this.loc.id === OLD_QUARRY.id;
+      const mkQuarry = (id: string, share: number, minute: number, sight: boolean): BagFish => {
+        const sp = SPECIES.find((x) => x.id === id)!;
+        const lengthCm = Math.round(sp.lengthCm[0] + (sp.lengthCm[1] - sp.lengthCm[0]) * share);
+        return toBagFish({ speciesId: id, lengthCm, weightG: Math.round(sp.bodyFactor * lengthCm ** 3) }, undefined, false, minute, { place: OLD_QUARRY.id, sight });
+      };
+      const bag = quarry
+        ? [mkQuarry('orfe', 0.4, 12 * 60, true), mkQuarry('whitefish', 0.3, 13 * 60, false), mkQuarry('perch', 0.3, 9 * 60, false), mkQuarry('ruffe', 0.5, 2 * 60, false), mkQuarry('vendace', 0.4, 3 * 60, true), mkQuarry('burbot', 0.4, 23 * 60, false), mkQuarry('lamprey', 0.4, 22 * 60, false)]
+        : river
         ? [mkRiver('trout', 0.4, false, 12 * 60, false), mkRiver('chub', 0.3, false, 18 * 60 + 30, false), mkRiver('nase', 0.3, false, 18 * 60 + 40, false), mkRiver('barbel', 0.5, true, 12 * 60, true), mkRiver('pike', 0.5, false, 12 * 60, false), mkRiver('grayling', 0.4, false, 12 * 60, false)]
         : [mk('roach', 0.3), mk('bleak', 0.2), mk('crucian', 0.4), mk('carp', 0.95), mk('perch', 0.95), mk('eel', 0.4)];
       const base = this.player.coins < 600 ? { ...this.player, coins: 600 } : this.player;
@@ -2143,6 +2221,10 @@ export class LakeScene extends Phaser.Scene {
     }
     if (dbg === 'sticks') {
       this.openPlayerPanel('log', undefined, 'sticks');
+      return;
+    }
+    if (dbg === 'fossils') {
+      this.openPlayerPanel('log', undefined, 'fossils');
       return;
     }
     if (dbg !== 'shop' && dbg !== 'bag' && dbg !== 'bagfull') return;
@@ -2396,6 +2478,11 @@ export class LakeScene extends Phaser.Scene {
     );
     this.panel = handle;
     this.questPanel = handle;
+  }
+
+  /** She has been to the Old quarry (the Fossils tab of the Log shows then, slice 35d). */
+  private visitedQuarry(): boolean {
+    return this.loc.id === OLD_QUARRY.id || this.player.milestones?.quarry === true || this.player.place === OLD_QUARRY.id;
   }
 
   /** The Quiet Lake checklist is done: the road is fixed (the last journal page). */
@@ -3045,6 +3132,7 @@ export class LakeScene extends Phaser.Scene {
           }
           return { worms: r.worms, note: !!text };
         },
+        claimFossil: () => this.openFossilCard(false),
       },
       Math.random,
     );
@@ -3053,6 +3141,7 @@ export class LakeScene extends Phaser.Scene {
       sfx: (name) => sound.play(name),
       tapBottle: () => this.openStoryBottle(),
       finished: (seen) => this.storyFinished(seen),
+      tapFossil: () => this.openStoryFossil(),
     });
 
     // Fixed random layouts for stars, sparkles and fireflies.

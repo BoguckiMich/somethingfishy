@@ -1,7 +1,8 @@
-import { ALL_BUNDLES, CHECKLIST, PETROL_ID, checklistFor, type ChecklistBundle, type ChecklistSlot } from '../data/checklist';
+import { ALL_BUNDLES, CHECKLIST, PETROL_ID, QUARRY_TAGS, checklistFor, type ChecklistBundle, type ChecklistSlot } from '../data/checklist';
 import { isUnique, speciesById } from '../data/fish';
 import { TIER_RANK, bagTier, isGoldOrBetter } from '../data/stars';
 import type { BagFish, PlayerState } from '../inventory';
+import { fossilCount } from '../fossils';
 import { payReward, type QuestReward } from '../quests/quests';
 
 /**
@@ -40,14 +41,18 @@ export const totalOf = (place?: string): number => bundlesOf(place).length;
 /** The Quiet Lake total (the road to the river is fixed when all of these are done). */
 export const bundleTotal = CHECKLIST.length;
 
-/** Does this bag fish fill that slot? The Pale One never does; a coin slot takes no fish; a catch-tag slot wants a fish of the River bend that carries the tag. */
+/** Does this bag fish fill that slot? The Pale One never does; a coin slot and a fossil slot take no fish; a catch-tag slot wants a fish of its own place (the river's or the quarry's) that carries the tag. */
 export function fits(slot: ChecklistSlot, fish: BagFish): boolean {
   const sp = speciesById(fish.speciesId);
   if (!sp || isUnique(sp)) return false;
   if (slot.kind === 'species') return fish.speciesId === slot.id;
   if (slot.kind === 'anyOf') return slot.ids.includes(fish.speciesId);
   if (slot.kind === 'star') return TIER_RANK[bagTier(fish)] >= TIER_RANK[slot.min];
-  if (slot.kind === 'tag') return fish.river === true && (slot.tag === 'perfect' ? fish.perfect === true : fish[slot.tag] === true);
+  if (slot.kind === 'tag') {
+    // The river's tags need a river fish, the quarry's a quarry fish: a place's catches only fill that place's checklist.
+    const home = QUARRY_TAGS.includes(slot.tag) ? fish.quarry === true : fish.river === true;
+    return home && (slot.tag === 'perfect' ? fish.perfect === true : fish[slot.tag] === true);
+  }
   return false;
 }
 
@@ -95,7 +100,7 @@ function fillSlot(p: PlayerState, bundle: ChecklistBundle, slot: number): HandIn
 export function giveFish(p: PlayerState, bundleId: string, slot: number): HandIn {
   const bundle = bundleById(bundleId);
   const s = bundle?.slots[slot];
-  if (!bundle || !s || s.kind === 'coins' || slotFilled(p, bundleId, slot)) return refused(p);
+  if (!bundle || !s || s.kind === 'coins' || s.kind === 'fossil' || slotFilled(p, bundleId, slot)) return refused(p);
   const i = cheapestFitting(p.bag, s);
   if (i < 0) return refused(p);
   return fillSlot({ ...p, bag: p.bag.filter((_, j) => j !== i) }, bundle, slot);
@@ -109,10 +114,23 @@ export function payCoins(p: PlayerState, bundleId: string, slot: number): HandIn
   return fillSlot({ ...p, coins: p.coins - s.amount }, bundle, slot);
 }
 
-/** Can this open slot be filled right now (a fitting fish in the bag, or enough coins)? */
+/** Shows a fossil in an open fossil slot (the fossil stays in her collection); she needs more fossils than the bundle has shown so far. */
+export function showFossil(p: PlayerState, bundleId: string, slot: number): HandIn {
+  const bundle = bundleById(bundleId);
+  const s = bundle?.slots[slot];
+  if (!bundle || !s || s.kind !== 'fossil' || !canFill(p, bundleId, slot)) return refused(p);
+  return fillSlot(p, bundle, slot);
+}
+
+/** The fossil slots of this bundle that are already filled. */
+const shownFossils = (p: PlayerState, bundle: ChecklistBundle): number => bundle.slots.filter((s, i) => s.kind === 'fossil' && slotFilled(p, bundle.id, i)).length;
+
+/** Can this open slot be filled right now (a fitting fish in the bag, enough coins, or a fossil she has not shown yet)? */
 export function canFill(p: PlayerState, bundleId: string, slot: number): boolean {
-  const s = bundleById(bundleId)?.slots[slot];
-  if (!s || slotFilled(p, bundleId, slot)) return false;
+  const bundle = bundleById(bundleId);
+  const s = bundle?.slots[slot];
+  if (!bundle || !s || slotFilled(p, bundleId, slot)) return false;
+  if (s.kind === 'fossil') return fossilCount(p) > shownFossils(p, bundle);
   return s.kind === 'coins' ? p.coins >= s.amount : cheapestFitting(p.bag, s) >= 0;
 }
 
@@ -142,7 +160,7 @@ export interface GiveWarning {
 /** When Give would take a gold-star fish or the fish of the day (the cheapest fitting fish), says so; otherwise undefined. */
 export function giveWarning(p: PlayerState, bundleId: string, slot: number, fotdId?: string): GiveWarning | undefined {
   const s = bundleById(bundleId)?.slots[slot];
-  if (!s || s.kind === 'coins' || slotFilled(p, bundleId, slot)) return undefined;
+  if (!s || s.kind === 'coins' || s.kind === 'fossil' || slotFilled(p, bundleId, slot)) return undefined;
   const i = cheapestFitting(p.bag, s);
   if (i < 0) return undefined;
   const fish = p.bag[i];
@@ -161,7 +179,7 @@ export function giveWarning(p: PlayerState, bundleId: string, slot: number, fotd
 export function slotBlockReason(p: PlayerState, bundleId: string, slot: number): string | undefined {
   const s = bundleById(bundleId)?.slots[slot];
   if (!s || slotFilled(p, bundleId, slot) || canFill(p, bundleId, slot)) return undefined;
-  return s.kind === 'coins' ? `need ${s.amount - p.coins} more` : 'not in bag';
+  return s.kind === 'coins' ? `need ${s.amount - p.coins} more` : s.kind === 'fossil' ? 'find a fossil first' : 'not in bag';
 }
 
 const BAIT_WORDS: Record<string, string> = { strip: 'fish strip', glow: 'glow bait', corn: 'corn', maggots: 'maggots' };
@@ -175,8 +193,8 @@ export function checklistRewardText(r: QuestReward): string {
   return parts.join(' · ');
 }
 
-/** The coin payment each place's dev flag leaves open (?cl=done): the petrol money at the lake, the ferry fare at the river. */
-const PAYMENT_ID: Record<string, string> = { 'quiet-lake': PETROL_ID, 'river-bend': 'ferry-fare' };
+/** The coin payment each place's dev flag leaves open (?cl=done): the petrol money at the lake, the ferry fare at the river, the gate key fund at the quarry. */
+const PAYMENT_ID: Record<string, string> = { 'quiet-lake': PETROL_ID, 'river-bend': 'ferry-fare', 'old-quarry': 'gate-key-fund' };
 
 /** Dev (?cl=done): every slot of the place's checklist filled except its payment (`includePayment` fills that too: ?cl=all). The other place's state is kept. */
 export function allButPetrol(p: PlayerState, includePayment = false, place?: string): PlayerState {

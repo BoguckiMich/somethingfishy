@@ -6,11 +6,13 @@
 export const LAKE_KINDS = ['duck', 'frog', 'jump', 'star', 'bottle', 'bubbles', 'shape'] as const;
 /** The River bend's moments (slice 25e, docs/STORY.md section 4): they never appear at the lake, and the lake's never at the river. */
 export const RIVER_KINDS = ['kingfisher', 'otter', 'lantern', 'paperBoat', 'heron'] as const;
-export const MOMENT_KINDS = [...LAKE_KINDS, ...RIVER_KINDS] as const;
+/** The Old quarry's moments (slice 35d, docs/STORY.md section 4): a falling pebble, a glint with a fossil in the wall, a bat swarm at dusk, warm steam, a glow far down. */
+export const QUARRY_KINDS = ['pebbleFall', 'fossilGlint', 'bats', 'steam', 'deepGlow'] as const;
+export const MOMENT_KINDS = [...LAKE_KINDS, ...RIVER_KINDS, ...QUARRY_KINDS] as const;
 export type MomentKind = (typeof MOMENT_KINDS)[number];
 
 /** Which moments a place plays (`Location.momentsId`). */
-export const MOMENT_POOLS: Record<string, readonly MomentKind[]> = { lake: LAKE_KINDS, river: RIVER_KINDS };
+export const MOMENT_POOLS: Record<string, readonly MomentKind[]> = { lake: LAKE_KINDS, river: RIVER_KINDS, quarry: QUARRY_KINDS };
 
 export interface MomentDef {
   /** Game-clock window in hours: from (inclusive) to (exclusive); `to` < `from` wraps past midnight. */
@@ -41,6 +43,12 @@ export const MOMENTS: Record<MomentKind, MomentDef> = {
   lantern: { fromHour: 22, toHour: 4, weight: 3, uncanny: true, durationMs: 24_000 },
   paperBoat: { fromHour: 0, toHour: 24, weight: 3, uncanny: false, durationMs: 26_000 },
   heron: { fromHour: 5, toHour: 9, weight: 3, uncanny: false, durationMs: 26_000 },
+  // Old quarry (slice 35d). The steam and the deep glow are the quarry's uncanny pair (01-05 and 22-04); the glint is the rare one by day (about one quarry day in two or three).
+  pebbleFall: { fromHour: 0, toHour: 24, weight: 4, uncanny: false, durationMs: 9_000 },
+  fossilGlint: { fromHour: 7, toHour: 19, weight: 0.8, uncanny: false, durationMs: 18_000 },
+  bats: { fromHour: 18, toHour: 21, weight: 4, uncanny: false, durationMs: 14_000 },
+  steam: { fromHour: 1, toHour: 5, weight: 3, uncanny: true, durationMs: 20_000 },
+  deepGlow: { fromHour: 22, toHour: 4, weight: 1.2, uncanny: true, durationMs: 22_000 },
 };
 
 export const MOMENT_TUNING = {

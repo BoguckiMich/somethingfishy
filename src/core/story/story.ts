@@ -5,14 +5,19 @@ import {
   BLINK_DAY_LINES,
   BLINK_NIGHT_LINES,
   CHAPTERS,
+  EYE_DAY_LINES,
+  EYE_NIGHT_LINES,
   FERRYMAN_BEAT,
   JOURNAL,
   JOURNAL_BLINK_DAY,
   JOURNAL_BLINK_NIGHT,
+  JOURNAL_EYE_DAY,
+  JOURNAL_EYE_NIGHT,
   JOURNAL_FERRYMAN,
   JOURNAL_PALE,
   JOURNAL_Q7_LATE,
   PALE_BEAT,
+  STORY_FACTS,
   STORY_LINES,
   STORY_TUNING,
   type ChapterDef,
@@ -50,6 +55,8 @@ export interface StoryState {
   blinkLater?: true;
   /** Q7 was told after the road was already fixed (the journal's alternative thought). */
   q7Late?: boolean;
+  /** O5 was told as the night eye (the journal's version); missing = the day bottle. */
+  eyeNight?: boolean;
   /** How many journal pages she had seen when she last opened the Story tab (the dot). */
   looked?: number;
 }
@@ -89,10 +96,18 @@ export interface MilestoneFlags {
   riverNight?: true;
   /** River catches made after R3 was told, counted up to `STORY_TUNING.r4FallbackCatches` (R4's other fallback). */
   lateCatches?: number;
+  /** Old quarry (slice 35d): she has been there (O1), a fish was caught there (O2), a fossil glint came up (O3), she was there at noon (O4). */
+  quarry?: true;
+  qCatch?: true;
+  glint?: true;
+  qNoon?: true;
+  /** Quarry catches made after O2 until O3 was told (O3's fallback), and after O3 until O4 was told (O4's fallback), each counted up to `STORY_TUNING.quarryFallbackCatches`. */
+  glintCatches?: number;
+  noonCatches?: number;
 }
 
 /** The flags that are plain yes/no (the others carry a count). */
-export type FlagName = Exclude<keyof MilestoneFlags, 'lateCatches'>;
+export type FlagName = Exclude<keyof MilestoneFlags, 'lateCatches' | 'glintCatches' | 'noonCatches'>;
 
 export function normalizeMilestones(v: unknown): MilestoneFlags {
   const o = typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
@@ -106,6 +121,14 @@ export function normalizeMilestones(v: unknown): MilestoneFlags {
   if (o.riverDusk === true) out.riverDusk = true;
   if (o.riverNight === true) out.riverNight = true;
   if (typeof o.lateCatches === 'number' && Number.isFinite(o.lateCatches) && o.lateCatches >= 1) out.lateCatches = Math.min(Math.floor(o.lateCatches), STORY_TUNING.r4FallbackCatches);
+  if (o.quarry === true) out.quarry = true;
+  if (o.qCatch === true) out.qCatch = true;
+  if (o.glint === true) out.glint = true;
+  if (o.qNoon === true) out.qNoon = true;
+  for (const k of ['glintCatches', 'noonCatches'] as const) {
+    const n = o[k];
+    if (typeof n === 'number' && Number.isFinite(n) && n >= 1) out[k] = Math.min(Math.floor(n), STORY_TUNING.quarryFallbackCatches);
+  }
   return out;
 }
 
@@ -147,7 +170,52 @@ export function storyMilestones(p: PlayerState): Record<string, boolean> {
     R4: m.riverDusk === true || m.riverNight === true || (m.lateCatches ?? 0) >= STORY_TUNING.r4FallbackCatches,
     R5: bundlesDone(p, 'river-bend') >= 1,
     R6: bundlesAllDone(p, 'river-bend'),
+    // Old quarry (OLD_QUARRY.md section 8): O1 the first arrival, O2 the first catch, O3 the first fossil glint (forced on the third catch after O2), O4 the first noon
+    // there (fallback: the third catch after O3), O5 the first quarry bundle, O6 the second, O7 the checklist done.
+    O1: m.quarry === true,
+    O2: m.qCatch === true,
+    O3: m.glint === true || (m.glintCatches ?? 0) >= STORY_TUNING.quarryFallbackCatches,
+    O4: m.qNoon === true || (m.noonCatches ?? 0) >= STORY_TUNING.quarryFallbackCatches,
+    O5: bundlesDone(p, 'old-quarry') >= 1,
+    O6: bundlesDone(p, 'old-quarry') >= 2,
+    O7: bundlesAllDone(p, 'old-quarry'),
   };
+}
+
+/** A fish was caught at the Old quarry: the first one (O2), and the catches after O2 (O3's fallback) and after O3 (O4's fallback). */
+export function recordQuarryCatch(p: PlayerState): PlayerState {
+  const s = storyOf(p);
+  const out = withFlag(p, 'qCatch');
+  const m = normalizeMilestones(out.milestones);
+  const cap = STORY_TUNING.quarryFallbackCatches;
+  if (has(s.done, 'O2') && !has(s.done, 'O3') && (m.glintCatches ?? 0) < cap) return { ...out, milestones: { ...m, glintCatches: (m.glintCatches ?? 0) + 1 } };
+  if (has(s.done, 'O3') && !has(s.done, 'O4') && (m.noonCatches ?? 0) < cap) return { ...out, milestones: { ...m, noonCatches: (m.noonCatches ?? 0) + 1 } };
+  return out;
+}
+
+/** She is at the quarry at this game minute: the visit itself (O1), and the noon hours (O4). The same player comes back when nothing changes. */
+export function recordQuarryVisit(p: PlayerState, minute: number): PlayerState {
+  const here = withFlag(p, 'quarry');
+  const n = STORY_TUNING.quarryNoon;
+  return minute >= n.fromHour * 60 && minute < n.toHour * 60 ? withFlag(here, 'qNoon') : here;
+}
+
+/**
+ * The moment scheduler came due at the quarry: while O2 is told and O3 is not, a daytime moment is (by `glintRollChance`) the glint that opens O3. Returns the player
+ * with the flag, or null when this roll is an ordinary moment. The rng is only drawn when the glint can come.
+ */
+export function rollQuarryGlint(p: PlayerState, daytime: boolean, rng: () => number): PlayerState | null {
+  const s = storyOf(p);
+  if (!daytime || !has(s.done, 'O2') || has(s.done, 'O3') || normalizeMilestones(p.milestones).glint) return null;
+  return rng() < STORY_TUNING.glintRollChance ? withFlag(p, 'glint') : null;
+}
+
+/** The random "fossil glint" moment only comes once O3 was told: the first fossil is always O3's. */
+export const glintMomentLocked = (s: StoryState): boolean => !has(s.done, 'O3');
+
+/** Lines the log adds to a species' page, for the chapters she has been told (slice 35d). */
+export function storyFactsFor(s: StoryState, speciesId: string): string[] {
+  return (has(STORY_FACTS, speciesId) ? STORY_FACTS[speciesId] : []).filter((f) => has(s.done, f.chapter)).map((f) => f.text);
 }
 
 /** A fish was caught at the river (`band` is the id of the water band it bit in): the first catch (R2), the first in the seam (R3), and the catches after R3 (R4's fallback). */
@@ -215,12 +283,15 @@ export function nextLine(s: StoryState, canSpeak: boolean): { story: StoryState;
 export function markSeen(s: StoryState, id: string, today: string, lines?: readonly string[], night?: boolean, late?: boolean): StoryState {
   const chapter = chapterById(id);
   if (!chapter || !isValidDate(today) || has(s.done, id)) return s;
-  const next: StoryState = { ...s, done: { ...s.done, [id]: today }, ...(id === 'Q4' && night ? { blinkNight: true } : {}), ...(id === 'Q7' && late ? { q7Late: true } : {}) };
+  const next: StoryState = { ...s, done: { ...s.done, [id]: today }, ...(id === 'Q4' && night ? { blinkNight: true } : {}), ...(id === 'O5' && night ? { eyeNight: true } : {}), ...(id === 'Q7' && late ? { q7Late: true } : {}) };
   return queueLines(next, lines ?? chapter.after);
 }
 
 /** The lines Q4 queues, by version. */
 export const blinkLines = (night: boolean): readonly string[] => (night ? BLINK_NIGHT_LINES : BLINK_DAY_LINES);
+
+/** The lines O5 queues, by version (the night eye makes Pajkel wonder why the water is warm; the day bottle says nothing). */
+export const eyeLines = (night: boolean): readonly string[] => (night ? EYE_NIGHT_LINES : EYE_DAY_LINES);
 
 /** Which version of Q4 plays: the night blink needs Pajkel asleep in the car and a dark sky. */
 export const blinkIsNight = (pajkelAsleepInCar: boolean, nightSky: boolean): boolean => pajkelAsleepInCar && nightSky;
@@ -282,6 +353,7 @@ export function normalizeStory(v: unknown): StoryState {
   if (o.blinkNight === true && has(done, 'Q4')) out.blinkNight = true;
   if (o.blinkLater === true && has(done, 'Q4')) out.blinkLater = true;
   if (o.q7Late === true && has(done, 'Q7')) out.q7Late = true;
+  if (o.eyeNight === true && has(done, 'O5')) out.eyeNight = true;
   if (typeof o.looked === 'number' && Number.isFinite(o.looked) && o.looked >= 1) out.looked = Math.min(Math.floor(o.looked), ALL.length + 3);
   return out;
 }
@@ -309,7 +381,7 @@ export function journalEntries(s: StoryState, roadFixed = false): JournalEntry[]
   const rows: { entry: JournalEntry; date: string | null; rank: number }[] = [];
   ALL.forEach((chapter, rank) => {
     if (!has(s.done, chapter.id)) return;
-    const def = chapter.id === 'Q4' ? (s.blinkNight ? JOURNAL_BLINK_NIGHT : JOURNAL_BLINK_DAY) : chapter.id === 'Q7' && s.q7Late ? JOURNAL_Q7_LATE : has(JOURNAL, chapter.id) ? JOURNAL[chapter.id] : undefined;
+    const def = chapter.id === 'Q4' ? (s.blinkNight ? JOURNAL_BLINK_NIGHT : JOURNAL_BLINK_DAY) : chapter.id === 'O5' ? (s.eyeNight ? JOURNAL_EYE_NIGHT : JOURNAL_EYE_DAY) : chapter.id === 'Q7' && s.q7Late ? JOURNAL_Q7_LATE : has(JOURNAL, chapter.id) ? JOURNAL[chapter.id] : undefined;
     if (def) rows.push({ entry: page(chapter.id, def, def.text ?? chapter.text ?? '', chapter.place), date: s.done[chapter.id], rank });
   });
   if (s.pale) rows.push({ entry: page('pale', JOURNAL_PALE, JOURNAL_PALE.text ?? ''), date: s.paleOn ?? null, rank: ALL.length });
