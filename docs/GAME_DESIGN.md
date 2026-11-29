@@ -1093,7 +1093,7 @@ The user's idea: Pajkel grills or smokes fish so they sell for more, and special
   card: method (Grill / Smoker, only owned ones, greyed when full) and spice (owned jars; "Salt & pepper" or "No spice").
   The fish leaves the bag (frees a slot). Keepers (slice 37: checklist fits, gold, medal, trophies) cannot be cooked:
   the button is absent on their rows.
-- **Time and slots:** the grill holds 1 fish and takes 60 in-game minutes (~50 s real); the smoker holds 3 and takes
+- **Time and slots:** the grill holds 1 fish and takes 60 in-game minutes (~50 s real); the smoker holds 2 (changed from 3 with the 2-a-day cap, 2026-11-29) and takes
   240 in-game minutes each (counted from when each went in). Cooking time follows the game clock (naps and nights
   count, like everything else). Finished dishes never spoil.
 - **Dishes:** a finished dish goes to a dish list (not the bag, no slot limit beyond 20), sold in the shop's Sell

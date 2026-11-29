@@ -126,15 +126,14 @@ describe('starting a dish', () => {
     expect(cookCheck(busy, 0, 'smoker', undefined, NONE)).toBeUndefined();
   });
 
-  it('holds one fish in the grill and three in the smoker', () => {
+  it('holds one fish in the grill and two in the smoker', () => {
     let s = cook(['roach', 'rudd', 'bleak', 'perch', 'ide']);
-    // The daily limit counts per game day, so the three go in on different days to fill the slots.
-    for (let i = 0; i < 3; i++) s = startCooking(s, 0, 'smoker', undefined, 1440 * i, NONE).state;
+    for (let i = 0; i < 2; i++) s = startCooking(s, 0, 'smoker', undefined, 1440 * i, NONE).state;
     expect(slotsFree(s, 'smoker')).toBe(0);
     expect(startCooking(s, 0, 'smoker', undefined, 1440 * 2, NONE)).toMatchObject({ ok: false, error: 'full' });
     s = startCooking(s, 0, 'grill', undefined, 1440 * 2, NONE).state;
-    expect(jobsOf(s)).toHaveLength(4);
-    expect(s.bag).toHaveLength(1);
+    expect(jobsOf(s)).toHaveLength(3);
+    expect(s.bag).toHaveLength(2);
   });
 
   it('refuses a trophy, a gold fish and a fish that fits the checklist (the keepers of slice 37)', () => {
@@ -466,7 +465,7 @@ describe('saving the kitchen', () => {
       ],
     });
     expect(k.cooking!.filter((j) => j.method === 'grill')).toHaveLength(1);
-    expect(k.cooking!.filter((j) => j.method === 'smoker')).toHaveLength(3);
+    expect(k.cooking!.filter((j) => j.method === 'smoker')).toHaveLength(2);
     expect(k.cooking!.every((j) => Number.isFinite(j.startAt) && j.startAt <= 1.5e8)).toBe(true);
   });
 

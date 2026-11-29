@@ -57,7 +57,7 @@ export const isMethod = (v: unknown): v is CookMethod => v === 'grill' || v === 
  */
 export const COOK = {
   grill: { slots: 1, minutes: 60, mult: 1.5, verb: 'Grilled', name: 'Grill' },
-  smoker: { slots: 3, minutes: 240, mult: 2.0, verb: 'Smoked', name: 'Smoker' },
+  smoker: { slots: 2, minutes: 240, mult: 2.0, verb: 'Smoked', name: 'Smoker' },
   /** Any spice adds this to the multiplier; the species' favourite adds `favBonus` instead (not both). */
   spiceBonus: 0.4,
   favBonus: 1.0,
