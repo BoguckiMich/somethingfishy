@@ -949,8 +949,17 @@ Closes the M2 item "fish log pages per place". The user asked for content while 
     the smoker just puffs on its own. Finished fish wait in a "Cooked" row in the shop's Sell tab (no spoiling).
   - One fish at a time per device (grill 1, smoker up to 3 slots) so it is a small daily rhythm, not a grind;
     keepers (checklist fits, gold, medal, trophies) can't be cooked, so nothing precious is lost by mistake.
-  - Open questions: price numbers vs the economy sim (whole-shop target); should some species cook better
-    (eel/bream smoked, perch/trout grilled) as a "Pajkel knows" log line; does Bestia beg at the grill.
+  - **Dishes and spices (user, same day):** instead of only "cooked fish", Pajkel makes named dishes that sell for
+    more. A dish = fish + method (grill/smoker) + spices. Spices are bought per place, which gives each shop
+    something new to want: salt + pepper (start, Quiet Lake), dill and lemon (Quiet Lake), garlic and paprika
+    (River bend), juniper and smoked chilli (Old quarry), later sea salt (Sea pier). Recipes are found, not shown:
+    Pajkel's recipe card in the Log fills in when a combination is cooked for the first time ("Smoked eel with
+    juniper"), like the fish knowledge. A known recipe sells for more than a plain cooked fish (e.g. x2.5-x3 vs x1.5),
+    a recipe with the species' favourite spice more still; spices are cheap consumables (a jar = 5 uses), so the
+    loop is fish -> cook -> sell -> buy spices/gear. Could feed quests ("Cook 3 dishes") and the checklist later.
+  - Open questions: price numbers vs the economy sim (whole-shop target); how many recipes (proposal ~12-16, about
+    2 per spice); should some species cook better (eel/bream smoked, perch/trout grilled) as a "Pajkel knows" log
+    line; does Bestia beg at the grill (and get a scrap).
 - **Our own catch mechanic:** decided, see "Catch mechanic v2" above (slice 28).
 - **Feed Bestia (testers, 2026-11-26):** players want to feed the dog. Open questions: what (treats from the
   shop? a small fish from the bag?), how often (once per real day, like the bait box?), what it gives (a happy
