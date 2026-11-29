@@ -1093,7 +1093,7 @@ The user's idea: Pajkel grills or smokes fish so they sell for more, and special
   card: method (Grill / Smoker, only owned ones, greyed when full) and spice (owned jars; "Salt & pepper" or "No spice").
   The fish leaves the bag (frees a slot). Keepers (slice 37: checklist fits, gold, medal, trophies) cannot be cooked:
   the button is absent on their rows.
-- **Time and slots:** the grill holds 1 fish and takes 60 in-game minutes (~50 s real); the smoker holds 3 and takes
+- **Time and slots:** the grill holds 1 fish and takes 60 in-game minutes (~50 s real); the smoker holds 2 (changed from 3 with the 2-a-day cap, 2026-11-29) and takes
   240 in-game minutes each (counted from when each went in). Cooking time follows the game clock (naps and nights
   count, like everything else). Finished dishes never spoil.
 - **Dishes:** a finished dish goes to a dish list (not the bag, no slot limit beyond 20), sold in the shop's Sell
@@ -1118,6 +1118,16 @@ The user's idea: Pajkel grills or smokes fish so they sell for more, and special
 - **Economy guard:** slots and times cap the extra income; re-run the economy sim with a cooking bot (grill from when it
   is affordable, smoker when affordable, favourite spice half the time) and note the change to "whole shop" time in
   ECONOMY_SIM.md. Target: cooking adds no more than ~25 % to coin income per hour.
+- **Daily cap, decided 2026-11-29 (slice 40 review):** the economy sim showed the spec's multipliers give about +80 % income per hour for a bot that cooks at
+  every shop visit (the slots are no cap), and lowering the multipliers (x1.2 / x1.3, spice +0.1, favourite +0.4: +25 %) made cooking barely worth it. So the
+  multipliers stay as specced (grill x1.5, smoker x2.0, spice +0.4, favourite +1.0) and the throughput is capped instead: **Pajkel cooks at most 2 grill
+  dishes and 2 smoker dishes per in-game day** (counted when cooking starts, reset when the game day changes; `COOK.dailyLimit`). 3 + 3 gave +33 % to +36 %,
+  2 + 2 gives about +23 % to +27 %. The cook card shows "n left today" and greys a used-up method ("Pajkel's done grilling for today."). Numbers in
+  `ECONOMY_SIM.md` ("Pajkel's kitchen").
+- **Built choices where the spec was silent (2026-11-29):** the favourites follow the examples (so eel/juniper and bream/paprika break the "places where the
+  fish lives" rule, the spice of a later place is the aspirational favourite); a hint names a taste family ("fresher", "warmer", "sharper"), the first miss
+  hints, the third reveals, a plain "No spice" dish is no try; hints and recipes come when the dish is finished; a dish counts against the 20 cap from the
+  moment it goes in; sell-coins quests count dish sales; Salt & pepper is also sold at the lake (20) beside the free jar.
 
 ### Slice 37: Comfort batch (decided by the main session, user may veto)
 

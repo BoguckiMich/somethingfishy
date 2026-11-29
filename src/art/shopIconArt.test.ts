@@ -3,6 +3,7 @@ import { BAGS } from '../core/data/bags';
 import { BAITS } from '../core/data/baits';
 import { LINES, REELS } from '../core/data/tackle';
 import { CAMP_ITEMS } from '../core/data/camp';
+import { SPICE_IDS } from '../core/data/kitchen';
 import { NIGHT_KIT } from '../core/data/nightKit';
 import { RODS } from '../core/data/rods';
 import { RIVER_GEAR_ITEMS } from '../core/data/riverGear';
@@ -24,6 +25,7 @@ const GROUPS: Record<string, string[]> = {
   baits: BAITS.map((b) => b.id),
   nightKit: [NIGHT_KIT.id],
   camp: CAMP_ITEMS.map((c) => c.id),
+  spices: [...SPICE_IDS],
   riverGear: RIVER_GEAR_ITEMS.map((g) => g.id),
   quarryGear: QUARRY_GEAR_ITEMS.map((g) => g.id),
   spinning: [SPIN_ROD_ID, ...LURES.map((l) => l.id)],
@@ -103,6 +105,11 @@ describe('shop icons', () => {
     expect(colours(icon('tent')).has(PAL.cream)).toBe(true);
     expect(colours(icon('lights')).has(PAL.blueFlower)).toBe(true);
     expect(colours(icon('windsock')).has(PAL.white)).toBe(true);
+    expect(colours(icon('grill')).has(PAL.red)).toBe(true);
+    expect(colours(icon('grill')).has(PAL.gold)).toBe(true); // the coals
+    expect(colours(icon('smoker')).has(PAL.woodLight)).toBe(true);
+    expect(colours(icon('dill')).has(PAL.leaf)).toBe(true);
+    expect(colours(icon('juniper')).has(PAL.denim)).toBe(true);
     expect(colours(icon('float')).has(PAL.redLight)).toBe(true); // the bright tip
     expect(colours(icon('lead')).has(PAL.stoneLight)).toBe(true);
     expect(colours(icon('spinner')).has(PAL.redLight)).toBe(true); // the bead

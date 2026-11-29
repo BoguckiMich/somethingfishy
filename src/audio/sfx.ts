@@ -26,6 +26,8 @@ export const SFX_NAMES = [
   'trophy',
   'medal',
   'creak',
+  'sizzle',
+  'dinner',
 ] as const;
 export type SfxName = (typeof SFX_NAMES)[number];
 
@@ -160,6 +162,19 @@ const PLAYERS: Record<SfxName, Player> = {
     tone(g, out, t, { type: 'sawtooth', f0: 132 * v.pitch, f1: 88 * v.pitch, at: 0.85, dur: 0.8, attack: 0.12, peak: 0.06 * v.volume });
     tone(g, out, t, { type: 'triangle', f0: 205 * v.pitch, f1: 250 * v.pitch, at: 0.3, dur: 0.7, attack: 0.2, peak: 0.03 * v.volume });
     burst(g, out, t, { filter: 'bandpass', f0: 1150 * v.pitch, f1: 700, q: 6, dur: 1.6, attack: 0.3, peak: 0.05 * v.volume });
+  },
+  // A fish hitting the hot grate (slice 40): a long hiss of high noise that swells and fades, with crackles (short, bright, uneven ticks) on top.
+  sizzle: (g, out, t, v) => {
+    burst(g, out, t, { filter: 'highpass', f0: 3600 * v.pitch, f1: 2400, q: 0.6, dur: 1.1, attack: 0.05, peak: 0.12 * v.volume });
+    burst(g, out, t, { filter: 'bandpass', f0: 5200 * v.pitch, q: 1.4, dur: 0.9, attack: 0.1, peak: 0.07 * v.volume });
+    [0.04, 0.11, 0.2, 0.27, 0.41, 0.52, 0.66, 0.83].forEach((at, i) => {
+      burst(g, out, t, { filter: 'highpass', f0: (4200 + (i % 3) * 700) * v.pitch, q: 0.8, at, dur: 0.012, attack: 0.001, peak: (0.1 - i * 0.008) * v.volume });
+    });
+  },
+  // "Dinner's ready!" (slice 40): a two-note triangle-bell call, like a spoon on a pot, a fourth apart.
+  dinner: (g, out, t, v) => {
+    bell(g, out, t, 0, G5, 0.22, 0.2, v);
+    bell(g, out, t, 0.16, C6, 0.5, 0.24, v);
   },
   // A dog's boof in her sleep: lower, softer and slower than the awake one, with a sigh of breath.
   sleepyBoof: (g, out, t, v) => {

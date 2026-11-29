@@ -10,6 +10,7 @@ const BEFORE_SLICE_29 = [
   'worms', 'corn', 'maggots', 'strip', 'treats', // the dog treats joined the basics in slice 30
   'fiberglass', 'carbon', 'braided', 'fluoro', 'smooth', 'pro', 'lantern',
   'campfire', 'deckchair', 'dogbed', 'tent', 'lights', 'windsock',
+  'grill', 'smoker', // Pajkel's kitchen (slice 40)
 ];
 
 const lake = QUIET_LAKE.shop;

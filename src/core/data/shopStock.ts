@@ -8,6 +8,7 @@ import { LINES, REELS } from './tackle';
 import { RIVER_GEAR_ITEMS } from './riverGear';
 import { QUARRY_GEAR_ITEMS } from './quarryGear';
 import { LURES, SPIN_ROD_ID } from './spinning';
+import { SPICES } from './kitchen';
 
 /** What one place's shop sells, as item ids by section (slice 29). Owned gear stays owned and usable everywhere; this only gates buying. */
 export interface ShopStock {
@@ -19,11 +20,16 @@ export interface ShopStock {
   camp: readonly string[];
   /** The bag tiers (slice 36), sold at every place. */
   bags: readonly string[];
+  /** The spices of this place's shop (slice 40, Pajkel's kitchen). */
+  spices: readonly string[];
   /** Shown in place of the Upgrades list when `gear` has nothing for sale here; omitted when the place sells gear. */
   gearEmpty?: string;
   /** The gear section's title when it is not the lake's "Upgrades" (the river's "River tackle"). */
   gearTitle?: string;
 }
+
+/** The spices a place's shop sells (slice 40). */
+const spicesAt = (place: string): string[] => SPICES.filter((sp) => sp.place === place).map((sp) => sp.id);
 
 /** Worms, the basic bait packs (corn, maggots, strip) and the dog treats (slice 30), sold at every place. */
 export const BASIC_BAIT: readonly string[] = ['worms', ...SHOP_BAITS.map((b) => b.id), TREATS.id];
@@ -34,6 +40,7 @@ export const QUIET_LAKE_STOCK: ShopStock = {
   gear: [...RODS.filter((r) => r.price > 0).map((r) => r.id), ...LINES.map((l) => l.id), ...REELS.map((r) => r.id), NIGHT_KIT.id],
   camp: CAMP_ITEMS.map((c) => c.id),
   bags: SHOP_BAG_IDS,
+  spices: spicesAt('quiet-lake'),
 };
 
 /** River bend: the basics and the "River tackle" section (the trotting float and heavy lead, slice 25g; the spinning rod and the three lures, slice 32). Camp items stay at the lake. */
@@ -42,6 +49,7 @@ export const RIVER_BEND_STOCK: ShopStock = {
   gear: [...RIVER_GEAR_ITEMS.map((g) => g.id), SPIN_ROD_ID, ...LURES.map((l) => l.id)],
   camp: [],
   bags: SHOP_BAG_IDS,
+  spices: spicesAt('river-bend'),
   gearTitle: 'River tackle',
 };
 
@@ -51,8 +59,9 @@ export const OLD_QUARRY_STOCK: ShopStock = {
   gear: QUARRY_GEAR_ITEMS.map((g) => g.id),
   camp: [],
   bags: SHOP_BAG_IDS,
+  spices: spicesAt('old-quarry'),
   gearTitle: 'Quarry tackle',
 };
 
 /** Is this item id sold under this stock (any section)? */
-export const sold = (stock: ShopStock, id: string): boolean => stock.bait.includes(id) || stock.gear.includes(id) || stock.camp.includes(id) || stock.bags.includes(id);
+export const sold = (stock: ShopStock, id: string): boolean => stock.bait.includes(id) || stock.gear.includes(id) || stock.camp.includes(id) || stock.bags.includes(id) || stock.spices.includes(id);

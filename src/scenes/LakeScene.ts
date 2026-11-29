@@ -69,7 +69,10 @@ import { isLegendary, isTrophy, isUnique, speciesById, SPECIES } from '../core/d
 import { BOAT_NOTE, HINT_GAP_MS, PAJKEL_HINT_FISH, PAJKEL_HINT_LINES, RARE_TUNING, TROPHY_BAIT_LINE, TROPHY_NOW_LINES, TROPHY_SHORT, TROPHY_TEXT } from '../core/data/rare';
 import { addTrophy, boardIds, boardShows, fullBoard, trophyBaitMiss, trophyWindowNow } from '../core/rare';
 import { showTrophyCard } from '../ui/trophyCard';
-import { campfireKey, ensureTrophyBoardTexture, windsockKey } from '../art/textures';
+import { campfireKey, ensureTrophyBoardTexture, grillKey, smokerKey, windsockKey } from '../art/textures';
+import { GRILL_COALS, GRILL_SIZE, SMOKER_CHIMNEY, SMOKER_FIREBOX, SMOKER_SIZE } from '../art/campArt';
+import { ALL_RECIPES, allRecipes, allSpices, collectDone, devDishes, dishName, gameMinute, isCooking, jobsOf, jobsOn, recipesFound, startCooking, type CookEvent } from '../core/cooking';
+import type { CookMethod } from '../core/data/kitchen';
 import { BOWL_SIZE } from '../art/bowlArt';
 import { checkFeed, feedDog, fedToday } from '../core/feeding';
 import { shoreHitBoxes } from '../art/hitBoxes';
@@ -523,6 +526,13 @@ export class LakeScene extends Phaser.Scene {
   /** The bed's front rim again, drawn over Bestia when she lies in it (slice 27). */
   private campBedFront!: Phaser.GameObjects.Image;
   private campSock!: Phaser.GameObjects.Image;
+  /** Pajkel's grill and smoker (slice 40), their smoke puffs, and Pajkel's kitchen lines waiting for a free bubble. */
+  private campGrill!: Phaser.GameObjects.Image;
+  private campSmoker!: Phaser.GameObjects.Image;
+  private kitchenSmoke: { x: number; y: number; age: number; life: number; seed: number; big: boolean }[] = [];
+  private kitchenSmokeClock = 0;
+  private kitchenCheckMs = 0;
+  private kitchenLines: string[] = [];
   private campFx!: Phaser.GameObjects.Graphics;
   private campSparks: { x: number; y: number; age: number; life: number; vx: number }[] = [];
   private sparkClock = 0;
@@ -847,6 +857,24 @@ export class LakeScene extends Phaser.Scene {
     }
     // Dev-only (slice 23e): ?camp=all owns every camp item.
     if (params.get('camp') === 'all' || params.get('debug') === 'bedrest') this.setPlayer({ ...this.player, camp: allCamp() });
+    // Dev-only (slice 40): ?kitchen=1 own the grill and smoker (with the free salt & pepper), ?spices=all 5 of every spice, ?cooking=grill|smoker|both something already cooking,
+    // ?dishes=N N finished dishes, ?recipes=all the whole recipe book.
+    if (params.get('kitchen') === '1') this.setPlayer({ ...this.player, camp: [...new Set([...(this.player.camp ?? []), 'grill', 'smoker'])], spices: { ...this.player.spices, salt: Math.max(5, this.player.spices?.salt ?? 0) } });
+    if (params.get('spices') === 'all') this.setPlayer(allSpices(this.player));
+    const cookingParam = params.get('cooking');
+    if (cookingParam === 'grill' || cookingParam === 'smoker' || cookingParam === 'both') {
+      let q: PlayerState = { ...this.player, camp: [...new Set([...(this.player.camp ?? []), 'grill', 'smoker'])] };
+      const methods: CookMethod[] = cookingParam === 'both' ? ['grill', 'smoker', 'smoker'] : [cookingParam];
+      const ids = ['perch', 'eel', 'roach'];
+      methods.forEach((m, i) => {
+        const sp = SPECIES.find((x) => x.id === ids[i])!;
+        q = startCooking({ ...q, bag: [{ speciesId: sp.id, lengthCm: sp.lengthCm[0], weightG: 200, price: Math.max(8, sp.basePrice) }] }, 0, m, i === 0 ? 'salt' : undefined, gameMinute(this.clock) + i * 20 - 15, null).state;
+      });
+      this.setPlayer({ ...q, bag: [] });
+    }
+    if (params.has('dishes')) this.setPlayer(devDishes(this.player, Math.max(0, Math.floor(Number(params.get('dishes')) || 0))));
+    if (params.get('recipes') === 'all') this.setPlayer(allRecipes(this.player));
+    void ALL_RECIPES;
     // Dev-only (slice 26): ?sticks=all (or =N) fills the Stick Museum with the first N sticks of this place.
     if (params.has('sticks')) {
       const n = params.get('sticks') === 'all' ? Infinity : Math.max(0, Math.floor(Number(params.get('sticks')) || 0));
@@ -1243,12 +1271,45 @@ export class LakeScene extends Phaser.Scene {
     }
     this.companions.update(
       deltaMs,
-      { fishing: this.state.kind, night: timeOfDay(this.clock.minute) === 'night', bed: hasCamp(this.player, 'dogbed'), fire: hasCamp(this.player, 'campfire') },
+      { fishing: this.state.kind, night: timeOfDay(this.clock.minute) === 'night', bed: hasCamp(this.player, 'dogbed'), fire: hasCamp(this.player, 'campfire'), grill: hasCamp(this.player, 'grill') && isCooking(this.player, 'grill') },
       this.elapsed,
       this.look2().worldTint,
       steamShows(timeOfDay(this.clock.minute)),
     );
+    this.updateKitchen(deltaMs);
     this.render(deltaMs);
+  }
+
+  // ---- Pajkel's kitchen (slice 40) --------------------------------------------------------------
+
+  /** A few times a second: finished dishes go to the dish list; Pajkel calls dinner (grill), the hints and recipes follow as toasts and lines. */
+  private updateKitchen(deltaMs: number): void {
+    this.kitchenCheckMs += deltaMs;
+    if (this.kitchenCheckMs >= 400 && jobsOf(this.player).length > 0) {
+      this.kitchenCheckMs = 0;
+      const r = collectDone(this.player, gameMinute(this.clock));
+      if (r.events.length > 0) {
+        this.setPlayer(r.player);
+        for (const e of r.events) this.onDishDone(e);
+      }
+    }
+    // One line at a time, once the bubble is free and Pajkel is up and about.
+    const c = this.companions.state;
+    if (this.kitchenLines.length > 0 && c.bubble === null && c.mode !== 'bed' && (this.state.kind === 'idle' || this.state.kind === 'waiting')) this.companions.say(this.kitchenLines.shift()!);
+  }
+
+  private onDishDone(e: CookEvent): void {
+    const awake = this.companions.state.mode !== 'bed';
+    const name = dishName(e.dish);
+    if (e.method === 'grill' && awake) {
+      this.kitchenLines.unshift("Dinner's ready!");
+      sound.play('dinner');
+    } else {
+      this.pendingToasts = enqueueToast(this.pendingToasts, `${name} is ready`);
+      sound.play('dinner');
+    }
+    if (e.line && awake) this.kitchenLines.push(e.line);
+    if (e.recipe) this.pendingToasts = enqueueToast(this.pendingToasts, `Pajkel's recipe: ${name}`);
   }
 
   // ---- Bedtime, naps and the sleep fade (slice 16) ----------------------------------------------
@@ -2193,7 +2254,7 @@ export class LakeScene extends Phaser.Scene {
     );
   }
 
-  private openPlayerPanel(kind: 'bag' | 'shop' | 'log' | 'bait' | 'settings', startWith?: string, tab?: 'fish' | 'sticks' | 'fossils', shopTab?: 'sell' | 'buy'): void {
+  private openPlayerPanel(kind: 'bag' | 'shop' | 'log' | 'bait' | 'settings', startWith?: string, tab?: 'fish' | 'sticks' | 'fossils' | 'recipes', shopTab?: 'sell' | 'buy'): void {
     if (this.state.kind !== 'idle' || this.panel) return;
     this.swallowUp = false;
     if (kind === 'shop') {
@@ -2207,6 +2268,7 @@ export class LakeScene extends Phaser.Scene {
     }
     const store = {
       get: () => this.player,
+      now: () => gameMinute(this.clock),
       set: (p: PlayerState) => {
         const hadRod = hasSpinRod(this.player);
         this.setPlayer(p);
@@ -2220,7 +2282,7 @@ export class LakeScene extends Phaser.Scene {
       : kind === 'shop' ? openShopPanel(store, onClose, shopTab, this.loc)
       : kind === 'bait' ? openRigPicker(store, onClose)
       : kind === 'settings' ? openSettingsPanel(this.settingsStore(), onClose)
-      : openLogPanel(() => this.player.log, onClose, startWith, { sticks: () => this.player.sticks ?? [], placeId: this.loc.id, startTab: tab, fossils: () => fossilsOf(this.player), fossilTab: () => fossilTabVisible(this.player, this.visitedQuarry()), facts: (id) => storyFactsFor(storyOf(this.player), id) }, () => hasSpinRod(this.player), { open: () => openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend')), current: this.loc.id, startPage: pageParams().get('logpage') ?? undefined });
+      : openLogPanel(() => this.player.log, onClose, startWith, { sticks: () => this.player.sticks ?? [], placeId: this.loc.id, startTab: tab, fossils: () => fossilsOf(this.player), fossilTab: () => fossilTabVisible(this.player, this.visitedQuarry()), recipes: () => recipesFound(this.player), recipeTab: () => hasCamp(this.player, 'grill') || hasCamp(this.player, 'smoker') || recipesFound(this.player).length > 0, facts: (id) => storyFactsFor(storyOf(this.player), id) }, () => hasSpinRod(this.player), { open: () => openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend')), current: this.loc.id, startPage: pageParams().get('logpage') ?? undefined });
   }
 
   /** What the settings panel may ask of the scene. */
@@ -2343,6 +2405,10 @@ export class LakeScene extends Phaser.Scene {
     }
     if (dbg === 'fossils') {
       this.openPlayerPanel('log', undefined, 'fossils');
+      return;
+    }
+    if (dbg === 'recipes') {
+      this.openPlayerPanel('log', undefined, 'recipes');
       return;
     }
     if (dbg !== 'shop' && dbg !== 'bag' && dbg !== 'bagfull') return;
@@ -3242,6 +3308,9 @@ export class LakeScene extends Phaser.Scene {
     // Her food bowl (slice 30): free and always there, on the grass by the car; sorted by its feet like the camp things.
     this.bowlImg = this.add.image(this.spots.bowl.x, this.spots.bowl.y, TEX.bowl).setOrigin(0, 0).setDepth(campDepth(this.spots.bowl.y + BOWL_SIZE.h));
     this.worldImgs.push(this.campTent, this.campPole, this.campPole2, this.campBed, this.campBedFront, this.campSock, this.bowlImg);
+    this.campGrill = this.add.image(this.spots.camp.grill.x, this.spots.camp.grill.y, grillKey(0)).setOrigin(0.5, 1).setDepth(campDepth(this.spots.camp.grill.y)).setVisible(false);
+    this.campSmoker = this.add.image(this.spots.camp.smoker.x, this.spots.camp.smoker.y, smokerKey(0)).setOrigin(0.5, 1).setDepth(campDepth(this.spots.camp.smoker.y)).setVisible(false);
+    this.worldImgs.push(this.campGrill, this.campSmoker);
     this.campFire = this.add.image(this.spots.camp.fire.x, this.spots.camp.fire.y, campfireKey(0)).setOrigin(0.5, 1).setDepth(campDepth(this.spots.camp.fire.y)).setVisible(false);
     this.campFx = this.add.graphics().setDepth(Z.angler - 0.15);
 
@@ -4005,6 +4074,7 @@ export class LakeScene extends Phaser.Scene {
     }
 
     this.drawTentGlow(g, tentGlow(hasCamp(p, 'tent'), glow, this.weatherVis('rain')));
+    this.drawKitchen(g, look, glow, deltaMs);
 
     if (lights) {
       // The wire from the tent's ridge pole to the pole: a shallow sag, a bulb every ~9 px.
@@ -4038,6 +4108,73 @@ export class LakeScene extends Phaser.Scene {
         }
       }
     }
+  }
+
+  /**
+   * The grill and the smoker (slice 40). The grill's coals glow and a thin smoke rises while a dish cooks (a warm halo at dusk and night); the
+   * smoker's firebox and window glow and grey smoke puffs from its chimney while it has fish in it. Cold ones are plain, tinted like the world.
+   */
+  private drawKitchen(g: Phaser.GameObjects.Graphics, look: DayLook, glow: number, deltaMs: number): void {
+    const p = this.player;
+    const now = gameMinute(this.clock);
+    const flick = Math.floor(this.elapsed / 170 + Math.sin(this.elapsed / 700) * 1.2);
+    const lit = (m: CookMethod) => hasCamp(p, m) && jobsOn(p, m).length > 0;
+    const sp = this.spots.camp;
+    const showGrill = hasCamp(p, 'grill');
+    const showSmoker = hasCamp(p, 'smoker');
+    const grillLit = lit('grill');
+    const smokerLit = lit('smoker');
+    this.campGrill.setVisible(showGrill).setTexture(grillKey(grillLit ? 1 + (((flick % 2) + 2) % 2) : 0));
+    this.campSmoker.setVisible(showSmoker).setTexture(smokerKey(smokerLit ? 1 + (((flick % 2) + 2) % 2) : 0));
+    // The glowing parts stay bright at dusk and night; the wood goes dark with the world.
+    this.campGrill.setTint(grillLit ? lerpColor(look.worldTint, 0xffffff, Math.max(glow, 0.3)) : look.worldTint);
+    this.campSmoker.setTint(smokerLit ? lerpColor(look.worldTint, 0xffffff, Math.max(glow, 0.25)) : look.worldTint);
+    const halo = (cx: number, cy: number, r: number, strength: number) => {
+      for (let i = 0; i < 4; i++) {
+        const rx = (r * (4 - i)) / 4;
+        const ry = rx * 0.6;
+        g.fillStyle(GLOW_COLOR, 0.07 * strength);
+        for (let y = -Math.floor(ry); y < ry; y += 2) {
+          const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - ((y + 1) / ry) ** 2)));
+          if (half > 0) g.fillRect(cx - half, cy + y, half * 2, 2);
+        }
+      }
+    };
+    const gx = sp.grill.x - GRILL_SIZE.w / 2 + GRILL_COALS.x;
+    const gy = sp.grill.y - GRILL_SIZE.h + GRILL_COALS.y;
+    const sx = sp.smoker.x - SMOKER_SIZE.w / 2 + SMOKER_FIREBOX.x;
+    const sy = sp.smoker.y - SMOKER_SIZE.h + SMOKER_FIREBOX.y;
+    const cx = sp.smoker.x - SMOKER_SIZE.w / 2 + SMOKER_CHIMNEY.x;
+    const cy = sp.smoker.y - SMOKER_SIZE.h + SMOKER_CHIMNEY.y;
+    if (grillLit) {
+      const k = 0.5 + 0.5 * Math.min(1, glow * 1.5 + 0.3);
+      halo(gx, gy + 2, 26, k);
+      g.fillStyle(PAL.gold, 0.25 * k).fillRect(gx - 5, gy - 1, 11, 4);
+    }
+    if (smokerLit) {
+      const k = 0.4 + 0.6 * Math.min(1, glow * 1.5 + 0.2);
+      halo(sx, sy + 1, 22, k);
+      g.fillStyle(PAL.redLight, 0.22 * k).fillRect(sx - 4, sy - 1, 9, 3);
+    }
+    // Smoke: the grill a thin wisp, the smoker bigger grey puffs from its chimney.
+    this.kitchenSmokeClock += deltaMs;
+    if (this.kitchenSmokeClock > 650) {
+      this.kitchenSmokeClock = 0;
+      if (this.kitchenSmoke.length < 16) {
+        if (grillLit) this.kitchenSmoke.push({ x: gx + (Math.random() - 0.5) * 5, y: gy - 6, age: 0, life: 1700 + Math.random() * 700, seed: Math.random() * 6, big: false });
+        if (smokerLit) this.kitchenSmoke.push({ x: cx + (Math.random() - 0.5) * 3, y: cy - 1, age: 0, life: 2600 + Math.random() * 900, seed: Math.random() * 6, big: true });
+      }
+    }
+    this.kitchenSmoke = this.kitchenSmoke.filter((q) => (q.age += deltaMs) < q.life);
+    const col = lerpColor(0xc4c8d0, look.worldTint, 0.35);
+    for (const q of this.kitchenSmoke) {
+      const t = q.age / q.life;
+      const size = (q.big ? 4 : 2) + Math.floor(t * (q.big ? 5 : 3));
+      const x = Math.round(q.x + Math.sin(t * 4 + q.seed) * 2 + t * (q.big ? 9 : 5));
+      const y = Math.round(q.y - (q.big ? 44 : 30) * t);
+      g.fillStyle(col, (q.big ? 0.6 : 0.4) * (1 - t) * Math.min(1, t * 8)).fillRect(x - Math.floor(size / 2), y - Math.floor(size / 2), size, size);
+    }
+    void now;
   }
 
   /** Puffs of grey smoke that rise from the campfire, drift a little and fade (slice 27). `every` ms apart. */

@@ -1,5 +1,5 @@
 /** The camp items on the grass by the car (GAME_DESIGN section 5, Pacing rework, slice 23e). A coin sink, for sale from the start. Rules live in core/camp.ts. */
-export type CampId = 'campfire' | 'deckchair' | 'dogbed' | 'tent' | 'lights' | 'windsock';
+export type CampId = 'campfire' | 'deckchair' | 'dogbed' | 'tent' | 'lights' | 'windsock' | 'grill' | 'smoker';
 
 export interface CampItem {
   /** Item id: the shop icon (art/shopIconArt.ts), the scene sprite (art/campArt.ts) and the saved list use it. */
@@ -18,6 +18,9 @@ export const CAMP_ITEMS: readonly CampItem[] = [
   { id: 'tent', name: 'Tent', price: 2250, effect: 'A small tent by the car' },
   { id: 'lights', name: 'String lights', price: 1800, effect: 'Coloured lights that glow at night' },
   { id: 'windsock', name: 'Windsock', price: 600, effect: "Shows the wind: limp, half or full" },
+  // Pajkel's kitchen (slice 40): cook fish from the bag for more coins. The grill comes with a free jar of salt & pepper.
+  { id: 'grill', name: 'Grill', price: 1400, effect: 'Cooks one fish in an hour. Comes with salt & pepper' },
+  { id: 'smoker', name: 'Smoker', price: 2600, effect: 'Smokes three fish at once, slowly. Worth more' },
 ];
 
 export const CAMP_IDS: readonly CampId[] = CAMP_ITEMS.map((c) => c.id);

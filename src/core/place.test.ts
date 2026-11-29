@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BED_POS, FIRE_FEET, LIGHT_POLE, SOCK_FEET, TENT_FEET } from '../art/campLayout';
+import { BED_POS, FIRE_FEET, LIGHT_POLE, SOCK_FEET, GRILL_FEET, SMOKER_FEET, TENT_FEET } from '../art/campLayout';
 import { DOCK } from '../art/layout';
 import { PLAY_AREA } from '../scenes/companions/behaviour';
 import { fishOfTheDay } from './daily/fotd';
@@ -38,7 +38,7 @@ describe('Quiet Lake as data reproduces what the scene used to hard-code', () =>
     expect(s.trophy).toEqual({ x: 58, y: 492 });
     expect(s.lantern).toEqual({ x: 180, y: 388 });
     expect(s.dock).toEqual({ x: DOCK.x, y: DOCK.y });
-    expect(s.camp).toEqual({ tent: TENT_FEET, pole: LIGHT_POLE, fire: FIRE_FEET, bed: BED_POS, sock: SOCK_FEET });
+    expect(s.camp).toEqual({ tent: TENT_FEET, pole: LIGHT_POLE, fire: FIRE_FEET, bed: BED_POS, sock: SOCK_FEET, grill: GRILL_FEET, smoker: SMOKER_FEET });
     expect(s.playArea).toEqual(PLAY_AREA);
   });
 

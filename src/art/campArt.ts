@@ -198,3 +198,103 @@ export function windsockSprite(level: number, flap: 0 | 1): Sprite {
   p.outline();
   return p.done();
 }
+
+// ---- Pajkel's kitchen (slice 40): the grill and the smoker -------------------------------------------
+
+export const GRILL_SIZE = { w: 22, h: 22 };
+export const GRILL_FRAMES = 3;
+/** Where the coals are (the glow, the sparks and the smoke are centred here, sprite pixels). */
+export const GRILL_COALS = { x: 11, y: 9 };
+
+/**
+ * A small kettle grill seen from the front, 22 x 22: a red bowl on two legs with side handles and a grate over the coals. Frame 0 is cold (dark
+ * coals, an empty grate); frames 1 and 2 are lit (the coals glow red and gold, flip a little, and a fish lies on the grate).
+ */
+export function grillSprite(frame: number): Sprite {
+  const p = new Pix(GRILL_SIZE.w, GRILL_SIZE.h);
+  const f = ((frame % GRILL_FRAMES) + GRILL_FRAMES) % GRILL_FRAMES;
+  // Legs and a small foot each.
+  for (const x of [5, 15]) {
+    p.rect(x, 14, 2, 7, PAL.stoneDark);
+    p.rect(x - 1, 20, 4, 1, PAL.stone);
+  }
+  // The bowl: lit on the left, shaded on the right, a dark rim line under the opening.
+  p.ell(10.5, 11.5, 9.5, 5.8, (x) => (x <= 6 ? PAL.redLight : x >= 16 ? PAL.redDark : PAL.red));
+  // Side handles.
+  p.rect(0, 10, 2, 2, PAL.stoneDark);
+  p.rect(20, 10, 2, 2, PAL.stoneDark);
+  // The opening: a dark ellipse with the coals in it.
+  p.ell(10.5, 9, 8, 2.6, PAL.outlineSoft);
+  const lit = f > 0;
+  const coals = lit ? [PAL.red, PAL.gold, PAL.redLight, PAL.red, PAL.gold, PAL.redLight, PAL.red] : [PAL.stoneDark, PAL.stone, PAL.stoneDark, PAL.stoneDark, PAL.stone, PAL.stoneDark, PAL.stoneDark];
+  for (let i = 0; i < coals.length; i++) {
+    const x = 5 + i * 2 + (lit && f === 2 ? 1 : 0);
+    p.set(x, 9 + ((i + f) % 2), coals[(i + (lit ? f : 0)) % coals.length]);
+  }
+  // The grate: three bars across the opening.
+  for (const y of [8, 10]) p.rect(4, y, 13, 1, PAL.stoneLight);
+  p.rect(3, 9, 1, 1, PAL.stone);
+  p.rect(17, 9, 1, 1, PAL.stone);
+  // The fish on the grate while it cooks.
+  if (lit) {
+    p.rect(7, 6, 7, 2, PAL.straw);
+    p.rect(8, 6, 5, 1, PAL.strawLight);
+    p.set(14, 6, PAL.strawDark);
+    p.set(15, 5, PAL.strawDark);
+    p.set(15, 7, PAL.strawDark);
+    p.set(8, 6, PAL.red); // the eye side stripe
+    p.rect(10, 7, 2, 1, PAL.strawDark);
+  }
+  p.outline();
+  return p.done();
+}
+
+export const SMOKER_SIZE = { w: 18, h: 28 };
+export const SMOKER_FRAMES = 3;
+/** The top of the chimney: the smoke puffs rise from here (sprite pixels). */
+export const SMOKER_CHIMNEY = { x: 13, y: 1 };
+/** The firebox window at the foot of the cabinet (the ember glow is centred here). */
+export const SMOKER_FIREBOX = { x: 8, y: 22 };
+
+/**
+ * A tall wooden smoker, 18 x 28: a chimney on a roof, a cabinet of planks with a door and a small window, a firebox at the foot with a glow
+ * slit, and short legs. Frame 0 is cold; frames 1 and 2 are lit (the embers in the firebox and the door's window glow, flickering).
+ */
+export function smokerSprite(frame: number): Sprite {
+  const p = new Pix(SMOKER_SIZE.w, SMOKER_SIZE.h);
+  const f = ((frame % SMOKER_FRAMES) + SMOKER_FRAMES) % SMOKER_FRAMES;
+  const lit = f > 0;
+  // The chimney (stone) and the roof.
+  p.rect(12, 1, 3, 5, PAL.stoneDark);
+  p.rect(12, 1, 1, 5, PAL.stone);
+  p.rect(11, 0, 5, 1, PAL.stoneLight);
+  p.rect(1, 5, 16, 2, PAL.woodDark);
+  p.rect(1, 5, 16, 1, PAL.wood);
+  // The cabinet: vertical planks in two woods.
+  for (let x = 2; x <= 15; x++) p.rect(x, 7, 1, 17, x % 3 === 0 ? PAL.woodLight : x % 3 === 1 ? PAL.wood : PAL.woodHi);
+  p.rect(2, 7, 14, 1, PAL.woodDark);
+  // The door with its window, a handle, and a plank band across.
+  p.rect(4, 9, 10, 9, PAL.woodDark);
+  p.rect(5, 10, 8, 7, PAL.woodDeep);
+  p.rect(6, 11, 6, 3, lit ? (f === 1 ? PAL.redLight : PAL.gold) : PAL.stoneDark);
+  p.rect(6, 11, 6, 1, lit ? PAL.gold : PAL.stone);
+  p.set(12, 15, PAL.gold); // the handle
+  // The band between the door and the firebox, and the firebox with its glow slit.
+  p.rect(2, 19, 14, 1, PAL.woodDark);
+  p.rect(4, 20, 10, 4, PAL.stoneDark);
+  p.rect(5, 21, 8, 2, PAL.outlineSoft);
+  if (lit) {
+    p.rect(6, 22, 6, 1, f === 1 ? PAL.red : PAL.redLight);
+    p.set(8 + f, 22, PAL.gold);
+    p.set(10 - f, 21, PAL.redLight);
+  } else {
+    p.rect(6, 22, 6, 1, PAL.stoneDark);
+  }
+  // The legs.
+  for (const x of [3, 13]) {
+    p.rect(x, 24, 2, 3, PAL.woodDark);
+    p.rect(x, 26, 2, 1, PAL.woodDeep);
+  }
+  p.outline();
+  return p.done();
+}

@@ -198,3 +198,34 @@ Coins per minute, River bend, 16 x 120 min:
 Spinning / float net = 0.92 (target 0.85-1.15). The careless bot lands 47 % of the decent bot's catches (target about half). The decent bot loses 2.6 lures an hour (about 20 % of its gross; none to snags, because its pauses never reach 3 s on the bottom: a snag needs a long lie), nearly all of them snapped lines in Line fights against pike and asp. The spinning rod brings only predators and bigger ones (mean length cm, float / spin: chub 30 / 38, perch 19 / 23, asp 53 / 63, pike 66 / 78, trout 36 / 46). The float rig numbers are unchanged by this slice (same seeds, same 2.39 catches a minute as before the lure code went in).
 
 What was tuned (the spec fixed the rules, these numbers were mine): a follow roll every 0.5 s with chance 0.14 x the band's suitable-predator weight (full from 15) x the seam bonus; every predator weighs as an uncommon one in the follow pick (a lure does not care how common a fish is: without it the common chub took 55 % of the bites and spinning paid 0.67 of the float); chub likes the spinner 0.8, the wobbler 2, the jig 0.5; size roll exponent x0.45; strike hazard 0.9 per second x interest squared x (3 just after a burst, 0.7 later in a pause, 0.4 while reeling). The riffle is the weak band at 0.4 strikes a cast by design: only the trout (dawn, dusk) and the small chub live there.
+
+## Pajkel's kitchen (slice 40, 2026-11-29; `SIM=1 SIM_SEEDS=16 npx vitest run src/sim/economy -t kitchen < /dev/null`)
+
+The cooking bot (`Kitchen = 'cook'` in `economy.sim.test.ts`): at every shop visit it collects and sells the finished dishes, then puts the most valuable
+cookable fish of the bag (keepers excluded, as in the game) in every free slot (grill 1, smoker 3), with the species' favourite spice half the time and
+salt & pepper otherwise (a spice is skipped when the coins it adds are less than a fifth of a jar). Jars are bought at the jar price from every place's shop
+(the bot is assumed to reach all three). 'none' = the shop as before, 'buy' = grill and smoker are in the shopping list but never used (the pure cost of
+2 x 1400 + 2600 = 4000 more coins), 'cook' = it cooks. The steady-state rows start with the best gear and the whole old camp and measure fish + dish sales
+in minutes 30-150. The bot cooks at shop visits only; a player who cooks from the bag whenever the slots are free earns a little more.
+
+With the spec's multipliers (grill x1.5, smoker x2.0, any spice +0.4, favourite +1.0) and no cap, steady state was **+80 %** sales per minute (dishes
+83 % of the sales; the slots are no cap, a fish is caught about every 40 s and the grill is ready in 50 s). Tuning the multipliers down to x1.2 / x1.3 / +0.1 /
++0.4 gave +25 % but made cooking barely worth it, which defeats the idea. Decision (2026-11-29, main session): **keep the spec multipliers and cap the
+throughput instead: Pajkel cooks at most N dishes per method per in-game day** (`COOK.dailyLimit`, counted when cooking starts, reset when the game day changes;
+a game day is 20 real minutes). The bot cooks its best fish within the cap.
+
+| Steady state, sales coins/min (16 seeds) | no cooking | cap 3 + 3 a day | cap 2 + 2 a day (built) |
+|---|---|---|---|
+| Normal | 76.9 | 102.6 (+33 %) | 94.4 (**+23 %**) |
+| Abuser | 76.9 | 104.5 (+36 %) | 98.0 (**+27 %**) |
+
+3 + 3 was above +30 %, so the cap was lowered to **2 + 2** (not the multipliers). Dishes are about 44 % of the steady-state sales and 13-19 % over the whole run.
+
+| 16 seeds, cap 2 + 2 | none | buy (never cooks) | cook |
+|---|---|---|---|
+| Normal: whole shop (old shop + grill + smoker) | 4.2 h (day 7) | 5.0 h (day 8) | 4.7 h (day 8) |
+| Normal: six bundles | 4.4 h | 5.2 h | 4.9 h |
+| Abuser: whole shop | 3.5 h (day 6) | 4.1 h (day 7) | 3.9 h (day 6) |
+
+Reading: the kitchen adds 4000 coins to the shop and pays it back in about half an hour of play, and in the long run adds about a quarter to the income per
+hour. Side effect: with 2 dishes a method a day the smoker's third slot only fills across a day change; the slots stay as specced.

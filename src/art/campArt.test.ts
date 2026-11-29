@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { CAR_SIZE } from './carArt';
-import { CAMPFIRE_FRAMES, WINDSOCK_LEVELS, WINDSOCK_SIZE, campfireSprite, dogBedSprite, lightPoleSprite, tentSprite, windsockSprite, TENT_SIZE, CAMPFIRE_SIZE, BED_SIZE, BED_FRONT_FROM, POLE_SIZE, TENT_DOOR, tentDoorHalf } from './campArt';
+import { GRILL_COALS, GRILL_FRAMES, GRILL_SIZE, SMOKER_FRAMES, SMOKER_SIZE, grillSprite, smokerSprite, CAMPFIRE_FRAMES, WINDSOCK_LEVELS, WINDSOCK_SIZE, campfireSprite, dogBedSprite, lightPoleSprite, tentSprite, windsockSprite, TENT_SIZE, CAMPFIRE_SIZE, BED_SIZE, BED_FRONT_FROM, POLE_SIZE, TENT_DOOR, tentDoorHalf } from './campArt';
 import { PAL } from './palette';
-import { SOCK_FEET, SOCK_ORIGIN_X, campBoxes, type Box } from './campLayout';
+import { GRILL_FEET, SMOKER_FEET, SOCK_FEET, SOCK_ORIGIN_X, campBoxes, type Box } from './campLayout';
+import { LOCATIONS } from '../core/data/locations';
 import { allDogFrames, dogSprite, emptyChairSprite, pajkelSittingSprite } from './characters';
 import { SIGN_SIZE } from './signArt';
 import { TROPHY_BOARD_SIZE } from './trophyBoardArt';
@@ -20,6 +21,8 @@ describe('camp sprites', () => {
       [lightPoleSprite(), POLE_SIZE],
       [dogBedSprite(), BED_SIZE],
       [windsockSprite(1, 0), WINDSOCK_SIZE],
+      [grillSprite(0), GRILL_SIZE],
+      [smokerSprite(0), SMOKER_SIZE],
     ];
     for (const [s, size] of all) {
       expect([s.width, s.height]).toEqual([size.w, size.h]);
@@ -86,6 +89,28 @@ describe('camp sprites', () => {
 const overlap = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const box = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h });
 
+describe("Pajkel's kitchen sprites (slice 40)", () => {
+  it('are 16-28 px tall like the other camp things, three frames each, cold then two lit ones', () => {
+    for (const [size, frames, make] of [[GRILL_SIZE, GRILL_FRAMES, grillSprite], [SMOKER_SIZE, SMOKER_FRAMES, smokerSprite]] as const) {
+      expect(size.h).toBeGreaterThanOrEqual(16);
+      expect(size.h).toBeLessThanOrEqual(28);
+      expect(frames).toBe(3);
+      for (let i = 0; i < frames; i++) for (let j = i + 1; j < frames; j++) expect(same(make(i), make(j)), `${i} vs ${j}`).toBe(false);
+      expect(same(make(3), make(0))).toBe(true); // wraps
+    }
+  });
+
+  it('light the coals only in the lit frames (red and gold appear), the cold grill keeps stone-grey coals', () => {
+    const colours = (s: Sprite) => new Set([...s.pixels].filter((c) => c !== TRANSPARENT));
+    expect(colours(grillSprite(1)).has(PAL.gold)).toBe(true);
+    expect(colours(grillSprite(2)).has(PAL.gold)).toBe(true);
+    expect(colours(grillSprite(0)).has(PAL.gold)).toBe(false);
+    expect(colours(smokerSprite(1)).has(PAL.redLight)).toBe(true);
+    expect(colours(smokerSprite(0)).has(PAL.redLight)).toBe(false);
+    expect(GRILL_COALS.y).toBeLessThan(GRILL_SIZE.h);
+  });
+});
+
 describe('camp layout', () => {
   const camp = campBoxes();
   const car = box(0, 500, CAR_SIZE.w, CAR_SIZE.h + 6);
@@ -130,6 +155,17 @@ describe('camp layout', () => {
     for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) expect(overlap(camp[names[i]], camp[names[j]]), `${names[i]} / ${names[j]}`).toBe(false);
   });
 
+  it("puts the grill and the smoker side by side on the strip below the dock, their feet on the places' spots", () => {
+    expect(camp.grill.x + camp.grill.w / 2).toBe(GRILL_FEET.x);
+    expect(camp.grill.y + camp.grill.h).toBe(GRILL_FEET.y);
+    expect(camp.smoker.x + camp.smoker.w / 2).toBe(SMOKER_FEET.x);
+    expect(camp.smoker.x - (camp.grill.x + camp.grill.w)).toBeGreaterThanOrEqual(6);
+    for (const loc of LOCATIONS) {
+      expect(loc.spots.camp.grill).toEqual(GRILL_FEET);
+      expect(loc.spots.camp.smoker).toEqual(SMOKER_FEET);
+    }
+  });
+
   it('puts the windsock pole on its spot with the cone to the left, inside the screen', () => {
     expect(camp.sock.x + camp.sock.w * SOCK_ORIGIN_X).toBeCloseTo(SOCK_FEET.x, 5);
     expect(camp.sock.x + camp.sock.w).toBeLessThanOrEqual(360);
@@ -148,7 +184,11 @@ describe('camp and the walks of the companions', () => {
     }
     return out;
   };
+  const g = LOCATIONS[0].spots.companions.grill;
   const walks: Record<string, P[]> = {
+    'Pajkel to the grill': [PAJ_SPOT, { x: 148, y: 440 }, { x: 148, y: 484 }, g.stand],
+    'Pajkel from the lawn to the grill': [PLAY_PAJ, g.stand],
+    'Bestia to the grill': [DOG_SPOT, { x: 178, y: 444 }, { x: 178, y: 486 }, g.dogSit],
     'Pajkel dock to the lawn': [PAJ_SPOT, { x: 148, y: 440 }, { x: 148, y: 484 }, PLAY_PAJ],
     'Bestia dock to the lawn': [DOG_SPOT, { x: 178, y: 444 }, { x: 178, y: 486 }, { x: 140, y: 544 }],
     'Pajkel to the car': [{ x: 148, y: 484 }, CAR_STAND],

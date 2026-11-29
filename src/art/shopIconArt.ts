@@ -688,6 +688,90 @@ export function keepNetIconSprite(): Sprite {
   );
 }
 
+
+// ---- Pajkel's kitchen (slice 40): the grill, the smoker and the spice jars, ids as in core/data/camp.ts and core/data/kitchen.ts ----------
+
+/** A small kettle grill: a red dome with a handle over a grate and glowing coals, on two legs. */
+export function grillIconSprite(): Sprite {
+  return fromGrid(
+    `
+    ..............
+    .....kkkk.....
+    ....DRRRRD....
+    ...DLLRRRRD...
+    ..DLRRRRRRRD..
+    ..DDDDDDDDDD..
+    .kkkkkkkkkkkk.
+    .gGgGgGgGgGgg.
+    ..oYoYYoYoYo..
+    ..DDDDDDDDDD..
+    ...DDDDDDDD...
+    ....k....k....
+    ...kk....kk...
+    ..............
+    `,
+    { k: PAL.stoneDark, R: PAL.red, D: PAL.redDark, L: PAL.redLight, g: PAL.stone, G: PAL.stoneLight, o: PAL.redLight, Y: PAL.gold },
+  );
+}
+
+/** A tall wooden smoker: a chimney, a roof, a plank body with a door whose little window glows, and two feet. */
+export function smokerIconSprite(): Sprite {
+  return fromGrid(
+    `
+    ......kk......
+    ......kK......
+    ....bbbbbb....
+    ...bBBBBBBb...
+    ...wWWWWWWw...
+    ...wWkkkkWw...
+    ...wWkoYkWw...
+    ...wWkoYkWw...
+    ...wWkkkkWw...
+    ...wWWWWWWw...
+    ...wWWWWWWw...
+    ...bbbbbbbb...
+    ..bb......bb..
+    ..............
+    `,
+    { k: PAL.stoneDark, K: PAL.stone, b: PAL.woodDark, B: PAL.wood, w: PAL.woodLight, W: PAL.woodHi, o: PAL.redLight, Y: PAL.gold },
+  );
+}
+
+/** A glass jar with a wooden lid, filled with a spice colour and a cream label. */
+function spiceJarSprite(fill: number, fillLight: number, fillDark: number): Sprite {
+  const p = painter();
+  // The lid (wood) and the neck.
+  for (let x = 4; x <= 9; x++) {
+    p.set(x, 1, PAL.woodLight);
+    p.set(x, 2, PAL.wood);
+  }
+  p.set(4, 1, PAL.woodHi);
+  // The glass body: a lit left edge, the spice, a shaded right edge.
+  for (let y = 3; y <= 12; y++) {
+    for (let x = 3; x <= 10; x++) {
+      const edge = x === 3 ? PAL.foam : x === 10 ? PAL.shallow3 : undefined;
+      p.set(x, y, edge ?? (y <= 4 ? fillLight : y >= 11 ? fillDark : fill));
+    }
+  }
+  // The label.
+  for (let y = 6; y <= 9; y++) for (let x = 4; x <= 9; x++) p.set(x, y, PAL.cream);
+  p.set(5, 7, fillDark);
+  p.set(6, 7, fillDark);
+  p.set(7, 8, fillDark);
+  p.set(8, 8, fillDark);
+  return p.done();
+}
+
+const SPICE_ICON_COLOURS: Record<string, [number, number, number]> = {
+  salt: [PAL.whiteShade, PAL.white, PAL.stoneLight],
+  dill: [PAL.leaf, PAL.leafHi, PAL.leafDark],
+  lemon: [PAL.straw, PAL.strawLight, PAL.strawDark],
+  garlic: [PAL.sandLight, PAL.white, PAL.sandDark],
+  paprika: [PAL.red, PAL.redLight, PAL.redDark],
+  juniper: [PAL.denim, PAL.denimLight, PAL.denimDark],
+  chilli: [PAL.redDark, PAL.red, PAL.woodDeep],
+};
+
 const BUILDERS: Record<string, () => Sprite> = {
   worms: wormPackSprite,
   treats: treatsSprite,
@@ -727,6 +811,10 @@ const BUILDERS: Record<string, () => Sprite> = {
   tent: tentIconSprite,
   lights: lightsIconSprite,
   windsock: windsockIconSprite,
+  grill: grillIconSprite,
+  smoker: smokerIconSprite,
+  // The spice jars (slice 40), ids as in core/data/kitchen.ts.
+  ...Object.fromEntries(Object.entries(SPICE_ICON_COLOURS).map(([id, c]) => [id, () => spiceJarSprite(c[0], c[1], c[2])])),
 };
 
 /** Every item id that has a shop icon. */
