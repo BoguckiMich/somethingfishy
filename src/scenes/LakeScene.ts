@@ -204,6 +204,9 @@ const Z = {
   uiText: 31,
 };
 
+/** Pajkel's first-shadow line waits this long after the scene opens, so the arrival lines are not replaced (slice 35c). */
+const SHADOW_LINE_AFTER_MS = 9000;
+
 /** Dock posts standing in the water: [centre x, base y]. */
 const POST_BASES: [number, number][] = [
   [113, 376],
@@ -4220,6 +4223,8 @@ export class LakeScene extends Phaser.Scene {
     tickShadows(this.shadows, deltaMs, this.shadowEnv(), Math.random);
     const lureId = this.state.kind === 'waiting' ? this.state.sight : undefined;
     for (const sh of this.shadows.shadows) if (sh.mode === 'lured' && sh.id !== lureId) releaseShadow(this.shadows, sh.id, Math.random);
+    // The arrival lines (the weather's, the welcome) come first; a line said over theirs would replace them.
+    if (this.elapsed < SHADOW_LINE_AFTER_MS) return;
     if (isSeen(this.player.seen, 'shadows') || this.panel || this.travel || this.companions.state.bubble !== null || !this.pajCanSpeak()) return;
     if (this.state.kind !== 'idle' && this.state.kind !== 'waiting') return;
     if (!this.shadows.shadows.some((sh) => castable(sh) && this.shadowClarity(sh.life, sh.phase) > 0.35)) return;

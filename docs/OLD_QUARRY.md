@@ -171,6 +171,23 @@ died out 360 million years ago. It did not get the message."* Bonus card from ST
    has none), no per-species `SPECIES_LINE_TUNING` was needed.
 3. **35c Clear water**: fish shadows + aimed cast at the quarry (pure rules in `core/`, sim of bite times,
    tests that lake and river are unchanged).
+   **Built (35c, branch `slice/35c-clear-water`, 2026-11-29):** **Aimed cast:** `Location.aim` (`{ minX 30, maxX 330, homeX 256 }`, the quarry only) and the pure `aimCastX(pressX, aim)` in `core/casting.ts` (the press x clamped to the water,
+   a press within 10 px of the home column snaps to it); `press` carries the screen `x`, `charging` keeps `pressX`, the `casting` state gets `aimX`, and `aimX` rides through waiting, bite, fighting, lost and the reel-in like the river's `drift`
+   (the scene's `driftSpot` returns it as the bobber's x, a line fight starts there and eases to the middle in 1.2 s, ripples and the charge marker use it). The cast arc, the line and the landing marker follow the thumb. A spinning (lure) cast is not aimed.
+   Tests prove the lake and the river carry no `aimX`, `sight` or `shadow` keys and play byte-identically with or without a press position (`core/clearWater.test.ts`). **Shadows:** pure `core/shadows.ts` (a mutable `ShadowsState` ticked by
+   `tickShadows` with an injected rng): 07:00-19:00, none in rain or fog, 1-3 at the start of a good stretch (fading in over 2.5 s), a new one every 20-40 s while under 3, only over `Location.shadowBands` (ledge, drop-off; never the pit) and on open
+   water (`onQuarryWater`); each is a real fish (`pickSpecies` from the band's own pool at the hour's time of day, `rollLength`); 7-13 px/s, a turn or a 1.5-4 s pause every 3-8 s, turning back at the edge of its band. `shadowVisibility` = its fade x the
+   weather's clarity: sunny 1, overcast 0.7 (the first guess 0.4 was unreadable at 360 px), windy a 9 s cycle that hides it about half the time with fades, rain and fog 0 (and the scene crossfades with its own weather blend). Drawn by `scenes/ShadowView.ts`
+   (a pixel fish: rounded nose, belly, thin wrist and a wagging tail fin, a dark core and a soft rim, 10-24 px by length, tinted by the day look, under the shimmer and above the water). **Casting at a shadow:** `SessionContext.sight(x, distanceM)` (the scene
+   asks `sightAt`): within 22 px the shadow is lured (it swims to the bobber and hovers), the first wait is x0.35 and the hooked fish is the shadow's species and length 70 % of the time (else the normal roll, which still happens first so the rng is
+   the same); within 6 px it is spooked (darts off, fades, wait normal). Events `shadowLured`, `shadowSpooked`, `shadowTook` (at the bite: the shadow is gone), `shadowReleased` (reeled in early: it cruises on); `fishCaught` carries `sight: true` and the scene keeps
+   it in `lastCatchSight()` for 35d's "Sight Unseen" and 35e's Glass pike. Pajkel's "See that shadow? Cast near it. Not ON it." is said once (`seen` id `shadows`) when a shadow is clearly visible, 9 s after the scene opens so the arrival lines are not replaced.
+   Dev: `?shadows=N` (`&shadowFish=<id>`), `?debug=waiting&place=old-quarry&aim=<x>`. Sim (`SIM=1 npx vitest run src/sim/clearWater --silent=false`, 1500 casts per cell, carbon, day): mean seconds from landing to the first bite, ledge 6 m blind 6.4 / at a shadow
+   3.6 / spooked 6.4, drop-off 18 m 7.5 / 3.8 / 7.5; the shadow's species is the hooked one in 77 % of casts at it (24-25 % blind, by chance). Shots: `docs/shots/slice35c/`.
+   **Deviations:** (1) any cast that lured a shadow is a "sight catch" (`sight: true`) even in the 30 % where the roll gave another species, and the shadow still disappears at the bite (cozy: the player saw a fish take it); (2) the lure radius is a constant
+   (22 px; the polarised glasses of 35f will widen it); (3) a spinning-rod cast is not aimed and does not lure shadows; (4) shadows tick in real play time, not in-game minutes (the clock runs faster than the 20-40 s spawn gap suggests); (5) a hidden (windy) shadow
+   can still be lured: the fish is there, only the player's view is bad; (6) the dead zone round the home column (10 px) is mine, so a thumb "straight ahead" casts as ever. Not verified: the feel with a thumb on a real phone (the harness uses touch events but no
+   real finger), a spook shot caught mid-dart (the headless pane only steps in 50 ms ticks; the aftermath is in `spook-2.png`), the shadows in dawn and dusk light.
 4. **35d Story + checklist + moments + fossils**: O1-O7, "Deep Time", the five quarry moments, the fossil
    collection and its Log page.
 5. **35e Trophies + quarry board + the Ironjaw** with its noon window and "plated" signature.

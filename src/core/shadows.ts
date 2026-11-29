@@ -42,7 +42,7 @@ export const SHADOW_TUNING = {
   /** Vertical speed is flatter than horizontal (the water is seen at a slant). */
   slant: 0.45,
   /** Overcast shadows are this faint; sunny ones are crisp (1). */
-  overcastClarity: 0.4,
+  overcastClarity: 0.7,
   /** Windy: the surface ripples hide a shadow about half the time; one cycle lasts this long (ms). */
   windCycleMs: 9000,
 } as const;
