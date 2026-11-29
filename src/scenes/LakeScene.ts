@@ -49,7 +49,7 @@ import { LANTERN_FLAME, LANTERN_SIZE } from '../art/lanternArt';
 import { napCooldownLeftMs, crossedCompanionBedtime, crossedWarning, inCarWindow, inSleepWindow, inWarnHour, lanternGlow, loadClock, morningClock, napWakeClock, wakeGreeting, warningLines, type NapOption } from '../core/bedtime';
 import { fadeView, newSleepFade, tickSleepFade, type SleepFade } from '../core/sleepFade';
 import { showMapPanel } from '../ui/mapPanel';
-import { canOpenMap, napAvailable } from '../core/carMap';
+import { canOpenMap, napAvailable, openPlaceIds } from '../core/carMap';
 import { showNapCard } from '../ui/napCard';
 import { castDistance, chargePower } from '../core/casting';
 import { advanceClock, daylight, formatClock, NEW_GAME_CLOCK, timeOfDay, type GameClock } from '../core/clock';
@@ -117,7 +117,7 @@ import { showBagFullCard } from '../ui/bagFullCard';
 import { openBagPanel, openShopPanel } from '../ui/bagShop';
 import { openLogPanel } from '../ui/logPanel';
 import { openSoundBoard } from '../ui/soundBoard';
-import { recordCatch, speciesCaught, type CatchOutcome, type FishLog } from '../core/fishLog';
+import { recordCatch, speciesAtPlace, speciesCaught, type CatchOutcome, type FishLog } from '../core/fishLog';
 import { backupSave, clearSave, isSandbox, loadSave, startOver, writeSave, type SaveData } from '../core/save';
 import { encodeSaveCode } from '../core/saveCode';
 import { showNameOverlay } from '../ui/nameOverlay';
@@ -845,6 +845,8 @@ export class LakeScene extends Phaser.Scene {
     }
     if (dbg === 'log') this.setPlayer({ ...this.player, log: debugLog('half') });
     if (params.get('log') === 'all') this.setPlayer({ ...this.player, log: debugLog('all') });
+    // Dev-only: ?log=lake / ?log=river fills just that place's page (a complete page shows the gold check on its tab, slice 34).
+    for (const pid of ['lake', 'river']) if (params.get('log') === pid) this.setPlayer({ ...this.player, log: Object.fromEntries(speciesAtPlace(pid === 'lake' ? 'quiet-lake' : 'river-bend').map((s) => [s.id, debugLog('all')[s.id]])) });
     // Dev-only: ?perfect=1 with a dev log gives every species the medal as its best tier (the log tiles and cards show the medal).
     if (params.get('perfect') === '1' && Object.keys(this.player.log).length > 0) {
       const log: FishLog = {};
@@ -2002,7 +2004,7 @@ export class LakeScene extends Phaser.Scene {
       : kind === 'shop' ? openShopPanel(store, onClose, undefined, this.loc)
       : kind === 'bait' ? openRigPicker(store, onClose)
       : kind === 'settings' ? openSettingsPanel(this.settingsStore(), onClose)
-      : openLogPanel(() => this.player.log, onClose, startWith, { sticks: () => this.player.sticks ?? [], placeId: this.loc.id, startTab: tab }, () => hasSpinRod(this.player));
+      : openLogPanel(() => this.player.log, onClose, startWith, { sticks: () => this.player.sticks ?? [], placeId: this.loc.id, startTab: tab }, () => hasSpinRod(this.player), { open: () => openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id), current: this.loc.id, startPage: pageParams().get('logpage') ?? undefined });
   }
 
   /** What the settings panel may ask of the scene. */

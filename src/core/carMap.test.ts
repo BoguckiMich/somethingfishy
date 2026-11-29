@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { canOpenMap, napAvailable } from './carMap';
+import { canOpenMap, napAvailable, openPlaceIds } from './carMap';
+
+describe('openPlaceIds (slice 34)', () => {
+  it('only the lake before the road is fixed, both after, and always where she stands', () => {
+    expect(openPlaceIds(false, 'quiet-lake')).toEqual(['quiet-lake']);
+    expect(openPlaceIds(true, 'quiet-lake')).toEqual(['quiet-lake', 'river-bend']);
+    expect(openPlaceIds(false, 'river-bend')).toEqual(['quiet-lake', 'river-bend']);
+  });
+});
 
 describe('canOpenMap', () => {
   const ok = { fishing: 'idle', panelOpen: false, fading: false };

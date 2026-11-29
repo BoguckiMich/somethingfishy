@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SPECIES } from './data/fish';
-import { newFishLog, recordCatch, speciesCaught, lockedHint, whereWhen, type FishLog } from './fishLog';
+import { newFishLog, pageProgress, recordCatch, speciesAtPlace, speciesCaught, lockedHint, whereWhen, type FishLog } from './fishLog';
 
 const roach = (lengthCm: number, weightG = lengthCm * 10) => ({ speciesId: 'roach', lengthCm, weightG });
 
@@ -76,5 +76,45 @@ describe('lockedHint', () => {
   });
   it('keeps the riddle of the legendary', () => {
     expect(of('pale').text).toMatch(/clock shows 3/);
+  });
+});
+
+describe('log pages per place (slice 34)', () => {
+  const ids = (p: string) => speciesAtPlace(p).map((s) => s.id);
+  it('the lake page has its pool, its three trophies and the Pale One last', () => {
+    const l = ids('quiet-lake');
+    expect(l).toContain('roach');
+    expect(l.slice(-4)).toEqual(['goldenTench', 'mossback', 'silverGhost', 'pale']);
+    expect(l).not.toContain('nase');
+    expect(l).not.toContain('lantern');
+  });
+  it('the river page has its pool, its three trophies and the Ferryman last', () => {
+    const r = ids('river-bend');
+    expect(r).toContain('nase');
+    expect(r.slice(-4)).toEqual(['lantern', 'barbelKing', 'ferryPike', 'ferryman']);
+    expect(r).not.toContain('pale');
+  });
+  it('a shared species is on both pages', () => {
+    expect(ids('quiet-lake')).toContain('pike');
+    expect(ids('river-bend')).toContain('pike');
+  });
+  it('every species is on at least one page, none twice on a page', () => {
+    const all = new Set([...ids('quiet-lake'), ...ids('river-bend')]);
+    expect(all.size).toBe(SPECIES.length);
+    expect(new Set(ids('river-bend')).size).toBe(ids('river-bend').length);
+  });
+  it('an unknown place has an empty page', () => {
+    expect(speciesAtPlace('old-quarry')).toEqual([]);
+    expect(pageProgress({}, 'old-quarry').complete).toBe(false);
+  });
+  it('page progress counts found species and flags a complete page', () => {
+    const full: FishLog = {};
+    for (const s of speciesAtPlace('river-bend')) full[s.id] = { count: 1, bestLengthCm: 10, bestWeightG: 10 };
+    const river = pageProgress(full, 'river-bend');
+    expect(river).toEqual({ found: river.total, total: river.total, complete: true });
+    const lake = pageProgress(full, 'quiet-lake');
+    expect(lake.found).toBeGreaterThan(0);
+    expect(lake.complete).toBe(false);
+    expect(pageProgress({}, 'quiet-lake')).toMatchObject({ found: 0, complete: false });
   });
 });

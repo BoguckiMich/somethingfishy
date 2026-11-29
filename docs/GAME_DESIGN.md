@@ -924,6 +924,7 @@ Closes the M2 item "fish log pages per place". The user asked for content while 
 - A small gold check on a tab whose page is complete (every species found).
 - Pure: which species belong to which place comes from location data (`core/data/locations.ts` pools + trophies),
   as a function in `core/fishLog.ts` with tests. Future places (the quarry) get a page by adding their data only.
+- **Built (on slice/34-log-pages):** `speciesAtPlace` and `pageProgress` in `core/fishLog.ts`, `openPlaceIds` in `core/carMap.ts`, place tabs under Fish|Sticks in `ui/logPanel.ts`. Before the River bend is open the panel shows the lake page only (no tabs, no river-only species). "Found n/m" sits beside the global "Gold x/21". Dev flags: `?logpage=river-bend`, `?log=lake|river` (fill one page), with `?debug=log&travel=1`. Shots in docs/shots/slice34/.
 
 ### Ideas (not scheduled)
 - **Our own catch mechanic:** decided, see "Catch mechanic v2" above (slice 28).

@@ -25,6 +25,14 @@ export function canOpenMap(f: CarFacts): boolean {
   return (f.fishing === 'idle' || f.fishing === 'waiting') && !f.panelOpen && !f.fading;
 }
 
+/**
+ * The places she can fish at, in map order (slice 34, for the log's pages): the Quiet Lake always, the River bend once the road is
+ * fixed, and the place she stands at whatever the rest says.
+ */
+export function openPlaceIds(roadFixed: boolean, currentId: string): string[] {
+  return ['quiet-lake', 'river-bend'].filter((id) => id === 'quiet-lake' || id === currentId || (id === 'river-bend' && roadFixed));
+}
+
 export interface NapFacts {
   fishing: FishingKind;
   /** Companions' mode: 'dock' | 'leaving' | 'play' | 'returning' | 'bed'. */

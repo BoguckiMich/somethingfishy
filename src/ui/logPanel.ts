@@ -6,7 +6,8 @@ import { spriteToRgba, TRANSPARENT, type Sprite } from '../art/pixelGrid';
 import { PAL } from '../art/palette';
 import { isLegendary, isTrophy, isUnique, POOL_SPECIES, SPECIES, type Species } from '../core/data/fish';
 import { formatCatchSize } from '../core/fish';
-import { bestStar, goldCount, lockedHint, speciesCaught, wherePlaces, whereWhen, type FishLog } from '../core/fishLog';
+import { bestStar, goldCount, lockedHint, pageProgress, speciesAtPlace, speciesCaught, wherePlaces, whereWhen, type FishLog } from '../core/fishLog';
+import { locationById } from '../core/data/locations';
 import { weatherSprite } from '../art/weatherArt';
 import { knowledgeRows, type KnowledgeRow } from '../core/fishKnowledge';
 import { shopIconSprite } from '../art/shopIconArt';
@@ -197,10 +198,34 @@ export interface LogSticks {
   startTab?: 'fish' | 'sticks';
 }
 
-/** The fish log: a 3x4 grid of species, and a detail card for the ones she has caught. */
-export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWith?: string, museum?: LogSticks, spinRod: () => boolean = () => false): PanelHandle {
+/** The places the Fish tab has a page for (slice 34): the open ones in map order, and the one she stands at. */
+export interface LogPages {
+  open: () => readonly string[];
+  current: string;
+  /** Dev: open on this page. */
+  startPage?: string;
+}
+
+/** A place tab: the place's name, and a small gold check when every species of its page is found. */
+function placeTab(placeId: string, active: boolean, complete: boolean, onPick: () => void): HTMLButtonElement {
+  const b = shopTab(locationById(placeId).name, active, onPick);
+  b.style.height = '38px';
+  b.style.display = 'flex';
+  b.style.alignItems = 'center';
+  b.style.justifyContent = 'center';
+  b.style.gap = '4px';
+  if (complete) b.append(spriteCanvas(starSprite('gold'), 16));
+  return b;
+}
+
+/** The fish log: a page per open place (3x4-ish grid of species), and a detail card for the ones she has caught. */
+export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWith?: string, museum?: LogSticks, spinRod: () => boolean = () => false, pages?: LogPages): PanelHandle {
   let selected: string | null = startWith ?? null;
   let tab: 'fish' | 'sticks' = museum && museum.startTab === 'sticks' ? 'sticks' : 'fish';
+  const openPlaces = (): readonly string[] => (pages ? pages.open() : []);
+  let page = pages?.startPage && openPlaces().includes(pages.startPage) ? pages.startPage : pages?.current ?? 'quiet-lake';
+  // Opened on a species: show the page it is on (this place's when it lives here too).
+  if (selected && !speciesAtPlace(page).some((s) => s.id === selected)) page = openPlaces().find((p) => speciesAtPlace(p).some((s) => s.id === selected)) ?? page;
   const panel: PanelHandle = openPanel(
     `${speciesCaught(getLog())}/${SPECIES.length} species`,
     (body, pinned) => {
@@ -221,6 +246,13 @@ export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWi
           return;
         }
       }
+      // The place tabs (slice 34): only once there is a second place to turn to; shown on the page, not on a fish card.
+      const places = openPlaces();
+      if (tab === 'fish' && !open && places.length >= 2) {
+        const row = el('div', 'display:flex;gap:4px;margin:0 0 6px');
+        for (const id of places) row.append(placeTab(id, id === page, pageProgress(log, id).complete, () => { page = id; selected = null; panel.refresh(true); }));
+        pinned.append(row);
+      }
       if (open && !log[open.id]) {
         body.append(lockedCard(open, () => { selected = null; panel.refresh(true); }));
         return;
@@ -229,11 +261,16 @@ export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWi
         body.append(detail(open, log, () => { selected = null; panel.refresh(); }, spinRod()));
         return;
       }
-      const gold = el('div', `display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:8px;font-size:${FS.body}px;line-height:${LINE};color:${COLORS.gold}`);
+      const list = speciesAtPlace(page);
+      const prog = pageProgress(log, page);
+      const head = el('div', `display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:8px;font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream}`);
+      const found = el('span', '', `Found ${prog.found}/${prog.total}`);
+      const gold = el('span', `display:flex;align-items:center;gap:6px;color:${COLORS.gold}`);
       gold.append('Gold', spriteCanvas(starSprite('gold'), 18), `${goldCount(log)}/${POOL_SPECIES.length}`);
-      body.append(gold);
+      head.append(found, gold);
+      body.append(head);
       const grid = el('div', 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px');
-      for (const s of SPECIES) grid.append(tile(s, log, (id) => { selected = id; panel.refresh(); }));
+      for (const s of list) grid.append(tile(s, log, (id) => { selected = id; panel.refresh(); }));
       body.append(grid);
     },
     onClose,
