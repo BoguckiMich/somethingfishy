@@ -247,21 +247,15 @@ describe('the quarry chapters O1-O7', () => {
     const other = withBundlesDone(withBundlesDone(newPlayer(), 6, 'river-bend'), 3);
     expect(storyMilestones(other)).toMatchObject({ O5: false, O6: false, O7: false });
   });
-  it('have their own cap of two chapters a real day (other places do not use it up; fix 2026-11-29)', () => {
+  it('share the cap of two chapters a real day with the other places', () => {
     const p = withBundlesDone(recordQuarryCatch(recordQuarryVisit(newPlayer(), at(12))), 6, QUARRY);
     const m = storyMilestones({ ...p, milestones: { ...p.milestones, glint: true, qNoon: true } });
     let s = newStory();
-    s = markSeen(s, 'R5', '2026-12-01');
-    s = markSeen(s, 'R6', '2026-12-01');
-    expect(slotFree(s, '2026-12-01')).toBe(false);
-    expect(slotFree(s, '2026-12-01', false, QUARRY)).toBe(true);
-    expect(todaysChapter(s, '2026-12-01', QUARRY, m)?.id).toBe('O1');
+    s = markSeen(s, 'Q1', '2026-12-01');
+    expect(slotFree(s, '2026-12-01')).toBe(true);
     s = markSeen(s, 'O1', '2026-12-01');
-    expect(todaysChapter(s, '2026-12-01', QUARRY, m)?.id).toBe('O2');
-    s = markSeen(s, 'O2', '2026-12-01');
-    expect(slotFree(s, '2026-12-01', false, QUARRY)).toBe(false);
+    expect(slotFree(s, '2026-12-01')).toBe(false);
     expect(todaysChapter(s, '2026-12-01', QUARRY, m)).toBeNull();
-    s = { ...s, done: Object.fromEntries(Object.entries(s.done).filter(([id]) => id !== 'O2')) };
     expect(todaysChapter(s, '2026-12-02', QUARRY, m)?.id).toBe('O2');
     // Once the checklist is done the catch-up cap is looser (three), never unlimited.
     s = markSeen(s, 'O2', '2026-12-02');

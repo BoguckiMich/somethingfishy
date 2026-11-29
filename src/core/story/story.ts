@@ -239,18 +239,14 @@ export function recordRiverVisit(p: PlayerState, minute: number): PlayerState {
   return here;
 }
 
-/**
- * How many chapters were seen on this real date (a clock set back counts later dates too). With `place`, only that place's chapters count
- * (fix 2026-11-29: the cap was shared, so the day the river checklist was finished R5/R6 used it up and the quarry's O1/O2 never came that day).
- */
-export function seenToday(s: StoryState, today: string, place?: string): number {
-  const ids = place === undefined ? null : new Set(chaptersOf(place).map((c) => c.id));
-  return Object.entries(s.done).filter(([id, d]) => d >= today && (ids === null || ids.has(id))).length;
+/** How many chapters were seen on this real date (a clock set back counts later dates too). */
+export function seenToday(s: StoryState, today: string): number {
+  return Object.values(s.done).filter((d) => d >= today).length;
 }
 
-/** True when another chapter may be told on this date: fewer than `STORY_TUNING.perDay` were seen today (at `place`, when given). */
-export function slotFree(s: StoryState, today: string, catchUp = false, place?: string): boolean {
-  return isValidDate(today) && seenToday(s, today, place) < (catchUp ? STORY_TUNING.catchUpPerDay : STORY_TUNING.perDay);
+/** True when another chapter may be told on this date: fewer than `STORY_TUNING.perDay` were seen today. */
+export function slotFree(s: StoryState, today: string, catchUp = false): boolean {
+  return isValidDate(today) && seenToday(s, today) < (catchUp ? STORY_TUNING.catchUpPerDay : STORY_TUNING.perDay);
 }
 
 /**
@@ -259,7 +255,7 @@ export function slotFree(s: StoryState, today: string, catchUp = false, place?: 
  * the day's cap to `STORY_TUNING.catchUpPerDay` (the road is fixed, so the rest of the story should not trail behind); order and milestones still apply.
  */
 export function todaysChapter(s: StoryState, today: string, place: string, milestones: Readonly<Record<string, boolean>>, catchUp = false): ChapterDef | null {
-  if (!slotFree(s, today, catchUp, place)) return null; // the cap is per place
+  if (!slotFree(s, today, catchUp)) return null;
   const next = chaptersOf(place).find((c) => !has(s.done, c.id)) ?? null;
   return next && milestones[next.id] === true ? next : null;
 }
