@@ -9,6 +9,9 @@ const IDS = SPECIES.map((s) => s.id);
 const colorsOf = (s: Sprite) => new Set(Array.from(s.pixels).filter((c) => c !== TRANSPARENT));
 const opaque = (s: Sprite) => Array.from(s.pixels).map((c) => c !== TRANSPARENT);
 
+/** The quarry's trophies and legendary (slice 35e) are drawn big on purpose: they may be wider than the pike. */
+const BIG_UNIQUE = ['glassPike', 'miner', 'ironjaw'];
+
 describe('large fish sprites', () => {
   it('has hand art for every species in the roster', () => {
     for (const id of IDS) expect(FISH_LARGE[id], id).toBeDefined();
@@ -27,11 +30,11 @@ describe('large fish sprites', () => {
 
   it('roughly follow real size (px width incl. outline) and the roster order', () => {
     const w = (id: string) => FISH_LARGE[id].width;
-    const want: Record<string, number> = { bleak: 18, roach: 22, rudd: 22, perch: 22, crucian: 20, tench: 28, bream: 30, carp: 34, zander: 34, ide: 26, asp: 34, burbot: 38, eel: 40, pike: 40, catfish: 44, pale: 52, goldenTench: 28, mossback: 38, silverGhost: 22, trout: 28, grayling: 28, nase: 24, chub: 26, barbel: 34, vimba: 26, lantern: 30, barbelKing: 38, ferryPike: 38, ferryman: 48, orfe: 28, ruffe: 21, vendace: 25, whitefish: 31, lamprey: 38 };
+    const want: Record<string, number> = { bleak: 18, roach: 22, rudd: 22, perch: 22, crucian: 20, tench: 28, bream: 30, carp: 34, zander: 34, ide: 26, asp: 34, burbot: 38, eel: 40, pike: 40, catfish: 44, pale: 52, goldenTench: 28, mossback: 38, silverGhost: 22, trout: 28, grayling: 28, nase: 24, chub: 26, barbel: 34, vimba: 26, lantern: 30, barbelKing: 38, ferryPike: 38, ferryman: 48, orfe: 28, ruffe: 21, vendace: 25, whitefish: 31, lamprey: 38, oldCopper: 38, glassPike: 46, miner: 46, ironjaw: 52 };
     for (const id of IDS) expect(Math.abs(w(id) - want[id]), id).toBeLessThanOrEqual(3);
     for (const id of IDS) if (id !== 'bleak') expect(w('bleak')).toBeLessThan(w(id));
-    for (const big of ['catfish', 'pike', 'eel']) for (const id of IDS) if (!['catfish', 'pike', 'eel', 'pale', 'ferryman'].includes(id)) expect(w(big)).toBeGreaterThan(w(id));
-    for (const id of IDS) if (id !== 'pale') expect(w('pale')).toBeGreaterThan(w(id)); // the biggest fish of all
+    for (const big of ['catfish', 'pike', 'eel']) for (const id of IDS) if (!['catfish', 'pike', 'eel', 'pale', 'ferryman', ...BIG_UNIQUE].includes(id)) expect(w(big)).toBeGreaterThan(w(id));
+    for (const id of IDS) if (id !== 'pale' && id !== 'ironjaw') expect(w('pale')).toBeGreaterThanOrEqual(w(id)); // the biggest fish of all (the Ironjaw, a chunky placoderm, ties it)
     expect(w('catfish')).toBeGreaterThanOrEqual(w('pike'));
   });
 });
@@ -89,7 +92,7 @@ describe('fish variants', () => {
     for (const cls of FISH_CLASSES) {
       const w = (id: string) => fishVariant(id, cls).width;
       for (const id of IDS) if (id !== 'bleak') expect(w('bleak'), `${cls} ${id}`).toBeLessThanOrEqual(w(id));
-      for (const big of ['catfish', 'pike', 'eel']) for (const id of IDS) if (!['catfish', 'pike', 'eel', 'pale', 'ferryman'].includes(id)) expect(w(big), `${cls} ${big}>${id}`).toBeGreaterThan(w(id));
+      for (const big of ['catfish', 'pike', 'eel']) for (const id of IDS) if (!['catfish', 'pike', 'eel', 'pale', 'ferryman', ...BIG_UNIQUE].includes(id)) expect(w(big), `${cls} ${big}>${id}`).toBeGreaterThan(w(id));
     }
   });
 

@@ -183,12 +183,14 @@ describe('the quarry fish live nowhere else', () => {
 });
 
 describe('the Old quarry log page (slice 35b)', () => {
-  it('lists the nine fish of its pools and counts found n/9', () => {
+  it('lists the nine fish of its pools, then its three trophies and its legendary (13), and counts found n/13', () => {
     const ids = speciesAtPlace('old-quarry').map((s) => s.id);
-    expect([...ids].sort()).toEqual([...QUARRY_IDS].sort());
-    expect(pageProgress({}, 'old-quarry')).toEqual({ found: 0, total: 9, complete: false });
+    expect([...ids].sort()).toEqual([...QUARRY_IDS, 'oldCopper', 'glassPike', 'miner', 'ironjaw'].sort());
+    expect(ids.slice(0, 9).sort()).toEqual([...QUARRY_IDS].sort());
+    expect(ids.slice(9)).toEqual(['oldCopper', 'glassPike', 'miner', 'ironjaw']);
+    expect(pageProgress({}, 'old-quarry')).toEqual({ found: 0, total: 13, complete: false });
     const all = Object.fromEntries(ids.map((id) => [id, { count: 1, bestLengthCm: 10, bestWeightG: 10 }]));
-    expect(pageProgress(all, 'old-quarry')).toEqual({ found: 9, total: 9, complete: true });
+    expect(pageProgress(all, 'old-quarry')).toEqual({ found: 13, total: 13, complete: true });
     expect(pageProgress({ lamprey: all.lamprey, burbot: all.burbot }, 'old-quarry').found).toBe(2);
   });
 

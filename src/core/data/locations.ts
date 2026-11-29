@@ -102,7 +102,7 @@ export const RIVER_BEND: Location = {
  * Ledge = golden orfe, ruffe, perch, tench; drop-off = whitefish, vendace, perch, pike; the pit = whitefish, burbot, lamprey. The weights are multipliers on
  * the rarity weight (common 60, uncommon 30, rare 10; the burbot is rare, so it has x3 to weigh as much as an uncommon). `times` widen a shared species'
  * hours so every band bites at every hour (the pit's burbot also comes at dusk and its lamprey at dawn: something to catch at the edges of the day).
- * Slice 35d gave it a checklist, a story and moments; no trophies yet (35e), so `specials` is off. The shelf stands where the dock stands.
+ * Slice 35d gave it a checklist, a story and moments; slice 35e its three trophies and the Ironjaw (`specials` on; the trophy board stands by the gate). The shelf stands where the dock stands.
  */
 export const OLD_QUARRY: Location = {
   id: 'old-quarry',
@@ -118,10 +118,11 @@ export const OLD_QUARRY: Location = {
       times: { whitefish: ['dawn', 'day', 'dusk'], burbot: ['dusk', 'night'], lamprey: ['dawn', 'night'] },
     },
   ],
-  fishPool: { species: { orfe: 1, ruffe: 1, perch: 1, tench: 1, whitefish: 1, vendace: 1, pike: 1, burbot: 1, lamprey: 1 }, specials: false },
+  fishPool: { species: { orfe: 1, ruffe: 1, perch: 1, tench: 1, whitefish: 1, vendace: 1, pike: 1, burbot: 1, lamprey: 1 }, specials: true },
   background: 'quarry',
-  spots: { ...QUIET_LAKE.spots, companions: QUIET_COMPANIONS },
-  // Slice 35d: its own moments, checklist "Deep Time" and chapters O1-O7. No trophies yet (35e).
+  // The trophy board (slice 35e) stands on the gravel by the rusted gate instead of by the car.
+  spots: { ...QUIET_LAKE.spots, trophy: { x: 252, y: 454 }, companions: QUIET_COMPANIONS },
+  // Slice 35d: its own moments, checklist "Deep Time" and chapters O1-O7.
   momentsId: 'quarry',
   checklistId: 'old-quarry',
   storyPlaceId: 'old-quarry',

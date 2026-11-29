@@ -35,6 +35,41 @@ export const FERRYMAN = {
 };
 
 /**
+ * The legendary "The Ironjaw" of the Old quarry (slice 35e, docs/OLD_QUARRY.md section 5): an armoured placoderm in the pit. It bites at noon
+ * (11:00 to 13:00), only when the day is sunny or overcast (the light has to reach the bottom), on a cast into the pit 30 m or more out (the
+ * carbon rod only). Logic in core/legendary.ts; the noon window's brighter water, ring of stones and hum in core/eerie.ts.
+ */
+export const IRONJAW = {
+  speciesId: 'ironjaw',
+  placeId: 'old-quarry',
+  /** The band it lives in (a Zone.id of the Old quarry). */
+  bandId: 'pit',
+  /** The pit starts at 26 m and the fiberglass rod reaches exactly 26 m: 30 m or more is the carbon rod only. */
+  minDistanceM: 30,
+  fromHour: 11,
+  toHour: 13,
+  /** The day's weather that lets the light reach the bottom (rain and fog, and the wind's ripples, keep it away). */
+  weathers: ['sunny', 'overcast'] as const,
+  chance: 0.25,
+  showOffMs: 10_000,
+};
+
+/**
+ * The noon window (slice 35e): at the quarry, while the clock is 11:00 to 13:00 and the day is sunny or overcast, the water brightens a step, a faint ring
+ * of carved stones shows on the bottom of the pit, the crickets hush and a low ringing hum plays. `ease` is how many real ms it takes to come or go.
+ */
+export const NOON_WINDOW = {
+  /** How much lighter the water gets (a white overlay on the water, alpha) and how strong the ring of stones shows (alpha). */
+  brighten: 0.1,
+  ring: 0.55,
+  /** Cricket gain factor inside the window. */
+  crickets: 0.1,
+  /** The hum's gain 0..1. */
+  hum: 1,
+  ease: 2500,
+};
+
+/**
  * The Ferryman's window: while the clock is at dusk, now and then the ferry rope creaks by itself (a sound, and the rope sways a little
  * even without wind) and the current slows for a moment. Real-time cycle: `periodMs` between the starts of two creaks, the first one
  * `firstMs` after the window opens; each lasts `creakMs`, the current is down to `slowTo` of its speed at the middle of it.

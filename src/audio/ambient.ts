@@ -4,12 +4,12 @@ import { vary } from '../core/variation';
 import type { AudioGraph } from './AudioEngine';
 import { burst, tone } from './synth';
 
-export const AMBIENT_LAYERS = ['water', 'birds', 'frogs', 'crickets', 'drone', 'rain', 'wind', 'fire', 'current', 'drip'] as const;
+export const AMBIENT_LAYERS = ['water', 'birds', 'frogs', 'crickets', 'drone', 'rain', 'wind', 'fire', 'current', 'drip', 'hum'] as const;
 export type AmbientLayer = (typeof AMBIENT_LAYERS)[number];
 export type LayerGains = Record<AmbientLayer, number>;
 
 /** Loudness of each layer at gain 1: the ambience sits well under the effects. */
-const LEVEL: LayerGains = { water: 0.28, birds: 0.5, frogs: 0.42, crickets: 0.05, drone: 0.5, rain: 0.4, wind: 0.36, fire: 0.42, current: 0.4, drip: 0.55 };
+const LEVEL: LayerGains = { water: 0.28, birds: 0.5, frogs: 0.42, crickets: 0.05, drone: 0.5, rain: 0.4, wind: 0.36, fire: 0.42, current: 0.4, drip: 0.55, hum: 0.34 };
 /** Seconds the layer gains take to follow the time of day (a smooth crossfade). */
 const FADE_TC = 1.2;
 /** The drone swells in and out more slowly than the rest (seconds). */
@@ -28,7 +28,7 @@ const AUDIBLE = 0.03;
  */
 export class AmbientBed {
   private layers = {} as Record<AmbientLayer, GainNode>;
-  private targets: LayerGains = { water: 0, birds: 0, frogs: 0, crickets: 0, drone: 0, rain: 0, wind: 0, fire: 0, current: 0, drip: 0 };
+  private targets: LayerGains = { water: 0, birds: 0, frogs: 0, crickets: 0, drone: 0, rain: 0, wind: 0, fire: 0, current: 0, drip: 0, hum: 0 };
   private frogFilter: BiquadFilterNode;
   private sources: (AudioScheduledSourceNode | undefined)[] = [];
   private timers: Partial<Record<CallKind, ReturnType<typeof setTimeout>>> = {};
@@ -59,6 +59,7 @@ export class AmbientBed {
     this.buildWind();
     this.buildFire();
     this.buildCurrent();
+    this.buildHum();
     this.schedule('birds');
     this.schedule('frogs');
     this.schedule('drops');
@@ -317,6 +318,34 @@ export class AmbientBed {
     band('lowpass', 340, 0.7, 0.6, 0.05, 40, 0.07, 0.22); // the weight of the water, a slow swell
     band('bandpass', 1050, 1.1, 0.3, 0.17, 260, 0.37, 0.12); // the babble
     band('bandpass', 2300, 2.2, 0.1, 0.29, 500, 0.91, 0.06); // a thin gurgle over the stones
+  }
+
+  /**
+   * The Ironjaw's noon hum (slice 35e): a low ringing, like a struck bell heard through the rock. Two sines a hair apart (a slow beating around 98 Hz),
+   * a quiet fifth and an octave above that ring, all swelling slowly. No noise, so it never reads as weather. Not heard by its author: levels are a guess.
+   */
+  private buildHum(): void {
+    const { ctx } = this.g;
+    const swell = ctx.createGain();
+    swell.gain.value = 0.8;
+    this.wobble(0.09, 0.25, swell.gain);
+    swell.connect(this.layers.hum);
+    const voice = (hz: number, level: number, tremHz = 0, trem = 0): void => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = hz;
+      const gain = ctx.createGain();
+      gain.gain.value = level;
+      if (trem > 0) this.wobble(tremHz, trem, gain.gain);
+      osc.connect(gain).connect(swell);
+      osc.start();
+      this.sources.push(osc);
+    };
+    voice(98, 0.55);
+    voice(99.4, 0.5);
+    voice(147, 0.22, 0.31, 0.12);
+    voice(196.8, 0.14, 0.23, 0.08);
+    voice(392.4, 0.05, 0.4, 0.04);
   }
 
   private schedule(kind: CallKind): void {

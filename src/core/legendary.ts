@@ -1,4 +1,5 @@
-import { FERRYMAN, PALE_ONE } from './data/legendary';
+import { FERRYMAN, IRONJAW, PALE_ONE } from './data/legendary';
+import type { WeatherId } from './data/weather';
 import { LAKE_ID } from './data/rare';
 import { speciesById, type Species } from './data/fish';
 import type { Rng } from './random';
@@ -32,13 +33,28 @@ export function ferrymanCanSpawn(placeId: string | undefined, bandId: string | u
   return placeId === FERRYMAN.placeId && bandId === FERRYMAN.bandId && distanceM >= FERRYMAN.minDistanceM && inFerrymanWindow(minute);
 }
 
+/** Is the clock inside the Ironjaw's window (the noon, 11:00 to 13:00)? */
+export function inIronjawWindow(minute: number): boolean {
+  const m = ((minute % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+  return m >= IRONJAW.fromHour * 60 && m < IRONJAW.toHour * 60;
+}
+
+/** Does the day's weather let the light reach the bottom (sunny or overcast)? */
+export const noonLightReaches = (weather: WeatherId | undefined): boolean => weather !== undefined && (IRONJAW.weathers as readonly string[]).includes(weather);
+
+/** Can the Ironjaw bite for a bobber that landed in band `bandId` at `distanceM` when the clock shows `minute` on a `weather` day (at the Old quarry)? */
+export function ironjawCanSpawn(placeId: string | undefined, bandId: string | undefined, distanceM: number, minute: number, weather: WeatherId | undefined): boolean {
+  return placeId === IRONJAW.placeId && bandId === IRONJAW.bandId && distanceM >= IRONJAW.minDistanceM && inIronjawWindow(minute) && noonLightReaches(weather);
+}
+
 /**
- * Rolls the replacement for a landed cast: the place's legendary (the Pale One at Quiet Lake, the Ferryman at the River bend) with its chance
+ * Rolls the replacement for a landed cast: the place's legendary (the Pale One at Quiet Lake, the Ferryman at the River bend, the Ironjaw at the Old quarry) with its chance
  * when the conditions hold, otherwise undefined. The rng is only drawn when the conditions hold, so every other cast rolls exactly as before.
  * A cast with no place is Quiet Lake's.
  */
-export function rollLegendary(distanceM: number, minute: number, rng: Rng, placeId: string = LAKE_ID, bandId?: string): Species | undefined {
+export function rollLegendary(distanceM: number, minute: number, rng: Rng, placeId: string = LAKE_ID, bandId?: string, weather?: WeatherId): Species | undefined {
   if (placeId === LAKE_ID) return paleCanSpawn(distanceM, minute) && rng() < PALE_ONE.chance ? speciesById(PALE_ONE.speciesId) : undefined;
+  if (placeId === IRONJAW.placeId) return ironjawCanSpawn(placeId, bandId, distanceM, minute, weather) && rng() < IRONJAW.chance ? speciesById(IRONJAW.speciesId) : undefined;
   return ferrymanCanSpawn(placeId, bandId, distanceM, minute) && rng() < FERRYMAN.chance ? speciesById(FERRYMAN.speciesId) : undefined;
 }
 

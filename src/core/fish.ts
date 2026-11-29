@@ -93,6 +93,8 @@ export interface CastPlace {
   distanceM: number;
   /** Minute of the in-game day. */
   minute: number;
+  /** The cast was made at a fish shadow (slice 35c's `sight`; slice 35e: the Glass pike needs it). */
+  sight?: boolean;
 }
 
 /** Picks the species (or the forced one) and rolls its size. A legendary or a trophy (slice 23d) may replace the normal pick. */
@@ -101,8 +103,8 @@ export function rollHookedFish(zone: ZoneId, time: TimeOfDay, rng: Rng, forcedId
   const specials = !fishPool || fishPool.specials;
   const species =
     (forcedId ? speciesById(forcedId) : undefined) ??
-    (place && specials ? rollLegendary(place.distanceM, place.minute, rng, place.placeId, place.bandId) : undefined) ??
-    (place && specials ? rollRare({ placeId: place.placeId, bandId: place.bandId, zone, distanceM: place.distanceM, minute: place.minute, weather: fx?.id, baitId }, rng) : undefined) ??
+    (place && specials ? rollLegendary(place.distanceM, place.minute, rng, place.placeId, place.bandId, fx?.id) : undefined) ??
+    (place && specials ? rollRare({ placeId: place.placeId, bandId: place.bandId, zone, distanceM: place.distanceM, minute: place.minute, weather: fx?.id, baitId, sight: place.sight }, rng) : undefined) ??
     pickSpecies(zone, time, rng, baitId, fotdId, fx, fishPool);
   const lengthCm = rollLength(species, rng, fishPool, sizeSkewMul);
   return { speciesId: species.id, lengthCm, weightG: weightG(species, lengthCm) };

@@ -14,7 +14,7 @@ import type { BarGear } from './gear';
  */
 const TICK = 16;
 const decent = (s: LineFightState) => s.phase !== 'warn' && s.phase !== 'run' && s.tension < (s.goldLo + s.goldHi) / 2;
-const ROD: Record<string, number> = { goldenTench: 1, mossback: 2, silverGhost: 0, lantern: 0, barbelKing: 2, ferryPike: 1 };
+const ROD: Record<string, number> = { goldenTench: 1, mossback: 2, silverGhost: 0, lantern: 0, barbelKing: 2, ferryPike: 1, oldCopper: 1, glassPike: 1, miner: 2 };
 
 function share(id: string, n = 200): number {
   const sp = speciesById(id)!;
@@ -34,7 +34,7 @@ describe('Line trophies and the decent thumb', () => {
   it('prints the shares', () => {
     const out: Record<string, number> = {};
     for (const id of Object.keys(ROD)) out[id] = share(id);
-    expect(Object.keys(out)).toHaveLength(6);
+    expect(Object.keys(out)).toHaveLength(9);
   });
 
   it('the signature moves obey the normal rules: a telegraph of at least 0.35 s and a capped strength', () => {
@@ -42,7 +42,7 @@ describe('Line trophies and the decent thumb', () => {
     expect(SIGNATURE_TUNING.diveWarnS).toBeGreaterThanOrEqual(0.35);
     expect(SIGNATURE_TUNING.feintHushS).toBeGreaterThanOrEqual(0.35);
     expect(SIGNATURE_TUNING.feintMaxStrength).toBeLessThanOrEqual(0.85);
-    expect(Object.keys(SIGNATURE_MOVES).length).toBe(6);
+    expect(Object.keys(SIGNATURE_MOVES).length).toBe(10);
   });
 
   // The Ferry pike's Line-vs-Classic share is guarded below against the sim's decent bot (the older 0.475 target came from a cruder bot).
@@ -77,6 +77,12 @@ describe('Line vs Classic, decent bot, cheap rods (balance pass)', () => {
     ['pike', 'fiberglass', FIBER],
     ['goldenTench', 'fiberglass', FIBER],
     ['barbelKing', 'carbon', CARBON],
+    // The quarry's (slice 35e)
+    ['oldCopper', 'bamboo', BAMBOO],
+    ['oldCopper', 'carbon', CARBON],
+    ['glassPike', 'fiberglass', FIBER],
+    ['glassPike', 'carbon', CARBON],
+    ['miner', 'carbon', CARBON],
   ];
   for (const [id, rod, gear] of cells) {
     it(`${id} on ${rod}: within 12 points of Classic`, { timeout: 60_000 }, () => {

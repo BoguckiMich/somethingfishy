@@ -11,8 +11,11 @@ export const TROPHY_BOARD_SIZE = { w: 40, h: 34 };
 export const TROPHY_SLOT_IDS: readonly string[] = ['goldenTench', 'mossback', 'silverGhost', 'pale'];
 /** The River bend's board (slice 25f): the same board, its own four slots (the three trophies, then the Ferryman). */
 export const RIVER_SLOT_IDS: readonly string[] = ['lantern', 'barbelKing', 'ferryPike', 'ferryman'];
-/** The slot order of a set of mounted fish: the river's when any of them is the river's, else the lake's. */
-export const slotsFor = (mounted: readonly string[]): readonly string[] => (mounted.some((id) => RIVER_SLOT_IDS.includes(id)) ? RIVER_SLOT_IDS : TROPHY_SLOT_IDS);
+/** The Old quarry's board (slice 35e): the three trophies, then the Ironjaw. */
+export const QUARRY_SLOT_IDS: readonly string[] = ['oldCopper', 'glassPike', 'miner', 'ironjaw'];
+/** The slot order of a set of mounted fish: the quarry's or the river's when any of them is theirs, else the lake's. */
+export const slotsFor = (mounted: readonly string[]): readonly string[] =>
+  mounted.some((id) => QUARRY_SLOT_IDS.includes(id)) ? QUARRY_SLOT_IDS : mounted.some((id) => RIVER_SLOT_IDS.includes(id)) ? RIVER_SLOT_IDS : TROPHY_SLOT_IDS;
 const SLOT = { w: 17, h: 9, gap: 1, x0: 3, y0: 3 };
 const FISH_W = 15;
 

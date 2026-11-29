@@ -1,7 +1,7 @@
 import { aimCastX, castDistance, chargePower, MIN_HOLD_MS } from './casting';
 import type { CatchBarState, FishProfile } from './catchBar';
 import type { TimeOfDay } from './clock';
-import { speciesById } from './data/fish';
+import { isUnique, speciesById } from './data/fish';
 import type { GameEvent } from './events';
 import { beginFight, holdFight, tickFight, type CatchStyle } from './fight';
 import { advanceDrift, biteRate, driftGearMul, fightEveryMul, type RiverGearOwned } from './current';
@@ -202,22 +202,22 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
       // The fish is chosen as the bobber lands: its species shapes the wait (shy fish nibble more).
       const bait = ctx.baitId?.();
       const fx = ctx.weatherFx?.();
+      // Clear water (slice 35c): a bobber that lands near a shadow shows it the bait (a bite sooner, and often that very fish); right on it, it spooks.
+      const hit = ctx.location.aim && ctx.sight ? ctx.sight(state.aimX ?? ctx.location.aim.homeX, state.distanceM) : undefined;
       const rolled = rollHookedFish(
         state.zone,
         ctx.timeOfDay(),
         ctx.rng,
         ctx.speciesOverride,
-        ctx.minute ? { placeId: ctx.location.id, bandId: zoneAt(ctx.location, state.distanceM).id, distanceM: state.distanceM, minute: ctx.minute() } : undefined,
+        ctx.minute ? { placeId: ctx.location.id, bandId: zoneAt(ctx.location, state.distanceM).id, distanceM: state.distanceM, minute: ctx.minute(), ...(hit && !hit.spook ? { sight: true } : {}) } : undefined,
         bait,
         ctx.fotdId?.(),
         fx,
         poolAt(ctx.location, state.distanceM),
       );
-      // Clear water (slice 35c): a bobber that lands near a shadow shows it the bait (a bite sooner, and often that very fish); right on it, it spooks.
-      const hit = ctx.location.aim && ctx.sight ? ctx.sight(state.aimX ?? ctx.location.aim.homeX, state.distanceM) : undefined;
       const lured = hit && !hit.spook ? hit : undefined;
       const events: GameEvent[] = hit ? [{ type: hit.spook ? 'shadowSpooked' : 'shadowLured', id: hit.id }] : [];
-      const theSpecies = lured && !ctx.speciesOverride && ctx.rng() < SIGHT_TUNING.speciesChance ? speciesById(lured.speciesId) : undefined;
+      const theSpecies = lured && !ctx.speciesOverride && !isUnique(speciesById(rolled.speciesId)) && ctx.rng() < SIGHT_TUNING.speciesChance ? speciesById(lured.speciesId) : undefined;
       const hooked: HookedFish = theSpecies && lured ? { speciesId: theSpecies.id, lengthCm: lured.lengthCm, weightG: weightG(theSpecies, lured.lengthCm) } : rolled;
       return {
         state: {
