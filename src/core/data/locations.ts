@@ -6,9 +6,11 @@ import { OLD_QUARRY_STOCK, QUIET_LAKE_STOCK, RIVER_BEND_STOCK } from './shopStoc
 /** The species that live at the River bend only (slice 25d): they never bite at Quiet Lake. */
 const ANY_HOURS = ['dawn', 'day', 'dusk', 'night'] as const;
 const RIVER_ONLY: readonly string[] = ['trout', 'grayling', 'nase', 'chub', 'barbel', 'vimba'];
+/** The species that live at the Old quarry only (slice 35b). The burbot is shared with the lake. */
+const QUARRY_ONLY: readonly string[] = ['orfe', 'ruffe', 'vendace', 'whitefish', 'lamprey'];
 
 /** Every fish that bites at the lake with the plain weight (the trophies and the legendary are rolled apart, see `specials`). */
-const LAKE_FISH: Record<string, number> = Object.fromEntries(POOL_SPECIES.filter((s) => !RIVER_ONLY.includes(s.id)).map((s) => [s.id, 1]));
+const LAKE_FISH: Record<string, number> = Object.fromEntries(POOL_SPECIES.filter((s) => !RIVER_ONLY.includes(s.id) && !QUARRY_ONLY.includes(s.id)).map((s) => [s.id, 1]));
 
 /** The companions' ground at Quiet Lake: what the behaviour had as constants before M2 groundwork B (a test keeps them equal). */
 const QUIET_COMPANIONS: CompanionSpots = {
@@ -96,20 +98,27 @@ export const RIVER_BEND: Location = {
 };
 
 /**
- * The Old quarry (slice 35a, docs/OLD_QUARRY.md sections 2 and 3). Clear water you look into: a pale ledge, the drop-off and the black pit. Placeholder fish
- * from the shared species only (35b brings the quarry's own); no checklist, story, moments or trophies yet (35d, 35e), so those ids are null and the scene copes.
- * The shelf stands where the dock stands, so the companions' ground is the same as at the river.
+ * The Old quarry (slice 35a, fish 35b; docs/OLD_QUARRY.md sections 2, 3 and 5). Clear water you look into: a pale ledge, the drop-off and the black pit.
+ * Ledge = golden orfe, ruffe, perch, tench; drop-off = whitefish, vendace, perch, pike; the pit = whitefish, burbot, lamprey. The weights are multipliers on
+ * the rarity weight (common 60, uncommon 30, rare 10; the burbot is rare, so it has x3 to weigh as much as an uncommon). `times` widen a shared species'
+ * hours so every band bites at every hour (the pit's burbot also comes at dusk and its lamprey at dawn: something to catch at the edges of the day).
+ * No checklist, story, moments or trophies yet (35d, 35e), so those ids are null and the scene copes. The shelf stands where the dock stands.
  */
 export const OLD_QUARRY: Location = {
   id: 'old-quarry',
   name: 'Old quarry',
   maxDistanceM: 40,
   zones: [
-    { id: 'ledge', name: 'Ledge', fromM: 0, toM: 12, fishZone: 'shallow', fishPool: { perch: 1, roach: 1, tench: 0.6, bream: 0.4 }, times: { perch: ANY_HOURS, roach: ANY_HOURS } },
-    { id: 'dropoff', name: 'Drop-off', fromM: 12, toM: 26, fishZone: 'deep', fishPool: { perch: 1, pike: 1, tench: 0.6, bream: 0.8 }, times: { pike: ANY_HOURS, perch: ANY_HOURS } },
-    { id: 'pit', name: 'The pit', fromM: 26, toM: 40, fishZone: 'deep', fishPool: { pike: 1, bream: 1, tench: 0.6 }, times: { pike: ANY_HOURS, tench: ANY_HOURS } },
+    { id: 'ledge', name: 'Ledge', fromM: 0, toM: 12, fishZone: 'shallow', fishPool: { orfe: 1, ruffe: 1, perch: 0.6, tench: 0.6 }, times: { tench: ['dawn', 'dusk', 'night'] } },
+    { id: 'dropoff', name: 'Drop-off', fromM: 12, toM: 26, fishZone: 'deep', fishPool: { whitefish: 1, vendace: 1, perch: 0.8, pike: 0.5 }, times: { perch: ANY_HOURS, pike: ['day', 'dusk', 'night'] } },
+    {
+      id: 'pit', name: 'The pit', fromM: 26, toM: 40, fishZone: 'deep', fishPool: { whitefish: 1, burbot: 3, lamprey: 1 },
+      // The pit's fish are bigger than the shallows' (a lower exponent rolls longer fish), and it bites at every hour.
+      sizeSkew: { whitefish: 1.3, burbot: 1.4, lamprey: 1.5 },
+      times: { whitefish: ['dawn', 'day', 'dusk'], burbot: ['dusk', 'night'], lamprey: ['dawn', 'night'] },
+    },
   ],
-  fishPool: { species: { perch: 1, roach: 1, tench: 1, bream: 1, pike: 1 }, specials: false },
+  fishPool: { species: { orfe: 1, ruffe: 1, perch: 1, tench: 1, whitefish: 1, vendace: 1, pike: 1, burbot: 1, lamprey: 1 }, specials: false },
   background: 'quarry',
   spots: { ...QUIET_LAKE.spots, companions: QUIET_COMPANIONS },
   momentsId: null,

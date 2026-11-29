@@ -197,15 +197,15 @@ describe('daily quests and the fish of the day follow the place', () => {
 });
 
 describe('the fish log is one book', () => {
-  it('counts the river species too (29 in all) and each species names its places', () => {
-    expect(SPECIES).toHaveLength(29);
-    expect(SPECIES.filter((s) => s.rarity !== 'legendary' && s.rarity !== 'trophy')).toHaveLength(21);
+  it('counts the river and quarry species too (34 in all) and each species names its places', () => {
+    expect(SPECIES).toHaveLength(34);
+    expect(SPECIES.filter((s) => s.rarity !== 'legendary' && s.rarity !== 'trophy')).toHaveLength(26);
     for (const id of RIVER_IDS) expect(wherePlaces(speciesById(id)!), id).toBe('River bend');
-    for (const id of SHARED) expect(placesOf(speciesById(id)!)).toEqual(id === 'asp' ? ['Quiet Lake', 'River bend'] : ['Quiet Lake', 'River bend', 'Old quarry']); // the quarry's placeholder fish are perch and pike too (35a)
-    expect(wherePlaces(speciesById('perch')!)).toBe('Quiet Lake: shallow water · River bend: deep pool (long cast) · Old quarry');
+    for (const id of SHARED) expect(placesOf(speciesById(id)!)).toEqual(id === 'asp' ? ['Quiet Lake', 'River bend'] : ['Quiet Lake', 'River bend', 'Old quarry']); // the quarry has perch and pike too (35a, 35b)
+    expect(wherePlaces(speciesById('perch')!)).toBe('Quiet Lake: shallow water · River bend: deep pool (long cast) · Old quarry: ledge, drop-off');
     expect(wherePlaces(speciesById('asp')!)).toBe('Quiet Lake · River bend');
-    expect(wherePlaces(speciesById('pike')!)).toBe('Quiet Lake · River bend · Old quarry');
-    expect(placesOf(speciesById('roach')!)).toEqual(['Quiet Lake', 'Old quarry']);
+    expect(wherePlaces(speciesById('pike')!)).toBe('Quiet Lake · River bend · Old quarry: drop-off');
+    expect(placesOf(speciesById('roach')!)).toEqual(['Quiet Lake']);
     expect(placesOf(speciesById('carp')!)).toEqual(['Quiet Lake']);
     expect(placesOf(speciesById('mossback')!)).toEqual(['Quiet Lake']);
     expect(placesOf(speciesById('pale')!)).toEqual(['Quiet Lake']);

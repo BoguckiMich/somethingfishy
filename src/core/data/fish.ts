@@ -37,6 +37,11 @@ export interface Species {
   showOff?: 'chest' | 'hug';
   /** The weather it bites best in (slice 23b): the multiplier lives in data/weather.ts. Missing = no favourite. */
   likes?: WeatherId[];
+  /**
+   * An "odd catch" (slice 35b): a strange old fish (burbot, lamprey). The log card says so, and the Old quarry's "Living Fossils" bundle
+   * (35d) counts them.
+   */
+  odd?: boolean;
 }
 
 const ANY: TimeOfDay[] = ['dawn', 'day', 'dusk', 'night'];
@@ -121,6 +126,7 @@ export const SPECIES: Species[] = [
     lengthCm: [25, 75], nibbles: [0, 2], bodyFactor: 0.0088, basePrice: 60,
     fact: 'The burbot is the only freshwater cod and is most active at night and in winter.',
     likes: ['rain', 'fog'],
+    odd: true,
   },
   {
     id: 'catfish', name: 'Catfish', zone: 'deep', times: ['night'], rarity: 'rare', pattern: 'sinker', difficulty: 0.85,
@@ -163,6 +169,37 @@ export const SPECIES: Species[] = [
     lengthCm: [20, 45], nibbles: [1, 3], bodyFactor: 0.0128, basePrice: 20,
     fact: 'Vimba swim upstream in summer to spawn, and for a few weeks their bellies glow orange.',
     likes: ['overcast'],
+  },
+  // The Old quarry's own species (slice 35b, OLD_QUARRY.md section 5). Which band and hour they bite in lives in data/locations.ts; `zone` is only the
+  // depth class (the whitefish and lamprey are "deep": they live on and below the drop-off; the vendace is a small shoal fish, so "shallow"). The burbot above is shared with the lake.
+  {
+    id: 'orfe', name: 'Golden orfe', zone: 'shallow', times: ['day'], rarity: 'common', pattern: 'smooth', difficulty: 0.14,
+    lengthCm: [20, 55], nibbles: [0, 2], bodyFactor: 0.012, basePrice: 10,
+    fact: 'Someone released a few golden orfe here in 1960. Now there are hundreds, all very pleased with themselves.',
+    likes: ['sunny'],
+  },
+  {
+    id: 'ruffe', name: 'Ruffe', zone: 'shallow', times: ANY, rarity: 'common', pattern: 'darting', difficulty: 0.2,
+    lengthCm: [8, 22], nibbles: [0, 1], bodyFactor: 0.0125, basePrice: 5,
+    fact: 'The ruffe wears a spiny crown on its back and a coat of slime, and bites almost anything. Cheap and cheerful.',
+  },
+  {
+    id: 'vendace', name: 'Vendace', zone: 'shallow', times: ['dawn', 'dusk'], rarity: 'common', pattern: 'floater', difficulty: 0.18,
+    lengthCm: [12, 32], nibbles: [0, 3], bodyFactor: 0.0075, basePrice: 8,
+    fact: 'Vendace travel in silver crowds through cold, clear water, and are gone from the top by breakfast.',
+    likes: ['overcast'],
+  },
+  {
+    id: 'whitefish', name: 'Whitefish', plural: 'Whitefish', zone: 'deep', times: ['day'], rarity: 'uncommon', pattern: 'smooth', difficulty: 0.5,
+    lengthCm: [25, 65], nibbles: [1, 3], bodyFactor: 0.0105, basePrice: 24,
+    fact: 'The whitefish needs water so clean you could read through it, which is why it likes the quarry.',
+    likes: ['sunny'],
+  },
+  {
+    id: 'lamprey', name: 'Lamprey', plural: 'Lampreys', zone: 'deep', times: ['dawn', 'night'], rarity: 'uncommon', pattern: 'sinker', difficulty: 0.7,
+    lengthCm: [25, 60], nibbles: [2, 4], bodyFactor: 0.0017, basePrice: 36,
+    fact: 'It has a mouth like a sink plug, and opinions. Its family is 360 million years old and has not changed its mind.',
+    odd: true,
   },
   {
     // Trophies (slice 23d): not in the weighted pool; spawn rules and tunables in core/data/rare.ts. The fight is harder than
