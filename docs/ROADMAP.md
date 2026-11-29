@@ -1,6 +1,6 @@
 # Roadmap
 
-_Updated 2026-11-29: slices 33-36 (lucky stone, Pajkel chat, weekly quest, log pages, the whole Old quarry M4, bag tiers) built and pushed while the user was away; trophy findability fixes (King at dawn, trophies roll before legendaries, Pajkel's window + bait nudges). Rewritten 2026-11-27 (was drafted 2026-11-24). Sources: the external adversarial review in
+_Updated 2026-11-29 (later): slices 37 comfort batch, 38 robustness, 39 polish built and pushed; quarry ledge redrawn, river landing corner patched; tester pass closed item 10 (one bug fixed: rain hid nothing in the night sky). Earlier that day: slices 33-36 (lucky stone, Pajkel chat, weekly quest, log pages, the whole Old quarry M4, bag tiers) built and pushed while the user was away; trophy findability fixes (King at dawn, trophies roll before legendaries, Pajkel's window + bait nudges). Rewritten 2026-11-27 (was drafted 2026-11-24). Sources: the external adversarial review in
 [review/](review/) (00 verdict, 08 fix order, 10 consultants, 11 pitches), [HANDOFF.md](HANDOFF.md),
 the sims in [ECONOMY_SIM.md](ECONOMY_SIM.md) and [CATCH_MATH_AUDIT.md](CATCH_MATH_AUDIT.md), and git
 history on `main`. Design details live in [GAME_DESIGN.md](GAME_DESIGN.md), the story in
@@ -79,11 +79,12 @@ Ordered by how much Alex (or a tester) would notice. **Checked** = confirmed in 
 5. Reels help little in Classic (15a note); in Line the reel is reel speed — check it is felt.
 
 ### 3b. Bugs and rough edges still open from the review
-6. **"Sell all" sells checklist-fitting and gold/medal fish** with no warning (**checked**: `sellAll` in
+6. ~~**"Sell all" sells checklist-fitting and gold/medal fish** with no warning (**checked**: `sellAll` in
    `core/inventory.ts` empties the bag). Review and consultants both rank it the most regrettable mistake in the
-   game. Fix: skip or confirm checklist/gold fish, a pip on those rows.
-7. **Catch screen skipped by an excited thumb** (consultants: 400 ms guard after a fight). Lengthen for new
-   species / trophies.
+   game. Fix: skip or confirm checklist/gold fish, a pip on those rows.~~ **Done 2026-11-29 (slice 37):** "Sell all"
+   sells only ordinary fish; checklist fits, gold, medal and trophies are tagged keepers.
+7. ~~**Catch screen skipped by an excited thumb** (consultants: 400 ms guard after a fight). Lengthen for new
+   species / trophies.~~ **Done 2026-11-29 (slice 37):** 400 ms normally, 1200 ms for new species, records, gold, medal, trophies.
 8. ~~**Three stale local branches**: `feat/line-default`, `slice/25c-river-current`, `slice/25g-river-gear` are
    merged but not deleted.~~ Done 2026-11-27.
 9. ~~**HANDOFF table is stale**: rows 25d, 25e, 25f, 26-31, A3, balance still say "not merged / awaiting review".
@@ -91,6 +92,7 @@ Ordered by how much Alex (or a tester) would notice. **Checked** = confirmed in 
 10. Small slips from the consultants still unverified: first-catch trophy line dropped at night, catch screen
     crowding at 360 px (bubble over Alex, size line off-centre), campfire/string lights vs the trophy board,
     moon glitter at full brightness in rain, River Bend dock corner tile. One tester-agent pass to confirm or close.
+    **Checked 2026-11-29 by a tester agent:** only the rain one was real (moon glitter, moon, stars and sun now fade in rain, fog, overcast); the rest are not bugs; the River Bend corner was a hole, now a patched plank.
 
 ### 3c. Known weak spots we left ourselves (HANDOFF)
 11. **Sound never heard on a phone**: rain, wind, fire, river beds, stingers, creak. Levels are guesses; a
@@ -118,9 +120,9 @@ Ordered by how much Alex (or a tester) would notice. **Checked** = confirmed in 
    reviews, stop for phone play. Pull the rig chip and retrieve view out of `LakeScene` while building it.
 4. **Line difficulty revisit** (item 1) once Alex has played, together with the spinning sim numbers.
 5. **Small comfort batch, ~1 day** (consultants' top picks not built yet):
-   - Sell-all protection + checklist pip (item 6), longer catch-screen guard (item 7).
+   - ~~Sell-all protection + checklist pip (item 6), longer catch-screen guard (item 7).~~ Done (slice 37).
    - **Tap Pajkel to chat**: short weather/bag/Bestia lines, reactions to a big loss or a hard perfect catch.
-   - **Bites readable with the sound off**: droplets on a nibble, gold splash on a bite, bright bobber tip at night.
+   - ~~**Bites readable with the sound off**~~ Done (slice 37): droplets on a nibble, gold splash on a bite, bright bobber tip at night.
    - Gentle welcome-back line from Pajkel on the first visit of a day.
 6. **Sound listening pass** (item 11) on the phone, then fix levels.
 7. **Weekly quest** (M2 leftover): one bigger relaxed goal, Monday reset, cosmetic or bait reward, not a grind.
@@ -178,7 +180,8 @@ Dunwater, gulls, the Other Angler, the finale at dawn, the Pale Scale pendant, t
 ## 6. Idea pool (not scheduled; pick by mood)
 
 **Most liked / cheapest first**
-- Tap Pajkel to chat (scheduled in step 5 above).
+- **Pajkel's grill, smoker and spice dishes** (user, 2026-11-29; design in GAME_DESIGN → Ideas): cook bag fish into named dishes that sell for more; spices bought per place.
+- ~~Tap Pajkel to chat~~ (done, slice 33).
 - "Pajkel's Version": trophy board captions that grow taller with the days since the catch (pitch #4, S).
 - Pajkel's glovebox Polaroids on trip milestones, album in the car (pitch #3, M).
 - Personal "— P." bottle notes on real-day milestones (day 3, 7, 14, 30) — the strongest gift moment; user said "later".
