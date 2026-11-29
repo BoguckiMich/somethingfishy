@@ -484,101 +484,123 @@ export function shimmerAt(s: QuarryShimmer, t: number): { x: number; y: number; 
 
 // ---- The stone shelf -----------------------------------------------------------------------------
 
-/** The iron ring's place on the shelf (local to the picture, its middle) and the old planks. */
+/** The iron ring's place on the shelf (local to the picture, its middle). */
 export const SHELF_RING = { x: 112, y: 12 };
-export const SHELF_PLANKS = [
-  { x: 92, y: 54, w: 30, h: 5 },
-  { x: 96, y: 61, w: 26, h: 5 },
-];
+
+/** The shelf's left and right edge (local x, exclusive right) on row y: rounded far corners, each bedding layer stepping out or in a little like real
+ * strata, a slow wobble, and the full footprint where it meets the bank. */
+function shelfEdges(y: number): [number, number] {
+  const corner = y < 10 ? Math.round(10 - Math.sqrt(Math.max(0, 100 - (10 - y) * (10 - y)))) : 0;
+  const near = Math.max(0, Math.min(1, (y - 80) / 14));
+  let i = 0;
+  for (let k = 0; k < SHELF_BEDS.length; k++) if (y >= SHELF_BEDS[k]) i = k;
+  const stepL = Math.floor(hash(i, 7, 5) * 7);
+  const stepR = Math.floor(hash(i, 8, 5) * 7);
+  const wobL = (1 - near) * (stepL + 1 + Math.sin(y / 5 + 0.4) + 0.6 * Math.sin(y / 2.1));
+  const wobR = (1 - near) * (stepR + 1 + Math.sin(y / 6 + 2.1) + 0.6 * Math.sin(y / 1.9 + 1));
+  return [4 + Math.max(corner, Math.round(wobL)), DOCK.w - 4 - Math.max(corner, Math.round(wobR))];
+}
+
+/** The top of the bedding layer that row y belongs to, at column x (wavy lines across the shelf, like the far wall's strata). */
+const SHELF_BEDS = [0, 17, 33, 51, 68, 88];
+function shelfBed(x: number, y: number): { i: number; top: number } {
+  let i = 0;
+  let top = 0;
+  for (let k = 0; k < SHELF_BEDS.length; k++) {
+    const t = SHELF_BEDS[k] + Math.round(1.5 * Math.sin(x / 13 + k * 1.7) + 0.7 * Math.sin(x / 5 + k));
+    if (y >= t) {
+      i = k;
+      top = t;
+    }
+  }
+  return { i, top };
+}
 
 /**
- * A flat rock ledge in the dock's footprint: big pale slabs with dark joints (the cut blocks of the old workings), a ragged edge, a wet lip toward the
- * water, a couple of old planks, an iron ring with a bolt plate, and moss in the joints.
+ * A flat sandstone ledge in the dock's footprint (redrawn 2026-11-29: the old crazy-paving read as a patio): ochre and grey bedding layers like the far
+ * wall, each with a lit lip and a dark joint, a few cut-block joints across them, a rounded, wobbling outline with a bevel (lit left, shaded right), a
+ * dark wet rim and a foam line where it meets the water, moss in the joints near the bank, loose chips, and an iron ring with its bolt plate.
  */
 export function quarryShelfRaster(): Raster {
   const r = new Raster(DOCK.w, DOCK.h);
   const rnd = mulberry32(1931);
-  const x0 = 4;
-  const x1 = DOCK.w - 4;
-  const edgeTop = (x: number) => 4 + Math.round(1.5 * Math.sin(x / 6) + 1.2 * Math.sin(x / 2.6 + 1));
-  // Soft shadow of the ledge on the water and bank around it.
-  for (let y = 4; y < DOCK.h; y++) {
+  const top = (x: number) => 3 + Math.round(0.8 * Math.sin(x / 6) + 0.6 * Math.sin(x / 2.6 + 1));
+  const waterRow = (x: number) => quarryWaterline(DOCK.x + x) - DOCK.y; // below this the shelf sits on the bank, not in the water
+  const inside = (x: number, y: number) => {
+    if (y < top(x) || y >= DOCK.h) return false;
+    const [l, rr] = shelfEdges(y);
+    return x >= l && x < rr;
+  };
+  const base = lerpColor(PAL.stoneLight, Q.ochre, 0.32);
+  const tones = [lerpColor(base, Q.ochreLight, 0.3), lerpColor(base, PAL.stone, 0.35), lerpColor(base, Q.ochre, 0.2), lerpColor(base, Q.slateLight, 0.4), lerpColor(base, Q.ochreLight, 0.15), lerpColor(base, PAL.stone, 0.25)];
+  // Cut-block joints: per layer one or two upright cracks at fixed places.
+  const joints = SHELF_BEDS.map((_, k) => [14 + Math.floor(hash(k, 1, 4) * 40), 62 + Math.floor(hash(k, 2, 4) * 46)].filter((_, j) => j === 0 || hash(k, 3, 4) < 0.7));
+
+  for (let y = 0; y < DOCK.h; y++) {
     for (let x = 0; x < DOCK.w; x++) {
-      const inside = x >= x0 && x < x1;
-      if (!inside && bayer(x, y) < 0.6) r.set(x, y, PAL.outline, 55);
-    }
-  }
-  // The slabs: irregular flagstones (nearest-seed cells), a dark joint where two cells meet, each slab its own grey or ochre-grey.
-  const seeds: { x: number; y: number; tone: number }[] = [];
-  for (let gy = 0; gy < 5; gy++) {
-    for (let gx = 0; gx < 4; gx++) seeds.push({ x: x0 + gx * 31 + 10 + (hash(gx, gy, 1) - 0.5) * 22, y: 4 + gy * 23 + 10 + (hash(gx, gy, 2) - 0.5) * 16, tone: hash(gx, gy, 3) });
-  }
-  for (let y = 2; y < DOCK.h; y++) {
-    for (let x = x0; x < x1; x++) {
-      const raggedL = x0 + Math.round(hash(y >> 1, 3) * 2.4);
-      const raggedR = x1 - Math.round(hash(y >> 1, 9) * 2.4);
-      if (x < raggedL || x >= raggedR) continue;
-      if (y < edgeTop(x)) continue;
-      let d1 = 1e9;
-      let d2 = 1e9;
-      let best = seeds[0];
-      for (const s of seeds) {
-        const d = Math.hypot((x - s.x) * 0.9, y - s.y);
-        if (d < d1) {
-          d2 = d1;
-          d1 = d;
-          best = s;
-        } else if (d < d2) d2 = d;
+      if (!inside(x, y)) {
+        // A soft shadow beside the shelf, and a broken foam line where water touches it.
+        const touches = inside(x + 1, y) || inside(x - 1, y) || inside(x, y + 1);
+        if (touches && y < waterRow(x) - 1 && hash(x, y, 11) < 0.55) r.set(x, y, Q.w10, 150);
+        else if (y > 3 && (inside(x + 2, y) || inside(x - 2, y) || inside(x + 3, y) || inside(x - 3, y)) && bayer(x, y) < 0.5) r.set(x, y, PAL.outline, 50);
+        continue;
       }
-      const gap = d2 - d1;
-      const tone = best.tone;
-      let c: number = tone < 0.3 ? PAL.stoneLight : tone < 0.62 ? lerpColor(PAL.stone, Q.ochreLight, 0.4) : tone < 0.85 ? PAL.stone : lerpColor(PAL.stoneLight, Q.ochre, 0.3);
-      // Each slab is a touch lighter toward its upper left and darker toward its lower right.
-      const lit = (x - best.x) * -0.02 + (y - best.y) * -0.03;
-      if (lit > 0.35) c = lerpColor(c, PAL.white, 0.18);
-      else if (lit < -0.3) c = lerpColor(c, PAL.stoneDark, 0.25);
-      if (gap < 1.1) c = PAL.stoneDark;
-      else if (gap < 2.2 && x <= best.x + 6 && y <= best.y + 6 && bayer(x, y) < 0.7) c = lerpColor(c, PAL.white, 0.35); // a worn, lit rim on the upper left
-      else if (hash(x, y, 2) < 0.06) c = lerpColor(c, PAL.stoneDark, 0.3);
-      else if (hash(x, y, 5) > 0.985) c = PAL.white;
-      // Moss in the joints.
-      if (gap < 2.4 && hash(x, y, 8) < 0.22) c = hash(x, y, 6) < 0.5 ? PAL.leafDark : PAL.leaf;
+      const { i, top: bedTop } = shelfBed(x, y);
+      let c: number = tones[i % tones.length];
+      const d = y - bedTop;
+      if (d === 0 && i > 0) c = lerpColor(c, PAL.stoneDark, 0.55); // the joint
+      else if (d === 1 && i > 0) c = lerpColor(c, PAL.white, 0.22); // the lit lip of the layer below
+      else if (d === 2 && i > 0 && bayer(x, y) < 0.5) c = lerpColor(c, PAL.white, 0.12);
+      // Upright joints between cut blocks.
+      for (const jx of joints[i]) {
+        const wx = jx + Math.round(Math.sin(y / 4 + jx) * 0.6);
+        if (x === wx && d > 0) c = lerpColor(c, PAL.stoneDark, 0.5);
+        else if (x === wx + 1 && d > 1) c = lerpColor(c, PAL.white, 0.15);
+      }
+      // Grain: a soft dither, no white specks.
+      const g = hash(x, y, 2);
+      if (g < 0.07) c = lerpColor(c, PAL.stoneDark, 0.22);
+      else if (g > 0.95) c = lerpColor(c, PAL.white, 0.14);
+      // The bevel: lit left edge, shaded right edge, a dark wet far lip.
+      const [l, rr] = shelfEdges(y);
+      if (x === l || y === top(x)) c = lerpColor(c, PAL.white, 0.3);
+      if (x >= rr - 2) c = lerpColor(c, PAL.stoneDark, x === rr - 1 ? 0.55 : 0.3);
+      if (y <= top(x) + 2 && y > top(x)) c = lerpColor(c, Q.slateDark, y === top(x) + 1 ? 0.45 : 0.25);
       r.set(x, y, c);
     }
   }
-  // A few cracks across the slabs.
-  for (let i = 0; i < 6; i++) {
-    let x = x0 + 6 + Math.floor(rnd() * (x1 - x0 - 12));
-    let y = 10 + Math.floor(rnd() * (DOCK.h - 24));
-    const len = 8 + Math.floor(rnd() * 10);
-    for (let k = 0; k < len; k++) {
-      r.set(x, y, PAL.stoneDark);
-      if (rnd() < 0.5) x += rnd() < 0.5 ? -1 : 1;
-      else y += 1;
+  // A dark outline around the whole ledge.
+  for (let y = 0; y < DOCK.h; y++) {
+    for (let x = 0; x < DOCK.w; x++) {
+      if (!inside(x, y)) continue;
+      if (!inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1)) r.set(x, y, lerpColor(PAL.outline, PAL.stoneDark, 0.35));
     }
   }
-  // The wet lip toward the water: a dark band right under the edge.
-  for (let x = x0; x < x1; x++) {
-    const top = edgeTop(x);
-    r.set(x, top - 1, PAL.outline);
-    r.set(x, top, Q.slateDark);
-    r.set(x, top + 1, bayer(x, 1) < 0.5 ? Q.slateDark : PAL.stoneDark);
-  }
-  // Two old planks lying on the right of the shelf, nails and all.
-  for (const p of SHELF_PLANKS) {
-    r.rect(p.x + 1, p.y + p.h, p.w, 1, PAL.outline, 90);
-    for (let yy = 0; yy < p.h; yy++) {
-      for (let xx = 0; xx < p.w; xx++) {
-        let c: number = yy === 0 ? PAL.woodLight : yy === p.h - 1 ? PAL.woodDark : PAL.wood;
-        if (hash(xx, yy + p.y, 3) < 0.12) c = PAL.woodDark;
-        r.set(p.x + xx, p.y + yy, lerpColor(c, PAL.stone, 0.3));
+  // Moss in the joints, more of it toward the bank, and on the edges.
+  for (let y = 4; y < DOCK.h; y++) {
+    for (let x = 0; x < DOCK.w; x++) {
+      if (!inside(x, y)) continue;
+      const { i, top: bedTop } = shelfBed(x, y);
+      const joint = (y - bedTop <= 1 && i > 0) || !inside(x - 2, y) || !inside(x + 2, y);
+      const chance = joint ? 0.05 + (y / DOCK.h) * 0.18 : 0;
+      if (hash(x, y, 8) < chance) {
+        r.set(x, y, hash(x, y, 6) < 0.5 ? PAL.leafDark : PAL.leaf);
+        if (hash(x, y, 9) < 0.5 && inside(x + 1, y)) r.set(x + 1, y, PAL.leafDark);
       }
     }
-    r.rect(p.x + 2, p.y + 2, 2, 2, PAL.woodDeep);
-    r.rect(p.x + p.w - 4, p.y + 2, 2, 2, PAL.woodDeep);
   }
-  // The iron ring with its bolt plate.
+  // Loose chips of rock with a dot of shadow.
+  for (let n = 0; n < 9; n++) {
+    const x = 10 + Math.floor(rnd() * (DOCK.w - 20));
+    const y = 8 + Math.floor(rnd() * (DOCK.h - 16));
+    if (!inside(x, y) || !inside(x + 2, y + 2)) continue;
+    r.rect(x, y + 1, 2, 1, PAL.stoneDark);
+    r.set(x, y, PAL.stoneLight);
+    r.set(x + 1, y, lerpColor(PAL.stoneLight, PAL.white, 0.3));
+  }
+  // The iron ring with its bolt plate, and a rust stain running down from it.
   const { x: rx, y: ry } = SHELF_RING;
+  for (let k = 0; k < 8; k++) if (hash(rx, k, 3) < 0.7) r.set(rx - 1 + (k % 3), ry + 6 + k, lerpColor(r.get(rx, ry + 6 + k) < 0 ? PAL.stone : r.get(rx, ry + 6 + k), Q.rust, 0.35));
   r.rect(rx - 4, ry + 3, 9, 3, PAL.outline, 90);
   r.rect(rx - 3, ry + 2, 7, 4, Q.rustDark);
   r.rect(rx - 3, ry + 2, 7, 1, Q.rustLight);

@@ -9,7 +9,7 @@ import {
   HUT_PIPE_TOP,
   HUT_SIZE,
   hutRaster,
-  LANDING_HOLE,
+  LANDING_PATCH,
   RIVER_ROCKS,
   riverFarBankRaster,
   riverLandingRaster,
@@ -251,10 +251,11 @@ describe('boulders', () => {
 
 describe('ferry landing', () => {
   const landing = riverLandingRaster();
-  it('breaks one plank by the shore, clear of Alex, the chair and the dog', () => {
-    expect(landing.alphaAt(LANDING_HOLE.x + LANDING_HOLE.w - 2, LANDING_HOLE.y + 3)).toBe(0);
+  it('patches one plank by the shore with a whole board (no hole), clear of Alex, the chair and the dog', () => {
+    for (let y = 4; y < landing.height; y++) for (const x of [6, landing.width - 6]) expect(landing.alphaAt(x, y), `${x},${y}`).toBe(255);
+    expect(landing.get(LANDING_PATCH.x + 10, LANDING_PATCH.y + 2)).toBe(PAL.woodLight);
     // Alex (x 192-232 world, feet y 386), Pajkel's chair (x 130-170, y 364-412) and the dog path (x 150-194, y 406-436): all local to the landing.
-    const world = { x: DOCK.x + LANDING_HOLE.x, y: DOCK.y + LANDING_HOLE.y, w: LANDING_HOLE.w, h: LANDING_HOLE.h };
+    const world = { x: DOCK.x + LANDING_PATCH.x, y: DOCK.y + LANDING_PATCH.y, w: LANDING_PATCH.w, h: LANDING_PATCH.h };
     for (const b of [{ x: 192, y: 331, w: 44, h: 60 }, { x: 130, y: 364, w: 40, h: 48 }, { x: 150, y: 406, w: 44, h: 30 }]) expect(overlap(world, b)).toBe(false);
   });
 });

@@ -813,15 +813,16 @@ export function ferryReflectionRaster(): Raster {
 
 // ---- The ferry landing ---------------------------------------------------------------------------
 
-/** Where the landing is hollowed out: one plank by the shore is broken off (local to the landing picture), clear of Alex, Pajkel's chair and the dog. */
-export const LANDING_HOLE = { x: 106, y: 100, w: 18, h: 12 };
+/** Where an old plank by the shore was replaced with a newer, browner board (local to the landing picture), clear of Alex, Pajkel's chair and the dog.
+ * Until 2026-11-29 this was a hole showing the bank through it, which read as a broken corner of the picture. */
+export const LANDING_PATCH = { x: 92, y: 100, w: 30, h: 11 };
 /** The two mooring posts' places on the landing (local top-left of their pictures). */
 export const MOORING_POSTS = [
   { x: 4, y: 84 },
   { x: 112, y: 84 },
 ];
 
-/** The old ferry landing: the dock's exact footprint, greyer older planks with moss and stains, a broken plank, two thick mooring posts. */
+/** The old ferry landing: the dock's exact footprint, greyer older planks with moss and stains, one newer patched plank, two thick mooring posts. */
 export function riverLandingRaster(): Raster {
   const r = dockRaster();
   const rnd = mulberry32(808);
@@ -842,15 +843,22 @@ export function riverLandingRaster(): Raster {
     r.set(x, y, moss ? PAL.leafDark : PAL.woodDark);
     if (rnd() < 0.5) r.set(x + 1, y, moss ? PAL.leaf : PAL.woodDeep);
   }
-  // The broken plank: a jagged bite out of the plank row at the lower right, with splintered ends.
-  for (let y = LANDING_HOLE.y; y < LANDING_HOLE.y + LANDING_HOLE.h - 1; y++) {
-    const jag = Math.floor(rnd() * 3);
-    for (let x = LANDING_HOLE.x + jag; x < LANDING_HOLE.x + LANDING_HOLE.w; x++) {
-      const i = (y * r.width + x) * 4;
-      r.data[i + 3] = 0;
+  // The patched plank: a newer, browner board laid in the old row, a dark seam at its end, its own nails.
+  const P = LANDING_PATCH;
+  for (let yy = 0; yy < P.h; yy++) {
+    for (let xx = 0; xx < P.w; xx++) {
+      let c: number = PAL.woodLight;
+      if (yy === 0) c = PAL.woodHi;
+      else if (yy >= P.h - 2) c = yy === P.h - 1 ? PAL.woodDark : PAL.wood;
+      else if ((yy === 4 || yy === 7) && xx > 3 && xx < P.w - 4 && bayer(xx, yy) < 0.6) c = PAL.wood;
+      r.set(P.x + xx, P.y + yy, c);
     }
   }
-  r.rect(LANDING_HOLE.x - 1, LANDING_HOLE.y + 1, 2, LANDING_HOLE.h - 3, PAL.woodDeep);
+  for (let yy = 0; yy < P.h; yy++) r.set(P.x - 1, P.y + yy, PAL.woodDeep);
+  for (const nx of [2, P.w - 4]) {
+    r.rect(P.x + nx, P.y + 4, 2, 2, PAL.woodDeep);
+    r.set(P.x + nx, P.y + 4, PAL.stoneLight);
+  }
   // Two thick mooring posts on the edge planks, with a soft shadow.
   for (const p of MOORING_POSTS) {
     r.rect(p.x + 1, p.y + MOORING_POST.height - 2, MOORING_POST.width, 3, PAL.outline, 90);
