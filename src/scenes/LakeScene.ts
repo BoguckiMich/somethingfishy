@@ -64,8 +64,8 @@ import { beginFight, holdFight, CATCH_STYLES, type CatchStyle } from '../core/fi
 import { LINE_FIGHT_TUNING } from '../core/data/lineFight';
 import { inGold, lineGearOf, surgeLevel, warnLevel } from '../core/lineFight';
 import { isLegendary, isTrophy, speciesById, SPECIES } from '../core/data/fish';
-import { BOAT_NOTE, HINT_GAP_MS, PAJKEL_HINT_FISH, PAJKEL_HINT_LINES, RARE_TUNING, TROPHY_NOW_LINES, TROPHY_TEXT } from '../core/data/rare';
-import { addTrophy, boardIds, boardShows, fullBoard, trophyWindowNow } from '../core/rare';
+import { BOAT_NOTE, HINT_GAP_MS, PAJKEL_HINT_FISH, PAJKEL_HINT_LINES, RARE_TUNING, TROPHY_BAIT_LINE, TROPHY_NOW_LINES, TROPHY_SHORT, TROPHY_TEXT } from '../core/data/rare';
+import { addTrophy, boardIds, boardShows, fullBoard, trophyBaitMiss, trophyWindowNow } from '../core/rare';
 import { showTrophyCard } from '../ui/trophyCard';
 import { campfireKey, ensureTrophyBoardTexture, windsockKey } from '../art/textures';
 import { BOWL_SIZE } from '../art/bowlArt';
@@ -137,7 +137,7 @@ import { BAR_TOP, BottomBar, baitChipRect } from './BottomBar';
 import { BRING_GAP_MS, baitCueText, baitRunOutToast, lureLostToasts, nextBringAt, rigChipView, spinDevFlags } from './RigChip';
 import { SpinView } from './SpinView';
 import { SPIN_ROD, lureById } from '../core/data/spinning';
-import { BAITS } from '../core/data/baits';
+import { BAITS, baitById } from '../core/data/baits';
 import { CatchBarView } from './CatchBarView';
 import { fishScreenPos, LineFightView, type FightAnchor } from './LineFightView';
 import { driftPos, fightEveryMul } from '../core/current';
@@ -487,6 +487,8 @@ export class LakeScene extends Phaser.Scene {
   private storyTimerMs = rollStoryDelay();
   /** The trophy window Pajkel last nudged about (day, time of day, weather hour, species), so he says it once per window. */
   private trophyNudgeKey = '';
+  /** ... and the window + wrong bait he last named the right bait for. */
+  private trophyBaitKey = '';
   /** The due chapter is holding its timer (the night blink before Pajkel is in the car). */
   private storyWaiting = false;
   private storyLineMs = 0;
@@ -1749,9 +1751,16 @@ export class LakeScene extends Phaser.Scene {
     if (wid && this.elapsed > 6000 && calmKind && !this.panel && !this.nameCardOpen && !this.sleepFade && this.companions.state.bubble === null && this.pajCanSpeak() && this.storyLineMs <= 0) {
       const id = trophyWindowNow(this.loc.id, wid, this.clock.minute, (sp) => !!this.player.log[sp]);
       const key = id ? `${this.clock.day}:${timeOfDay(this.clock.minute)}:${this.weatherKey}:${id}` : '';
+      const bait = chosenBait(this.player);
+      const miss = id ? trophyBaitMiss(id, bait) : undefined;
       if (id && key !== this.trophyNudgeKey && TROPHY_NOW_LINES[id]) {
         this.trophyNudgeKey = key;
         this.companions.say(TROPHY_NOW_LINES[id]);
+        this.storyLineMs = Math.max(this.storyLineMs, 5000);
+      } else if (id && miss && `${key}:${bait ?? 'worm'}` !== this.trophyBaitKey && this.state.kind === 'waiting') {
+        // Fishing in the window with the wrong bait: he names the right one, once per window and bait.
+        this.trophyBaitKey = `${key}:${bait ?? 'worm'}`;
+        this.companions.say(TROPHY_BAIT_LINE.replace('{bait}', baitById(miss)?.name ?? miss).replace('{fish}', TROPHY_SHORT[id] ?? 'It'));
         this.storyLineMs = Math.max(this.storyLineMs, 5000);
       }
     }

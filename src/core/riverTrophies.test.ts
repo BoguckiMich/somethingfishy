@@ -7,7 +7,7 @@ import { weatherEffects } from './daily/weather';
 import { ferryCreak, ferryWindowOpen } from './eerie';
 import { rollHookedFish } from './fish';
 import { placesOf, whereWhen } from './fishLog';
-import { boardIds, boardShows, normalizeTrophies, rareCanSpawn, rollRare, trophyWindowNow, type RareCast } from './rare';
+import { boardIds, boardShows, normalizeTrophies, rareCanSpawn, rollRare, trophyBaitMiss, trophyWindowNow, type RareCast } from './rare';
 import { ferrymanCanSpawn, inFerrymanWindow, rollLegendary, slipsAway } from './legendary';
 import { seededRng } from './random';
 import { poolAt, zoneAt } from './location';
@@ -71,6 +71,12 @@ describe('The Barbel King: overcast + dawn or dusk + bend pool + fish strip', ()
     }
     expect(king / n).toBeGreaterThan(0.17); // RARE_TUNING.chance 0.2
     expect(ferry / n).toBeGreaterThan(0.17); // 0.8 x 0.25
+  });
+  it("Pajkel names the trophy's bait when hers is wrong", () => {
+    expect(trophyBaitMiss('barbelKing', undefined)).toBe('strip');
+    expect(trophyBaitMiss('barbelKing', 'corn')).toBe('strip');
+    expect(trophyBaitMiss('barbelKing', 'strip')).toBeUndefined();
+    expect(trophyBaitMiss('ferryPike', 'corn')).toBeUndefined(); // any bait
   });
   it("Pajkel's window nudge: place, weather and time right, not caught yet", () => {
     const none = () => false;

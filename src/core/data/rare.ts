@@ -50,6 +50,13 @@ export const TROPHY_NOW_LINES: Record<string, string> = {
   miner: 'Rain at night. Fish strip in the pit. The Miner works now.',
 };
 
+/** Pajkel's bait line when a trophy's window is open and her bait is wrong for it (`{bait}` = the bait's name, `{fish}` = a short name of the trophy). */
+export const TROPHY_BAIT_LINE = "{bait}! {fish} won't touch anything else.";
+export const TROPHY_SHORT: Record<string, string> = {
+  goldenTench: 'The gold one', mossback: 'The old carp', silverGhost: 'The ghost', lantern: 'The Lantern', barbelKing: 'The king',
+  ferryPike: 'The rope pike', oldCopper: 'Old Copper', glassPike: 'The glass pike', miner: 'The Miner',
+};
+
 export const RARE_TUNING = {
   /** Chance per landed cast, inside all the conditions, that the rare fish replaces the normal pick. */
   chance: 0.2,

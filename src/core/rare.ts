@@ -82,6 +82,15 @@ export function trophyWindowNow(placeId: string, weather: WeatherId | undefined,
   return undefined;
 }
 
+/**
+ * The bait the trophy of an open window wants, when hers is not it (2026-11-29: the King bit as soon as she changed bait, so Pajkel names the bait
+ * plainly); undefined when the trophy takes any bait or hers is right. `baitId` undefined or 'worm' is the plain worm.
+ */
+export function trophyBaitMiss(speciesId: string, baitId: string | undefined): string | undefined {
+  const want = RARE_RULES.find((r) => r.speciesId === speciesId)?.baitId;
+  return want && want !== (baitId ?? 'worm') ? want : undefined;
+}
+
 // ---- The trophy board ----
 
 /** The biggest one caught of a trophy, and the real date it was caught. */
