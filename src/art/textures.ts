@@ -1,6 +1,6 @@
 import { trophyBoardKey, trophyBoardSprite } from './trophyBoardArt';
 import type Phaser from 'phaser';
-import { CAMPFIRE_FRAMES, WINDSOCK_LEVELS, campfireSprite, dogBedSprite, lightPoleSprite, tentSprite, windsockSprite } from './campArt';
+import { CAMPFIRE_FRAMES, GRILL_FRAMES, SMOKER_FRAMES, WINDSOCK_LEVELS, grillSprite, smokerSprite, campfireSprite, dogBedSprite, lightPoleSprite, tentSprite, windsockSprite } from './campArt';
 import { PAJ_POSES, PAJ_WALK_POSES, ALEX_HANDS_KEY, ALEX_HEADS, HEART, STICK_VARIANTS, emptyChairSprite, stickCarrySprite, stickGroundSprite, stickPuffSprite, stickSpinSprite, type StickVariant, alexCrankKey, alexKey, alexShowOffHandsSprite, alexShowOffKey, alexShowOffSprite, alexSprite, allDogFrames, dogKey, dogSprite, pajkelSittingSprite, pajkelWalkSprite, type PajPose, type PajWalkPose } from './characters';
 import { CAR_VARIANTS, carKey, carSprite } from './carArt';
 import { lanternSprite } from './lanternArt';
@@ -274,6 +274,8 @@ export function repaintSky(scene: Phaser.Scene, top: number, bottom: number): vo
 export const pajSitKey = (pose: PajPose, breath: 0 | 1, deck = false) => `paj:${deck ? 'deck:' : ''}${pose}:${breath}`;
 /** Camp textures (slice 23e): the campfire's flicker frames and the windsock's strength and flap. */
 export const campfireKey = (frame: number) => `camp:fire:${frame}`;
+export const grillKey = (frame: number) => `camp:grill:${frame}`;
+export const smokerKey = (frame: number) => `camp:smoker:${frame}`;
 export const windsockKey = (level: number, flap: 0 | 1) => `camp:sock:${level}:${flap}`;
 export const stickGroundKey = (variant: StickVariant) => `stickGround${variant}`;
 export const pajWalkKey = (pose: PajWalkPose) => `pajw:${pose}`;
@@ -317,6 +319,8 @@ function createCharacterTextures(scene: Phaser.Scene): void {
   addRaster(scene, TEX.campBed, () => Raster.fromSprite(dogBedSprite()));
   addRaster(scene, TEX.bowl, () => Raster.fromSprite(bowlSprite(false)));
   addRaster(scene, TEX.bowlFull, () => Raster.fromSprite(bowlSprite(true)));
+  for (let f = 0; f < GRILL_FRAMES; f++) addRaster(scene, grillKey(f), () => Raster.fromSprite(grillSprite(f)));
+  for (let f = 0; f < SMOKER_FRAMES; f++) addRaster(scene, smokerKey(f), () => Raster.fromSprite(smokerSprite(f)));
   for (let l = 0; l < WINDSOCK_LEVELS; l++) for (const f of [0, 1] as const) addRaster(scene, windsockKey(l, f), () => Raster.fromSprite(windsockSprite(l, f)));
   addRaster(scene, TEX.steam, () => Raster.fromSprite(sprite('.w\nww\nw.', { w: PAL.white })));
   addRaster(scene, TEX.stickCarry, () => Raster.fromSprite(stickCarrySprite()));

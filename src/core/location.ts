@@ -94,6 +94,8 @@ export interface CompanionSpots {
   zigzag: { midX: number; rightX: [number, number]; leftX: [number, number]; y: [number, number]; homeX: [number, number]; homeY: [number, number] };
   /** The pebble outing; null at a place without skipping stones. */
   shore: ShoreSpots | null;
+  /** Pajkel at the grill (slice 40): his feet beside it, and where Bestia sits when she is free. */
+  grill: { stand: Point; dogSit: Point };
 }
 
 /** Where things stand in the 360 x 640 scene (feet = bottom middle unless noted). */
@@ -109,7 +111,7 @@ export interface Spots {
   lantern: Point;
   /** Top-left of the skipping stones on the near shore (slice 26); a place without them (the River bend) omits it. */
   stones?: Point;
-  camp: { tent: Point; pole: Point; fire: Point; bed: Point; sock: Point };
+  camp: { tent: Point; pole: Point; fire: Point; bed: Point; sock: Point; /** The grill's and the smoker's feet (slice 40). */ grill: Point; smoker: Point };
   /** Top-left of Bestia's food bowl on the grass by the car (slice 30). */
   bowl: Point;
   /** Where the companions stand, walk and play (M2 groundwork B). */

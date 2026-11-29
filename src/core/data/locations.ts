@@ -24,6 +24,8 @@ const QUIET_COMPANIONS: CompanionSpots = {
   carStand: { x: 34, y: 560 },
   carDog: { x: 60, y: 564 },
   fireKeepOff: { halfW: 22, below: 46, standX: 130 },
+  // Pajkel at the grill (slice 40): left of it, clear of the lanes down from the dock; Bestia sits left of him, facing him.
+  grill: { stand: { x: 188, y: 498 }, dogSit: { x: 162, y: 503 } },
   zigzag: { midX: 200, rightX: [240, 320], leftX: [90, 150], y: [508, 584], homeX: [100, 124], homeY: [548, 566] },
   // The stones are at x 93-115, y 460-472: he stands at their right, clear of the trophy board and campfire, and Bestia sits by the dock corner (she faces left, toward him).
   shore: {
@@ -55,7 +57,7 @@ export const QUIET_LAKE: Location = {
     trophy: { x: 58, y: 492 },
     lantern: { x: 180, y: 388 },
     stones: { x: 93, y: 458 },
-    camp: { tent: { x: 14, y: 494 }, pole: { x: 85, y: 447 }, fire: { x: 106, y: 497 }, bed: { x: 164, y: 421 }, sock: { x: 330, y: 496 } },
+    camp: { tent: { x: 14, y: 494 }, pole: { x: 85, y: 447 }, fire: { x: 106, y: 497 }, bed: { x: 164, y: 421 }, sock: { x: 330, y: 496 }, grill: { x: 212, y: 498 }, smoker: { x: 242, y: 498 } },
     bowl: { x: 24, y: 553 },
     playArea: { x0: 100, x1: 322, y0: 500, y1: 554 },
     companions: QUIET_COMPANIONS,

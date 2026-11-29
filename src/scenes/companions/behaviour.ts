@@ -112,7 +112,7 @@ export interface Bubble {
 
 export type DogShape = 'lie' | 'sleep' | 'sit' | 'stand' | 'run' | 'bow' | 'curl' | 'eat';
 export type PajShape = 'sit' | 'sipLift' | 'sipDrink' | 'pourReach' | 'pour' | 'cheer' | 'look' | 'stand' | 'walk' | 'throw' | 'carry' | 'stretch' | 'bend' | 'pick' | 'pickUp' | 'windup' | 'flick' | 'rejoice';
-export type Mode = 'dock' | 'leaving' | 'play' | 'returning' | 'bed' | 'shore';
+export type Mode = 'dock' | 'leaving' | 'play' | 'returning' | 'bed' | 'shore' | 'grill';
 /**
  * One round of "no take, only throw" (slice 17): he throws, she fetches (`throw`), trots back (`bring`)
  * and stops out of reach, he steps in (`tease`), she dodges (`dodge`) and runs off with it (`keepAway`),
@@ -250,11 +250,14 @@ export interface DockNap {
 /** Is she settling, curled or getting up in her bed on the dock? */
 export const isNapping = (s: Companions): boolean => s.nap !== null;
 /** Lying curled in the bed, asleep: a nap by day, or the night's sleep. */
-export const isCurled = (s: Companions): boolean => s.mode === 'dock' && s.dog.shape === 'curl';
+export const isCurled = (s: Companions): boolean => dogAtHome(s) && s.dog.shape === 'curl';
+
+/** Is she on her dock spot: the dock mode, or Pajkel at the grill while she stays in her bed (slice 40)? */
+const dogAtHome = (s: Companions): boolean => s.mode === 'dock' || (s.mode === 'grill' && !s.grill.dogGoes);
 
 /** Is she lying (or curled) in her bed on the dock right now: the bed is owned, she is at its hollow and not up and about? The view draws the front rim over her then. */
 export function inDockBed(s: Companions): boolean {
-  if (!s.bedOwned || s.mode !== 'dock' || s.feed) return false;
+  if (!s.bedOwned || !dogAtHome(s) || s.feed) return false;
   const b = bedSpot(s.spots);
   return Math.abs(s.dog.x - b.x) < 1 && Math.abs(s.dog.y - b.y) < 1 && (s.dog.shape === 'lie' || s.dog.shape === 'curl' || s.dog.shape === 'sleep');
 }
@@ -374,6 +377,8 @@ export interface Companions {
   play: PlayState;
   /** The pebble outing (mode 'shore', slice 26b). */
   shore: ShoreState;
+  /** Tending the grill (mode 'grill', slice 40). */
+  grill: GrillState;
   /** A pebble throw asked for while he is busy walking or fetching: he comes over as soon as he can. */
   pebbleWant: PebbleThrow | null;
   /** The pebble has left his hand: the scene takes it once (`takePebbleRelease`) and flies it over the water. */
@@ -426,6 +431,27 @@ export interface ShoreState {
   /** How long this reaction lasts. */
   reactTotalMs: number;
 }
+
+/**
+ * Pajkel tends the grill while a dish cooks on it (slice 40, mode 'grill'): he walks over (`walk`) and stands beside it (`tend`) until the scene says
+ * it is done (`CompanionContext.grill` goes false), then walks back to his chair. Bestia trots over and sits beside him when she is free (`dogGoes`);
+ * asleep or curled in her bed she stays where she is.
+ */
+export interface GrillState {
+  phase: 'walk' | 'tend';
+  phaseMs: number;
+  dogGoes: boolean;
+}
+
+function newGrill(): GrillState {
+  return { phase: 'walk', phaseMs: 0, dogGoes: false };
+}
+
+export const GRILL_TUNING = {
+  walkSpeed: 62,
+  /** How long he looks at the grill before he turns a little to the water, and back (a calm to-and-fro while he waits). */
+  turnEveryMs: 2600,
+};
 
 function newShore(): ShoreState {
   return { phase: 'walk', phaseMs: 0, cur: null, next: null, idleMs: 0, leave: false, reactTotalMs: 0 };
@@ -522,6 +548,8 @@ export interface CompanionContext {
   bed?: boolean;
   /** The campfire is owned: Pajkel keeps off its spot so his head never covers the flames. */
   fire?: boolean;
+  /** A dish is cooking on the grill (slice 40): Pajkel goes and stands by it until it is done. */
+  grill?: boolean;
 }
 
 /** The campfire's feet (art/campLayout.ts FIRE_FEET) and the zone below it where his head would cover the flames, and where he is nudged to (Quiet Lake). */
@@ -579,6 +607,7 @@ export function createCompanions(rng: Rng = Math.random, spots: Spots = QL): Com
     roundsDone: 0,
     play: newPlay(),
     shore: newShore(),
+    grill: newGrill(),
     pebbleWant: null,
     release: null,
     rejoiceMs: 0,
@@ -604,6 +633,7 @@ export function setCompanionSpots(s: Companions, spots: Spots): void {
   s.stick.state = 'hidden';
   s.play = newPlay();
   s.shore = newShore();
+  s.grill = newGrill();
   s.pebbleWant = null;
   s.release = null;
   s.feed = null;
@@ -660,7 +690,7 @@ export const pebblesAllowed = (fishing: string): boolean => fishing === 'idle' |
  */
 export function pebbleRequest(s: Companions, t: PebbleThrow, fishing: string): 'started' | 'queued' | 'no' {
   if (!pebblesAllowed(fishing) || !cs(s).shore) return 'no'; // no stones at this place: nothing to throw
-  if (s.mode === 'bed' || s.feed) return 'no';
+  if (s.mode === 'bed' || s.mode === 'grill' || s.feed) return 'no'; // at the grill (slice 40) his hands are busy
   s.idleMs = 0;
   if (s.mode === 'dock') {
     beginShore(s, t);
@@ -843,6 +873,7 @@ function beginBed(s: Companions, kind: BedKind, phase: BedPhase): BedState {
   s.feed = null;
   s.feedWant = false;
   s.shore = newShore();
+  s.grill = newGrill();
   s.bed = { kind, phase, phaseMs: 0, carried: false, pajA: 1, dogA: 1, door: false, light: false };
   return s.bed;
 }
@@ -1059,7 +1090,8 @@ export function tickCompanions(s: Companions, dtMs: number, ctx: CompanionContex
 
   if (s.mode === 'dock') {
     tickDock(s, dtMs, ctx, rng);
-    if (s.idleMs >= IDLE_BEFORE_PLAY_MS && waiting && !s.feed && !s.feedWant) beginLeave(s);
+    if (ctx.grill && grillStartable(s)) beginGrill(s);
+    else if (s.idleMs >= IDLE_BEFORE_PLAY_MS && waiting && !s.feed && !s.feedWant) beginLeave(s);
   } else if (s.mode === 'leaving') {
     const pDone = follow(s.paj, PAJ_WALK_SPEED, dtMs);
     const dDone = follow(s.dog, DOG_RUN_SPEED * 0.55, dtMs);
@@ -1074,8 +1106,11 @@ export function tickCompanions(s: Companions, dtMs: number, ctx: CompanionContex
     }
   } else if (s.mode === 'play') {
     if (!s.feed) tickPlay(s, dtMs, ctx, rng); // mid-meal he waits where he stands (slice 30)
+    if (s.mode === 'play' && ctx.grill && !s.feed && FEED_PLAY_PHASES.includes(s.play.phase) && grillStartable(s)) beginGrill(s);
   } else if (s.mode === 'shore') {
     if (!s.feed) tickShore(s, dtMs, ctx, rng);
+  } else if (s.mode === 'grill') {
+    tickGrill(s, dtMs, ctx);
   } else if (s.mode === 'bed') {
     tickBed(s, dtMs, rng);
   } else {
@@ -1110,6 +1145,66 @@ export function tickCompanions(s: Companions, dtMs: number, ctx: CompanionContex
     if (s.paj.shape === 'stand' && (s.mode === 'play' || s.mode === 'shore' || s.mode === 'leaving')) s.paj.shape = 'rejoice';
   }
   s.paj.walkDist += Math.hypot(s.paj.x - pajFrom.x, s.paj.y - pajFrom.y);
+}
+
+/** Can he go to the grill now: nothing is going on in his hands (a meal, a pebble throw, a fetch round, bedtime)? */
+function grillStartable(s: Companions): boolean {
+  return (s.mode === 'dock' || s.mode === 'play') && !s.feed && !s.feedWant && s.pebbleWant === null;
+}
+
+/** He walks to the grill, from the chair (down the planks) or from the lawn; Bestia comes along when she is free. */
+function beginGrill(s: Companions): void {
+  const g = cs(s).grill;
+  const fromDock = s.mode === 'dock';
+  const dogGoes = !(s.nap !== null || s.dog.sleeping || s.dog.shape === 'sleep' || s.dog.shape === 'curl');
+  s.mode = 'grill';
+  s.nap = dogGoes ? null : s.nap;
+  s.napWant = false;
+  clearGrass(s);
+  s.grill = { phase: 'walk', phaseMs: 0, dogGoes };
+  const p = s.paj;
+  const d = s.dog;
+  p.path = fromDock ? [{ ...pajDown(s)[0] }, { ...pajDown(s)[1] }, { ...g.stand }] : [{ ...g.stand }];
+  p.shape = 'walk';
+  if (dogGoes) {
+    d.path = fromDock ? [{ ...dogDown(s)[0] }, { ...dogDown(s)[1] }, { ...g.dogSit }] : [{ ...g.dogSit }];
+    d.shape = 'run';
+    d.reaction = 'none';
+    d.hop = 0;
+    d.wagMs = 0;
+    d.sleeping = false;
+    d.restMs = 0;
+  }
+}
+
+/** At the grill: walk over, stand beside it looking at the food, and go back when the dish is done. */
+function tickGrill(s: Companions, dtMs: number, ctx: CompanionContext): void {
+  const gs = s.grill;
+  const p = s.paj;
+  const d = s.dog;
+  const g = cs(s).grill;
+  gs.phaseMs += dtMs;
+  if (gs.dogGoes) {
+    const dDone = follow(d, DOG_RUN_SPEED * 0.7, dtMs);
+    d.hop = 0;
+    d.shape = !dDone ? 'run' : 'sit';
+    if (dDone) d.face = 1; // she sits looking up at him and the grill, which is to her right
+  }
+  if (gs.phase === 'walk') {
+    const done = follow(p, GRILL_TUNING.walkSpeed, dtMs);
+    p.shape = done ? 'stand' : 'walk';
+    if (done) {
+      p.x = g.stand.x;
+      p.y = g.stand.y;
+      gs.phase = 'tend';
+      gs.phaseMs = 0;
+    }
+  } else {
+    // He faces the grill (right) and now and then glances left at the water.
+    p.shape = 'stand';
+    p.face = Math.floor(gs.phaseMs / GRILL_TUNING.turnEveryMs) % 4 === 3 ? -1 : 1;
+  }
+  if (!ctx.grill) beginReturn(s);
 }
 
 /** The pebble outing (slice 26b): see `ShorePhase`. */
