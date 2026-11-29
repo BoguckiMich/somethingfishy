@@ -3,6 +3,7 @@ import { normalizePlace } from './place';
 import { normalizeFossils } from './fossils';
 import { normalizeSticks } from './sticks';
 import { normalizeFeeding } from './feeding';
+import { normalizeKitchen } from './cooking';
 import { normalizeTrophies } from './rare';
 import { NEW_GAME_CLOCK, MINUTES_PER_DAY, type GameClock } from './clock';
 import { BAITS, baitById } from './data/baits';
@@ -269,6 +270,8 @@ function normalizePlayer(v: unknown): PlayerState {
     ...(normalizeWeekly(p.weekly) ? { weekly: normalizeWeekly(p.weekly)! } : {}),
     // Feeding Bestia (slice 30): the treats, today's feed count and the cozy bonus; each key only when there is something to keep.
     ...normalizeFeeding(p),
+    // Pajkel's kitchen (slice 40): spices, dishes in the pans, finished dishes, recipes and misses; each key only when there is something to keep.
+    ...normalizeKitchen(p),
   };
 }
 

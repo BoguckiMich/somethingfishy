@@ -9,7 +9,7 @@ const rich = () => ({ ...newPlayer(), coins: 10_000 });
 describe('camp items', () => {
   it('have the agreed prices and are all for sale from the start', () => {
     const price = Object.fromEntries(CAMP_ITEMS.map((c) => [c.id, c.price]));
-    expect(price).toEqual({ campfire: 1200, deckchair: 900, dogbed: 1500, tent: 2250, lights: 1800, windsock: 600 });
+    expect(price).toEqual({ campfire: 1200, deckchair: 900, dogbed: 1500, tent: 2250, lights: 1800, windsock: 600, grill: 1400, smoker: 2600 });
     for (const c of CAMP_ITEMS) expect(buyCampItem(rich(), c.id).ok).toBe(true);
   });
 
@@ -54,7 +54,7 @@ describe('camp items', () => {
     expect(normalizeCamp(undefined)).toEqual([]);
     expect(normalizeCamp('tent')).toEqual([]);
     expect(normalizeCamp(['tent', 'tent', 'sofa', 7, 'campfire'])).toEqual(['campfire', 'tent']);
-    expect(allCamp()).toHaveLength(6);
+    expect(allCamp()).toHaveLength(8);
   });
 
   it('is saved only when something is owned, with no version bump', () => {

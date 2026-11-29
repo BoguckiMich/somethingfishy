@@ -1,6 +1,7 @@
 import { CAMP_IDS, campItemById, type CampId } from './data/camp';
 import type { WeatherId } from './data/weather';
 import { QUIET_LAKE_STOCK, sold, type ShopStock } from './data/shopStock';
+import { SPICE_JAR_USES, SPICE_MAX } from './data/kitchen';
 import type { Outcome, PlayerState } from './inventory';
 
 /** The camp items she owns, in shop order (older saves have none). */
@@ -21,7 +22,10 @@ export function buyCampItem(state: PlayerState, id: string, stock: ShopStock = Q
   if (!sold(stock, id)) return { state, ok: false, error: 'notSoldHere' };
   if (hasCamp(state, id)) return { state, ok: false, error: 'owned' };
   if (state.coins < item.price) return { state, ok: false, error: 'needCoins', missing: item.price - state.coins };
-  return { ok: true, state: { ...state, coins: state.coins - item.price, camp: normalizeCamp([...campOwned(state), id]) } };
+  const bought: PlayerState = { ...state, coins: state.coins - item.price, camp: normalizeCamp([...campOwned(state), id]) };
+  // The grill comes with a free jar of salt & pepper (slice 40).
+  if (id === 'grill') bought.spices = { ...bought.spices, salt: Math.min(SPICE_MAX, (bought.spices?.salt ?? 0) + SPICE_JAR_USES) };
+  return { ok: true, state: bought };
 }
 
 /** Every camp item (dev flag ?camp=all). */

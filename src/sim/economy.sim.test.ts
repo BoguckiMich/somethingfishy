@@ -16,6 +16,9 @@ import { CATCH_BAR_TUNING, barResult, isPerfect, newCatchBar, tickCatchBar, type
 import { allDone, bundleDone, canFill, checklistOf, giveFish, payCoins } from '../core/checklist/checklist';
 import { advanceClock, NEW_GAME_CLOCK, timeOfDay, type GameClock, type TimeOfDay } from '../core/clock';
 import { buyCampItem, campOwned } from '../core/camp';
+import { buySpice, collectDone, cookable, gameMinute, sellAllDishes, slotsFree, spiceCount, startCooking } from '../core/cooking';
+import { COOK, COOK_METHODS, SPICES, favouriteSpice, spiceById, type SpiceId } from '../core/data/kitchen';
+import type { ShopStock } from '../core/data/shopStock';
 import { CAMP_ITEMS } from '../core/data/camp';
 import { CHECKLIST, PETROL_ID } from '../core/data/checklist';
 import { isUnique, speciesById } from '../core/data/fish';
@@ -88,6 +91,15 @@ const TICK = 16;
 const MIN_PER_MS = 1 / 60_000;
 
 type Profile = 'normal' | 'abuser';
+/**
+ * Pajkel's kitchen (slice 40). 'none' = the shop as it was before (no grill or smoker in the list), 'buy' = the grill and smoker are in the
+ * shop list but the bot never cooks (the pure cost of two more things to buy), 'cook' = it cooks: at every shop visit it collects and sells the
+ * finished dishes and puts the most valuable cookable fish of the bag in the free slots, with the species' favourite spice half the time
+ * (salt & pepper otherwise); the spice jars come from every place's shop (the bot is assumed to reach them: paid at the jar price).
+ */
+type Kitchen = 'none' | 'buy' | 'cook';
+/** Every spice at one shop, for the bot (it visits all three places over its week). */
+const ALL_SPICES_STOCK: ShopStock = { ...QUIET_LAKE.shop, spices: SPICES.map((sp) => sp.id) };
 
 interface Result {
   profile: Profile;
@@ -107,13 +119,19 @@ interface Result {
   naps: number;
   catches: number;
   perfectShare: number;
+  /** Coins from fish and dish sales per real minute over minutes 30 to the end (steady-state runs). */
+  salesPerMin: number;
+  /** The share of the sales that came from dishes (cook runs). */
+  dishCoinShare: number;
 }
 
 const CAP_MIN = 60 * 40;
 
-function run(profile: Profile, seed: number): Result {
+function run(profile: Profile, seed: number, kitchen: Kitchen = 'none', steady = false): Result {
   const rng: Rng = seededRng(seed * 7919 + 13);
   let p: PlayerState = newPlayer();
+  // Steady state: the best gear and the whole camp already owned (bar the kitchen), coins to buy the kitchen at the first visit.
+  if (steady) p = { ...p, rodId: 'carbon', lineId: 'fluoro', reelId: 'pro', nightKit: true, camp: CAMP_ITEMS.map((c) => c.id).filter((id) => id !== 'grill' && id !== 'smoker'), coins: 5000 };
   let clock: GameClock = { ...NEW_GAME_CLOCK };
   let real = 0;
   let st: FishingState = INITIAL_STATE;
@@ -129,6 +147,9 @@ function run(profile: Profile, seed: number): Result {
   const t: { shop?: number; bundles?: number; carbon?: number } = {};
   let earned = 0;
   const earnedLog: { at: number; coins: number }[] = [];
+  const salesLog: { at: number; coins: number }[] = [];
+  let dishCoins = 0;
+  let allSales = 0;
   let lastVisit = 0;
 
   const dateOf = (d: number) => new Date(Date.UTC(2026, 11, 1 + d)).toISOString().slice(0, 10);
@@ -207,7 +228,7 @@ function run(profile: Profile, seed: number): Result {
       unlocked: () => gearUnlocked(id, p), buy: () => { const o = buyReel(p); return o.ok ? o.state : undefined; },
     });
     const kitItem: Item = { id: 'kit', price: NIGHT_KIT.price, owned: () => kit(), unlocked: () => true, buy: () => { const o = buyNightKit(p); return o.ok ? o.state : undefined; } };
-    const camp = [...CAMP_ITEMS].sort((a, b) => a.price - b.price).map((c): Item => ({
+    const camp = [...CAMP_ITEMS].filter((c) => kitchen !== 'none' || (c.id !== 'grill' && c.id !== 'smoker')).sort((a, b) => a.price - b.price).map((c): Item => ({
       id: c.id, price: c.price, owned: () => campOwned(p).includes(c.id), unlocked: () => true, buy: () => { const o = buyCampItem(p, c.id); return o.ok ? o.state : undefined; },
     }));
     const gear = [rod('fiberglass'), line('braided'), reel('smooth'), rod('carbon'), line('fluoro'), reel('pro')];
@@ -232,6 +253,49 @@ function run(profile: Profile, seed: number): Result {
         break; // save for the first thing we want, locked items only reserve
       }
       if (!bought) return;
+    }
+  };
+
+  const sale = (coins: number) => {
+    allSales += coins;
+    salesLog.push({ at: real, coins });
+  };
+
+  /** The kitchen at a shop visit: sell what is done, then fill the free slots with the best fish (favourite spice half the time). */
+  const cookVisit = () => {
+    const now = gameMinute(clock);
+    p = collectDone(p, now).player;
+    const sold = sellAllDishes(p);
+    if (sold.ok) {
+      p = sold.state;
+      credit(sold.coins);
+      sale(sold.coins);
+      dishCoins += sold.coins;
+    }
+    for (const method of COOK_METHODS) {
+      while (slotsFree(p, method) > 0) {
+        // The most valuable fish she may cook (keepers stay out, as in the game).
+        let best = -1;
+        p.bag.forEach((f, i) => {
+          if (cookable(p, i, QUIET_LAKE.checklistId) && (best < 0 || f.price > p.bag[best].price)) best = i;
+        });
+        if (best < 0) break;
+        const fish = p.bag[best];
+        const fav = favouriteSpice(fish.speciesId, method) as SpiceId;
+        let spice: SpiceId | undefined = rng() < 0.5 ? fav : 'salt';
+        // Is the spice worth its price (a use costs a fifth of a jar)? Else cook it plain.
+        const useCost = spiceById(spice)!.price / 5;
+        const gain = fish.price * (spice === fav ? COOK.favBonus : COOK.spiceBonus);
+        if (gain < useCost) spice = undefined;
+        if (spice && spiceCount(p, spice) <= 0) {
+          const bought = buySpice(p, spice, ALL_SPICES_STOCK);
+          if (bought.ok) p = bought.state;
+          else spice = undefined;
+        }
+        const r = startCooking(p, best, method, spice, now, QUIET_LAKE.checklistId);
+        if (!r.ok) break;
+        p = r.state;
+      }
     }
   };
 
@@ -267,11 +331,13 @@ function run(profile: Profile, seed: number): Result {
       const need = petrol.slots[0].kind === 'coins' ? petrol.slots[0].amount : 0;
       if (p.coins >= need + (nextGear?.price ?? 0)) p = payCoins(p, PETROL_ID, 0).player;
     }
+    if (kitchen === 'cook') cookVisit();
     if (p.bag.length > 0) {
       const before = p.coins;
       const r = sellAll(p);
       if (r.ok) p = r.state;
       credit(p.coins - before);
+      sale(p.coins - before);
     }
     shop();
     // Worms: a pack whenever she is running low.
@@ -452,7 +518,8 @@ function run(profile: Profile, seed: number): Result {
   };
 
   // ---- Main loop --------------------------------------------------------------------------------------------------
-  while (real * MIN_PER_MS < CAP_MIN && !(t.shop !== undefined && t.bundles !== undefined && t.carbon !== undefined)) {
+  const horizon = steady ? 150 : CAP_MIN;
+  while (real * MIN_PER_MS < horizon && (steady || !(t.shop !== undefined && t.bundles !== undefined && t.carbon !== undefined))) {
     const day = Math.floor(real / dayMs);
     if (day !== lastDay) {
       lastDay = day;
@@ -487,6 +554,8 @@ function run(profile: Profile, seed: number): Result {
     naps,
     catches,
     perfectShare: catches ? perfects / catches : 0,
+    salesPerMin: salesLog.filter((e) => e.at >= 30 * 60_000).reduce((sum, e) => sum + e.coins, 0) / Math.max(1, m - 30),
+    dishCoinShare: allSales > 0 ? dishCoins / allSales : 0,
   };
 }
 
@@ -533,6 +602,25 @@ describe.skipIf(!ON)('economy sim (SIM=1)', () => {
         `   spread shop ${col((r) => r.tShop).map((x) => fmt(x)).sort().join(' ')} | bundles ${col((r) => r.tBundles).map((x) => fmt(x)).sort().join(' ')}`,
         `   coins/min overall ${med((r) => r.coinsPerMin).toFixed(0)}, last hour ${med((r) => r.coinsPerMinLate).toFixed(0)}; deep-night fish ${med((r) => r.deepNightRate).toFixed(0)} coins/min; naps ${med((r) => r.naps)}; catches ${med((r) => r.catches)}; perfect ${(med((r) => r.perfectShare) * 100).toFixed(0)} %`,
       );
+    }
+    console.log(rows.join('\n'));
+  });
+
+  it("Pajkel's kitchen (slice 40): whole shop with and without the kitchen, and steady-state income with and without cooking", { timeout: 1_800_000 }, () => {
+    const rows: string[] = [`seeds: ${SEEDS}; ${ASSUME.sessionMin} min of play a day`];
+    for (const profile of ['normal', 'abuser'] as Profile[]) {
+      for (const kitchen of ['none', 'buy', 'cook'] as Kitchen[]) {
+        const rs = Array.from({ length: SEEDS }, (_, i) => run(profile, i + 1, kitchen));
+        rows.push(`${profile} / kitchen ${kitchen}: whole shop ${fmt(median(rs.map((r) => r.tShop)))} (day ${fmtD(median(rs.map((r) => r.dayShop)))}) | six bundles ${fmt(median(rs.map((r) => r.tBundles)))} | coins/min overall ${median(rs.map((r) => r.coinsPerMin)).toFixed(0)}, last hour ${median(rs.map((r) => r.coinsPerMinLate)).toFixed(0)}; dishes ${(median(rs.map((r) => r.dishCoinShare)) * 100).toFixed(0)} % of sales`);
+      }
+    }
+    rows.push('Steady state (best gear, whole camp owned, minutes 30-150):');
+    for (const profile of ['normal', 'abuser'] as Profile[]) {
+      const none = Array.from({ length: SEEDS }, (_, i) => run(profile, i + 1, 'none', true));
+      const cooked = Array.from({ length: SEEDS }, (_, i) => run(profile, i + 1, 'cook', true));
+      const a = median(none.map((r) => r.salesPerMin));
+      const b = median(cooked.map((r) => r.salesPerMin));
+      rows.push(`${profile}: sales ${a.toFixed(1)} coins/min without cooking, ${b.toFixed(1)} with (${(((b - a) / a) * 100).toFixed(0)} %); dishes are ${(median(cooked.map((r) => r.dishCoinShare)) * 100).toFixed(0)} % of the sales`);
     }
     console.log(rows.join('\n'));
   });

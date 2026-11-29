@@ -30,6 +30,7 @@ import { TREATS } from './data/treats';
 import { BAGS } from './data/bags';
 import { bagSlotsOf, nextBag } from './bags';
 import { addTreats } from './feeding';
+import type { CookJob, Dish } from './cooking';
 
 /**
  * The player's belongings: coins, worms, the bag and the equipped rod. A plain serialisable
@@ -144,6 +145,12 @@ export interface PlayerState {
   fedDay?: string;
   fedDayN?: number;
   cozy?: true;
+  /** Pajkel's kitchen (slice 40): spice uses left by spice id, the dishes in the grill and smoker, the finished dishes, the recipes found ("species:method") and the misses with a wrong spice. Read with cooking.ts. */
+  spices?: Partial<Record<string, number>>;
+  cooking?: CookJob[];
+  dishes?: Dish[];
+  recipes?: string[];
+  cookMiss?: Record<string, number>;
 }
 
 export function newPlayer(): PlayerState {
