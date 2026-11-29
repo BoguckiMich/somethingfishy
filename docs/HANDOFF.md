@@ -81,7 +81,7 @@ _Last updated: 2026-11-27. What is done, what to fix and what comes next: [ROADM
 | 33 | Lucky stone (5-skip = 5 steadier fights), river pebbles, tap Pajkel to chat + welcome back, weekly quest (GAME_DESIGN → Slice 33) | merged and pushed 2026-11-29 |
 | 34 | Fish log pages per place: tabs per open place, found n/m, gold check (GAME_DESIGN → Slice 34) | merged and pushed 2026-11-29 |
 | 35a | Old quarry: place, travel, art, ambience, placeholder pools (OLD_QUARRY.md §9) | merged and pushed 2026-11-29 |
-| 35b | Old quarry fish | built on slice/35b-quarry-fish, not merged |
+| 35b | Old quarry fish: golden orfe, ruffe, vendace, whitefish, lamprey (+ burbot in the pit), odd tag (OLD_QUARRY.md §9) | merged and pushed 2026-11-29 |
 | balance | **A2 balance pass**: economy + perfect-catch bot sim (`src/sim/economy.sim.test.ts`, `SIM=1`), gear gates by bundle, 300 ms perfect grace, corn/maggots, dawn fish, asp cap, sunny/fog fixes, nap cooldown, deep-night x0.85, camp x1.5, story catch-up cap 3 (GAME_DESIGN slice plan A2, numbers in `docs/ECONOMY_SIM.md`) | merged; whole-shop target (6 h) missed at 4.2 h, open decision in ROADMAP §7 |
 | fix | **Moments wait for the fight**: a lake moment on screen at bite/fight/show-off pauses (age frozen, dim 0.6, untappable) and resumes with its remaining lifetime after the catch or escape, instead of fading out in 0.4 s (`momentClockRunning`, `tickMomentAge`, `easeMomentDim` in core/moments; `MomentsView.setPaused`; story figures still fade) | merged |
 
