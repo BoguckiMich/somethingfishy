@@ -132,7 +132,7 @@ barnacle shaped like a W." / "It nods, and swims on."
 | O2 | Day 2 | Card | "A rusted sign on the gate:" / "FLOODED IN ONE NIGHT, 1931." / "THE WATER CAME UP WARM." / "DO NOT DIG DEEPER." |
 | | | Bubble | "Who digs a lake by accident?" |
 | O3 | Day 3 | Moment | A glint in the cliff wall. Tap: a fossil fish in the rock, older than the dinosaurs, with **one eye too many**. |
-| | | Bubble | "DINOSAUR! ...no. Dino-fish. Close!" |
+| | | Bubble | "DINOSAUR! ...no. Older. Still counts!" (O3 gives the third-eye fish; if owned already, the next missing fossil) |
 | | | Fact (Pale One log entry, extra line) | *"Its fossil is in the quarry wall, and the fossil looks happier."* |
 | O4 | Day 4 (best at midday, any time works) | Moment | At noon the light reaches the bottom and shows a perfect ring of carved stones down there, like a doorstep. Tap: a cloud covers the sun and it's gone. Float: "a doorstep." |
 | O5 *shiver 2* | Day 5, **night** version | Moment | In the clear water the extra star is right below the dock, huge. It's an eye, closed, the size of the car. The eyelid twitches, as if dreaming, and the water warms a little. Tap: ripples, and it's gone. |

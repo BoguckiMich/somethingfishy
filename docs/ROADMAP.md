@@ -71,7 +71,7 @@ M ≤ 1 week.
 
 ### Phase A · For Alex, now
 
-**A1 · Bug sweep (M).** All confirmed or plausible from review 02 and 01; mechanical, one slice or two.
+**A1 · Bug sweep (M). Done 2026-11-29 as slice 41** (41a gameplay, 41b words, 41c battery; tester pass 10/10). All confirmed or plausible from review 02 and 01.
 - Spinning fights tick with the float gear and a free Corn calm: `fishingSession.ts:306` (and the render in
   `LakeScene.ts` ~3616) must use `spinBarGear` when a lure is on. Regression test in `spinning.test.ts`.
 - Keepers: `keepers.ts` locks every copy of a fish that fits a slot (4 rudds for a 1-rudd slot); keep only as many
