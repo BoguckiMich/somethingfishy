@@ -926,6 +926,18 @@ Closes the M2 item "fish log pages per place". The user asked for content while 
   as a function in `core/fishLog.ts` with tests. Future places (the quarry) get a page by adding their data only.
 - **Built (on slice/34-log-pages):** `speciesAtPlace` and `pageProgress` in `core/fishLog.ts`, `openPlaceIds` in `core/carMap.ts`, place tabs under Fish|Sticks in `ui/logPanel.ts`. Before the River bend is open the panel shows the lake page only (no tabs, no river-only species). "Found n/m" sits beside the global "Gold x/21". Dev flags: `?logpage=river-bend`, `?log=lake|river` (fill one page), with `?debug=log&travel=1`. Shots in docs/shots/slice34/.
 
+### Slice 36: bigger bags + full-bag warning at the cast (user asked 2026-11-29; details by the main session, user may veto)
+- **Bag tiers** in the shop (a "Bags" card group in the gear section, sold at every place, bought once, each replaces the last):
+  Starter bag 10 slots (owned) -> **Canvas creel** 14 slots, 400 coins -> **Wicker creel** 18 slots, 1200 coins, after the
+  first lake checklist bundle -> **Keep net** 24 slots, 3000 coins, after 3 lake bundles. 16x16 shop icons; "Bag n/N" everywhere
+  uses the owned size. Saved as `bagId` (optional, missing = starter). Pure: `bagSlotsOf(player)` replaces `SHOP.bagSlots` in
+  rules, UI and save clamping (the save keeps up to the owned size).
+- **Full-bag warning at the cast:** idle, bag full, and she presses to cast -> instead of charging, a small card "Bag is full":
+  "Any fish you catch now needs a swap or goes back." Buttons: **Sell at the shop** (opens the shop on the sell list; gold),
+  **Fish anyway** (wood; the next press casts normally). It asks again only after the bag has had room and filled up again
+  (or after a place change). A tap outside closes it without casting. The existing catch-time Swap/Release card stays.
+- Pajkel may mention the bigger bag the first time the warning shows and the next tier is affordable ("A bigger creel's in the shop, you know.").
+
 ### Ideas (not scheduled)
 - **Our own catch mechanic:** decided, see "Catch mechanic v2" above (slice 28).
 - **Feed Bestia (testers, 2026-11-26):** players want to feed the dog. Open questions: what (treats from the
