@@ -1082,6 +1082,43 @@ Weather & seasons · cloud sync · landscape/walkable world · music.
 
 ---
 
+### Slice 40: Pajkel's kitchen — grill, smoker, spices, dishes (user asked 2026-11-29; details by the main session, user may veto)
+
+The user's idea: Pajkel grills or smokes fish so they sell for more, and special dishes with spices bought in the shops.
+
+- **Two camp items** (Camp section of the Quiet Lake shop, like the other camp items; they stand by the car at every place,
+  next to the campfire spot): **Grill** 1400 coins, **Smoker** 2600 coins. Buying the grill gives a free jar of
+  salt & pepper.
+- **Cook from the bag:** a bag row gets a "Cook" button (next to Sell) when a grill or smoker is owned. It opens a small
+  card: method (Grill / Smoker, only owned ones, greyed when full) and spice (owned jars; "Salt & pepper" or "No spice").
+  The fish leaves the bag (frees a slot). Keepers (slice 37: checklist fits, gold, medal, trophies) cannot be cooked:
+  the button is absent on their rows.
+- **Time and slots:** the grill holds 1 fish and takes 60 in-game minutes (~50 s real); the smoker holds 3 and takes
+  240 in-game minutes each (counted from when each went in). Cooking time follows the game clock (naps and nights
+  count, like everything else). Finished dishes never spoil.
+- **Dishes:** a finished dish goes to a dish list (not the bag, no slot limit beyond 20), sold in the shop's Sell
+  tab in a "Dishes" section (each with its own Sell, plus "Sell dishes +N"). Price = fish price x multiplier:
+  grill x1.5, smoker x2.0; a spice adds +0.4; the species' **favourite spice** for that method adds +1.0 instead
+  (so the best dish is grill x2.5 or smoker x3.0). Dish name: "Grilled perch", "Smoked eel with juniper".
+- **Spices** (consumables, a jar = 5 uses, Spices section of the shop's Buy tab, by place):
+  Quiet Lake: salt & pepper 20, dill 45, lemon 45. River bend: garlic 60, paprika 60. Old quarry: juniper 80,
+  smoked chilli 80.
+- **Favourites:** each species has one favourite spice for the grill and one for the smoker (data next to the fish,
+  only spices from places where the fish lives or earlier ones; e.g. perch grill: lemon, eel smoker: juniper, trout
+  grill: dill, bream smoker: paprika). Trophies and legendaries cannot be cooked anyway.
+- **Pajkel's recipe book:** a "Recipes" tab in the Log (next to Fossils): one card per species x method found by
+  cooking it with its favourite spice ("Pajkel's recipe: Smoked eel with juniper"), found n/m. A hint: the first time a
+  species is cooked with another spice, Pajkel says "Not bad. Eel wants something sharper, I think." (a nudge, never the
+  answer outright except after 3 misses: "Juniper. It has to be juniper.").
+- **Scene:** grill and smoker pixel art by the car (the grill smokes and glows while cooking, the smoker puffs grey smoke
+  while it has fish in it). While the grill cooks, Pajkel stands at the grill (he leaves his chair, the chair shows empty,
+  like when he is away) and comes back when it is done ("Dinner's ready!" bubble on a grill dish). If he is asleep in the
+  car or in bed, the grill still cooks on its own. Bestia sits by the grill looking up while it cooks (if she is free).
+  A sizzle sound for the grill.
+- **Economy guard:** slots and times cap the extra income; re-run the economy sim with a cooking bot (grill from when it
+  is affordable, smoker when affordable, favourite spice half the time) and note the change to "whole shop" time in
+  ECONOMY_SIM.md. Target: cooking adds no more than ~25 % to coin income per hour.
+
 ### Slice 37: Comfort batch (decided by the main session, user may veto)
 
 - **Sell all protects keepers.** A fish is a *keeper* if it fits an open slot of the current place's checklist (the "Fits the checklist!" rule), is gold-star or better (gold, medal), or is a trophy or the legendary. "Sell all +N" sells only the ordinary fish and shows their value; keepers stay in the bag and carry a tag on their row (wood "Fits the checklist!" or a gold "Keep: gold / medal / trophy"). Each keeper can still be sold with its own Sell button. When only keepers are left the button is greyed: "Only keepers left". Sales count for the sell-coins quests as before. Code: `src/core/keepers.ts`.
