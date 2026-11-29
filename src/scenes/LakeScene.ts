@@ -2755,7 +2755,10 @@ export class LakeScene extends Phaser.Scene {
         const base = sg.from.y + (sg.to.y - sg.from.y) * t;
         const y = Math.round(base - Math.sin(Math.PI * t) * sg.arc);
         if (start > 0 || t > 0.15) pixelEllipse(g, x, Math.round(base) + 1, 1.5, 0.6, 0x000000, 0.25); // its shadow on the water
-        g.fillStyle(tintFx(PAL.stoneLight), 1).fillRect(x, y, 2, 2);
+        // The pebble itself (slice 39): a 3 x 3 stone with a 1 px dark outline all round (corners left out, so it is a round-ish 5 x 5) and a light top pixel.
+        g.fillStyle(tintFx(PAL.outline), 1).fillRect(x - 1, y - 2, 3, 5).fillRect(x - 2, y - 1, 5, 3);
+        g.fillStyle(tintFx(PAL.stoneLight), 1).fillRect(x - 1, y - 1, 3, 3);
+        g.fillStyle(tintFx(PAL.white), 1).fillRect(x, y - 1, 1, 1);
         return;
       }
       start += sg.ms;
