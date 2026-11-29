@@ -2531,6 +2531,11 @@ export class LakeScene extends Phaser.Scene {
     return (this.weatherCur === id ? this.weatherBlend : 0) + (this.weatherFrom === id ? 1 - this.weatherBlend : 0);
   }
 
+  /** How much of the sun, moon and stars shows through the weather (1 clear; rain, fog and overcast hide most of it). Tester pass 2026-11-29: they shone at full strength in rain. */
+  private skyClear(): number {
+    return (1 - 0.85 * this.weatherVis('rain')) * (1 - 0.75 * this.weatherVis('fog')) * (1 - 0.55 * this.weatherVis('overcast'));
+  }
+
   /** How grey the sky and water are now (the old and new weather mixed during a crossfade). */
   private weatherGrey(): number {
     const g = (id: WeatherId | undefined) => (id ? WEATHER_LOOK.grey[id] : 0);
@@ -4167,12 +4172,12 @@ export class LakeScene extends Phaser.Scene {
     const sun = sunArc(this.clock.minute);
     this.sunImg
       .setPosition(Math.round(sun.x * W), Math.round(horizonY - sun.height * (horizonY - topY)))
-      .setAlpha(look.sunAlpha)
+      .setAlpha(look.sunAlpha * this.skyClear())
       .setTint(lerpColor(0xffffff, 0xff9c5a, Math.max(0, 1 - sun.height * 2.4)));
     const moon = moonArc(this.clock.minute);
     this.moonImg
       .setPosition(Math.round(moon.x * W), Math.round(horizonY - moon.height * (horizonY - topY)))
-      .setAlpha(look.moonAlpha);
+      .setAlpha(look.moonAlpha * this.skyClear());
 
     for (const c of this.cloudImgs) {
       const x = ((c.x + (this.elapsed / 1000) * c.speed * (1 + 1.2 * this.weatherVis('windy'))) % (W + 80)) - 60;
@@ -4185,7 +4190,7 @@ export class LakeScene extends Phaser.Scene {
     if (look.starAlpha > 0.02) {
       for (const st of this.starPoints) {
         const tw = 0.55 + 0.45 * Math.sin(this.elapsed / 600 + st.phase);
-        const a = look.starAlpha * tw;
+        const a = look.starAlpha * tw * this.skyClear();
         sg.fillStyle(PAL.white, a).fillRect(st.x, st.y, 1, 1);
         if (st.big) {
           sg.fillStyle(PAL.white, a * 0.5);
@@ -4237,7 +4242,7 @@ export class LakeScene extends Phaser.Scene {
     const moonStr = look.moonAlpha * (moon.up ? 1 : 0);
     const useSun = sunStr >= moonStr;
     const body = useSun ? sun : moon;
-    const strength = (useSun ? sunStr : moonStr * 0.95) * (0.7 + 0.3 * Math.min(1, body.height * 1.6)) * still;
+    const strength = (useSun ? sunStr : moonStr * 0.95) * (0.7 + 0.3 * Math.min(1, body.height * 1.6)) * still * this.skyClear();
     if (strength < 0.04) return;
     const cx = body.x * W;
     const color = useSun ? lerpColor(0xfff3b4, look.skyBottom, 0.3) : 0xc4d4ff;
