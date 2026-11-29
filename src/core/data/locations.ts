@@ -125,6 +125,9 @@ export const OLD_QUARRY: Location = {
   checklistId: null,
   storyPlaceId: null,
   shop: OLD_QUARRY_STOCK,
+  // Clear water (slice 35c): the cast is aimed with the thumb, and shadows cruise over the ledge and the drop-off (never the pit).
+  aim: { minX: 30, maxX: 330, homeX: 256 },
+  shadowBands: ['ledge', 'dropoff'],
 };
 
 export const LOCATIONS: readonly Location[] = [QUIET_LAKE, RIVER_BEND, OLD_QUARRY];
