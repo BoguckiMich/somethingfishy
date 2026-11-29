@@ -4436,6 +4436,8 @@ export class LakeScene extends Phaser.Scene {
       bagSlots: SHOP.bagSlots,
       chip: rigChipView(this.player),
       lucky: luckyChargesOf(this.player),
+      // Beside the coin panel: on the rig chip's edge it sat on the hint line ("Hold to reel...").
+      luckyAt: { x: Math.round(this.coinLabel.x + this.coinLabel.width) + 4, y: Math.round(this.coinLabel.y + this.coinLabel.height / 2 - 8) },
       logFound: speciesCaught(this.player.log),
       logTotal: SPECIES.length,
       shopDot: this.shopDot,

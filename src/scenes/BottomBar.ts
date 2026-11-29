@@ -54,6 +54,8 @@ export interface BarView {
   shopDot?: boolean;
   /** Lucky stone charges left (slice 33, 1..5): a small pebble pip with the count sits on the rig chip's top edge; 0 or missing = hidden. */
   lucky?: number;
+  /** Where the pip's top-left goes (beside the coin panel, clear of the hint line); missing = on the rig chip's top edge. */
+  luckyAt?: { x: number; y: number };
 }
 
 /** The bottom bar: Bag (n/10), Shop, Log, the bait chip and the gear (settings). Drawn with Phaser; taps come from the scene. */
@@ -96,11 +98,11 @@ export class BottomBar {
   }
 
   /** The lucky stone pip (slice 33): a small flat pebble and the fights left, on the chip's top edge, right side. */
-  private drawLucky(g: Phaser.GameObjects.Graphics, chip: Phaser.Geom.Rectangle, n: number): void {
+  private drawLucky(g: Phaser.GameObjects.Graphics, chip: Phaser.Geom.Rectangle, n: number, at?: { x: number; y: number }): void {
     this.luckyLabel.setVisible(n > 0);
     if (n <= 0) return;
-    const bx = Math.round(chip.right - LUCKY_PIP.w);
-    const by = Math.round(chip.y - LUCKY_PIP.h + 2);
+    const bx = Math.round(at ? at.x : chip.right - LUCKY_PIP.w);
+    const by = Math.round(at ? at.y : chip.y - LUCKY_PIP.h + 2);
     g.fillStyle(PAL.outline).fillRect(bx, by, LUCKY_PIP.w, LUCKY_PIP.h);
     g.fillStyle(PAL.woodDark).fillRect(bx + 1, by + 1, LUCKY_PIP.w - 2, LUCKY_PIP.h - 2);
     // The pebble: a flat grey oval with a white glint, left of the number.
@@ -132,7 +134,7 @@ export class BottomBar {
         const by = r.y - 3;
         g.fillStyle(PAL.outline).fillRect(bx, by, 12, 12).fillStyle(PAL.gold).fillRect(bx + 1, by + 1, 10, 10).fillStyle(PAL.white, 0.8).fillRect(bx + 2, by + 2, 3, 3);
       }
-      if (id === 'bait') this.drawLucky(g, r, v.lucky ?? 0);
+      if (id === 'bait') this.drawLucky(g, r, v.lucky ?? 0, v.luckyAt);
     });
   }
 }
