@@ -867,6 +867,44 @@ things (Quiet Lake as today; River bend the river gear, slice 25g, and the spinn
 - Works at every place where she rests on the dock or landing (the same companion spot data).
 - Night polish (tester): at night she gets her own warmer, lighter tint (never white), a 1 px warm rim on her back, and a 2x cream rising "z"; a pet pops two small hearts; her name tag appears below her so it no longer covers Alex and Pajkel.
 
+### Slice 33: lucky stone, Pajkel chat, weekly quest (decided with the user 2026-11-29)
+Content first, polish later (user). Three parts, one branch `slice/33-shore-chat`, a commit per part.
+
+**A · Lucky stone (pebbles get a reason, user's idea)**
+- A 5-skip throw by Pajkel gives the **lucky stone**: the next **5 fights** are 10% steadier. Line: the gold band
+  is 10% wider (x1.10 around its centre, after the trophy cap, so trophies get it too). Classic: the sweet zone is
+  10% bigger. A charge is spent when a fish is hooked (a spinning strike that hands off to a fight counts), win or lose.
+- A new 5-skip refreshes the charges to 5; never stacks above 5. Saved as `luckyStone` (0-5, clamped on load).
+- Feedback: on gaining it a toast "Lucky stone! Steadier line for 5 fights" (the existing 5-skip cheer, bark and
+  glance stay); a small pebble pip with the count by the rig chip while charges remain; the Line gauge's gold band gets
+  a faint 1 px pale outline while the charm is active, so the wider band is explained.
+- Pebbles at the **River bend** too: the stones cluster on the near shore as at the lake (same companion shore outing),
+  touch-downs over river water only (never the gravel bar or the bank), rings may drift a little downstream.
+- Note: Line is already "too easy" (open decision); the charm is a multiplier, so it scales with the later retune.
+
+**B · Tap Pajkel to chat**
+- A tap on Pajkel (visible, on the dock or the stones, not asleep, not in a fight/show-off/panel) says one short line
+  in his speech bubble instead of only his name tag (the tag still shows on the very first tap ever, as a hint).
+- The line is picked by context, first match wins: a fish lost in the last 2 game minutes (consolation) -> a medal or
+  gold-star catch in the last 2 game minutes (praise) -> lucky stone active (teasing) -> bag full or nearly full ->
+  weather -> Bestia (asleep, fed today, mid-fetch) -> time of day -> place (lake / river) -> generic.
+- No repeat of the last 4 lines; 3 s cooldown (a tap inside it does nothing, no cast). Lines live in
+  `core/data/pajkelLines.ts` with the `{player} {companion} {dog} {place} {water}` placeholders; ~6 per bucket.
+  Generic now; the user adds personal lines to the same lists later.
+- **Welcome back:** on the first launch of a real day, ~3 s after the scene settles, Pajkel says one welcome line;
+  different lines for "yesterday" vs "3+ days away" and by time of day. Saved `welcomeDay`. Not if he is asleep in the car
+  (then he says it when he is back on the dock).
+
+**C · Weekly quest**
+- One bigger relaxed goal per week, resets on Monday (local real date, ISO week; guard like the dailies: a week's
+  reward is never paid twice). Shown as a wide card at the top of the notice board's quest tab, with progress and Claim.
+- Kinds (picked by what she can reach, seeded by the week): catch N different species this week (5-7), catch 30-40
+  fish, 3 gold-star catches, beat 2-3 personal bests, 2-3 fish at night, 4-6 fish at the River bend (only once it is open),
+  3-5 fish on a lure (only with the spinning rod). Aim: ~1.5-3 h of normal play across the week.
+- Reward: coins + rare bait (user): ~400-700 coins by kind and a bait bundle (glow bait x2, or 5 of a shop bait the
+  player does not own much of). An unclaimed finished quest is paid at the rollover, like the dailies.
+- No reroll. Tunables in `core/data/quests.ts` (`WEEKLY_TUNING`), rules in `core/quests/weekly.ts`.
+
 ### Ideas (not scheduled)
 - **Our own catch mechanic:** decided, see "Catch mechanic v2" above (slice 28).
 - **Feed Bestia (testers, 2026-11-26):** players want to feed the dog. Open questions: what (treats from the
