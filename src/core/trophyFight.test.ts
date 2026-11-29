@@ -102,8 +102,7 @@ describe('trophy fights are never won by doing nothing', () => {
       const good = share(id, gear, { delayMs: 150, noise: 0 });
       const sloppy = share(id, gear, { delayMs: 300, noise: 0.1 });
       expect(good, `${id} good`).toBeGreaterThanOrEqual(0.4);
-      // The Barbel King was eased on 2026-11-29 (the players lost every try): on carbon its sloppy share sits ~0.18 under good, so the gap is 0.15.
-      expect(sloppy, `${id} sloppy`).toBeLessThan(good - 0.15);
+      expect(sloppy, `${id} sloppy`).toBeLessThan(good - 0.2);
     }
   });
 });
