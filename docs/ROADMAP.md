@@ -1,6 +1,6 @@
 # Roadmap
 
-_Rewritten 2026-11-27 (was drafted 2026-11-24). Sources: the external adversarial review in
+_Updated 2026-11-29: slices 33-36 (lucky stone, Pajkel chat, weekly quest, log pages, the whole Old quarry M4, bag tiers) built and pushed while the user was away; trophy findability fixes (King at dawn, trophies roll before legendaries, Pajkel's window + bait nudges). Rewritten 2026-11-27 (was drafted 2026-11-24). Sources: the external adversarial review in
 [review/](review/) (00 verdict, 08 fix order, 10 consultants, 11 pitches), [HANDOFF.md](HANDOFF.md),
 the sims in [ECONOMY_SIM.md](ECONOMY_SIM.md) and [CATCH_MATH_AUDIT.md](CATCH_MATH_AUDIT.md), and git
 history on `main`. Design details live in [GAME_DESIGN.md](GAME_DESIGN.md), the story in
@@ -17,9 +17,9 @@ weeks, even if we stopped there.
 | Milestone | State |
 |---|---|
 | **M1 · Quiet Lake, complete** | **Done and played.** Story Q1-Q8, checklist, pacing rework, A1-A3 review fixes, camp life, shore fiddles. |
-| **M2 · Road trip: River Bend** | **Playable end to end.** Travel, art, current, 6 river fish, checklist + R1-R6, 3 trophies + the Ferryman, river gear. Left: spinning rod (32), weekly quest, Line difficulty revisit. |
+| **M2 · Road trip: River Bend** | **Playable end to end.** Travel, art, current, 6 river fish, checklist + R1-R6, 3 trophies + the Ferryman, river gear. Spinning rod (32), weekly quest + log pages (33, 34) done 2026-11-29; left: Line difficulty revisit. |
 | M3 · Ready for strangers | Not started (only the `src/i18n/en.ts` seed from A3 exists). |
-| M4 · Old quarry | Not started. |
+| M4 · Old quarry | **Built 2026-11-29** (slices 35a-35f: place, 5 new fish + burbot, clear water shadows + aimed cast, O1-O7 + Deep Time + moments + fossils, 3 trophies + the Ironjaw, quarry tackle; design in OLD_QUARRY.md). Being played. |
 | M4.5 · Make it yours | Not started. |
 | M5 · Sea pier, v2.0 public | Not started. |
 
