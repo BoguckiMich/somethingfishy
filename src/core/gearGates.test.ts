@@ -5,6 +5,7 @@ import { BAGS } from './data/bags';
 import { GEAR_GATES } from './data/gearGates';
 import { LINES, REELS } from './data/tackle';
 import { RIVER_GEAR_ITEMS } from './data/riverGear';
+import { QUARRY_GEAR_ITEMS } from './data/quarryGear';
 import { RODS } from './data/rods';
 import { LURES, SPIN_ROD } from './data/spinning';
 import { bundlesDone, gateFor, gateText, gearOpenedBy, gearUnlocked } from './gearGates';
@@ -26,7 +27,7 @@ describe('gear gates (slice 23a, reworked in balance A2)', () => {
     expect(GEAR_GATES.braided).toMatchObject({ count: 1, excluding: ['duck-tax', 'petrol'] });
     expect(GEAR_GATES.smooth).toMatchObject({ count: 1, excluding: ['duck-tax', 'petrol'] });
     for (const id of Object.keys(GEAR_GATES)) {
-      expect([...RODS, ...LINES, ...REELS, ...BAGS, ...RIVER_GEAR_ITEMS, SPIN_ROD, ...LURES].some((g) => g.id === id)).toBe(true);
+      expect([...RODS, ...LINES, ...REELS, ...BAGS, ...RIVER_GEAR_ITEMS, ...QUARRY_GEAR_ITEMS, SPIN_ROD, ...LURES].some((g) => g.id === id)).toBe(true);
     }
     for (const g of Object.values(GEAR_GATES)) if ('bundle' in g) expect(CHECKLIST.some((b) => b.id === g.bundle)).toBe(true);
   });

@@ -222,6 +222,9 @@ function normalizePlayer(v: unknown): PlayerState {
     // The river gear (slice 25g): each key only when owned (older saves have none).
     ...(p.riverFloat === true ? { riverFloat: true } : {}),
     ...(p.riverLead === true ? { riverLead: true } : {}),
+    // The quarry gear (slice 35f): each key only when owned.
+    ...(p.glasses === true ? { glasses: true } : {}),
+    ...(p.sinker === true ? { sinker: true } : {}),
     // Spinning (slice 32): each key only when there is something to keep (older saves have none). The rig is stored only as 'spin'.
     ...(p.spinRod === true ? { spinRod: true } : {}),
     ...(Object.keys(normalizeLures(p.lures)).length > 0 ? { lures: normalizeLures(p.lures) } : {}),

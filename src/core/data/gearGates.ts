@@ -15,6 +15,9 @@ const MAIN_ONLY = ['duck-tax', 'petrol'] as const;
 /** The river's coin-only bundle (Ferry Fare, 800 coins) never counts either, for the same reason as Petrol Money. */
 const RIVER_MAIN_ONLY = ['ferry-fare'] as const;
 
+/** The quarry's coin-only bundle (Gate Key Fund, 1500 coins) never counts either (slice 35f). */
+const QUARRY_MAIN_ONLY = ['gate-key-fund'] as const;
+
 export const GEAR_GATES: Readonly<Record<string, GearGate>> = {
   braided: { count: 1, excluding: MAIN_ONLY },
   smooth: { count: 1, excluding: MAIN_ONLY },
@@ -31,4 +34,7 @@ export const GEAR_GATES: Readonly<Record<string, GearGate>> = {
   spinrod: { count: 1, excluding: RIVER_MAIN_ONLY, place: 'river-bend' },
   wobbler: { count: 2, excluding: RIVER_MAIN_ONLY, place: 'river-bend' },
   jig: { count: 3, excluding: RIVER_MAIN_ONLY, place: 'river-bend' },
+  // Quarry gear (slice 35f): by finished quarry checklist bundles.
+  glasses: { count: 1, excluding: QUARRY_MAIN_ONLY, place: 'old-quarry' },
+  sinker: { count: 2, excluding: QUARRY_MAIN_ONLY, place: 'old-quarry' },
 };

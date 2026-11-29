@@ -6,6 +6,7 @@ import { RODS } from './rods';
 import { TREATS } from './treats';
 import { LINES, REELS } from './tackle';
 import { RIVER_GEAR_ITEMS } from './riverGear';
+import { QUARRY_GEAR_ITEMS } from './quarryGear';
 import { LURES, SPIN_ROD_ID } from './spinning';
 
 /** What one place's shop sells, as item ids by section (slice 29). Owned gear stays owned and usable everywhere; this only gates buying. */
@@ -44,14 +45,13 @@ export const RIVER_BEND_STOCK: ShopStock = {
   gearTitle: 'River tackle',
 };
 
-/** Old quarry (slice 35a): the basics only. The "Quarry tackle" section is there but empty until 35f (polarised glasses, deep sinker). Camp items stay at the lake. */
+/** Old quarry (slice 35a): the basics and the "Quarry tackle" section (polarised glasses, deep sinker; slice 35f). Camp items stay at the lake. */
 export const OLD_QUARRY_STOCK: ShopStock = {
   bait: BASIC_BAIT,
-  gear: [],
+  gear: QUARRY_GEAR_ITEMS.map((g) => g.id),
   camp: [],
   bags: SHOP_BAG_IDS,
   gearTitle: 'Quarry tackle',
-  gearEmpty: "W.'s quarry tackle comes later.",
 };
 
 /** Is this item id sold under this stock (any section)? */

@@ -13,6 +13,7 @@ import { poolAt, zoneAt, type Location } from './location';
 import type { Rng } from './random';
 import { randInt, randRange } from './random';
 import { speciesById } from './data/fish';
+import { QUARRY_GEAR } from './quarryGear';
 
 export const SHADOW_TUNING = {
   /** Shadows show from 07:00 to 19:00 (minutes of the in-game day). */
@@ -133,16 +134,19 @@ export interface ShadowEnv {
   minute: number;
   /** Today's weather; undefined = no weather (counts as sunny). */
   weather: WeatherId | undefined;
+  /** She wears the polarised glasses (slice 35f; the scene passes it only at the quarry): dawn and dusk shadows, no wind hiding. */
+  glasses?: boolean;
 }
 
-/** Do shadows show now (day, and no rain or fog)? */
-export function shadowsActive(minute: number, weather: WeatherId | undefined): boolean {
-  if (minute < SHADOW_TUNING.fromMinute || minute >= SHADOW_TUNING.toMinute) return false;
+/** Do shadows show now (day, and no rain or fog)? With the polarised glasses (slice 35f) dawn and dusk count too. */
+export function shadowsActive(minute: number, weather: WeatherId | undefined, glasses = false): boolean {
+  const day = minute >= SHADOW_TUNING.fromMinute && minute < SHADOW_TUNING.toMinute;
+  if (!day && !(glasses && QUARRY_GEAR.glassesExtraWindows.some(([from, to]) => minute >= from && minute < to))) return false;
   return weather !== 'rain' && weather !== 'fog';
 }
 
-/** How clearly the weather lets a shadow be seen, 0..1: sunny crisp, overcast faint, windy ripples hide it half the time (fading in and out), rain and fog hide it. */
-export function weatherClarity(weather: WeatherId | undefined, clockMs: number, phase: number): number {
+/** How clearly the weather lets a shadow be seen, 0..1: sunny crisp, overcast faint, windy ripples hide it half the time (fading in and out), rain and fog hide it. The glasses see through the wind's ripples (clarity as if calm). */
+export function weatherClarity(weather: WeatherId | undefined, clockMs: number, phase: number, glasses = false): number {
   switch (weather) {
     case 'rain':
     case 'fog':
@@ -150,6 +154,7 @@ export function weatherClarity(weather: WeatherId | undefined, clockMs: number, 
     case 'overcast':
       return SHADOW_TUNING.overcastClarity;
     case 'windy': {
+      if (glasses) return 1;
       const s = Math.sin(((clockMs / SHADOW_TUNING.windCycleMs) + phase) * Math.PI * 2);
       return Math.min(1, Math.max(0, 0.5 + 1.6 * s));
     }
@@ -159,8 +164,8 @@ export function weatherClarity(weather: WeatherId | undefined, clockMs: number, 
 }
 
 /** The 0..1 value the renderer draws a shadow with: its own fade times the weather's clarity. */
-export function shadowVisibility(state: ShadowsState, shadow: Shadow, weather: WeatherId | undefined): number {
-  return shadow.life * weatherClarity(weather, state.clockMs, shadow.phase);
+export function shadowVisibility(state: ShadowsState, shadow: Shadow, weather: WeatherId | undefined, glasses = false): number {
+  return shadow.life * weatherClarity(weather, state.clockMs, shadow.phase, glasses);
 }
 
 /** The drawn length (px) of a shadow for a fish of `lengthCm`: 10 px for the smallest, 24 px for a big pike. */
@@ -231,7 +236,7 @@ export function forceShadows(state: ShadowsState, env: ShadowEnv, rng: Rng, n: n
 export function tickShadows(state: ShadowsState, dtMs: number, env: ShadowEnv, rng: Rng): ShadowsState {
   const dt = dtMs / 1000;
   state.clockMs += dtMs;
-  const active = shadowsActive(env.minute, env.weather) && env.field.bands.length > 0;
+  const active = shadowsActive(env.minute, env.weather, env.glasses === true) && env.field.bands.length > 0;
 
   if (active) {
     if (!state.seeded) {
@@ -328,6 +333,9 @@ export interface SightHit {
   /** Landed right on its head: it darts off. */
   spook: boolean;
 }
+
+/** The "show it the bait" radius: 22 px, 30 px with the polarised glasses (slice 35f). The spook radius never changes. */
+export const lureRadius = (glasses: boolean): number => (glasses ? QUARRY_GEAR.glassesLureRadiusPx : SIGHT_TUNING.lureRadiusPx);
 
 /** The nearest castable shadow within `radiusPx` of (`x`,`y`), or undefined. `spook` when it is within the spook radius. */
 export function sightAt(state: ShadowsState, x: number, y: number, radiusPx: number = SIGHT_TUNING.lureRadiusPx): SightHit | undefined {

@@ -28,7 +28,7 @@ export function gateText(itemId: string, p: PlayerState): string {
   if (!gate) return '';
   if ('bundle' in gate) return `Finish ${bundleById(gate.bundle)?.name ?? 'a checklist bundle'} (${CHECKLIST_WHERE})`;
   const have = Math.min(gate.count, countedDone(gate, p));
-  if (gate.place) return `Unlocks after ${gate.count} river checklist ${gate.count === 1 ? 'bundle' : 'bundles'} (${have}/${gate.count})`;
+  if (gate.place) return `Unlocks after ${gate.count} ${gate.place === 'old-quarry' ? 'quarry' : 'river'} checklist ${gate.count === 1 ? 'bundle' : 'bundles'} (${have}/${gate.count})`;
   return `Finish ${gate.count === 1 ? 'a main bundle' : `${gate.count} main bundles`} ${have}/${gate.count} (${CHECKLIST_WHERE})`;
 }
 

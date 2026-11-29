@@ -56,13 +56,12 @@ describe('Old quarry as data (slice 35a)', () => {
 });
 
 describe('Old quarry shop', () => {
-  it('sells the basics and nothing else: an empty "Quarry tackle" section with its line, no camp items', () => {
+  it('sells the basics and the "Quarry tackle" section (glasses, sinker, slice 35f), no camp items', () => {
     const s = OLD_QUARRY.shop;
     expect(s.bait).toEqual(BASIC_BAIT);
-    expect(s.gear).toEqual([]);
+    expect(s.gear).toEqual(['glasses', 'sinker']);
     expect(s.camp).toEqual([]);
     expect(s.gearTitle).toBe('Quarry tackle');
-    expect(s.gearEmpty).toBe("W.'s quarry tackle comes later.");
     for (const id of BASIC_BAIT) expect(sold(s, id)).toBe(true);
     for (const id of ['carbon', 'float', 'spinrod', 'campfire', 'glow']) expect(sold(s, id), id).toBe(false);
   });
