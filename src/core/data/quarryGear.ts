@@ -13,7 +13,7 @@ export interface QuarryGearItem {
 }
 
 export const QUARRY_GEAR_ITEMS: readonly QuarryGearItem[] = [
-  { id: 'glasses', name: 'Polarised glasses', price: 1000, effect: 'Cut the glare: shadows show at dawn and dusk too, wind cannot hide them, and they notice a bait from further away', flag: 'glasses' },
+  { id: 'glasses', name: 'Polarised glasses', price: 1000, effect: 'Shadows show at dawn and dusk too, wind cannot hide them, and the bait is noticed from further off', flag: 'glasses' },
   { id: 'sinker', name: 'Deep sinker', price: 1200, effect: 'Gets the bait right down into the pit: it bites sooner there', flag: 'sinker' },
 ];
 
