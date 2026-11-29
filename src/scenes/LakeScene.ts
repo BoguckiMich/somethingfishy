@@ -72,6 +72,7 @@ import { showTrophyCard } from '../ui/trophyCard';
 import { campfireKey, ensureTrophyBoardTexture, windsockKey } from '../art/textures';
 import { BOWL_SIZE } from '../art/bowlArt';
 import { checkFeed, feedDog, fedToday } from '../core/feeding';
+import { shoreHitBoxes } from '../art/hitBoxes';
 import { TENT_APEX, TENT_DOOR, tentDoorHalf, BED_FRONT_FROM, BED_SIZE, CAMPFIRE_FLAME, CAMPFIRE_FRAMES, CAMPFIRE_SIZE, POLE_ANCHOR, POLE_SIZE, TENT_ANCHOR, TENT_SIZE } from '../art/campArt';
 import { SOCK_ORIGIN_X } from '../art/campLayout';
 import { catchJingle } from '../core/catchSound';
@@ -323,19 +324,11 @@ function rollStoryDelay(): number {
   return STORY_TUNING.delayMs.min + Math.random() * (STORY_TUNING.delayMs.max - STORY_TUNING.delayMs.min);
 }
 
-/** The tap areas of a place's shore things: finger-sized boxes around the spots. */
+/** The tap areas of a place's shore things (the boxes are pure, in art/hitBoxes.ts). */
 function hitRects(sp: Spots): { car: Phaser.Geom.Rectangle; sign: Phaser.Geom.Rectangle; crate: Phaser.Geom.Rectangle; trophy: Phaser.Geom.Rectangle; stones: Phaser.Geom.Rectangle | null; bed: Phaser.Geom.Rectangle; bowl: Phaser.Geom.Rectangle } {
-  return {
-    // The stones: the picture plus a thumb of room (not past the dock's left edge, x 116). The bed (on the dock, slice 31): its picture and a thumb of room to the left, front and back; its right edge stops short of the bait crate's box.
-    stones: sp.stones ? new Phaser.Geom.Rectangle(sp.stones.x - 12, sp.stones.y - 12, Math.min(STONES_SIZE.w + 24, 118 - (sp.stones.x - 12)), STONES_SIZE.h + 26) : null,
-    bed: new Phaser.Geom.Rectangle(sp.camp.bed.x - 4, sp.camp.bed.y - 5, BED_SIZE.w + 4, BED_SIZE.h + 9),
-    // The food bowl (slice 30): its picture and a generous thumb of room all round (clear of the car's box above and the bottom bar below).
-    bowl: new Phaser.Geom.Rectangle(sp.bowl.x - 16, sp.bowl.y - 2, BOWL_SIZE.w + 32, BOWL_SIZE.h + 22),
-    car: new Phaser.Geom.Rectangle(sp.carHit.x, sp.carHit.y, sp.carHit.w, sp.carHit.h),
-    sign: new Phaser.Geom.Rectangle(sp.sign.x - 28, sp.sign.y - 60, 60, 62), // the dock's end (x 244) stays clear
-    crate: new Phaser.Geom.Rectangle(sp.crate.x - 22, sp.crate.y - 34, 44, 44),
-    trophy: new Phaser.Geom.Rectangle(sp.trophy.x - 28, sp.trophy.y - 46, 56, 48),
-  };
+  const rect = (b: { x: number; y: number; w: number; h: number }) => new Phaser.Geom.Rectangle(b.x, b.y, b.w, b.h);
+  const b = shoreHitBoxes(sp);
+  return { car: rect(b.car), sign: rect(b.sign), crate: rect(b.crate), trophy: rect(b.trophy), stones: b.stones ? rect(b.stones) : null, bed: rect(b.bed), bowl: rect(b.bowl) };
 }
 
 /** A pebble in the air (slice 26, route 26b): its skips, the touch-down points on the water (from `pebbleRoute`), where it starts, how long it has flown and how many touch-downs are done. */
@@ -2767,7 +2760,10 @@ export class LakeScene extends Phaser.Scene {
         const base = sg.from.y + (sg.to.y - sg.from.y) * t;
         const y = Math.round(base - Math.sin(Math.PI * t) * sg.arc);
         if (start > 0 || t > 0.15) pixelEllipse(g, x, Math.round(base) + 1, 1.5, 0.6, 0x000000, 0.25); // its shadow on the water
-        g.fillStyle(tintFx(PAL.stoneLight), 1).fillRect(x, y, 2, 2);
+        // The pebble itself (slice 39): a 3 x 3 stone with a 1 px dark outline all round (corners left out, so it is a round-ish 5 x 5) and a light top pixel.
+        g.fillStyle(tintFx(PAL.outline), 1).fillRect(x - 1, y - 2, 3, 5).fillRect(x - 2, y - 1, 5, 3);
+        g.fillStyle(tintFx(PAL.stoneLight), 1).fillRect(x - 1, y - 1, 3, 3);
+        g.fillStyle(tintFx(PAL.white), 1).fillRect(x, y - 1, 1, 1);
         return;
       }
       start += sg.ms;

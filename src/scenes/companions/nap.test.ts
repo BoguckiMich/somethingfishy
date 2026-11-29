@@ -6,6 +6,7 @@ import {
   FIRE_SPOT,
   coversFire,
   NAP_TUNING,
+  SPIN_MS,
   PLAY_AREA,
   createCompanions,
   companionEvent,
@@ -74,6 +75,30 @@ function sessionEndsInNap(): { s: Companions; rng: () => number } {
   expect(runUntil(s, dayBed, rng, () => s.mode === 'returning')).toBeGreaterThan(0);
   return { s, rng };
 }
+
+describe('a nap never cuts a play game short (slice 39)', () => {
+  it.each([
+    ['at night', nightBed],
+    ['by day when the roll says nap', dayBed],
+  ])('%s: they play every round and the whole happy spin before they walk back', (_label, ctx) => {
+    for (const seed of [1, 4, 9]) {
+      const rng = ctx.night ? seededRng(seed) : napRoll;
+      const s = createCompanions(seededRng(seed));
+      startPlayNow(s);
+      let spinMs = 0;
+      let ticks = 0;
+      while (s.mode !== 'returning' && ticks++ < 8000) {
+        expect(s.mode, 'play runs until the spin is over').toBe('play');
+        if (s.play.phase === 'spin') spinMs += 50;
+        tickCompanions(s, 50, ctx, rng);
+      }
+      expect(s.mode).toBe('returning');
+      expect(s.roundsDone, 'at least two fetch rounds were played').toBeGreaterThanOrEqual(2);
+      expect(spinMs, 'the happy spin ran to its end').toBeGreaterThanOrEqual(SPIN_MS - 100);
+      expect(s.napWant).toBe(true);
+    }
+  });
+});
 
 describe('Bestia naps in her bed on the dock (slices 27 and 31)', () => {
   it('after the spin the session ends: they walk back (no trip to the grass bed) and she settles in the dock bed', () => {

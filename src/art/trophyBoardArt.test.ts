@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TRANSPARENT } from './pixelGrid';
-import { RIVER_SLOT_IDS, slotsFor, TROPHY_BOARD_SIZE, TROPHY_SLOT_IDS, trophyBoardKey, trophyBoardSprite } from './trophyBoardArt';
+import { fishMini } from './fishVariants';
+import { QUARRY_SLOT_IDS, RIVER_SLOT_IDS, slotsFor, TROPHY_BOARD_SIZE, TROPHY_SLOT_IDS, trophyBoardKey, trophyBoardSprite } from './trophyBoardArt';
 
 describe('trophy board art (slice 23d)', () => {
   it('is the same size with nothing or everything mounted, and has solid pixels', () => {
@@ -35,5 +36,17 @@ describe('trophy board art (slice 23d)', () => {
   it('keys by the set of mounted slots, whatever the order or extras', () => {
     expect(trophyBoardKey(['mossback', 'goldenTench'])).toBe(trophyBoardKey(['goldenTench', 'mossback', 'carp']));
     expect(trophyBoardKey([])).not.toBe(trophyBoardKey(['pale']));
+  });
+});
+
+describe('trophy board minis (slice 39)', () => {
+  it('every mounted fish, with its 1 px outline, fits inside its 17 x 9 slot', () => {
+    for (const ids of [TROPHY_SLOT_IDS, RIVER_SLOT_IDS, QUARRY_SLOT_IDS]) {
+      for (const id of ids) {
+        const fish = fishMini(id, 13);
+        expect(fish.width + 2, id).toBeLessThanOrEqual(17);
+        expect(fish.height + 2, id).toBeLessThanOrEqual(9);
+      }
+    }
   });
 });

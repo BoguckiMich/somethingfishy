@@ -61,14 +61,18 @@ interface RodColours {
   joint: number;
   /** Optional stripe near the handle. */
   stripe?: number;
+  /** The blank: a segmented cane (node bands every few px), a smooth blank (one ferrule), or a slim 1 px blank. */
+  blank: 'cane' | 'smooth' | 'slim';
+  /** The reel: ring, the spool face (lit top row, shaded bottom row) and the crank (arm and a bright knob). */
   reel: number;
-  reelDark: number;
   reelHi: number;
+  reelDark: number;
+  knob: number;
 }
 
 /**
- * A rod running from the lower left to the upper right, a small reel hanging under it and a crank.
- * Thick (2 px) up to the middle, then a thin tip; joints are darker pixels.
+ * A rod running from the lower left to the upper right, a small reel hanging under it and a crank (slice 39: each blank and reel reads
+ * on its own at 16 px). The reel is a 4 x 4 ring with a 2 x 2 spool face, on a foot under the rod, and a crank with a bright knob.
  */
 function rodSprite(c: RodColours): Sprite {
   const p = painter();
@@ -78,32 +82,44 @@ function rodSprite(c: RodColours): Sprite {
       p.set(x, y, c.handle);
       p.set(x + 1, y, c.handle);
     } else if (x <= 10) {
-      const joint = x === 7 || x === 10;
       const stripe = c.stripe && (x === 4 || x === 5);
-      p.set(x, y, stripe ? c.stripe! : joint ? c.joint : c.hi);
-      p.set(x + 1, y, stripe ? c.stripe! : joint ? c.joint : c.body);
+      if (c.blank === 'cane') {
+        const node = x === 6 || x === 9;
+        p.set(x, y, node ? c.joint : c.hi); // a node is a darker band across the cane
+        p.set(x + 1, y, node ? c.joint : c.body);
+        if (node) p.set(x + 2, y - 1, c.joint); // with a small knuckle that sticks out on the top edge
+      } else if (c.blank === 'smooth') {
+        const joint = x === 10;
+        p.set(x, y, stripe ? c.stripe! : joint ? c.joint : c.hi);
+        p.set(x + 1, y, stripe ? c.stripe! : joint ? c.joint : c.body);
+      } else {
+        p.set(x, y, stripe ? c.stripe! : c.body);
+        if (x > 5 && x % 3 === 0) p.set(x + 1, y, c.hi); // a glint now and then
+      }
     } else {
-      p.set(x, y, c.hi);
+      p.set(x, y, c.blank === 'slim' ? c.body : c.hi);
     }
   }
-  // The reel: a small round body under the rod, a darker spool in the middle, and a crank with a knob.
-  for (let y = 7; y <= 13; y++) {
-    for (let x = 4; x <= 12; x++) {
-      const r = Math.hypot(x - 8, y - 10);
-      if (r <= 2.6) p.set(x, y, r < 0.9 ? c.reelDark : c.reel);
-    }
-  }
-  p.set(7, 9, c.reelHi);
-  p.set(11, 10, c.reelDark);
-  p.set(12, 10, c.reelDark);
-  p.set(12, 11, c.reelDark);
+  // The reel: a foot under the rod, a 4 x 4 round ring, a two-tone spool face, and a crank with a knob.
+  p.set(6, 9, c.reel);
+  for (const [x, y] of [[7, 9], [8, 9], [6, 10], [9, 10], [6, 11], [9, 11], [7, 12], [8, 12]]) p.set(x, y, c.reel);
+  p.set(7, 10, c.reelHi);
+  p.set(8, 10, c.reelHi);
+  p.set(7, 11, c.reelDark);
+  p.set(8, 11, c.reelDark);
+  p.set(10, 10, c.reelDark);
+  p.set(10, 11, c.reelDark);
+  p.set(11, 11, c.knob);
   return p.done();
 }
 
 const ROD_ART: Record<string, RodColours> = {
-  bamboo: { handle: PAL.woodDark, hi: PAL.sandLight, body: PAL.sand, joint: PAL.sandDark, reel: PAL.stoneLight, reelDark: PAL.stoneDark, reelHi: PAL.white },
-  fiberglass: { handle: PAL.woodDark, hi: PAL.strawLight, body: PAL.straw, joint: PAL.strawDark, reel: PAL.stoneLight, reelDark: PAL.stoneDark, reelHi: PAL.white },
-  carbon: { handle: PAL.teeLight, hi: PAL.stone, body: PAL.stoneDark, joint: PAL.outlineSoft, stripe: PAL.red, reel: PAL.stone, reelDark: PAL.stoneDark, reelHi: PAL.white },
+  // Bamboo: a tan cane with dark node bands, a small brass-and-wood reel.
+  bamboo: { handle: PAL.woodDark, hi: PAL.sandLight, body: PAL.sand, joint: PAL.wood, blank: 'cane', reel: PAL.woodDark, reelHi: PAL.gold, reelDark: PAL.woodLight, knob: PAL.gold },
+  // Fiberglass: a smooth bright yellow blank with one ferrule, a steel reel with a red crank.
+  fiberglass: { handle: PAL.woodDark, hi: PAL.strawLight, body: PAL.straw, joint: PAL.strawDark, blank: 'smooth', reel: PAL.stoneDark, reelHi: PAL.white, reelDark: PAL.stoneLight, knob: PAL.red },
+  // Carbon: a dark slim blank with a red wrap, a dark reel with a silver spool.
+  carbon: { handle: PAL.teeLight, hi: PAL.stone, body: PAL.tee, joint: PAL.outlineSoft, stripe: PAL.red, blank: 'slim', reel: PAL.teeLight, reelHi: PAL.stoneLight, reelDark: PAL.stone, knob: PAL.redLight },
 };
 
 interface SpoolColours {
@@ -531,7 +547,7 @@ export function sinkerIconSprite(): Sprite {
 
 /** The spinning rod (slice 32): a slim green rod with a gold stripe and a bigger, fixed-spool reel. */
 export function spinRodIconSprite(): Sprite {
-  return rodSprite({ handle: PAL.woodDark, hi: PAL.pineLight, body: PAL.pine, joint: PAL.pineDark, stripe: PAL.gold, reel: PAL.stoneLight, reelDark: PAL.stoneDark, reelHi: PAL.white });
+  return rodSprite({ handle: PAL.woodDark, hi: PAL.pineLight, body: PAL.pine, joint: PAL.pineDark, stripe: PAL.gold, blank: 'smooth', reel: PAL.stoneDark, reelHi: PAL.white, reelDark: PAL.stoneLight, knob: PAL.gold });
 }
 
 /** The spinner (slice 32): a silver blade turning on a wire above a red bead and body, a treble hook below. */
