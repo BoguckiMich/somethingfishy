@@ -34,6 +34,22 @@ export interface RareRule {
   where: string;
 }
 
+/**
+ * Pajkel's plain nudge when a trophy's place, weather and time of day are right now and it is not caught yet (added 2026-11-29: the players
+ * never found the Barbel King). Said once per window (real hour + time of day); the rest of the rule (band, bait, distance) is in the words.
+ */
+export const TROPHY_NOW_LINES: Record<string, string> = {
+  goldenTench: 'Rain at first or last light... deep water. Gold weather.',
+  mossback: 'Fog! Corn, and cast far out. 30 m or more.',
+  silverGhost: 'Sunny noon. Maggots in the shallows, quick!',
+  lantern: 'Rainy night on the riffle. Maggots. Watch for lights.',
+  barbelKing: "Grey sky, grey light... the king's hour. Bend pool, fish strip!",
+  ferryPike: 'Wind on the rope! Cast right under it, 18 to 26 m.',
+  oldCopper: 'Grey dawn. Corn on the ledge, close in.',
+  glassPike: 'Sunny day. Cast near a shadow at the drop-off.',
+  miner: 'Rain at night. Fish strip in the pit. The Miner works now.',
+};
+
 export const RARE_TUNING = {
   /** Chance per landed cast, inside all the conditions, that the rare fish replaces the normal pick. */
   chance: 0.2,
@@ -66,7 +82,7 @@ export const RARE_RULES: readonly RareRule[] = [
     speciesId: 'lantern', placeId: RIVER_ID, weather: 'rain', times: ['night'], bandId: 'riffle', baitId: 'maggots', where: 'The riffle · rain · night · maggots',
   },
   {
-    speciesId: 'barbelKing', placeId: RIVER_ID, weather: 'overcast', times: ['dusk'], bandId: 'pool', baitId: 'strip', where: 'The bend pool · overcast · dusk · fish strip',
+    speciesId: 'barbelKing', placeId: RIVER_ID, weather: 'overcast', times: ['dawn', 'dusk'], bandId: 'pool', baitId: 'strip', where: 'The bend pool · overcast · dawn or dusk · fish strip',
   },
   {
     speciesId: 'ferryPike', placeId: RIVER_ID, weather: 'windy', times: ['day'], bandId: 'seam', minDistanceM: FERRY_PIKE_BAND.fromM, maxDistanceM: FERRY_PIKE_BAND.toM, where: 'Under the ferry rope, 18 to 26 m · windy · day',
@@ -103,8 +119,8 @@ export const PAJKEL_HINT_LINES: Record<string, readonly string[]> = {
   // The river's (slice 25f): Pajkel hints at the Barbel King; the Lantern's and the Ferry pike's hints come on the notice board and in a paper boat.
   barbelKing: [
     'W. told me about an old king in the bend pool. White whiskers, he said.',
-    "The old barbel eats at dusk, when the sky can't make up its mind.",
-    'Overcast, dusk, the deep bend. And something that smells of fish.',
+    "The old barbel eats at dawn or dusk, when the sky can't make up its mind.",
+    'Overcast, dawn or dusk, the deep bend. And something that smells of fish.',
   ],
   ferryPike: [
     'Hear the rope? Something hunts under it when the wind shakes it.',

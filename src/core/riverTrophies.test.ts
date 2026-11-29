@@ -7,7 +7,7 @@ import { weatherEffects } from './daily/weather';
 import { ferryCreak, ferryWindowOpen } from './eerie';
 import { rollHookedFish } from './fish';
 import { placesOf, whereWhen } from './fishLog';
-import { boardIds, boardShows, normalizeTrophies, rareCanSpawn, rollRare, type RareCast } from './rare';
+import { boardIds, boardShows, normalizeTrophies, rareCanSpawn, rollRare, trophyWindowNow, type RareCast } from './rare';
 import { ferrymanCanSpawn, inFerrymanWindow, rollLegendary, slipsAway } from './legendary';
 import { seededRng } from './random';
 import { poolAt, zoneAt } from './location';
@@ -45,7 +45,7 @@ describe('Rainbow trout "Lantern": rain + night + riffle + maggots', () => {
   });
 });
 
-describe('The Barbel King: overcast + dusk + bend pool + fish strip', () => {
+describe('The Barbel King: overcast + dawn or dusk + bend pool + fish strip', () => {
   it('needs every condition', () => {
     expect(rareCanSpawn('barbelKing', KING)).toBe(true);
     expect(rareCanSpawn('barbelKing', { ...KING, weather: 'rain' })).toBe(false);
@@ -54,6 +54,21 @@ describe('The Barbel King: overcast + dusk + bend pool + fish strip', () => {
     expect(rareCanSpawn('barbelKing', { ...KING, bandId: 'seam' })).toBe(false);
     expect(rareCanSpawn('barbelKing', { ...KING, baitId: 'corn' })).toBe(false);
     expect(rareCanSpawn('barbelKing', { ...KING, baitId: undefined })).toBe(false);
+  });
+  it('also bites at dawn, 05:00 to 06:59 (2026-11-29: the players never found it at dusk alone)', () => {
+    expect(rareCanSpawn('barbelKing', { ...KING, minute: hm(5) })).toBe(true);
+    expect(rareCanSpawn('barbelKing', { ...KING, minute: hm(6, 59) })).toBe(true);
+    expect(rareCanSpawn('barbelKing', { ...KING, minute: hm(7) })).toBe(false);
+  });
+  it("Pajkel's window nudge: place, weather and time right, not caught yet", () => {
+    const none = () => false;
+    expect(trophyWindowNow(RIVER_ID, 'overcast', hm(18, 30), none)).toBe('barbelKing');
+    expect(trophyWindowNow(RIVER_ID, 'overcast', hm(5, 30), none)).toBe('barbelKing');
+    expect(trophyWindowNow(RIVER_ID, 'overcast', hm(12), none)).toBeUndefined();
+    expect(trophyWindowNow(RIVER_ID, 'overcast', hm(18, 30), (id) => id === 'barbelKing')).toBeUndefined();
+    expect(trophyWindowNow(LAKE_ID, 'overcast', hm(18, 30), none)).toBeUndefined();
+    expect(trophyWindowNow(RIVER_ID, 'windy', hm(12), none)).toBe('ferryPike');
+    expect(trophyWindowNow(RIVER_ID, undefined, hm(18, 30), none)).toBeUndefined();
   });
   it('dusk is 18:00 to 19:59', () => {
     expect(rareCanSpawn('barbelKing', { ...KING, minute: hm(18) })).toBe(true);

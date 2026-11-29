@@ -66,6 +66,22 @@ export function rollRare(c: RareCast, rng: Rng): Species | undefined {
   return undefined;
 }
 
+/**
+ * The trophy whose place, weather and time of day hold right now (band, bait, distance and shadow left out: those are hers to choose), and that is
+ * not caught yet; the first in board order, or undefined. Pajkel says its TROPHY_NOW_LINES nudge once per window.
+ */
+export function trophyWindowNow(placeId: string, weather: WeatherId | undefined, minute: number, caught: (speciesId: string) => boolean): string | undefined {
+  if (!weather) return undefined;
+  const m = ((minute % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+  for (const rule of RARE_RULES) {
+    if (rule.placeId !== placeId || rule.weather !== weather || caught(rule.speciesId)) continue;
+    if (rule.times && !rule.times.includes(timeOfDay(m))) continue;
+    if (rule.hours && !(m >= rule.hours.from * 60 && m < rule.hours.to * 60)) continue;
+    return rule.speciesId;
+  }
+  return undefined;
+}
+
 // ---- The trophy board ----
 
 /** The biggest one caught of a trophy, and the real date it was caught. */

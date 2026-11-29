@@ -64,8 +64,8 @@ import { beginFight, holdFight, CATCH_STYLES, type CatchStyle } from '../core/fi
 import { LINE_FIGHT_TUNING } from '../core/data/lineFight';
 import { inGold, lineGearOf, surgeLevel, warnLevel } from '../core/lineFight';
 import { isLegendary, isTrophy, speciesById, SPECIES } from '../core/data/fish';
-import { BOAT_NOTE, HINT_GAP_MS, PAJKEL_HINT_FISH, PAJKEL_HINT_LINES, RARE_TUNING, TROPHY_TEXT } from '../core/data/rare';
-import { addTrophy, boardIds, boardShows, fullBoard } from '../core/rare';
+import { BOAT_NOTE, HINT_GAP_MS, PAJKEL_HINT_FISH, PAJKEL_HINT_LINES, RARE_TUNING, TROPHY_NOW_LINES, TROPHY_TEXT } from '../core/data/rare';
+import { addTrophy, boardIds, boardShows, fullBoard, trophyWindowNow } from '../core/rare';
 import { showTrophyCard } from '../ui/trophyCard';
 import { campfireKey, ensureTrophyBoardTexture, windsockKey } from '../art/textures';
 import { BOWL_SIZE } from '../art/bowlArt';
@@ -485,6 +485,8 @@ export class LakeScene extends Phaser.Scene {
   /** Ms until the second-chance night blink starts (-1: its conditions do not hold now). */
   private secondBlinkMs = -1;
   private storyTimerMs = rollStoryDelay();
+  /** The trophy window Pajkel last nudged about (day, time of day, weather hour, species), so he says it once per window. */
+  private trophyNudgeKey = '';
   /** The due chapter is holding its timer (the night blink before Pajkel is in the car). */
   private storyWaiting = false;
   private storyLineMs = 0;
@@ -1742,6 +1744,16 @@ export class LakeScene extends Phaser.Scene {
       this.setPlayer({ ...this.player, weatherSeen: this.weatherKey });
       this.companions.say(pickLine(weatherLinesFor(wid, this.clock.minute)));
       this.storyLineMs = Math.max(this.storyLineMs, 4000);
+    }
+    // A trophy's weather and time are right now (2026-11-29, nobody found the Barbel King): Pajkel says plainly what to do, once per window.
+    if (wid && this.elapsed > 6000 && calmKind && !this.panel && !this.nameCardOpen && !this.sleepFade && this.companions.state.bubble === null && this.pajCanSpeak() && this.storyLineMs <= 0) {
+      const id = trophyWindowNow(this.loc.id, wid, this.clock.minute, (sp) => !!this.player.log[sp]);
+      const key = id ? `${this.clock.day}:${timeOfDay(this.clock.minute)}:${this.weatherKey}:${id}` : '';
+      if (id && key !== this.trophyNudgeKey && TROPHY_NOW_LINES[id]) {
+        this.trophyNudgeKey = key;
+        this.companions.say(TROPHY_NOW_LINES[id]);
+        this.storyLineMs = Math.max(this.storyLineMs, 5000);
+      }
     }
     // Pajkel hints at Old Mossback now and then while idle (slice 23d), more often on a foggy day; not once it is caught.
     if (this.hintLineMs < 0) this.hintLineMs = this.hintGap();

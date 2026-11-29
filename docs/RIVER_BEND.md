@@ -92,7 +92,7 @@ river; perch and pike can turn up in the river's slow pool). The fish log stays 
 **Rare trophy fish (like golden tench / Old Mossback / silver ghost):**
 - **Rainbow trout "Lantern"**: a trout with glowing spots; **rain + night + riffle + maggots**. Hint:
   "When it rains after dark, the riffle lights up like a window."
-- **The Barbel King**: a huge old barbel with a white moustache; **overcast + dusk + bend pool + fish strip**.
+- **The Barbel King**: a huge old barbel with a white moustache; **overcast + dawn or dusk + bend pool + fish strip** (dawn added 2026-11-29: the players never found it; Pajkel now also says plainly when any trophy's weather and time are right, `TROPHY_NOW_LINES`).
   Hint: "The old king eats at dusk, when the sky can't make up its mind."
 - **Ferry pike**: a long pike that lives under the ferry rope; **windy + day + seam + any bait, cast exactly
   under the rope (18-26 m, widened 2026-11-26, decided; the whole seam, so the narrow 20-24 m band is gone)**. Hint: "Something hunts under the rope when the wind shakes it."
