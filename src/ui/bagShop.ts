@@ -57,7 +57,6 @@ import {
   sellOne,
   shopStartTab,
   type BagFish,
-  type Outcome,
   type PlayerState,
 } from '../core/inventory';
 import { COOK, SPICES, SPICE_JAR_USES, spiceById, type CookMethod, type SpiceId } from '../core/data/kitchen';
@@ -178,6 +177,8 @@ interface CardOptions {
   locked?: string;
   /** A checklist gate (slice 23a): greyed card, a lock and what is missing, no button and no price button. */
   gate?: string;
+  /** A reason the Buy button is off although she has the coins (e.g. "jar is full"). */
+  blocked?: string;
 }
 
 /** A shop card: icon slot on the left, name + price + effect beside it, the Buy button underneath. */
@@ -199,7 +200,7 @@ function itemCard(o: CardOptions): HTMLElement {
     card.append(b);
   } else if (o.buy) {
     const buy = o.buy;
-    const b = woodButton('Buy', buy, { disabledReason: missing ? `need ${missing} more` : undefined, sfx: 'coin' });
+    const b = woodButton('Buy', buy, { disabledReason: missing ? `need ${missing} more` : o.blocked, sfx: 'coin' });
     b.style.cssText += ';width:100%';
     card.append(b);
   }
@@ -335,21 +336,46 @@ function kitchenList(p: PlayerState, now: number): HTMLElement | undefined {
   if (jobs.length === 0) return undefined;
   const wrap = el('div', '');
   wrap.append(sectionTitle('In the kitchen'));
-  for (const j of jobs) {
+  jobs.forEach((j, n) => {
     const row = el('div', `display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid ${COLORS.woodLight};font-size:${FS.body}px`);
-    row.append(iconSlot(j.method, 32), el('div', `flex:1;min-width:0;color:${COLORS.text}`, dishName(j)), el('div', `color:${COLORS.cream};white-space:nowrap`, realTimeText(jobLeft(j, now))));
+    const left = el('div', `color:${COLORS.cream};white-space:nowrap`, realTimeText(jobLeft(j, now)));
+    left.dataset.jobTime = String(n);
+    row.append(iconSlot(j.method, 32), el('div', `flex:1;min-width:0;color:${COLORS.text}`, dishName(j)), left);
     wrap.append(row);
-  }
+  });
   return wrap;
 }
 
 /** The bag: what she caught, its size and price, and the total value. Once there is fish, a footer sends her to the Shop (`goShop`). A fish she may cook has a Cook button. */
 export function openBagPanel(store: PlayerStore, onClose: () => void, goShop?: () => void, place: Location = QUIET_LAKE): PanelHandle {
   let timer: ReturnType<typeof setInterval> | undefined;
+  let jobsShown = 0;
+  const stopTimer = () => {
+    if (timer) clearInterval(timer);
+    timer = undefined;
+  };
+  // The times in the kitchen list tick down while the bag is open: only the time texts change each second; a finished or new job rebuilds the list.
+  const tick = () => {
+    const p = store.get();
+    const jobs = jobsOf(p);
+    if (jobs.length !== jobsShown) {
+      panel.refresh();
+      return;
+    }
+    const now = store.now?.();
+    if (now === undefined) return;
+    jobs.forEach((j, n) => {
+      const cell = document.querySelector<HTMLElement>(`[data-job-time="${n}"]`);
+      if (cell) cell.textContent = realTimeText(jobLeft(j, now));
+    });
+  };
   const panel: PanelHandle = openPanel(
-    `Bag (${store.get().bag.length}/${bagSlotsOf(store.get())})`,
+    () => `Bag (${store.get().bag.length}/${bagSlotsOf(store.get())})`,
     (body, _pinned, footer) => {
       const { bag } = store.get();
+      jobsShown = jobsOf(store.get()).length;
+      if (jobsShown > 0 && store.now) timer ??= setInterval(tick, 1000);
+      else stopTimer();
       if (bag.length === 0) body.append(emptyNote('The bag is empty. Go catch something!'));
       bag.forEach((f, i) => {
         const cook = store.now && cookable(store.get(), i, place.checklistId)
@@ -372,12 +398,10 @@ export function openBagPanel(store: PlayerStore, onClose: () => void, goShop?: (
       }
     },
     () => {
-      if (timer) clearInterval(timer);
+      stopTimer();
       onClose();
     },
   );
-  // The times in the kitchen list tick down while the bag is open.
-  if (jobsOf(store.get()).length > 0 && store.now) timer = setInterval(() => panel.refresh(), 1000);
   return panel;
 }
 
@@ -416,7 +440,7 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
   const stock = place.shop;
   let ownerNote = '';
   let tab: 'sell' | 'buy' = startTab ?? shopStartTab(store.get());
-  const apply = (r: Outcome, boughtId?: string) => {
+  const apply = (r: { ok: boolean; state: PlayerState }, boughtId?: string) => {
     store.set(r.state);
     if (r.ok && boughtId) popId = boughtId;
   };
@@ -572,8 +596,9 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
               price: sp.price,
               effect: `${SPICE_JAR_USES} uses. ${sp.effect}`,
               coins: p.coins,
+              blocked: (() => { const t = buySpice(p, sp.id, stock); return !t.ok && t.error === 'jarFull' ? 'jar is full' : undefined; })(),
               buy: () => {
-                apply(buySpice(store.get(), sp.id, stock) as unknown as Outcome, sp.id);
+                apply(buySpice(store.get(), sp.id, stock), sp.id);
                 panel.refresh();
               },
             }),
