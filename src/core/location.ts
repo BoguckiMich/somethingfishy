@@ -1,5 +1,6 @@
 import type { TimeOfDay } from './clock';
 import type { RiverCurrent } from './current';
+import type { AimRange } from './casting';
 import type { ShopStock } from './data/shopStock';
 
 /** The depth class of a zone that species and rare-fish rules are written against: a lake's shallow/deep, a river's riffle/seam count as shallow, its pool as deep. */
@@ -140,6 +141,10 @@ export interface Location {
   shop: ShopStock;
   /** Moving water (slice 25c): the bobber drifts to the eddy and the fights surge more. Absent = still water (Quiet Lake). */
   current?: RiverCurrent;
+  /** Clear water (slice 35c): the cast lands toward the x where the thumb pressed. Absent = the fixed line (Quiet Lake, the River bend). */
+  aim?: AimRange;
+  /** Clear water (slice 35c): the band ids fish shadows cruise over by day (never the pit). Absent = no shadows. */
+  shadowBands?: readonly string[];
 }
 
 /** Returns the zone a bobber at `distanceM` lands in. Distances past the end clamp to the last zone. */

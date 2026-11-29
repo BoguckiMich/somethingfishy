@@ -1,4 +1,4 @@
-import { castDistance, chargePower, MIN_HOLD_MS } from './casting';
+import { aimCastX, castDistance, chargePower, MIN_HOLD_MS } from './casting';
 import type { CatchBarState, FishProfile } from './catchBar';
 import type { TimeOfDay } from './clock';
 import { speciesById } from './data/fish';
@@ -14,6 +14,8 @@ import { poolAt, zoneAt, type Location, type ZoneId } from './location';
 import type { Rng } from './random';
 import { randInt, randRange } from './random';
 import { SPIN_ROD } from './data/spinning';
+import { SIGHT_TUNING, type SightHit } from './shadows';
+import { weightG } from './fish';
 import { newSpin, pressSpin, releaseSpin, snapFate, tickSpin, type SpinEnv, type SpinState } from './spinning';
 
 /**
@@ -23,25 +25,28 @@ import { newSpin, pressSpin, releaseSpin, snapFate, tickSpin, type SpinEnv, type
  */
 export type FishingState =
   | { kind: 'idle' }
-  | { kind: 'charging'; heldMs: number }
+  /** `pressX` (slice 35c, aimed casts only): the screen x the thumb pressed at. */
+  | { kind: 'charging'; heldMs: number; pressX?: number }
   /** `lure` (slice 32): a spinning cast, the lure id; absent = the float rig. */
-  | { kind: 'casting'; power: number; distanceM: number; zone: ZoneId; lure?: string }
+  /** `aimX` (slice 35c, clear water only): the screen x the bobber lands at; absent = the fixed line. */
+  | { kind: 'casting'; power: number; distanceM: number; zone: ZoneId; lure?: string; aimX?: number }
   /** Bobber in the water. `untilMs` counts down to the next nibble or the real bite. `drift` (slice 25c, moving water only: 0 landed .. 1 settled in the eddy) is carried through every state after, so the bobber stays where it is. */
-  | { kind: 'waiting'; distanceM: number; zone: ZoneId; hooked: HookedFish; untilMs: number; nibblesLeft: number; hadNibble: boolean; drift?: number }
+  | { kind: 'waiting'; distanceM: number; zone: ZoneId; hooked: HookedFish; untilMs: number; nibblesLeft: number; hadNibble: boolean; drift?: number; aimX?: number; /** The shadow (id) this cast showed the bait to: a sight cast (slice 35c). */ sight?: number }
   /** The real bite: the bobber is under and the player must tap within `windowLeftMs`. */
-  | { kind: 'bite'; distanceM: number; zone: ZoneId; hooked: HookedFish; windowLeftMs: number; drift?: number }
+  | { kind: 'bite'; distanceM: number; zone: ZoneId; hooked: HookedFish; windowLeftMs: number; drift?: number; aimX?: number; sight?: number }
   /** The fight. Classic: holding raises the catch-bar zone; `bar.holding` mirrors the player's thumb. Line style (slice 28): `line` carries the fight and `bar` is an inert placeholder (core/fight.ts). */
-  | { kind: 'fighting'; distanceM: number; zone: ZoneId; hooked: HookedFish; fish: FishProfile; bar: CatchBarState; line?: LineFightState; lucky?: boolean; drift?: number; /** Hooked on this lure (slice 32). */ lure?: string }
+  | { kind: 'fighting'; distanceM: number; zone: ZoneId; hooked: HookedFish; fish: FishProfile; bar: CatchBarState; line?: LineFightState; lucky?: boolean; drift?: number; aimX?: number; sight?: number; /** Hooked on this lure (slice 32). */ lure?: string }
   /** The show-off: the fish is held up. A press (after a short guard) or the timer ends it. */
-  | { kind: 'caught'; distanceM: number; zone: ZoneId; hooked: HookedFish; fish: FishProfile; shownMs: number }
+  | { kind: 'caught'; distanceM: number; zone: ZoneId; hooked: HookedFish; fish: FishProfile; shownMs: number; sight?: number }
   /** The fish got away: the line hangs slack for a moment, then the normal reel-in follows. */
-  | { kind: 'lost'; distanceM: number; ageMs: number; drift?: number }
-  | { kind: 'retrieving'; distanceM: number; drift?: number }
+  | { kind: 'lost'; distanceM: number; ageMs: number; drift?: number; aimX?: number }
+  | { kind: 'retrieving'; distanceM: number; drift?: number; aimX?: number }
   /** The spinning retrieve (slice 32, core/spinning.ts): the lure is in the water and the thumb reels (down) or pauses (up). `distanceM` and `zone` follow the lure. */
   | { kind: 'spinning'; distanceM: number; zone: ZoneId; spin: SpinState };
 
 export type FishingInput =
-  | { type: 'press' }
+  /** `x` (slice 35c): where the thumb pressed, in screen pixels; only an aimed place reads it. */
+  | { type: 'press'; x?: number }
   | { type: 'release' }
   /** The browser took the touch away (pointercancel, long-press menu, leaving the canvas on a phone): charging stops with no cast, a held fight press lets go. */
   | { type: 'cancel' }
@@ -83,6 +88,8 @@ export interface SessionContext {
   fishOverride?: FishProfile;
   /** How long the show-off lasts (default FIGHT_TUNING.showOffMs); the scene lengthens it for a new species. */
   showOffMs?: number;
+  /** Clear water (slice 35c): the shadow near where the bobber landed (screen x, distance in m), if any. Absent = none. Only a place with `aim` asks. */
+  sight?: (x: number, distanceM: number) => SightHit | undefined;
   /** Dev flag: forces the species that bites. */
   speciesOverride?: string;
 }
@@ -125,7 +132,10 @@ export function fightGear(gear: BarGear, baitId: string | undefined): BarGear {
 }
 
 /** The drift of a state, as a spread for the next state (nothing at still water, so Quiet Lake's states are what they always were). */
-const driftOf = (state: { drift?: number }): { drift?: number } => (state.drift !== undefined ? { drift: state.drift } : {});
+const driftOf = (state: { drift?: number; aimX?: number }): { drift?: number; aimX?: number } => ({ ...(state.drift !== undefined ? { drift: state.drift } : {}), ...(state.aimX !== undefined ? { aimX: state.aimX } : {}) });
+
+/** The sight cast of a state, as a spread for the next one (slice 35c; nothing at the lake and the river). */
+const sightOf = (state: { sight?: number }): { sight?: number } => (state.sight !== undefined ? { sight: state.sight } : {});
 
 /** Is this a spin cast (slice 32)? The rig must be spin AND a lure chosen; the id of the lure, or undefined for a float cast. */
 const spinLure = (ctx: SessionContext): string | undefined => (ctx.rig?.() === 'spin' ? ctx.lureId?.() : undefined);
@@ -164,10 +174,10 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
   switch (state.kind) {
     case 'idle':
       if (input.type !== 'press' || (ctx.canCast && !ctx.canCast())) return same(state);
-      return same({ kind: 'charging', heldMs: 0 });
+      return same({ kind: 'charging', heldMs: 0, ...(ctx.location.aim && input.x !== undefined ? { pressX: input.x } : {}) });
 
     case 'charging':
-      if (input.type === 'tick') return same({ kind: 'charging', heldMs: state.heldMs + input.dtMs });
+      if (input.type === 'tick') return same({ ...state, heldMs: state.heldMs + input.dtMs });
       if (input.type === 'cancel') return same(INITIAL_STATE);
       if (input.type === 'release') {
         // Too short a hold is a tap: back to idle, no cast and (the bait is used on the cast event) no bait spent.
@@ -176,8 +186,10 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
         const lure = spinLure(ctx);
         const distanceM = castDistance(power, lure ? SPIN_ROD : ctx.rod);
         const zone = zoneAt(ctx.location, distanceM).fishZone;
+        // Clear water (slice 35c): a float cast lands toward where the thumb pressed.
+        const aimX = !lure && ctx.location.aim && state.pressX !== undefined ? aimCastX(state.pressX, ctx.location.aim) : undefined;
         return {
-          state: { kind: 'casting', power, distanceM, zone, ...(lure ? { lure } : {}) },
+          state: { kind: 'casting', power, distanceM, zone, ...(lure ? { lure } : {}), ...(aimX !== undefined ? { aimX } : {}) },
           events: [{ type: 'cast', distanceM, zone, locationId: ctx.location.id, ...(lure ? { lure } : {}) }],
         };
       }
@@ -190,7 +202,7 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
       // The fish is chosen as the bobber lands: its species shapes the wait (shy fish nibble more).
       const bait = ctx.baitId?.();
       const fx = ctx.weatherFx?.();
-      const hooked = rollHookedFish(
+      const rolled = rollHookedFish(
         state.zone,
         ctx.timeOfDay(),
         ctx.rng,
@@ -201,23 +213,34 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
         fx,
         poolAt(ctx.location, state.distanceM),
       );
-      return same({
-        kind: 'waiting',
-        distanceM: state.distanceM,
-        zone: state.zone,
-        hooked,
-        untilMs: randRange(ctx.rng, ...BITE_TUNING.firstWaitMs) * firstWaitFactor(bait, state.zone) * (fx?.waitFactor ?? 1) * (fx?.zoneWaitFactor[state.zone] ?? 1),
-        nibblesLeft: randInt(ctx.rng, ...speciesById(hooked.speciesId)!.nibbles),
-        hadNibble: false,
-        ...(ctx.location.current ? { drift: 0 } : {}),
-      });
+      // Clear water (slice 35c): a bobber that lands near a shadow shows it the bait (a bite sooner, and often that very fish); right on it, it spooks.
+      const hit = ctx.location.aim && ctx.sight ? ctx.sight(state.aimX ?? ctx.location.aim.homeX, state.distanceM) : undefined;
+      const lured = hit && !hit.spook ? hit : undefined;
+      const events: GameEvent[] = hit ? [{ type: hit.spook ? 'shadowSpooked' : 'shadowLured', id: hit.id }] : [];
+      const theSpecies = lured && !ctx.speciesOverride && ctx.rng() < SIGHT_TUNING.speciesChance ? speciesById(lured.speciesId) : undefined;
+      const hooked: HookedFish = theSpecies && lured ? { speciesId: theSpecies.id, lengthCm: lured.lengthCm, weightG: weightG(theSpecies, lured.lengthCm) } : rolled;
+      return {
+        state: {
+          kind: 'waiting',
+          distanceM: state.distanceM,
+          zone: state.zone,
+          hooked,
+          untilMs: randRange(ctx.rng, ...BITE_TUNING.firstWaitMs) * firstWaitFactor(bait, state.zone) * (fx?.waitFactor ?? 1) * (fx?.zoneWaitFactor[state.zone] ?? 1) * (lured ? SIGHT_TUNING.waitMul : 1),
+          nibblesLeft: randInt(ctx.rng, ...speciesById(hooked.speciesId)!.nibbles),
+          hadNibble: false,
+          ...(ctx.location.current ? { drift: 0 } : {}),
+          ...(state.aimX !== undefined ? { aimX: state.aimX } : {}),
+          ...(lured ? { sight: lured.id } : {}),
+        },
+        events,
+      };
 
     case 'waiting': {
       if (input.type === 'press') {
         // Reeling in before the bite. If a fish was already nibbling, it gets scared off.
         return {
           state: { kind: 'retrieving', distanceM: state.distanceM, ...driftOf(state) },
-          events: state.hadNibble ? [{ type: 'fishEscaped', reason: 'tooEarly' }] : [],
+          events: [...(state.hadNibble ? [{ type: 'fishEscaped', reason: 'tooEarly' } as const] : []), ...(state.sight !== undefined ? [{ type: 'shadowReleased', id: state.sight } as const] : [])],
         };
       }
       if (input.type !== 'tick') return same(state);
@@ -244,8 +267,8 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
         };
       }
       return {
-        state: { kind: 'bite', distanceM: state.distanceM, zone: state.zone, hooked: state.hooked, windowLeftMs: BITE_TUNING.hookWindowMs, ...drifted },
-        events: settled ? [{ type: 'bite' }, { type: 'driftSettled' }] : [{ type: 'bite' }],
+        state: { kind: 'bite', distanceM: state.distanceM, zone: state.zone, hooked: state.hooked, windowLeftMs: BITE_TUNING.hookWindowMs, ...drifted, ...(state.aimX !== undefined ? { aimX: state.aimX } : {}), ...sightOf(state) },
+        events: [{ type: 'bite' }, ...(state.sight !== undefined ? [{ type: 'shadowTook', id: state.sight } as const] : []), ...(settled ? [{ type: 'driftSettled' } as const] : [])],
       };
     }
 
@@ -255,7 +278,7 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
         const lucky = ctx.lucky?.() ?? false;
         const fight = beginFight(ctx.catchStyle?.() ?? 'classic', fish, fightGear(ctx.barGear, ctx.baitId?.()), ctx.rng, state.distanceM, state.hooked.speciesId, fightEveryMul(ctx.location.current, ctx.weatherFx?.()?.id === 'rain', fish.slipAfterMs !== undefined), lucky);
         return {
-          state: { kind: 'fighting', distanceM: state.distanceM, zone: state.zone, hooked: state.hooked, fish, ...fight, ...driftOf(state) },
+          state: { kind: 'fighting', distanceM: state.distanceM, zone: state.zone, hooked: state.hooked, fish, ...fight, ...driftOf(state), ...sightOf(state) },
           events: [{ type: 'hooked', zone: state.zone, ...(lucky ? { lucky: true } : {}) }],
         };
       }
@@ -277,7 +300,7 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
       const { zone, fish, distanceM, hooked } = state;
       if (outcome.kind === 'caught') {
         return {
-          state: { kind: 'caught', distanceM, zone, hooked, fish, shownMs: 0 },
+          state: { kind: 'caught', distanceM, zone, hooked, fish, shownMs: 0, ...sightOf(state) },
           events: [
             {
               type: 'fishCaught',
@@ -290,6 +313,7 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
               weightG: hooked.weightG,
               ...(outcome.perfect ? { perfect: true } : {}),
               ...(state.lure ? { lure: state.lure } : {}),
+              ...(state.sight !== undefined ? { sight: true } : {}),
             },
           ],
         };

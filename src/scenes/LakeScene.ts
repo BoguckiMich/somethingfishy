@@ -51,7 +51,9 @@ import { fadeView, newSleepFade, tickSleepFade, type SleepFade } from '../core/s
 import { showMapPanel } from '../ui/mapPanel';
 import { canOpenMap, napAvailable, openPlaceIds } from '../core/carMap';
 import { showNapCard } from '../ui/napCard';
-import { castDistance, chargePower } from '../core/casting';
+import { aimCastX, castDistance, chargePower } from '../core/casting';
+import { forceShadows, lureShadow, newShadows, releaseShadow, shadowField, sightAt, spookShadow, takeShadow, tickShadows, weatherClarity, castable, type Shadow, type ShadowEnv, type ShadowField } from '../core/shadows';
+import { ShadowView } from './ShadowView';
 import { advanceClock, daylight, formatClock, NEW_GAME_CLOCK, timeOfDay, type GameClock } from '../core/clock';
 import { FISH_PATTERNS, type FishProfile } from '../core/catchBar';
 import { beginFight, holdFight, CATCH_STYLES, type CatchStyle } from '../core/fight';
@@ -201,6 +203,9 @@ const Z = {
   uiPanel: 30,
   uiText: 31,
 };
+
+/** Pajkel's first-shadow line waits this long after the scene opens, so the arrival lines are not replaced (slice 35c). */
+const SHADOW_LINE_AFTER_MS = 9000;
 
 /** Dock posts standing in the water: [centre x, base y]. */
 const POST_BASES: [number, number][] = [
@@ -380,6 +385,7 @@ export class LakeScene extends Phaser.Scene {
     riverGear: () => riverGearOf(this.player),
     catchStyle: () => this.catchStyleNow(),
     lucky: () => luckyChargesOf(this.player) > 0,
+    sight: (x, distanceM) => sightAt(this.shadows, x, distanceToY(distanceM)),
   };
   /** A DOM panel (bag, shop) or the bag-full card is open: the lake waits. */
   private panel: PanelHandle | null = null;
@@ -612,6 +618,14 @@ export class LakeScene extends Phaser.Scene {
   private ropeFx?: Phaser.GameObjects.Graphics;
   /** The Old quarry's gate, boulders and shimmer (slice 35a); only there. */
   private quarryView?: QuarryView;
+  /** The quarry's fish shadows (slice 35c): the pure state, the field they swim in, and the drawing. */
+  private shadows = newShadows();
+  private shadowView?: ShadowView;
+  private shadowArea?: ShadowField;
+  /** The last catch was a sight catch (a cast that showed the bait to a shadow, slice 35c): 35d's checklist and 35e's Glass pike read it. */
+  private catchSight = false;
+  /** Dev flag ?shadows=N: put N shadows in the water at the next update (slice 35c). */
+  private devShadows: { n: number; fish?: string } | null = null;
   private riverStreaks: Streak[] = [];
   private riverGlints: RiffleGlint[] = [];
   /** The river's flow clock: real time scaled by the weather, so a rain shower speeds the streaks up without a jump. */
@@ -874,6 +888,11 @@ export class LakeScene extends Phaser.Scene {
       const distanceM = Number(params.get('dist')) > 0 ? Number(params.get('dist')) : this.state.distanceM;
       this.state = { ...this.state, distanceM, zone: zoneAt(this.loc, distanceM).fishZone, ...(this.loc.current ? { drift: 0 } : {}) };
     }
+    // Dev-only (slice 35c): ?debug=waiting&aim=<x> puts the dev line at that screen x (clamped like a real aimed cast); ?shadows=N puts N shadows in the water now (&shadowFish=<species id> makes them that fish).
+    const aimParam = Number(params.get('aim'));
+    if (this.state.kind === 'waiting' && this.loc.aim && params.get('aim') !== null && Number.isFinite(aimParam)) this.state = { ...this.state, aimX: aimCastX(aimParam, this.loc.aim) };
+    const shadowsParam = Number(params.get('shadows'));
+    if (params.get('shadows') !== null && Number.isFinite(shadowsParam)) this.devShadows = { n: Math.max(0, Math.min(3, Math.floor(shadowsParam))), fish: params.get('shadowFish') ?? undefined };
     this.syncRod();
     this.syncQuestsNow();
     // Dev-only: ?qdone=1 finishes the first quest (see the Claim button).
@@ -982,7 +1001,7 @@ export class LakeScene extends Phaser.Scene {
         this.state = { ...this.state, shownMs: FIGHT_TUNING.showOffGuardMs };
       }
       companionPress(this.companions.state, this.state.kind);
-      this.send({ type: 'press' });
+      this.send({ type: 'press', x: pointer.worldX });
     });
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
       // A press that started on a shore object and never became a charge: released on it, it is the object's action.
@@ -1109,7 +1128,7 @@ export class LakeScene extends Phaser.Scene {
       this.objDown = null;
       this.swallowUp = false;
       companionPress(this.companions.state, this.state.kind);
-      this.send({ type: 'press' }); // the meter starts from zero here
+      this.send({ type: 'press', x: p.worldX }); // the meter starts from zero here
     }
   }
 
@@ -1174,6 +1193,7 @@ export class LakeScene extends Phaser.Scene {
     this.updateFetchRounds();
     this.updateFeeding();
     this.updateSpinGear();
+    this.updateShadows(deltaMs);
     if (this.debugToastInMs !== null && (this.debugToastInMs -= deltaMs) <= 0) {
       this.debugToastInMs = null;
       this.showToast('Quest done! +40 coins, +5 worms');
@@ -1847,7 +1867,7 @@ export class LakeScene extends Phaser.Scene {
     }
     // A fish hooked at the river fights from where the drifted bobber was (slice 25c).
     if (next.kind === 'fighting' && (prev.kind === 'bite' || prev.kind === 'spinning')) {
-      const spot = this.driftSpot(prev.kind === 'bite' ? prev.drift : prev.spin.drift);
+      const spot = this.driftSpot(prev.kind === 'bite' ? prev.drift : prev.spin.drift, prev.kind === 'bite' ? prev.aimX : undefined);
       this.fightFrom = spot.x === BOBBER_X && spot.dy === 0 ? null : { x: spot.x, dy: spot.dy };
     } else if (next.kind !== 'fighting') {
       this.fightFrom = null;
@@ -2158,6 +2178,21 @@ export class LakeScene extends Phaser.Scene {
         vibrate(HAPTICS.nibble);
         sound.play('nibble');
         break;
+      case 'shadowLured':
+      case 'shadowSpooked': {
+        // The state is still the casting one: the splash is where the bobber landed.
+        const x = 'aimX' in s && s.aimX !== undefined ? s.aimX : BOBBER_X;
+        const y = distanceToY(distanceM);
+        if (e.type === 'shadowLured') lureShadow(this.shadows, e.id, x, y);
+        else spookShadow(this.shadows, e.id, x, y);
+        break;
+      }
+      case 'shadowTook':
+        takeShadow(this.shadows, e.id);
+        break;
+      case 'shadowReleased':
+        releaseShadow(this.shadows, e.id, Math.random);
+        break;
       case 'bite':
         this.addRipple(distanceM, true);
         vibrate(HAPTICS.bite);
@@ -2174,6 +2209,7 @@ export class LakeScene extends Phaser.Scene {
         sound.play('slack');
         break;
       case 'fishCaught':
+        this.catchSight = e.sight === true;
         vibrate(HAPTICS.caught);
         this.noteCatch({ speciesId: e.speciesId, lengthCm: e.lengthCm, weightG: e.weightG }, e.zone, true, e.perfect === true, (this.state as { distanceM?: number }).distanceM, e.lure !== undefined);
         sound.play(catchJingle({ outcome: this.catchOutcome.kind, star: this.catchStar, perfect: this.catchPerfect, trophy: this.catchTrophy !== 'none', slips: slipsAway(e.speciesId) }));
@@ -2224,7 +2260,7 @@ export class LakeScene extends Phaser.Scene {
   }
 
   private addRipple(distanceM: number, big: boolean): void {
-    const spot = this.driftSpot('drift' in this.state ? this.state.drift : undefined);
+    const spot = this.driftSpot('drift' in this.state ? this.state.drift : undefined, 'aimX' in this.state ? this.state.aimX : undefined);
     this.ripples.push({ x: spot.x, y: distanceToY(distanceM) + spot.dy, age: 0, big });
   }
 
@@ -2902,6 +2938,11 @@ export class LakeScene extends Phaser.Scene {
     img(river ? TEX.riverLanding : quarry ? TEX.quarryShelf : TEX.dock, this.spots.dock.x, this.spots.dock.y, Z.dock);
     // The quarry's rusted gate, boulders and water shimmer (no dock posts there: the shelf is rock).
     if (quarry) this.quarryView = new QuarryView(this, Z.nearShore, Z.waterFx, (i) => this.worldImgs.push(i));
+    // The fish shadows (slice 35c) swim under the shimmer (waterFx + 0.2) and above the water and its reflection.
+    if (this.loc.shadowBands) {
+      this.shadowArea = shadowField(this.loc, distanceToY, 30, 330, (x, y) => onQuarryWater(Math.round(x), Math.round(y), 4));
+      this.shadowView = new ShadowView(this, Z.waterFx + 0.1);
+    }
     if (river) {
       // W.'s hut on the near bank at the right, behind the sign and the windsock; the boulders along the bank and in the riffle; the rope post on the landing's left edge.
       img(TEX.hut, HUT_FEET.x - HUT_SIZE.w / 2, HUT_FEET.y - HUT_SIZE.h, Z.nearShore + 0.5);
@@ -3943,6 +3984,7 @@ export class LakeScene extends Phaser.Scene {
     const rainVis = this.weatherVis('rain');
     if (rainVis > 0) this.drawRainRipples(g, sparkleColor, lightLevel, still * rainVis);
     // The quarry's clear water: slow shimmer bands, fewer in rain, fog and wind (the surface is broken up) and none in the still calm.
+    this.shadowView?.draw(this.shadows, (sh: Shadow) => this.shadowClarity(sh.life, sh.phase), (c: number) => multiply(c, look.worldTint));
     this.quarryView?.draw(t, lightLevel * still * (1 - 0.7 * rainVis) * (1 - 0.5 * this.weatherVis('fog')), sparkleColor);
 
     // Glitter under whichever body is up: short twinkling sparkles, densest at the horizon.
@@ -4149,9 +4191,51 @@ export class LakeScene extends Phaser.Scene {
     }
   }
 
+  /** The last catch was a sight catch (slice 35c); the checklist of 35d and the Glass pike of 35e read it. */
+  lastCatchSight(): boolean {
+    return this.catchSight;
+  }
+
+  /** What the shadows need to know about the world right now (slice 35c). */
+  private shadowEnv(): ShadowEnv {
+    return { field: this.shadowArea!, location: this.loc, timeOfDay: timeOfDay(this.clock.minute), minute: this.clock.minute, weather: this.weatherId() };
+  }
+
+  /** How strongly a shadow with this fade (`life`) shows: the weathers' clarity mixed by how much of each is on screen, so a change of weather crossfades. */
+  private shadowClarity(life: number, phase: number): number {
+    let shown = 0;
+    let c = 0;
+    for (const id of WEATHER_IDS) {
+      const v = this.weatherVis(id);
+      shown += v;
+      c += v * weatherClarity(id, this.shadows.clockMs, phase);
+    }
+    return life * (c + Math.max(0, 1 - shown));
+  }
+
+  /** The quarry's shadows swim on, a lured one that is no longer waited for is let go, and Pajkel says his line at the first one (slice 35c). */
+  private updateShadows(deltaMs: number): void {
+    if (!this.shadowView || !this.shadowArea) return;
+    if (this.devShadows) {
+      forceShadows(this.shadows, this.shadowEnv(), Math.random, this.devShadows.n, this.devShadows.fish);
+      this.devShadows = null;
+    }
+    tickShadows(this.shadows, deltaMs, this.shadowEnv(), Math.random);
+    const lureId = this.state.kind === 'waiting' ? this.state.sight : undefined;
+    for (const sh of this.shadows.shadows) if (sh.mode === 'lured' && sh.id !== lureId) releaseShadow(this.shadows, sh.id, Math.random);
+    // The arrival lines (the weather's, the welcome) come first; a line said over theirs would replace them.
+    if (this.elapsed < SHADOW_LINE_AFTER_MS) return;
+    if (isSeen(this.player.seen, 'shadows') || this.panel || this.travel || this.companions.state.bubble !== null || !this.pajCanSpeak()) return;
+    if (this.state.kind !== 'idle' && this.state.kind !== 'waiting') return;
+    if (!this.shadows.shadows.some((sh) => castable(sh) && this.shadowClarity(sh.life, sh.phase) > 0.35)) return;
+    this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, 'shadows') });
+    this.companions.say(EN.shadowLine);
+  }
+
   /** Where a drifting bobber sits (slice 25c): `x` along its run from the landing to the eddy, `dy` the band's bend offset there so it stays in its band. Still water: the landing column. */
-  private driftSpot(drift: number | undefined): { x: number; dy: number } {
-    if (drift === undefined || !this.loc.current) return { x: BOBBER_X, dy: 0 };
+  private driftSpot(drift: number | undefined, aimX?: number): { x: number; dy: number } {
+    // Clear water (slice 35c): the aimed cast lands in its own column (no current there, so no drift).
+    if (drift === undefined || !this.loc.current) return { x: aimX ?? BOBBER_X, dy: 0 };
     const x = Phaser.Math.Linear(BOBBER_X, EDDY_X, driftPos(drift));
     return { x, dy: bandBendY(x) };
   }
@@ -4179,12 +4263,12 @@ export class LakeScene extends Phaser.Scene {
       const targetY = distanceToY(s.distanceM);
       const tip = this.rodTip();
       const y = Phaser.Math.Linear(tip.y, targetY, t) - Math.sin(Math.PI * t) * (30 + s.distanceM * 2);
-      return { x: Phaser.Math.Linear(tip.x, BOBBER_X, t), y };
+      return { x: Phaser.Math.Linear(tip.x, s.aimX ?? BOBBER_X, t), y };
     }
     if (s.kind === 'waiting') {
       // Settled in the eddy (slice 25c): calmer, with a slow circular sway.
       const settled = s.drift !== undefined && s.drift >= 1;
-      const spot = this.driftSpot(s.drift);
+      const spot = this.driftSpot(s.drift, s.aimX);
       const bob = Math.round(Math.sin(this.elapsed / 400) * (settled ? 0.6 : 1.2) + (settled ? Math.sin(this.elapsed / 1300) * 0.9 : 0));
       const sway = settled ? Math.round(Math.cos(this.elapsed / 1300) * 1.5) : 0;
       // A nibble tugs the bobber down briefly.
@@ -4196,7 +4280,7 @@ export class LakeScene extends Phaser.Scene {
     if (s.kind === 'spinning') return lureScreenPos(s.spin.distanceM, s.spin.depth, this.driftSpot(s.spin.drift));
     if (s.kind === 'bite') {
       const shake = Math.round(Math.sin(this.elapsed / 30));
-      const spot = this.driftSpot(s.drift);
+      const spot = this.driftSpot(s.drift, s.aimX);
       return { x: spot.x + shake, y: distanceToY(s.distanceM) + spot.dy + 3 };
     }
     if (s.kind === 'fighting') {
@@ -4207,18 +4291,18 @@ export class LakeScene extends Phaser.Scene {
       const kick = Phaser.Math.Clamp(fishVel * 9, -10, 10);
       const jitter = Math.sin(this.elapsed / 45) * Math.min(2.5, 0.6 + Math.abs(fishVel) * 4);
       return {
-        x: BOBBER_X + Math.round((fish - 0.5) * 24 + kick * 0.6 + jitter),
+        x: (this.fightAnchor()?.x ?? BOBBER_X) + Math.round((fish - 0.5) * 24 + kick * 0.6 + jitter),
         y: distanceToY(s.distanceM) + 2 + Math.round((0.5 - fish) * 8 - kick * 0.5),
       };
     }
     if (s.kind === 'lost') {
       // Nothing pulls on it any more: it just floats and bobs.
-      const spot = this.driftSpot(s.drift);
+      const spot = this.driftSpot(s.drift, s.aimX);
       return { x: spot.x, y: distanceToY(s.distanceM) + spot.dy + Math.round(Math.sin(this.elapsed / 400) * 1.2) };
     }
     if (s.kind === 'retrieving') {
       const t = this.anim * this.anim; // ease-in: starts slow, speeds up
-      const spot = this.driftSpot(s.drift);
+      const spot = this.driftSpot(s.drift, s.aimX);
       return { x: Phaser.Math.Linear(spot.x, BOBBER_X, t), y: Phaser.Math.Linear(distanceToY(s.distanceM) + spot.dy, this.rodTip().y, t) };
     }
     return null;
@@ -4418,8 +4502,10 @@ export class LakeScene extends Phaser.Scene {
     const distanceM = castDistance(power, this.spinRodOut() ? SPIN_ROD : this.ctx.rod);
     const ly = Math.round(distanceToY(distanceM));
     const pulse = 1 + Math.sin(this.elapsed / 120) * 0.2;
-    pixelEllipse(g, BOBBER_X, ly, 8 * pulse, 2.5 * pulse, color, 0.95);
-    g.fillStyle(color).fillRect(BOBBER_X, ly, 1, 1);
+    // Clear water (slice 35c): the marker sits where the cast will land, under the thumb.
+    const lx = this.loc.aim && !this.spinRodOut() && this.state.kind === 'charging' && this.state.pressX !== undefined ? aimCastX(this.state.pressX, this.loc.aim) : BOBBER_X;
+    pixelEllipse(g, lx, ly, 8 * pulse, 2.5 * pulse, color, 0.95);
+    g.fillStyle(color).fillRect(lx, ly, 1, 1);
   }
 
   /** Warm panels behind the text labels. */

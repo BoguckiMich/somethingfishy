@@ -29,3 +29,22 @@ export function castDistance(power: number, rod: Rod): number {
   const p = Math.min(1, Math.max(MIN_POWER, power));
   return p * rod.maxCastM;
 }
+
+/** Where a place lets the cast be aimed sideways (slice 35c): the open-water span in screen x, and the column a plain cast lands in. */
+export interface AimRange {
+  minX: number;
+  maxX: number;
+  homeX: number;
+}
+
+/** A press this close to the home column (px) lands in it exactly, so a thumb that is "straight ahead" casts as ever. */
+export const AIM_SNAP_PX = 10;
+
+/**
+ * The screen x a cast lands at when the thumb pressed at `pressX` (slice 35c, the quarry's aimed cast): the press x clamped to the open
+ * water and rounded to a whole pixel, with a small dead zone round the home column. Pure; the hold still sets the distance.
+ */
+export function aimCastX(pressX: number, aim: AimRange): number {
+  const x = Math.round(Math.min(aim.maxX, Math.max(aim.minX, pressX)));
+  return Math.abs(x - aim.homeX) <= AIM_SNAP_PX ? aim.homeX : x;
+}

@@ -12,6 +12,15 @@ export type GameEvent =
   /** The bobber reached the eddy at the end of its drift (moving water, slice 25c). */
   | { type: 'driftSettled' }
   | { type: 'bite' }
+  // ---- Clear water (slice 35c): the scene moves the shadow ----
+  /** The bobber landed near a shadow: it turns toward it. */
+  | { type: 'shadowLured'; id: number }
+  /** The bobber landed right on a shadow: it darts off. */
+  | { type: 'shadowSpooked'; id: number }
+  /** The lured fish bit: its shadow is gone. */
+  | { type: 'shadowTook'; id: number }
+  /** The line was reeled in before the bite: the shadow swims on. */
+  | { type: 'shadowReleased'; id: number }
   | { type: 'hooked'; zone: ZoneId; lure?: string; /** The lucky stone made this fight steadier (slice 33): the scene spends a charge. */ lucky?: boolean }
   | { type: 'fishEscaped'; reason: 'tooEarly' | 'tooLate' }
   /** The catch bar was filled. `fightMs` is how long the fight took. */
@@ -28,6 +37,8 @@ export type GameEvent =
       perfect?: boolean;
       /** Caught on a lure (slice 32, the lure id); absent = the float rig. Quests count it; bait is not spent for it. */
       lure?: string;
+      /** A sight catch (slice 35c): the cast showed the bait to a fish shadow at the quarry. The checklist's Sight Unseen (35d) and the Glass pike (35e) read it. */
+      sight?: boolean;
     }
   /** The catch bar ran empty (classic), or the line went slack too long / snapped (line style, `snapped`). Slice 7 hooks losing the bait onto this. */
   | { type: 'fishLost'; zone: ZoneId; pattern: FishPattern; difficulty: number; speciesId: string; slipped?: boolean; snapped?: boolean; lure?: string }
