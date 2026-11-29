@@ -266,7 +266,7 @@ export function cheapestIndex(bag: BagFish[]): number {
   return best;
 }
 
-export type ShopError = 'needCoins' | 'bestRod' | 'bestLine' | 'bestReel' | 'badIndex' | 'emptyBag' | 'notSold' | 'needRod' | 'owned' | 'locked' | 'notSoldHere';
+export type ShopError = 'needCoins' | 'bestRod' | 'bestLine' | 'bestReel' | 'badIndex' | 'emptyBag' | 'notSold' | 'needRod' | 'owned' | 'locked' | 'notSoldHere' | 'onlyKeepers';
 export type Outcome =
   | { state: PlayerState; ok: true }
   | { state: PlayerState; ok: false; error: ShopError; /** Coins still missing, for 'needCoins'. */ missing?: number };
@@ -320,6 +320,15 @@ export function sellOne(state: PlayerState, index: number): Outcome {
 export function sellAll(state: PlayerState): Outcome {
   if (state.bag.length === 0) return fail(state, 'emptyBag');
   return { ok: true, state: withSale({ ...state, coins: state.coins + bagValue(state.bag), bag: [] }, bagValue(state.bag)) };
+}
+
+/** Sells the bag fish at these indexes in one go (slice 37: "Sell all" leaves the keepers). Counts as one sale for the quests. */
+export function sellSome(state: PlayerState, indexes: number[]): Outcome {
+  const pick = new Set(indexes);
+  const sold = state.bag.filter((_, i) => pick.has(i));
+  if (sold.length === 0) return fail(state, 'badIndex');
+  const coins = bagValue(sold);
+  return { ok: true, state: withSale({ ...state, coins: state.coins + coins, bag: state.bag.filter((_, i) => !pick.has(i)) }, coins) };
 }
 
 export function buyWorms(state: PlayerState, stock: ShopStock = QUIET_LAKE_STOCK): Outcome {

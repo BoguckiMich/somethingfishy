@@ -91,6 +91,8 @@ export interface SessionContext {
   fishOverride?: FishProfile;
   /** How long the show-off lasts (default FIGHT_TUNING.showOffMs); the scene lengthens it for a new species. */
   showOffMs?: number;
+  /** How long taps are ignored at the start of the show-off (default FIGHT_TUNING.showOffGuardMs); longer for a catch worth savouring (slice 37). */
+  showOffGuardMs?: number;
   /** Clear water (slice 35c): the shadow near where the bobber landed (screen x, distance in m), if any. Absent = none. Only a place with `aim` asks. */
   sight?: (x: number, distanceM: number) => SightHit | undefined;
   /** Dev flag: forces the species that bites. */
@@ -346,7 +348,7 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
     }
 
     case 'caught': {
-      if (input.type === 'press' && state.shownMs >= FIGHT_TUNING.showOffGuardMs) return same(INITIAL_STATE);
+      if (input.type === 'press' && state.shownMs >= (ctx.showOffGuardMs ?? FIGHT_TUNING.showOffGuardMs)) return same(INITIAL_STATE);
       if (input.type !== 'tick') return same(state);
       const shownMs = state.shownMs + input.dtMs;
       return same(shownMs >= (ctx.showOffMs ?? FIGHT_TUNING.showOffMs) ? INITIAL_STATE : { ...state, shownMs });

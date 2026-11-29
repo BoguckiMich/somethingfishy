@@ -14,6 +14,7 @@ import { treatsOf } from '../core/feeding';
 import { QUIET_LAKE } from '../core/data/locations';
 import type { Location } from '../core/location';
 import { bagTier } from '../core/data/stars';
+import { keeperReason, ordinaryValue, sellAllOrdinary, type KeeperReason } from '../core/keepers';
 import { RODS } from '../core/data/rods';
 import { NIGHT_KIT } from '../core/data/nightKit';
 import { CAMP_ITEMS } from '../core/data/camp';
@@ -53,7 +54,6 @@ import {
   nextLine,
   nextReel,
   nextRod,
-  sellAll,
   sellOne,
   shopStartTab,
   type BagFish,
@@ -92,7 +92,17 @@ function coinButtonLabel(button: HTMLButtonElement, prefix: string, n: number): 
   button.replaceChildren(prefix, spriteCanvas(coinSprite(), 16), String(n));
 }
 
-function fishRow(f: BagFish, action?: HTMLElement): HTMLElement {
+/** The little tag on a keeper's row (slice 37): the wood "Fits the checklist!" one, or a gold "Keep" pip for gold, medal and trophy fish. */
+function keeperPip(reason: KeeperReason): HTMLElement {
+  const checklist = reason === 'checklist';
+  const label = checklist ? 'Fits the checklist!' : reason === 'trophy' ? 'Keep: trophy' : reason === 'medal' ? 'Keep: medal' : 'Keep: gold';
+  const colors = checklist ? `background:${COLORS.woodLight};color:#f3e3bf;border:1px solid ${COLORS.outline}` : `background:${COLORS.gold};color:${COLORS.wood};border:1px solid ${COLORS.outline}`;
+  const pip = el('span', `font-size:${FS.small}px;padding:0 4px;white-space:nowrap;${colors}`, label);
+  pip.dataset.keeper = reason;
+  return pip;
+}
+
+function fishRow(f: BagFish, action?: HTMLElement, keeper?: KeeperReason): HTMLElement {
   const row = el('div', `display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid ${COLORS.woodLight}`);
   const pic = fishBoxCanvas(fishSprite(f.speciesId, fishSizeClass(f.speciesId, f.lengthCm)), 32);
   const info = el('div', `flex:1;min-width:0;font-size:${FS.body}px`);
@@ -100,6 +110,7 @@ function fishRow(f: BagFish, action?: HTMLElement): HTMLElement {
   const stars = sp ? starRow(bagTier(f), 2) : undefined;
   const size = el('div', `display:flex;flex-wrap:wrap;align-items:center;column-gap:5px;font-size:${FS.small}px;color:${COLORS.cream}`, `${sizeText(f)} · ${f.weightG}g`);
   if (stars) size.append(stars);
+  if (keeper) size.append(keeperPip(keeper));
   info.append(el('div', `color:${COLORS.text}`, fishName(f)), size);
   row.append(pic, info, coinAmount(f.price));
   if (action) row.append(action);
@@ -246,13 +257,13 @@ function tackleCard(
 const emptyNote = (text: string) => el('div', `font-size:${FS.body}px;color:${COLORS.cream};padding:6px 0`, text);
 
 /** The bag: what she caught, its size and price, and the total value. Once there is fish, a footer sends her to the Shop (`goShop`). */
-export function openBagPanel(store: PlayerStore, onClose: () => void, goShop?: () => void): PanelHandle {
+export function openBagPanel(store: PlayerStore, onClose: () => void, goShop?: () => void, place: Location = QUIET_LAKE): PanelHandle {
   return openPanel(
     `Bag (${store.get().bag.length}/${bagSlotsOf(store.get())})`,
     (body, _pinned, footer) => {
       const { bag } = store.get();
       if (bag.length === 0) body.append(emptyNote('The bag is empty. Go catch something!'));
-      for (const f of bag) body.append(fishRow(f));
+      for (const f of bag) body.append(fishRow(f, undefined, keeperReason(store.get(), f, place.checklistId)));
       const total = el('div', `margin-top:10px;font:${FS.body}px/${LINE} ${FONT};color:${COLORS.gold};display:flex;justify-content:flex-end;align-items:center;gap:6px`, 'Total value:');
       total.append(coinAmount(bagValue(bag)));
       body.append(total);
@@ -344,13 +355,18 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
           return;
         }
         // "Sell all" is pinned above the list; each row's own Sell is wood so it is the only gold button.
+        const ordinary = ordinaryValue(p, place.checklistId);
+        const onlyKeepers = ordinary === 0 && sellAllOrdinary(p, place.checklistId).ok === false;
         const all = woodButton('Sell all', () => {
-          apply(sellAll(store.get()));
+          apply(sellAllOrdinary(store.get(), place.checklistId));
           panel.refresh();
-        }, { sfx: 'coin' });
-        coinButtonLabel(all, 'Sell all +', bagValue(p.bag));
+        }, onlyKeepers ? { disabledReason: 'Only keepers left' } : { sfx: 'coin' });
+        if (!onlyKeepers) coinButtonLabel(all, 'Sell all +', ordinary);
         all.style.cssText += ';width:100%;margin-bottom:4px';
         pinned.append(all);
+        if (!onlyKeepers && p.bag.some((f) => keeperReason(p, f, place.checklistId))) {
+          pinned.append(el('div', `font-size:${FS.small}px;color:${COLORS.cream};margin-bottom:4px`, 'Keepers stay. Sell them one by one.'));
+        }
         p.bag.forEach((f, i) => {
           body.append(
             fishRow(
@@ -359,6 +375,7 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
                 apply(sellOne(store.get(), i));
                 panel.refresh();
               }, { small: true, sfx: 'coin', variant: 'wood' }),
+              keeperReason(p, f, place.checklistId),
             ),
           );
         });
