@@ -1,5 +1,6 @@
 import { isValidDate } from './daily/dates';
 import type { PlayerState } from './inventory';
+import { LUCKY_TUNING, gainLucky, givesLucky, luckyChargesOf } from './luckyStone';
 import type { Rng } from './random';
 
 /** Pebble skipping (slice 26): how a flick turns into skips, where the pebble touches the water, the best-skips record. Pure. */
@@ -96,14 +97,20 @@ export interface SkipResult {
   record: boolean;
   /** Pajkel says his record line: a record, the first on this real day (and not a lone skip). */
   speak: boolean;
+  /** A 5-skip (slice 33): the lucky stone is (re)filled to full; the scene toasts it. */
+  lucky: boolean;
 }
 
 /** Stores a finished throw: a new best is kept; Pajkel speaks once per real day, at the first record beaten that day. Never mutates. */
-export function noteSkips(p: PlayerState, skips: number, today: string): SkipResult {
+export function noteSkips(base: PlayerState, skips: number, today: string): SkipResult {
+  // The lucky stone (slice 33): every 5-skip refills it, a record or not (nothing changes when it is already full).
+  const lucky = givesLucky(skips);
+  const p = lucky && luckyChargesOf(base) < LUCKY_TUNING.charges ? gainLucky(base) : base;
   const best = skipsBestOf(p);
-  if (skips <= best) return { player: p, record: false, speak: false };
+  if (skips <= best) return { player: p, record: false, speak: false, lucky };
   const speak = skips >= 2 && isValidDate(today) && p.skipsLineDay !== today;
   return {
+    lucky,
     player: { ...p, skipsBest: Math.min(SKIP_TUNING.maxSkips, skips), ...(speak ? { skipsLineDay: today } : {}) },
     record: true,
     speak,

@@ -53,3 +53,38 @@ export const QUEST_TUNING = {
     catchOnLure: { coins: [35, 60], worms: [3, 5] },
   },
 } as const;
+
+/**
+ * Tunables for the weekly quest (slice 33): one bigger, relaxed goal per Monday-to-Sunday week (local real date), shown as a wide card at the top of
+ * the notice board. About 1.5-3 hours of normal play across the week (a catch is ~35-50 s of real play, ~1.2 a minute, so 30-40 fish is half an
+ * hour of pure fishing; the gold stars, records and different species are what stretches it). Targets are inclusive ranges rolled from the week.
+ * Rewards: coins by kind (and where the target sits in its range) plus a bait bundle: `glowN` glow bait, or `shopN` of the shop bait she owns the least of.
+ */
+export const WEEKLY_TUNING = {
+  /** `species`: different species caught this week. `fish`: any fish. `gold`: gold-star (or medal) catches. `records`: personal bests beaten. `night`: fish at night. `river`: fish at the River bend. `lure`: fish on a lure. */
+  targets: {
+    species: [5, 7],
+    fish: [30, 40],
+    gold: [3, 3],
+    records: [2, 3],
+    // The spec said 2-3 (the daily's size); a whole week of that would take minutes, so it is 8-12 here.
+    night: [8, 12],
+    river: [4, 6],
+    lure: [3, 5],
+  },
+  coins: {
+    species: [500, 650],
+    fish: [400, 550],
+    gold: [600, 700],
+    records: [550, 700],
+    night: [450, 600],
+    river: [450, 600],
+    lure: [450, 600],
+  },
+  /** The bait bundle: half the weeks 2 glow bait, else 5 of the shop bait she owns the fewest of. */
+  glowChance: 0.5,
+  glowN: 2,
+  shopN: 5,
+  /** The kind is never the same two weeks running when another is available. */
+  avoidRepeat: true,
+} as const;

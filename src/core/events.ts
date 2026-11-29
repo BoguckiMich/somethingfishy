@@ -12,7 +12,7 @@ export type GameEvent =
   /** The bobber reached the eddy at the end of its drift (moving water, slice 25c). */
   | { type: 'driftSettled' }
   | { type: 'bite' }
-  | { type: 'hooked'; zone: ZoneId; lure?: string }
+  | { type: 'hooked'; zone: ZoneId; lure?: string; /** The lucky stone made this fight steadier (slice 33): the scene spends a charge. */ lucky?: boolean }
   | { type: 'fishEscaped'; reason: 'tooEarly' | 'tooLate' }
   /** The catch bar was filled. `fightMs` is how long the fight took. */
   | {

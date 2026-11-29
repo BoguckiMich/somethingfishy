@@ -18,11 +18,11 @@ describe('the skipping stones (slice 26)', () => {
     expect(s.pixels.slice((s.height - 1) * s.width).some((c) => c !== TRANSPARENT)).toBe(true);
   });
 
-  it('stand on the near shore left of the dock at Quiet Lake, and the River bend leaves them out', () => {
+  it('stand on the near shore left of the dock at Quiet Lake, and at the River bend (slice 33) in the same place', () => {
     const at = QUIET_LAKE.spots.stones!;
     expect(at.x + STONES_SIZE.w).toBeLessThanOrEqual(116);
     expect(at.y).toBeGreaterThan(452 - 14);
-    expect(RIVER_BEND.spots.stones).toBeUndefined();
+    expect(RIVER_BEND.spots.stones).toEqual(at);
   });
 
   it('keep clear of the camp, the trophy board, the car, the dock and the fetch lawn (picture and finger area)', () => {

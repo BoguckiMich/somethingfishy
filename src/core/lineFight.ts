@@ -1,6 +1,7 @@
 import type { FishProfile } from './catchBar';
 import { LINE_FIGHT_TUNING, SIGNATURE_MOVES, SIGNATURE_TUNING, SPECIES_LINE_TUNING, type LinePattern, type Range, type SignatureMove, type SpeciesLineTune } from './data/lineFight';
 import type { BarGear } from './gear';
+import { LUCKY_TUNING } from './luckyStone';
 import type { Rng } from './random';
 import { randRange } from './random';
 
@@ -97,6 +98,8 @@ export interface LineFightState {
   /** The gold band of this fish (tension): narrower the harder the fish. The rules and the gauge both read it. */
   goldLo: number;
   goldHi: number;
+  /** The lucky stone is on for this fight (slice 33): the gold band is x1.10 wider. */
+  lucky?: boolean;
   /** Share of the fight time the needle must spend in the gold for a perfect catch: `perfectGold`, lower for the hardest fish. */
   perfectNeed: number;
   /** The fastest the fish could be reeled in (metres per second), to tell when a perfect catch is out of reach. */
@@ -108,21 +111,23 @@ export interface LineFightState {
 }
 
 /** The gold band of a fish: wide for an easy one, narrow for a hard one, narrower still for a trophy. */
-export function goldBandOf(fish: Pick<FishProfile, 'difficulty' | 'slipAfterMs'>, gear?: Pick<BarGear, 'zoneSize'>): [number, number] {
+export function goldBandOf(fish: Pick<FishProfile, 'difficulty' | 'slipAfterMs'>, gear?: Pick<BarGear, 'zoneSize'>, lucky = false): [number, number] {
   const d = clamp(fish.difficulty, 0, 1);
   let w = T.goldWidth[0] + (T.goldWidth[1] - T.goldWidth[0]) * Math.pow(d, T.goldCurve);
   if (fish.slipAfterMs !== undefined) w = Math.min(w, T.trophyGoldMax);
   // A better rod is more forgiving: a touch wider band (carbon) or narrower (bamboo).
   if (gear) w = clamp(w + T.goldPerZone * (gear.zoneSize - T.goldZoneRef), 0.08, 0.4);
+  // The lucky stone (slice 33): x1.10 around the centre, after the cap and the rod, so trophies get it too.
+  if (lucky) w *= LUCKY_TUNING.widen;
   return [T.goldCenter - w / 2, T.goldCenter + w / 2];
 }
 
 /** The gold share a perfect catch needs: 80 % for most fish, down to `perfectGoldHard` for the hardest (from difficulty `perfectEaseFrom` over `perfectEaseOver`). */
 export const perfectNeedOf = (difficulty: number): number => T.perfectGold - (T.perfectGold - T.perfectGoldHard) * clamp((difficulty - T.perfectEaseFrom) / T.perfectEaseOver, 0, 1);
 
-export function newLineFight(rng: Rng, startM: number, speciesId?: string, fish?: FishProfile, gear?: BarGear, calmMul?: number): LineFightState {
+export function newLineFight(rng: Rng, startM: number, speciesId?: string, fish?: FishProfile, gear?: BarGear, calmMul?: number, lucky = false): LineFightState {
   const start = Math.max(1, startM);
-  const [goldLo, goldHi] = goldBandOf(fish ?? { difficulty: 0 }, gear);
+  const [goldLo, goldHi] = goldBandOf(fish ?? { difficulty: 0 }, gear, lucky);
   return {
     startM: start,
     distanceM: start,
@@ -144,6 +149,7 @@ export function newLineFight(rng: Rng, startM: number, speciesId?: string, fish?
     signature: speciesId ? SIGNATURE_MOVES[speciesId] : undefined,
     tune: speciesId ? SPECIES_LINE_TUNING[speciesId] : undefined,
     ...(calmMul !== undefined && calmMul !== 1 ? { calmMul } : {}),
+    ...(lucky ? { lucky: true } : {}),
     surgeCount: 0,
     wobble: rng() * Math.PI * 2,
     slackS: 0,
@@ -279,7 +285,7 @@ export function tickLineFight(
   const tune = s.tune;
   const flexS = gear.flexS * (trophy ? T.trophyFlex : 1) * (tune?.flexMul ?? 1) * (tune?.flexSlope ? Math.pow(gear.flexS / 1.4, tune.flexSlope) : 1);
   const slackLimit = (trophy ? T.trophySlackS : T.slackS) * (tune?.slackMul ?? 1);
-  [s.goldLo, s.goldHi] = goldBandOf(fish, barGear);
+  [s.goldLo, s.goldHi] = goldBandOf(fish, barGear, s.lucky);
   s.perfectNeed = perfectNeedOf(d);
   const reelRate = s.startM * T.reelBase * gear.reel * (1 - T.reelHeavy * d) * (T.reelEasy + (1 - T.reelEasy) * Math.min(1, d / T.reelEasyTo)) * cfg.reel;
 

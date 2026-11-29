@@ -14,7 +14,9 @@ import { blinkIsNight, blinkLines, chapterById, chaptersOf, chapterWaits, q7Line
 import { boatNote, claimBoat, claimStar, momentClockRunning, newScheduler, openBottle, pickMoment, tickScheduler, type Scheduler } from '../core/moments/moments';
 import { MOMENT_KINDS, type MomentKind } from '../core/data/moments';
 import { MomentsView } from './MomentsView';
-import { applyCatchToPlayer, claimableCount, doneCount, questsOf, retargetQuests, syncQuests } from '../core/quests/quests';
+import { applyCatchToPlayer, claimableCount, doneCount, questsOf, retargetQuests, rewardText, syncQuests } from '../core/quests/quests';
+import { applyWeeklyCatch, syncWeekly, weeklyClaimable } from '../core/quests/weekly';
+import { weeklyDevFlags } from './weeklyDev';
 import type { ZoneId } from '../core/location';
 import { sound } from '../audio/sound';
 import { cssColor, dayLook, lerpColor, letterboxBands, moonArc, sunArc, type DayLook } from '../art/dayCycle';
@@ -61,7 +63,7 @@ import { addTrophy, boardIds, boardShows, fullBoard } from '../core/rare';
 import { showTrophyCard } from '../ui/trophyCard';
 import { campfireKey, ensureTrophyBoardTexture, windsockKey } from '../art/textures';
 import { BOWL_SIZE } from '../art/bowlArt';
-import { checkFeed, feedDog } from '../core/feeding';
+import { checkFeed, feedDog, fedToday } from '../core/feeding';
 import { TENT_APEX, TENT_DOOR, tentDoorHalf, BED_FRONT_FROM, BED_SIZE, CAMPFIRE_FLAME, CAMPFIRE_FRAMES, CAMPFIRE_SIZE, POLE_ANCHOR, POLE_SIZE, TENT_ANCHOR, TENT_SIZE } from '../art/campArt';
 import { SOCK_ORIGIN_X } from '../art/campLayout';
 import { catchJingle } from '../core/catchSound';
@@ -133,6 +135,10 @@ import { inDockBed, bowlHasFood, bringRequest, treatInBowl, feedRequest, carVari
 import { BEDTIME_LINES, GOLD_LINES, MEDAL_LINES, RECORD_LINES, SKIP_RECORD_LINES, weatherLinesFor } from '../core/data/pajkelLines';
 import { noteSkips, skipText, throwFor, type FlickSample } from '../core/skipping';
 import { pebbleRoute } from './pebbleRoute';
+import { PajkelChat, type ChatSceneInputs } from './PajkelChat';
+import type { DogMood, WelcomeKind } from '../core/pajkelChat';
+import { LUCKY_TOAST, luckyDevFlag } from './luckyStoneDev';
+import { luckyBarGear, luckyChargesOf, spendLucky } from '../core/luckyStone';
 import { finishFetchRound, firstSticks } from '../core/sticks';
 import { STONES_SIZE } from '../art/stonesArt';
 import { WEATHER_IDS, WEATHER_LOOK, type WeatherId } from '../core/data/weather';
@@ -371,6 +377,7 @@ export class LakeScene extends Phaser.Scene {
     flow: () => this.riverFlowRate() * this.devFlow,
     riverGear: () => riverGearOf(this.player),
     catchStyle: () => this.catchStyleNow(),
+    lucky: () => luckyChargesOf(this.player) > 0,
   };
   /** A DOM panel (bag, shop) or the bag-full card is open: the lake waits. */
   private panel: PanelHandle | null = null;
@@ -647,6 +654,10 @@ export class LakeScene extends Phaser.Scene {
    */
   /** A line for Pajkel held back while the catch card is up (said once the show-off is over). */
   private lateLine: string | null = null;
+  /** Pajkel's tap chat and welcome back (slice 33; the rules are in core/pajkelChat.ts). */
+  private chat = new PajkelChat();
+  private welcomeForce: WelcomeKind | null = null;
+  private welcomeSettledMs = 0;
   /** New gear waits in the shop (a bundle just unlocked it); cleared when she opens the shop. */
   private shopDot = false;
   private gearToastTimer: Phaser.Time.TimerEvent | undefined;
@@ -769,6 +780,11 @@ export class LakeScene extends Phaser.Scene {
     if (params.get('baits') === 'all') for (const b of BAITS) this.setPlayer(addBait(this.player, b.id, 10));
     // Dev-only (slice 32): ?spinrod=1 ?lures=all ?lure=spinner|wobbler|jig ?rig=spin (see spinDevFlags).
     this.setPlayer(spinDevFlags(this.player, params));
+    // Dev-only (slice 33): ?welcome=1|back|away makes Pajkel say the welcome line (yesterday's or the 3+ days away kind) about 3 s after the lake settles, whatever the date.
+    const welcomeParam = params.get('welcome');
+    this.welcomeForce = welcomeParam === 'away' ? 'away' : welcomeParam === '1' || welcomeParam === 'back' ? 'back' : null;
+    // Dev-only (slice 33): ?lucky=N starts with N lucky stone charges (1-5).
+    this.setPlayer(luckyDevFlag(this.player, params));
     // Dev-only (slice 23d, 25f): ?rare=goldenTench|mossback|silverGhost|lantern|barbelKing|ferryPike makes that fish bite on the next cast; ?trophies=all fills the board.
     const rareParam = params.get('rare');
     if (rareParam && isTrophy(speciesById(rareParam))) this.rareDev = rareParam;
@@ -864,6 +880,8 @@ export class LakeScene extends Phaser.Scene {
         this.setPlayer({ ...this.player, quests: { ...q, list } });
       }
     }
+    // Dev-only (slice 33): ?debug=weekly (&wkind= &wprog= &wdone=1|claimed) puts a weekly quest part way through, done or claimed on the board.
+    this.setPlayer(weeklyDevFlags(this.player, params, this.today));
     this.seenDone = doneCount(questsOf(this.player));
     let devCatch: { hooked: HookedFish; zone: ZoneId; perfect: boolean } | undefined;
     if (dbg === 'fight' || dbg === 'caught') {
@@ -879,7 +897,7 @@ export class LakeScene extends Phaser.Scene {
       const fish: FishProfile = this.ctx.fishOverride ?? fightProfile(species, hooked.lengthCm);
       const distanceM = species.zone === 'deep' ? 25 : 10;
       if (dbg === 'fight') {
-        this.state = { kind: 'fighting', distanceM, zone: species.zone, hooked, fish, ...holdFight(beginFight(this.catchStyleNow(), fish, this.ctx.barGear, this.ctx.rng, distanceM, hooked.speciesId, fightEveryMul(this.loc.current, this.ctx.weatherFx?.()?.id === 'rain', fish.slipAfterMs !== undefined)), false) };
+        this.state = { kind: 'fighting', distanceM, zone: species.zone, hooked, fish, ...holdFight(beginFight(this.catchStyleNow(), fish, this.ctx.barGear, this.ctx.rng, distanceM, hooked.speciesId, fightEveryMul(this.loc.current, this.ctx.weatherFx?.()?.id === 'rain', fish.slipAfterMs !== undefined), luckyChargesOf(this.player) > 0), false) };
       } else {
         this.state = { kind: 'caught', distanceM, zone: species.zone, hooked, fish, shownMs: 0 };
         this.freezeCaught = true;
@@ -1578,7 +1596,8 @@ export class LakeScene extends Phaser.Scene {
     }
     this.storyLineMs = Math.max(0, this.storyLineMs - deltaMs);
     const calmKind = this.state.kind === 'idle' || this.state.kind === 'waiting';
-    // Pajkel's weather line, once per weather change (real hour), a few seconds after the first calm moment (slice 23b).
+    // Pajkel's welcome back, then his weather line, once per weather change (real hour), a few seconds after the first calm moment (slice 23b).
+    this.updateWelcome(deltaMs, calmKind && !this.panel && !this.nameCardOpen && !this.sleepFade && this.companions.state.bubble === null && this.pajCanSpeak());
     const wid = this.weatherId();
     if (wid && this.elapsed > 3500 && calmKind && !this.panel && !this.nameCardOpen && !this.sleepFade && this.companions.state.bubble === null && this.pajCanSpeak() && weatherLineDue(this.player.weatherSeen, this.weatherKey)) {
       this.setPlayer({ ...this.player, weatherSeen: this.weatherKey });
@@ -1853,6 +1872,10 @@ export class LakeScene extends Phaser.Scene {
       isRecord: r.outcome.kind === 'newRecord',
       lure,
     });
+    // ...and the weekly quest (slice 33).
+    const wk = applyWeeklyCatch(q.player, { speciesId: hooked.speciesId, timeOfDay: timeOfDay(this.clock.minute), isRecord: r.outcome.kind === 'newRecord', gold: isGoldOrBetter(this.catchStar), placeId: this.loc.id, lure });
+    if (wk.completed) this.pendingToasts = enqueueToast(this.pendingToasts, 'Weekly quest done! Claim it on the board');
+    q.player = wk.player;
     this.setPlayer(zone === 'deep' && this.loc.id === QUIET_LAKE.id ? withFlag(q.player, 'deep') : this.loc.id === RIVER_BEND.id ? recordRiverCatch(q.player, distanceM === undefined ? 'riffle' : zoneAt(this.loc, distanceM).id) : q.player);
     this.catchOutcome = r.outcome;
     // A rare trophy (slice 23d) goes on the board, not in the bag; its first catch gets the longest show-off and a special cheer.
@@ -1876,6 +1899,7 @@ export class LakeScene extends Phaser.Scene {
     // Not while he is off to bed or asleep in the car: then the car only puffs a sleepy Zzz.
     const medal = this.catchStar === 'medal';
     const gold = isGoldOrBetter(this.catchStar) && r.outcome.kind === 'normal';
+    if (medal || isGoldOrBetter(this.catchStar)) this.chat.notePraise(this.clock); // his chat may praise it for the next 2 game minutes
     if ((r.outcome.kind === 'newRecord' || gold || medal) && !trophyFirst) {
       const c = this.companions.state;
       if (c.mode !== 'bed') this.sayAfterShowOff(pickLine(medal ? MEDAL_LINES : gold ? GOLD_LINES : RECORD_LINES));
@@ -2070,7 +2094,7 @@ export class LakeScene extends Phaser.Scene {
       this.openChecklist();
       return;
     }
-    if (dbg === 'quests') {
+    if (dbg === 'quests' || dbg === 'weekly') {
       this.openQuests(new URLSearchParams(window.location.search).get('tab') === 'story' ? 'story' : 'quests');
       return;
     }
@@ -2129,6 +2153,7 @@ export class LakeScene extends Phaser.Scene {
         sound.play('bite');
         break;
       case 'hooked':
+        if (e.lucky) this.setPlayer(spendLucky(this.player)); // the lucky stone (slice 33): one fight used, win or lose
         vibrate(HAPTICS.hooked);
         sound.play('hook');
         break;
@@ -2152,6 +2177,7 @@ export class LakeScene extends Phaser.Scene {
         this.spin.onEvent(e, this.bobberPosition());
         break;
       case 'fishLost':
+        this.chat.noteLost(this.clock);
         this.showToast(e.snapped ? 'The line snapped!' : e.slipped ? 'It slipped the hook!' : 'It got away…');
         vibrate(e.snapped ? HAPTICS.snapped : HAPTICS.escaped);
         sound.play('slack');
@@ -2245,6 +2271,7 @@ export class LakeScene extends Phaser.Scene {
 
   /** Makes the stored quests today's: a new day pays what was finished and rolls three new ones. */
   private syncQuestsNow(): void {
+    this.syncWeeklyNow();
     const r = syncQuests(this.player, this.today);
     // A species quest for a fish that cannot bite at this place is swapped for one that can (she may have driven here).
     const fixed = retargetQuests(r.player);
@@ -2261,6 +2288,15 @@ export class LakeScene extends Phaser.Scene {
       const bait = Object.values(r.paid.baits).reduce((a, b) => a + b, 0);
       this.showToast(`Yesterday's quests paid: +${r.paid.coins} coins, +${r.paid.worms} worms${bait > 0 ? `, +${bait} bait` : ''}`);
     }
+    this.questPanel?.refresh();
+  }
+
+  /** Makes the weekly quest this week's (slice 33): a new Monday pays a finished, unclaimed one and rolls the next. */
+  private syncWeeklyNow(): void {
+    const w = syncWeekly(this.player, this.today);
+    if (!w.rolled) return;
+    this.setPlayer(w.player);
+    if (w.paid) this.pendingToasts = enqueueToast(this.pendingToasts, `Last week's quest paid: ${rewardText(w.paid)}`);
     this.questPanel?.refresh();
   }
 
@@ -2411,6 +2447,7 @@ export class LakeScene extends Phaser.Scene {
     if (r.player !== this.player) this.setPlayer(r.player);
     const five = pebbleLanded(this.companions.state, skips).five;
     this.showToast(r.record && (!r.speak || five) ? `${skipText(skips)} New best!` : skipText(skips));
+    if (r.lucky) this.pendingToasts = enqueueToast(this.pendingToasts, LUCKY_TOAST); // the lucky stone (slice 33), after the count
     if (r.speak && !five && this.pajCanSpeak()) this.companions.say(pickLine(SKIP_RECORD_LINES));
     if (five && (this.state.kind === 'idle' || this.state.kind === 'waiting')) {
       this.look.dir = 'left';
@@ -2421,6 +2458,8 @@ export class LakeScene extends Phaser.Scene {
   private drawPebble(g: Phaser.GameObjects.Graphics, tintFx: (c: number) => number): void {
     // The count of each skip: a big number over its ring that rises a few px and fades (slice 26b follow-up).
     const counted = this.pebbleRings.filter((r) => r.n > 0);
+    // At a river (slice 33) the rings drift a little downstream (left) as they fade.
+    const flow = (age: number) => (this.loc.current ? -Math.min(1, age / 900) * 5 : 0);
     while (this.pebbleDigits.length < 5) {
       this.pebbleDigits.push(
         this.add.text(0, 0, '', { fontFamily: FONT, fontSize: `${FS.small}px`, color: '#fff6e0', stroke: '#241a2e', strokeThickness: 2, padding: textPad(2, 1) }).setOrigin(0.5, 1).setDepth(Z.angler + 0.7).setVisible(false),
@@ -2429,13 +2468,14 @@ export class LakeScene extends Phaser.Scene {
     this.pebbleDigits.forEach((t, i) => {
       const r = counted[i];
       t.setVisible(r !== undefined);
-      if (r) t.setText(String(r.n)).setPosition(Math.round(r.x), Math.round(r.y - 6 - Math.min(1, r.age / 600) * 8)).setAlpha(Math.min(1, (900 - r.age) / 300));
+      if (r) t.setText(String(r.n)).setPosition(Math.round(r.x + flow(r.age)), Math.round(r.y - 6 - Math.min(1, r.age / 600) * 8)).setAlpha(Math.min(1, (900 - r.age) / 300));
     });
     for (const r of this.pebbleRings) {
       const t = r.age / 900;
       const k = r.big ? 1.5 : 1;
-      pixelEllipse(g, r.x, r.y, (2 + t * 9) * k, (0.8 + t * 3.2) * k, tintFx(PAL.foam), (1 - t) * 0.9);
-      if (t > 0.25) pixelEllipse(g, r.x, r.y, (2 + (t - 0.25) * 9) * k, (0.8 + (t - 0.25) * 3.2) * k, tintFx(PAL.foam), (1 - t) * 0.5);
+      const rx = r.x + flow(r.age);
+      pixelEllipse(g, rx, r.y, (2 + t * 9) * k, (0.8 + t * 3.2) * k, tintFx(PAL.foam), (1 - t) * 0.9);
+      if (t > 0.25) pixelEllipse(g, rx, r.y, (2 + (t - 0.25) * 9) * k, (0.8 + (t - 0.25) * 3.2) * k, tintFx(PAL.foam), (1 - t) * 0.5);
       // The count of this skip pops up above its ring and drifts up.
     }
     const p = this.pebble;
@@ -2514,7 +2554,7 @@ export class LakeScene extends Phaser.Scene {
     }
     const paj = this.companions.pajRect();
     if (pajVisible(this.companions.state) && this.companions.state.mode !== 'bed' && paj.contains(x, y)) {
-      this.showTag(1, this.profile.companion, paj.centerX, paj.y - 2);
+      this.tapPajkel(paj);
       return true;
     }
     // His empty chair (with the thermos) while he is away or asleep in the car: a tap never casts.
@@ -2524,6 +2564,41 @@ export class LakeScene extends Phaser.Scene {
     // Her food bowl by the car (slice 30): a tap puts a treat in, a hold still casts. Petting her wins where she stands at it.
     if (this.holdHit('bowl', x, y)) return this.objectTouched('bowl');
     return false;
+  }
+
+  /** A tap on Pajkel (slice 33): the very first one ever shows his name tag as a hint; after that he says one line by context (the rules: core/pajkelChat.ts). */
+  private tapPajkel(paj: Phaser.Geom.Rectangle): void {
+    if (this.panel || this.sleepFade) return;
+    if (!isSeen(this.player.seen, 'pajChat')) {
+      this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, 'pajChat') });
+      this.showTag(1, this.profile.companion, paj.centerX, paj.y - 2);
+      return;
+    }
+    const line = this.chat.tap(this.chatInputs(), this.elapsed);
+    if (line !== null) this.companions.say(line);
+  }
+
+  /** What Pajkel's chat needs to know right now. */
+  private chatInputs(): ChatSceneInputs {
+    const c = this.companions.state;
+    const dog: DogMood[] = [];
+    if (c.dog.shape === 'sleep' || c.dog.shape === 'curl') dog.push('asleep');
+    if (c.mode === 'play' || c.mode === 'leaving' || c.mode === 'returning') dog.push('fetching');
+    if (fedToday(this.player, this.today) > 0) dog.push('fed');
+    return { clock: this.clock, lucky: luckyChargesOf(this.player) > 0, bagCount: this.player.bag.length, bagSlots: SHOP.bagSlots, weather: this.weatherId(), dog, place: this.loc.id === RIVER_BEND.id ? 'river' : 'lake' };
+  }
+
+  /** The welcome back (slice 33): once per launch, a few calm seconds in; saved as the real date so it is said on the first launch of each day. */
+  private updateWelcome(deltaMs: number, calm: boolean): void {
+    if (this.sandbox && !this.welcomeForce) return;
+    if (calm) this.welcomeSettledMs += deltaMs;
+    const w = this.chat.welcome(this.player, this.today, this.clock, calm ? this.welcomeSettledMs : 0, this.elapsed, this.welcomeForce);
+    if (!w) return;
+    if (w.saveDay) this.setPlayer({ ...this.player, welcomeDay: w.saveDay });
+    if (w.line !== null) {
+      this.companions.say(w.line);
+      this.storyLineMs = Math.max(this.storyLineMs, 4000);
+    }
   }
 
   /** Does this point hit the shore object, and can it be touched in the current state? */
@@ -3180,7 +3255,7 @@ export class LakeScene extends Phaser.Scene {
       this.lineView.update(s.line, this.ctx.barGear, barTint, this.elapsed, s.fish.slipAfterMs, this.fightAnchor());
     } else if (s.kind === 'fighting') {
       this.lineView.hide();
-      this.catchBar.update(s.bar, this.ctx.barGear, barTint, s.hooked.speciesId, s.fish.slipAfterMs);
+      this.catchBar.update(s.bar, s.lucky ? luckyBarGear(this.ctx.barGear) : this.ctx.barGear, barTint, s.hooked.speciesId, s.fish.slipAfterMs);
     } else {
       this.catchBar.hide();
       this.lineView.hide();
@@ -3361,7 +3436,7 @@ export class LakeScene extends Phaser.Scene {
       seen: this.player.seen,
       bagFull: this.player.bag.length >= SHOP.bagSlots,
       boxWaiting: this.crateVisible(),
-      questReady: claimableCount(questsOf(this.player)) > 0,
+      questReady: claimableCount(questsOf(this.player)) > 0 || weeklyClaimable(this.player),
       storyWaiting: this.storyBusy(),
     });
     if (next?.id !== this.tip?.id) this.tipAge = 0;
@@ -4360,6 +4435,9 @@ export class LakeScene extends Phaser.Scene {
       bagCount: this.player.bag.length,
       bagSlots: SHOP.bagSlots,
       chip: rigChipView(this.player),
+      lucky: luckyChargesOf(this.player),
+      // Beside the coin panel: on the rig chip's edge it sat on the hint line ("Hold to reel...").
+      luckyAt: { x: Math.round(this.coinLabel.x + this.coinLabel.width) + 4, y: Math.round(this.coinLabel.y + this.coinLabel.height / 2 - 8) },
       logFound: speciesCaught(this.player.log),
       logTotal: SPECIES.length,
       shopDot: this.shopDot,

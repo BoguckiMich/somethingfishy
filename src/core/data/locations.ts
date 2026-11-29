@@ -84,9 +84,10 @@ export const RIVER_BEND: Location = {
   fishPool: { species: { nase: 1, trout: 1, grayling: 1, chub: 1, asp: 1, barbel: 1, vimba: 1, perch: 1, pike: 1 }, specials: true },
   background: 'river',
   // The river art (25b) kept the lake's near shore: landing, car, camp and the grass lawn stand where they did, so the companions walk the
-  // same ground. What differs: no skipping stones (the left gravel bar is the river's own), so no pebble outing (`shore: null`). A test
-  // checks every point is on land (not in the river, not in the hut), so a later layout change cannot drop them in the water.
-  spots: { ...QUIET_LAKE.spots, stones: undefined, companions: { ...QUIET_COMPANIONS, shore: null } },
+  // same ground. Since slice 33 the skipping stones lie on the near bank here too (the same cluster left of the landing, below the river's
+  // waterline) and Pajkel does the same pebble outing; a test checks every point is on land (not in the river, not in the hut), and that the
+  // pebbles touch down on open river water only.
+  spots: { ...QUIET_LAKE.spots, companions: QUIET_COMPANIONS },
   momentsId: 'river',
   checklistId: 'river-bend',
   storyPlaceId: 'river-bend',

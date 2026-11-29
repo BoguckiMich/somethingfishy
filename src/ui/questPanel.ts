@@ -13,6 +13,8 @@ import { fishCanvas } from './logPanel';
 import { COLORS, el, openPanel, woodButton, type PanelHandle } from './panel';
 import { shopTab, type PlayerStore } from './bagShop';
 import { rewardLine } from './rewardLine';
+import { progressBar } from './progressBar';
+import { weeklyCard } from './weeklyCard';
 import { unknownHints } from '../core/rare';
 import { locationOf } from '../core/place';
 import { EN, tr } from '../i18n/en';
@@ -58,21 +60,7 @@ function fotdRow(id: string): HTMLElement | undefined {
   return row;
 }
 
-/** The progress bar: gold fill, with the count inside on the right. */
-function bar(q: Quest): HTMLElement {
-  const track = el('div', `position:relative;height:22px;margin-top:4px;box-sizing:border-box;border:2px solid ${COLORS.outline};background:${COLORS.outline}`);
-  const share = Math.min(1, q.progress / q.params.target);
-  track.append(el('div', `height:100%;width:${Math.round(share * 100)}%;background:${COLORS.gold}`));
-  const shadow = ['1px 0', '-1px 0', '0 1px', '0 -1px'].map((o) => `${o} ${COLORS.outline}`).join(',');
-  track.append(
-    el(
-      'div',
-      `position:absolute;right:4px;top:0;bottom:0;display:flex;align-items:center;font-size:${FS.small}px;line-height:1;color:${COLORS.cream};text-shadow:${shadow}`,
-      `${q.progress}/${q.params.target}`,
-    ),
-  );
-  return track;
-}
+const bar = (q: Quest): HTMLElement => progressBar(q.progress, q.params.target);
 
 function questRow(p: PlayerState, i: number, today: string, act: (next: PlayerState) => void): HTMLElement {
   const quests = questsOf(p);
@@ -165,6 +153,9 @@ export function showQuestPanel(store: QuestStore, onClose: () => void, startTab:
         store.set(next);
         panel.refresh();
       };
+      // The weekly quest (slice 33): a wide card right under the tabs, above everything else.
+      const weekly = weeklyCard(p, today, act);
+      if (weekly) body.append(weekly);
       // The checklist entry sits right under the tabs so it never hides below the quests (fix/board-and-car).
       // Each place has its own checklist (slice 25e); each place's rumours are its own trophies' (slice 25f).
       const here = locationOf(p);
