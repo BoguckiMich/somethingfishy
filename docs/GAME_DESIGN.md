@@ -1062,6 +1062,12 @@ Weather & seasons · cloud sync · landscape/walkable world · music.
 
 ---
 
+### Slice 37: Comfort batch (decided by the main session, user may veto)
+
+- **Sell all protects keepers.** A fish is a *keeper* if it fits an open slot of the current place's checklist (the "Fits the checklist!" rule), is gold-star or better (gold, medal), or is a trophy or the legendary. "Sell all +N" sells only the ordinary fish and shows their value; keepers stay in the bag and carry a tag on their row (wood "Fits the checklist!" or a gold "Keep: gold / medal / trophy"). Each keeper can still be sold with its own Sell button. When only keepers are left the button is greyed: "Only keepers left". Sales count for the sell-coins quests as before. Code: `src/core/keepers.ts`.
+- **Catch-screen guard.** Taps are ignored for 400 ms after a won fight, but 1200 ms for a new species, a new record, a gold star, a medal, a trophy or a legendary, so an excited thumb cannot skip the moment. Code: `src/core/showOffGuard.ts`.
+- **Bite cues without sound.** A nibble throws four small droplets and a dot ring from the bobber. The real bite (hook window) is brighter: a gold and white splash ring opens, spray jumps over the float, and the tip flashes white. At night the tip is drawn pale yellow with a faint halo. Same at the lake, the river (drifting bobber) and the quarry; the spinning rig keeps its own look. Code: `src/art/biteFx.ts`.
+
 ## 5. Retention: daily & weekly content (future)
 
 Goal: a gentle reason to open the game every day. It should feel cozy and never punishing.

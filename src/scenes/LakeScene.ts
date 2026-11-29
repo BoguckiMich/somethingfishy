@@ -23,6 +23,7 @@ import { applyWeeklyCatch, syncWeekly, weeklyClaimable } from '../core/quests/we
 import { weeklyDevFlags } from './weeklyDev';
 import type { ZoneId } from '../core/location';
 import { sound } from '../audio/sound';
+import { biteFx, nibbleFx, nightTip, tipFlash } from '../art/biteFx';
 import { cssColor, dayLook, lerpColor, letterboxBands, moonArc, sunArc, type DayLook } from '../art/dayCycle';
 import {
   BOBBER_X,
@@ -680,6 +681,8 @@ export class LakeScene extends Phaser.Scene {
   private ripples: { x: number; y: number; age: number; big: boolean }[] = [];
   /** Time since the last nibble, for the bobber dip animation. */
   private nibbleAge = Infinity;
+  /** Time since the float went under for the real bite (0 outside the hook window), for the bite splash (slice 37). */
+  private biteAge = 0;
   private toastAge = Infinity;
   /** Toasts said during the fight, shown once it is over (they would cover the bar). */
   private pendingToasts: string[] = [];
@@ -1213,6 +1216,7 @@ export class LakeScene extends Phaser.Scene {
     for (const r of this.ripples) r.age += deltaMs;
     this.ripples = this.ripples.filter((r) => r.age < RIPPLE_MS);
     this.nibbleAge += deltaMs;
+    this.biteAge = this.state.kind === 'bite' ? this.biteAge + deltaMs : 0;
     this.spin.tick(deltaMs, this.state);
     this.toastAge += deltaMs;
     this.fightToasts = this.state.kind === 'fighting';
@@ -3519,7 +3523,10 @@ export class LakeScene extends Phaser.Scene {
       }
       if (s.kind === 'waiting') pixelEllipse(g, Math.round(bobber.x), Math.round(bobber.y) + 1, 4, 1, tintFx(PAL.foam), 0.45);
       if (this.spin.active) this.bobberImg.setVisible(false);
-      else this.placeBobber(bobber.x, bobber.y, tight, look);
+      else {
+        this.placeBobber(bobber.x, bobber.y, tight, look);
+        this.drawBiteFx(g, tintFx, look, bobber.x, bobber.y, s.kind);
+      }
     } else {
       this.bobberImg.setVisible(false);
     }
@@ -4699,6 +4706,35 @@ export class LakeScene extends Phaser.Scene {
       g.fillRect(x, y, 1, 1);
       lx = x;
       ly = y;
+    }
+  }
+
+  /**
+   * Bites readable with the sound off (slice 37): droplets and a dot ring on a nibble, a bright gold and white splash and a
+   * flashing tip on the real bite, and a brighter tip with a faint halo at night. Whole pixels, relative to the bobber.
+   */
+  private drawBiteFx(g: Phaser.GameObjects.Graphics, tintFx: (c: number) => number, look: DayLook, x: number, y: number, kind: string): void {
+    const px = Math.round(x);
+    const py = Math.round(y);
+    const under = kind === 'bite' || kind === 'fighting';
+    const stick = this.loc.current !== undefined && this.player.riverFloat === true;
+    const tipY = py + (stick ? (under ? -5 : -7) : under ? -4 : -5);
+    const tone = { foam: PAL.foam, gold: PAL.gold, white: PAL.white } as const;
+    const dots = kind === 'bite' ? biteFx(this.biteAge) : kind === 'waiting' ? nibbleFx(this.nibbleAge) : [];
+    for (const d of dots) {
+      g.fillStyle(d.tone === 'foam' ? tintFx(tone.foam) : tone[d.tone], d.alpha);
+      g.fillRect(px + d.dx, py + d.dy, d.size, d.size);
+    }
+    if (kind !== 'waiting' && kind !== 'bite') return;
+    const night = nightTip(look.starAlpha);
+    if (night.halo > 0) {
+      pixelEllipse(g, px, tipY, 3, 2, night.colour, night.halo);
+    }
+    const flash = kind === 'bite' ? tipFlash(this.biteAge) : 0;
+    const tipColour = flash > 0.5 ? PAL.white : night.halo > 0 ? night.colour : 0;
+    if (tipColour) {
+      g.fillStyle(tipColour, 1);
+      g.fillRect(px, tipY, 1, 2);
     }
   }
 

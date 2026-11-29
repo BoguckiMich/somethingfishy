@@ -89,6 +89,7 @@ _Last updated: 2026-11-27. What is done, what to fix and what comes next: [ROADM
 | balance | **A2 balance pass**: economy + perfect-catch bot sim (`src/sim/economy.sim.test.ts`, `SIM=1`), gear gates by bundle, 300 ms perfect grace, corn/maggots, dawn fish, asp cap, sunny/fog fixes, nap cooldown, deep-night x0.85, camp x1.5, story catch-up cap 3 (GAME_DESIGN slice plan A2, numbers in `docs/ECONOMY_SIM.md`) | merged; whole-shop target (6 h) missed at 4.2 h, open decision in ROADMAP §7 |
 | fix | **Moments wait for the fight**: a lake moment on screen at bite/fight/show-off pauses (age frozen, dim 0.6, untappable) and resumes with its remaining lifetime after the catch or escape, instead of fading out in 0.4 s (`momentClockRunning`, `tickMomentAge`, `easeMomentDim` in core/moments; `MomentsView.setPaused`; story figures still fade) | merged |
 | 35f | Old quarry tackle: polarised glasses (dawn/dusk shadows, no wind blur, lure 30 px), deep sinker (pit bites x1.3) (OLD_QUARRY.md §7, §9) | merged and pushed 2026-11-29 |
+| 37 | **Comfort batch**: "Sell all" keeps keepers (checklist fits, gold, medal, trophies; `core/keepers.ts`), catch screen guard 400 ms / 1200 ms for special catches (`core/showOffGuard.ts`), bites readable with the sound off (`art/biteFx.ts`: nibble droplets, gold/white bite splash, flashing and night-bright bobber tip) (GAME_DESIGN → Slice 37) | built, awaiting review |
 
 Full plan: GAME_DESIGN.md → *Slice plan*. Ideas not yet scheduled (aimed casting, retention quests §5) are in GAME_DESIGN.md too.
 

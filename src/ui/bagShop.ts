@@ -365,7 +365,7 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
         all.style.cssText += ';width:100%;margin-bottom:4px';
         pinned.append(all);
         if (!onlyKeepers && p.bag.some((f) => keeperReason(p, f, place.checklistId))) {
-          pinned.append(el('div', `font-size:${FS.small}px;color:${COLORS.cream};margin-bottom:4px`, 'Keepers stay in the bag. Sell one with its own button.'));
+          pinned.append(el('div', `font-size:${FS.small}px;color:${COLORS.cream};margin-bottom:4px`, 'Keepers stay. Sell them one by one.'));
         }
         p.bag.forEach((f, i) => {
           body.append(
