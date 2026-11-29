@@ -80,7 +80,7 @@ export const STORY_LINES: Record<string, string> = {
   // Old quarry (slice 35d)
   o1: '{dog}, no swimming. Stick only.',
   o2: 'Who digs a lake by accident?',
-  o3: 'DINOSAUR! ...no. Something older. Close!',
+  o3: 'DINOSAUR! ...no. Older. Still counts!',
   /** O5 told by night: Pajkel says it at 05:00 when he wakes (the queue waits while he sleeps). The day bottle has no line. */
   o5: 'Why is {water}... warm?',
   o7: "Beach! I'm bringing two sandwiches.",

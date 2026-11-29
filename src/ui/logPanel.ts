@@ -249,7 +249,7 @@ function recipeRow(card: (typeof RECIPE_CARDS)[number], found: boolean): HTMLEle
 /** The Recipes tab: every species x method, found ones with their spice; "Found n/m" on top. */
 function recipesView(body: HTMLElement, have: readonly string[]): void {
   body.append(el('div', `text-align:center;margin-bottom:8px;font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream}`, `Found ${have.length}/${RECIPE_CARDS.length}`));
-  if (have.length === 0) body.append(el('div', `text-align:center;margin-bottom:8px;font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream};opacity:0.75`, tr('Cook a fish with the spice it loves and {companion} writes the recipe down. He drops hints when you miss.')));
+  if (have.length === 0) body.append(el('div', `text-align:center;margin-bottom:8px;font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream};opacity:0.75`, tr('Cook a fish with the spice it loves and {companion} writes the recipe down. Miss, and you get a hint.')));
   const col = el('div', 'display:flex;flex-direction:column;gap:6px');
   for (const c of RECIPE_CARDS) col.append(recipeRow(c, have.includes(c.key)));
   body.append(col);

@@ -87,10 +87,10 @@ export const CHAT_LINES = {
   },
   /** The time of day (the in-game clock). */
   time: {
-    dawn: ['Early light. My favourite.', '{place} is just waking up.', 'Dawn. Coffee time.', 'Fresh and quiet out here.'],
+    dawn: ['Early light. My favourite.', 'Everything is just waking up.', 'Dawn. Coffee time.', 'Fresh and quiet out here.'],
     day: ['Nice and bright out.', 'Good fishing hours.', 'Lunch soon? Maybe.', 'A fine afternoon, {player}.'],
     dusk: ['The sky is going orange.', 'Dusk. Fish wake up now.', 'Lovely colours tonight.', 'Golden hour. Hold still.'],
-    night: ['Stars are out, {player}.', 'Quiet night. I like it.', '{place} is dark and calm.', 'Night fishing is cosy.'],
+    night: ['Stars are out, {player}.', 'Quiet night. I like it.', 'Dark and calm out there.', 'Night fishing is cosy.'],
   },
   /** The place (the lake, the river, the quarry). */
   place: {
@@ -112,7 +112,7 @@ export const WELCOME_LINES = {
   },
   away: {
     dawn: ['Long time! Early start?', 'We missed you, {player}!', 'Look who is back! Morning!'],
-    day: ['Where have you been, {player}?', 'We missed you! Truly.', '{place} missed you, too.'],
+    day: ['Where have you been, {player}?', 'We missed you! Truly.', 'The fish missed you, too.'],
     dusk: ['You are back! Good evening.', 'Been a while, {player}!', 'We kept your spot warm.'],
     night: ['Long time! Late night, huh?', 'We missed you, {player}.', 'Welcome back, night owl!'],
   },
