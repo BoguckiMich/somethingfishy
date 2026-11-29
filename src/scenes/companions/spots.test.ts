@@ -96,12 +96,29 @@ describe('River bend companion spots', () => {
     }
   });
 
-  it('has no skipping stones, so no pebble outing', () => {
-    expect(sp.stones).toBeUndefined();
-    expect(c.shore).toBeNull();
-    const s = createCompanions(seededRng(1), sp);
-    expect(pebbleRequest(s, { skips: 3, side: 0, big: false }, 'idle')).toBe('no');
-    expect(s.mode).toBe('dock');
+  it('has the skipping stones on the near bank (slice 33), and the stones, the shore outing points and the lane are on dry ground', () => {
+    expect(sp.stones).toEqual(QUIET_LAKE.spots.stones);
+    expect(c.shore).toEqual(QUIET_LAKE.spots.companions.shore);
+    const st = sp.stones!;
+    const sh = c.shore!;
+    const pts: P[] = [
+      { x: st.x, y: st.y }, { x: st.x + 22, y: st.y + 10 }, sh.stand, sh.dogSit, sh.pajDockVia, sh.dogDockVia, sh.dogVia,
+      { x: sh.pajLane.minX, y: sh.pajLane.y },
+    ];
+    for (const p of pts) {
+      expect(dry(p), `${p.x},${p.y} is dry`).toBe(true);
+      expect(inHut(p), `${p.x},${p.y} is out of the hut`).toBe(false);
+    }
+  });
+
+  it('a pebble outing walks on dry ground only, and ends back on the landing', () => {
+    for (const seed of [1, 2, 3]) {
+      const rng = seededRng(seed);
+      const s = createCompanions(rng, sp);
+      expect(pebbleRequest(s, { skips: 3, side: 0, big: false }, 'idle')).not.toBe('no');
+      run(s, 30_000, rng, false);
+      expect(s.mode).toBe('dock');
+    }
   });
 
   /** Runs the family for `ms` and checks every step stands on dry ground and (on the grass) inside the lawn. */

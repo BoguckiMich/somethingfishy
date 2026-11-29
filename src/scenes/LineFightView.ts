@@ -236,6 +236,12 @@ export class LineFightView {
     // Steady: the thick gold band, exactly where the rules count it (it is narrower the harder the fish).
     arc(gl, gh, r - 5, r + 4, t(GOLD_DARK));
     arc(gl + 0.004, gh - 0.004, r - 4, r + 3, t(PAL.gold));
+    // The lucky stone (slice 33): a faint 1 px pale outline round the (wider) gold band, so the charm is explained.
+    if (line.lucky) {
+      arc(gl, gh, r - 6, r - 6, t(PAL.cream), 1, 0.7);
+      arc(gl, gh, r + 5, r + 5, t(PAL.cream), 1, 0.7);
+      for (const tt of [gl, gh]) arc(tt, tt, r - 6, r + 5, t(PAL.cream), 1, 0.7);
+    }
     // Red: with teeth pointing out.
     arc(lim, 1, r - 3, r + 2, t(PAL.redDark));
     arc(lim, 1, r - 2, r + 1, t(PAL.red));

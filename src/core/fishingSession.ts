@@ -31,7 +31,7 @@ export type FishingState =
   /** The real bite: the bobber is under and the player must tap within `windowLeftMs`. */
   | { kind: 'bite'; distanceM: number; zone: ZoneId; hooked: HookedFish; windowLeftMs: number; drift?: number }
   /** The fight. Classic: holding raises the catch-bar zone; `bar.holding` mirrors the player's thumb. Line style (slice 28): `line` carries the fight and `bar` is an inert placeholder (core/fight.ts). */
-  | { kind: 'fighting'; distanceM: number; zone: ZoneId; hooked: HookedFish; fish: FishProfile; bar: CatchBarState; line?: LineFightState; drift?: number; /** Hooked on this lure (slice 32). */ lure?: string }
+  | { kind: 'fighting'; distanceM: number; zone: ZoneId; hooked: HookedFish; fish: FishProfile; bar: CatchBarState; line?: LineFightState; lucky?: boolean; drift?: number; /** Hooked on this lure (slice 32). */ lure?: string }
   /** The show-off: the fish is held up. A press (after a short guard) or the timer ends it. */
   | { kind: 'caught'; distanceM: number; zone: ZoneId; hooked: HookedFish; fish: FishProfile; shownMs: number }
   /** The fish got away: the line hangs slack for a moment, then the normal reel-in follows. */
@@ -75,6 +75,8 @@ export interface SessionContext {
   timeOfDay: () => TimeOfDay;
   /** The in-game minute of the day; the legendary's clock window needs it. Absent means no legendary. */
   minute?: () => number;
+  /** The lucky stone is on (slice 33): asked when a fish is hooked; yes = this fight is a little steadier and the scene spends a charge (the `hooked` event says `lucky`). Absent = no. */
+  lucky?: () => boolean;
   /** Which fight a hooked fish gets (asked when the fight starts, so switching mid-fight changes nothing). Absent means classic. */
   catchStyle?: () => CatchStyle;
   /** Dev flag: forces the bar profile (pattern and difficulty) instead of the species' own. */
@@ -144,10 +146,11 @@ function spinResult(state: Extract<FishingState, { kind: 'spinning' }>, r: Retur
   if (outcome.kind === 'hooked') {
     const hooked = outcome.hooked;
     const fish = ctx.fishOverride ?? fightProfile(speciesById(hooked.speciesId)!, hooked.lengthCm, ctx.weatherFx?.()?.difficultyAdd);
-    const fight = beginFight(ctx.catchStyle?.() ?? 'classic', fish, spinBarGear(ctx.barGear), ctx.rng, spin.distanceM, hooked.speciesId, fightEveryMul(ctx.location.current, ctx.weatherFx?.()?.id === 'rain', fish.slipAfterMs !== undefined));
+    const lucky = ctx.lucky?.() ?? false;
+    const fight = beginFight(ctx.catchStyle?.() ?? 'classic', fish, spinBarGear(ctx.barGear), ctx.rng, spin.distanceM, hooked.speciesId, fightEveryMul(ctx.location.current, ctx.weatherFx?.()?.id === 'rain', fish.slipAfterMs !== undefined), lucky);
     return {
       state: { kind: 'fighting', distanceM: spin.distanceM, zone, hooked, fish, ...fight, lure: spin.lure, ...(spin.drift !== undefined ? { drift: spin.drift } : {}) },
-      events: [...events, { type: 'hooked', zone, lure: spin.lure }],
+      events: [...events, { type: 'hooked', zone, lure: spin.lure, ...(lucky ? { lucky: true } : {}) }],
     };
   }
   return { state: { ...state, distanceM: spin.distanceM, zone, spin }, events };
@@ -249,10 +252,11 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
     case 'bite': {
       if (input.type === 'press') {
         const fish = ctx.fishOverride ?? fightProfile(speciesById(state.hooked.speciesId)!, state.hooked.lengthCm, ctx.weatherFx?.()?.difficultyAdd);
-        const fight = beginFight(ctx.catchStyle?.() ?? 'classic', fish, fightGear(ctx.barGear, ctx.baitId?.()), ctx.rng, state.distanceM, state.hooked.speciesId, fightEveryMul(ctx.location.current, ctx.weatherFx?.()?.id === 'rain', fish.slipAfterMs !== undefined));
+        const lucky = ctx.lucky?.() ?? false;
+        const fight = beginFight(ctx.catchStyle?.() ?? 'classic', fish, fightGear(ctx.barGear, ctx.baitId?.()), ctx.rng, state.distanceM, state.hooked.speciesId, fightEveryMul(ctx.location.current, ctx.weatherFx?.()?.id === 'rain', fish.slipAfterMs !== undefined), lucky);
         return {
           state: { kind: 'fighting', distanceM: state.distanceM, zone: state.zone, hooked: state.hooked, fish, ...fight, ...driftOf(state) },
-          events: [{ type: 'hooked', zone: state.zone }],
+          events: [{ type: 'hooked', zone: state.zone, ...(lucky ? { lucky: true } : {}) }],
         };
       }
       if (input.type !== 'tick') return same(state);

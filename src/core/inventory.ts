@@ -114,6 +114,8 @@ export interface PlayerState {
   /** Pebble skipping (slice 26): the best skips of one throw, and the real date Pajkel last said his record line. Read with skipsBestOf(). */
   skipsBest?: number;
   skipsLineDay?: string;
+  /** The lucky stone (slice 33): fights left (1..5) of the steadier line after a 5-skip throw; missing = none. Read with luckyChargesOf() (core/luckyStone.ts). */
+  luckyStone?: number;
   /** Feeding Bestia (slice 30): dog treats in the bag, the real date she last ate and how many treats that day, and the cozy bonus waiting (her next finished fetch round counts as a stick round). Read with treatsOf() / fedToday() / cozyPending() (core/feeding.ts). */
   treats?: number;
   fedDay?: string;

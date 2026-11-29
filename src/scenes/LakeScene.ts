@@ -133,6 +133,8 @@ import { inDockBed, bowlHasFood, bringRequest, treatInBowl, feedRequest, carVari
 import { BEDTIME_LINES, GOLD_LINES, MEDAL_LINES, RECORD_LINES, SKIP_RECORD_LINES, weatherLinesFor } from '../core/data/pajkelLines';
 import { noteSkips, skipText, throwFor, type FlickSample } from '../core/skipping';
 import { pebbleRoute } from './pebbleRoute';
+import { LUCKY_TOAST, luckyDevFlag } from './luckyStoneDev';
+import { luckyBarGear, luckyChargesOf, spendLucky } from '../core/luckyStone';
 import { finishFetchRound, firstSticks } from '../core/sticks';
 import { STONES_SIZE } from '../art/stonesArt';
 import { WEATHER_IDS, WEATHER_LOOK, type WeatherId } from '../core/data/weather';
@@ -371,6 +373,7 @@ export class LakeScene extends Phaser.Scene {
     flow: () => this.riverFlowRate() * this.devFlow,
     riverGear: () => riverGearOf(this.player),
     catchStyle: () => this.catchStyleNow(),
+    lucky: () => luckyChargesOf(this.player) > 0,
   };
   /** A DOM panel (bag, shop) or the bag-full card is open: the lake waits. */
   private panel: PanelHandle | null = null;
@@ -769,6 +772,8 @@ export class LakeScene extends Phaser.Scene {
     if (params.get('baits') === 'all') for (const b of BAITS) this.setPlayer(addBait(this.player, b.id, 10));
     // Dev-only (slice 32): ?spinrod=1 ?lures=all ?lure=spinner|wobbler|jig ?rig=spin (see spinDevFlags).
     this.setPlayer(spinDevFlags(this.player, params));
+    // Dev-only (slice 33): ?lucky=N starts with N lucky stone charges (1-5).
+    this.setPlayer(luckyDevFlag(this.player, params));
     // Dev-only (slice 23d, 25f): ?rare=goldenTench|mossback|silverGhost|lantern|barbelKing|ferryPike makes that fish bite on the next cast; ?trophies=all fills the board.
     const rareParam = params.get('rare');
     if (rareParam && isTrophy(speciesById(rareParam))) this.rareDev = rareParam;
@@ -879,7 +884,7 @@ export class LakeScene extends Phaser.Scene {
       const fish: FishProfile = this.ctx.fishOverride ?? fightProfile(species, hooked.lengthCm);
       const distanceM = species.zone === 'deep' ? 25 : 10;
       if (dbg === 'fight') {
-        this.state = { kind: 'fighting', distanceM, zone: species.zone, hooked, fish, ...holdFight(beginFight(this.catchStyleNow(), fish, this.ctx.barGear, this.ctx.rng, distanceM, hooked.speciesId, fightEveryMul(this.loc.current, this.ctx.weatherFx?.()?.id === 'rain', fish.slipAfterMs !== undefined)), false) };
+        this.state = { kind: 'fighting', distanceM, zone: species.zone, hooked, fish, ...holdFight(beginFight(this.catchStyleNow(), fish, this.ctx.barGear, this.ctx.rng, distanceM, hooked.speciesId, fightEveryMul(this.loc.current, this.ctx.weatherFx?.()?.id === 'rain', fish.slipAfterMs !== undefined), luckyChargesOf(this.player) > 0), false) };
       } else {
         this.state = { kind: 'caught', distanceM, zone: species.zone, hooked, fish, shownMs: 0 };
         this.freezeCaught = true;
@@ -2129,6 +2134,7 @@ export class LakeScene extends Phaser.Scene {
         sound.play('bite');
         break;
       case 'hooked':
+        if (e.lucky) this.setPlayer(spendLucky(this.player)); // the lucky stone (slice 33): one fight used, win or lose
         vibrate(HAPTICS.hooked);
         sound.play('hook');
         break;
@@ -2411,6 +2417,7 @@ export class LakeScene extends Phaser.Scene {
     if (r.player !== this.player) this.setPlayer(r.player);
     const five = pebbleLanded(this.companions.state, skips).five;
     this.showToast(r.record && (!r.speak || five) ? `${skipText(skips)} New best!` : skipText(skips));
+    if (r.lucky) this.pendingToasts = enqueueToast(this.pendingToasts, LUCKY_TOAST); // the lucky stone (slice 33), after the count
     if (r.speak && !five && this.pajCanSpeak()) this.companions.say(pickLine(SKIP_RECORD_LINES));
     if (five && (this.state.kind === 'idle' || this.state.kind === 'waiting')) {
       this.look.dir = 'left';
@@ -2421,6 +2428,8 @@ export class LakeScene extends Phaser.Scene {
   private drawPebble(g: Phaser.GameObjects.Graphics, tintFx: (c: number) => number): void {
     // The count of each skip: a big number over its ring that rises a few px and fades (slice 26b follow-up).
     const counted = this.pebbleRings.filter((r) => r.n > 0);
+    // At a river (slice 33) the rings drift a little downstream (left) as they fade.
+    const flow = (age: number) => (this.loc.current ? -Math.min(1, age / 900) * 5 : 0);
     while (this.pebbleDigits.length < 5) {
       this.pebbleDigits.push(
         this.add.text(0, 0, '', { fontFamily: FONT, fontSize: `${FS.small}px`, color: '#fff6e0', stroke: '#241a2e', strokeThickness: 2, padding: textPad(2, 1) }).setOrigin(0.5, 1).setDepth(Z.angler + 0.7).setVisible(false),
@@ -2429,13 +2438,14 @@ export class LakeScene extends Phaser.Scene {
     this.pebbleDigits.forEach((t, i) => {
       const r = counted[i];
       t.setVisible(r !== undefined);
-      if (r) t.setText(String(r.n)).setPosition(Math.round(r.x), Math.round(r.y - 6 - Math.min(1, r.age / 600) * 8)).setAlpha(Math.min(1, (900 - r.age) / 300));
+      if (r) t.setText(String(r.n)).setPosition(Math.round(r.x + flow(r.age)), Math.round(r.y - 6 - Math.min(1, r.age / 600) * 8)).setAlpha(Math.min(1, (900 - r.age) / 300));
     });
     for (const r of this.pebbleRings) {
       const t = r.age / 900;
       const k = r.big ? 1.5 : 1;
-      pixelEllipse(g, r.x, r.y, (2 + t * 9) * k, (0.8 + t * 3.2) * k, tintFx(PAL.foam), (1 - t) * 0.9);
-      if (t > 0.25) pixelEllipse(g, r.x, r.y, (2 + (t - 0.25) * 9) * k, (0.8 + (t - 0.25) * 3.2) * k, tintFx(PAL.foam), (1 - t) * 0.5);
+      const rx = r.x + flow(r.age);
+      pixelEllipse(g, rx, r.y, (2 + t * 9) * k, (0.8 + t * 3.2) * k, tintFx(PAL.foam), (1 - t) * 0.9);
+      if (t > 0.25) pixelEllipse(g, rx, r.y, (2 + (t - 0.25) * 9) * k, (0.8 + (t - 0.25) * 3.2) * k, tintFx(PAL.foam), (1 - t) * 0.5);
       // The count of this skip pops up above its ring and drifts up.
     }
     const p = this.pebble;
@@ -3180,7 +3190,7 @@ export class LakeScene extends Phaser.Scene {
       this.lineView.update(s.line, this.ctx.barGear, barTint, this.elapsed, s.fish.slipAfterMs, this.fightAnchor());
     } else if (s.kind === 'fighting') {
       this.lineView.hide();
-      this.catchBar.update(s.bar, this.ctx.barGear, barTint, s.hooked.speciesId, s.fish.slipAfterMs);
+      this.catchBar.update(s.bar, s.lucky ? luckyBarGear(this.ctx.barGear) : this.ctx.barGear, barTint, s.hooked.speciesId, s.fish.slipAfterMs);
     } else {
       this.catchBar.hide();
       this.lineView.hide();
@@ -4360,6 +4370,7 @@ export class LakeScene extends Phaser.Scene {
       bagCount: this.player.bag.length,
       bagSlots: SHOP.bagSlots,
       chip: rigChipView(this.player),
+      lucky: luckyChargesOf(this.player),
       logFound: speciesCaught(this.player.log),
       logTotal: SPECIES.length,
       shopDot: this.shopDot,
