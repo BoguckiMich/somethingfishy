@@ -22,6 +22,7 @@ describe('the stick data', () => {
   it('has 10 sticks at Quiet Lake and 3 kept for the River bend, with unique ids and one-line reviews', () => {
     expect(sticksAt('quiet-lake')).toHaveLength(10);
     expect(sticksAt('river-bend')).toHaveLength(3);
+    expect(sticksAt('old-quarry')).toHaveLength(5);
     expect(new Set(STICKS.map((s) => s.id)).size).toBe(STICKS.length);
     for (const s of STICKS) {
       expect(s.name.length).toBeGreaterThan(2);

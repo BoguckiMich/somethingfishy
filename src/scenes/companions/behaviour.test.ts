@@ -21,6 +21,7 @@ import {
   pajWalkFrame,
   petDog,
   pickLine,
+  resetLineMemory,
   bubbleAlpha,
   startPlayNow,
   tickCompanions,
@@ -386,6 +387,19 @@ describe("Pajkel's speech bubble", () => {
     expect(pickLine(['a', 'b', 'c'], () => 0.5)).toBe('b');
     expect(pickLine(['a', 'b', 'c'], () => 0.999)).toBe('c');
     expect(pickLine([], () => 0.5)).toBe('');
+  });
+  it('pickLine never repeats either of the last 2 lines of a pool longer than 2 (and is deterministic for the rng)', () => {
+    const pool = ['a', 'b', 'c', 'd'];
+    const say = (rng: () => number): string[] => { resetLineMemory(pool); return Array.from({ length: 40 }, () => pickLine(pool, rng)); };
+    let seed = 7;
+    const rng = (): number => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const run = say(rng);
+    run.forEach((l, i) => { if (i >= 1) expect(l).not.toBe(run[i - 1]); if (i >= 2) expect(l).not.toBe(run[i - 2]); });
+    seed = 7;
+    expect(say(rng)).toEqual(run);
+    const two = ['x', 'y'];
+    const twice = new Set(Array.from({ length: 20 }, () => pickLine(two, () => 0)));
+    expect(twice.size).toBe(1);
   });
   it('the record lines are short plain ASCII that fit one line at 360 px', () => {
     expect(RECORD_LINES).toEqual(["That's a beast... hehe", 'New record!', 'Look at the size of it!']);

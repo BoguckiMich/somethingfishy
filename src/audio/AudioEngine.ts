@@ -68,7 +68,9 @@ export class AudioEngine {
         }
         const ctx = new Ctor();
         const master = ctx.createGain();
-        master.gain.value = document.visibilityState === 'hidden' ? 0 : 0.8;
+        // Built while hidden: start muted and paused, so the first resume() fades it in.
+        this.paused = document.visibilityState === 'hidden';
+        master.gain.value = this.paused ? 0 : 0.8;
         // A gentle limiter so a burst of sounds never clips.
         try {
           const limiter = ctx.createDynamicsCompressor();
@@ -99,6 +101,7 @@ export class AudioEngine {
 
   /** Silent while the page is hidden. */
   private pause(): void {
+    if (this.paused) return; // visibilitychange and pagehide both fire on Android
     this.paused = true;
     const g = this.graph;
     if (!g) return;
@@ -116,6 +119,7 @@ export class AudioEngine {
   }
 
   private resume(): void {
+    if (!this.paused) return; // already running: a second resume would slam the master to 0 again
     this.paused = false;
     const g = this.graph;
     if (!g) return;

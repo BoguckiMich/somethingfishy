@@ -212,6 +212,14 @@ describe('timing on the game clock', () => {
     expect(gameMinute({ day: 3, minute: 10 })).toBe(2 * 1440 + 10);
   });
 
+  it('clamps a job that starts in the future (the clock went back) and returns the changed player without events', () => {
+    const s = startCooking(cook(['roach']), 0, 'smoker', undefined, 100_000, NONE).state;
+    const r = collectDone(s, 1000);
+    expect(r.events).toHaveLength(0);
+    expect(r.player).not.toBe(s);
+    expect(jobsOf(r.player)[0].startAt).toBe(1000);
+  });
+
   it('finishes the grill after 60 minutes and the smoker after 240, each counted from when it went in', () => {
     let s = startCooking(cook(['roach', 'rudd', 'bleak']), 0, 'smoker', undefined, 0, NONE).state;
     s = startCooking(s, 0, 'smoker', undefined, 100, NONE).state;

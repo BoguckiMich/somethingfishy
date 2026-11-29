@@ -8,7 +8,7 @@ import { MOMENTS, MOMENT_POOLS, QUARRY_KINDS } from './data/moments';
 import { OLD_QUARRY } from './data/locations';
 import { newPlayer, toBagFish, type BagFish, type PlayerState } from './inventory';
 import { allButPetrol, allDone, bundleDone, canFill, checklistOf, doneCount, fits, fittingSlots, giveFish, payCoins, showFossil, slotBlockReason, totalOf, withBundlesDone } from './checklist/checklist';
-import { findFossil, fossilCount, fossilTabVisible, fossilsOf, nextFossil, normalizeFossils } from './fossils';
+import { STORY_FOSSIL_ID, findFossil, fossilCount, fossilTabVisible, fossilsOf, nextFossil, normalizeFossils } from './fossils';
 import { isUncanny, momentsAt, pickMoment } from './moments/moments';
 import { seededRng } from './random';
 import { normalizeSave } from './save';
@@ -314,6 +314,15 @@ describe('the fossils', () => {
       expect(f.fact).toMatch(/^[\x20-\x7e]+$/);
       expect(fossilById(f.id)).toBe(f);
     }
+  });
+  it('O3 hands over the third-eye fish by id; if she already has it, the next missing one', () => {
+    const fresh = findFossil({ ...newPlayer(), fossils: ['ammonite'] }, seededRng(1), STORY_FOSSIL_ID);
+    expect(fresh.fossil?.id).toBe('eyeFish');
+    expect(fossilsOf(fresh.player)).toEqual(['ammonite', 'eyeFish']);
+    const owned = findFossil({ ...newPlayer(), fossils: ['eyeFish'] }, seededRng(1), STORY_FOSSIL_ID);
+    expect(owned.fossil?.id).toBe('ammonite');
+    const all = findFossil({ ...newPlayer(), fossils: FOSSILS.map((f) => f.id) }, seededRng(1), STORY_FOSSIL_ID);
+    expect(all.fossil).toBeNull();
   });
   it('a find gives the next missing fossil in order, and a few coins once all six are found', () => {
     let p = newPlayer();

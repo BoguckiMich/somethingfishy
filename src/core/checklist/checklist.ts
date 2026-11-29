@@ -77,6 +77,25 @@ export function fittingSlots(p: PlayerState, fish: BagFish, place?: string): { b
   return out;
 }
 
+/**
+ * The bag fish the open slots would take, as the hand-in would: each open fish slot claims at most one fish (the
+ * cheapest fitting one not claimed yet, the slots with the fewest candidates first), each fish fills at most one slot.
+ */
+export function claimedFish(p: PlayerState, place?: string): Set<BagFish> {
+  const state = checklistOf(p);
+  const open: ChecklistSlot[] = [];
+  for (const b of bundlesOf(place)) b.slots.forEach((s, i) => { if (!state[b.id][i]) open.push(s); });
+  const candidates = (s: ChecklistSlot): BagFish[] => p.bag.filter((f) => fits(s, f));
+  const order = open.map((s) => ({ s, n: candidates(s).length })).filter((x) => x.n > 0).sort((a, b) => a.n - b.n);
+  const claimed = new Set<BagFish>();
+  for (const { s } of order) {
+    let best: BagFish | undefined;
+    for (const f of candidates(s)) if (!claimed.has(f) && (!best || f.price < best.price)) best = f;
+    if (best) claimed.add(best);
+  }
+  return claimed;
+}
+
 export interface HandIn {
   player: PlayerState;
   ok: boolean;

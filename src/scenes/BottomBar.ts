@@ -61,6 +61,7 @@ export interface BarView {
 /** The bottom bar: Bag (n/10), Shop, Log, the bait chip and the gear (settings). Drawn with Phaser; taps come from the scene. */
 export class BottomBar {
   private labels: Phaser.GameObjects.Text[];
+  private labelColors: string[] = [];
   private gear: Phaser.GameObjects.Image;
   private baitIcon: Phaser.GameObjects.Image;
   private luckyLabel: Phaser.GameObjects.Text;
@@ -126,7 +127,12 @@ export class BottomBar {
       label.setText(id === 'bag' ? `Bag ${v.bagCount}/${v.bagSlots}` : id === 'shop' ? 'Shop' : id === 'log' ? `Log ${v.logFound}/${v.logTotal}` : id === 'bait' ? String(v.chip.count) : '');
       if (id === 'settings') this.gear.setAlpha(a);
       if (id === 'bait') this.baitIcon.setTexture(v.chip.rig === 'spin' ? lureIconKey(v.chip.id) : baitIconKey(v.chip.id)).setAlpha(a);
-      label.setColor(full ? '#ffb347' : '#fff6e4');
+      // setColor re-rasterises the text every call: only when the colour changed.
+      const color = full ? '#ffb347' : '#fff6e4';
+      if (this.labelColors[i] !== color) {
+        this.labelColors[i] = color;
+        label.setColor(color);
+      }
       label.setAlpha(a);
       if (id === 'shop' && v.shopDot) {
         // A gold dot on the button's top right corner, breathing a little.

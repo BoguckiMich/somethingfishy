@@ -69,7 +69,7 @@ export const CHECKLIST: readonly ChecklistBundle[] = [
     reward: { coins: 0, worms: 5 },
   },
   {
-    id: 'petrol', name: 'Petrol Money', flavour: "The DS4 won't drive on vibes.",
+    id: 'petrol', name: 'Petrol Money', flavour: "The car won't drive on vibes.",
     slots: [{ kind: 'coins', amount: 500 }],
     reward: { coins: 0, worms: 0 },
   },
@@ -151,7 +151,7 @@ export const QUARRY_CHECKLIST: readonly ChecklistBundle[] = [
     reward: { coins: 300, worms: 0 },
   },
   {
-    id: 'rock-collection', name: 'Rock Collection', flavour: 'Bestia wants to bury them. No.',
+    id: 'rock-collection', name: 'Rock Collection', flavour: 'Two stones with a past. {dog} has plans for them.',
     slots: [{ kind: 'fossil', label: 'a fossil found' }, { kind: 'fossil', label: 'a fossil found' }],
     reward: { coins: 0, worms: 10 },
   },

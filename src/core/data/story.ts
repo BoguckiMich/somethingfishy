@@ -80,7 +80,7 @@ export const STORY_LINES: Record<string, string> = {
   // Old quarry (slice 35d)
   o1: '{dog}, no swimming. Stick only.',
   o2: 'Who digs a lake by accident?',
-  o3: 'DINOSAUR! ...no. Dino-fish. Close!',
+  o3: 'DINOSAUR! ...no. Older. Still counts!',
   /** O5 told by night: Pajkel says it at 05:00 when he wakes (the queue waits while he sleeps). The day bottle has no line. */
   o5: 'Why is {water}... warm?',
   o7: "Beach! I'm bringing two sandwiches.",
@@ -239,7 +239,7 @@ export const JOURNAL: Record<string, JournalDef> = {
   // Old quarry (slice 35d). O5 has a night and a day version (JOURNAL_EYE_NIGHT, JOURNAL_EYE_DAY).
   O1: { icon: 'sign', by: 'alex', text: 'The Old quarry. The water is so clear you can see thirty metres down.', thought: 'You can see thirty metres down. I almost wish I could not.' },
   O2: { icon: 'sign', by: 'paj', text: 'A rusted sign on the gate: FLOODED IN ONE NIGHT, 1931. THE WATER CAME UP WARM. DO NOT DIG DEEPER.', thought: 'Do not dig deeper. Noted. Digging sideways.' },
-  O3: { icon: 'fossil', by: 'paj', text: 'A glint in the cliff wall: a fossil fish, older than the dinosaurs, with one eye too many.', thought: 'Dino-fish. I am calling it Gerald.' },
+  O3: { icon: 'fossil', by: 'paj', text: 'A glint in the cliff wall: a fossil, older than the dinosaurs.', thought: 'Very old thing. I am calling it Gerald.' },
   O4: { icon: 'ring', by: 'alex', text: 'At noon the light reached the bottom: a ring of carved stones, like a doorstep. Then a cloud came.', thought: 'Another doorstep. Who keeps leaving these?' },
   O6: { icon: 'bottle', by: 'alex', thought: 'Lonely. Not hungry, not angry. Lonely. I know that feeling.' },
   O7: { icon: 'bottle', by: 'paj', text: "W.'s last note, dry and folded small: Every water ends in the sea. So do I. Come and see.", thought: 'The sea. I am bringing two sandwiches.' },
@@ -278,8 +278,6 @@ export const JOURNAL_IRONJAW: JournalDef = {
   text: "It has armour instead of scales. It looked at me like I'm the odd one. Fair.",
   thought: 'Three hundred and sixty million years, and it still has opinions.',
 };
-/** The journal counts the seven chapters Q1-Q7 (the Pale One and the road-fixed pages are bonuses). */
-export const JOURNAL_TOTAL = 7;
 
 export const STORY_TUNING = {
   /** Chapters that may be seen on one real date (they follow progress, not the calendar). */

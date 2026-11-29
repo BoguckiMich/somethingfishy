@@ -5,7 +5,7 @@ import { TREATS } from './data/treats';
 import { FEED_TUNING, addTreats, checkFeed, cozyPending, feedDog, fedToday, normalizeFeeding, normalizeTreats, spendCozy, treatsOf } from './feeding';
 import { buyTreats, newPlayer, type PlayerState } from './inventory';
 import { normalizeSave } from './save';
-import { STICK_TUNING, finishFetchRound, foundToday, sticksOf } from './sticks';
+import { STICK_TUNING, finishFetchRound, firstSticks, foundToday, sticksOf } from './sticks';
 
 const DAY1 = '2026-11-26';
 const DAY2 = '2026-11-27';
@@ -128,20 +128,32 @@ describe('the cozy bonus makes her next fetch round a stick round', () => {
     expect(finishFetchRound(r.player, 'quiet-lake', DAY1).found).toBeNull();
   });
 
-  it('the 2-new-sticks-a-day cap still applies; the bonus is spent anyway', () => {
+  it('the 2-new-sticks-a-day cap still applies; the bonus waits for a day with room', () => {
     let p = afterRoundOne(); // 1 stick today
     p = feedDog(withTreats(1, p), DAY1)!.player;
     const r = finishFetchRound(p, 'quiet-lake', DAY1); // 2nd stick today (bonus)
     expect(r.found).not.toBeNull();
     expect(foundToday(r.player, DAY1)).toBe(2);
-    // Another day's first feed, but today's cap is full: nothing found, bonus spent.
+    // Another day's first feed, but today's cap is full: nothing found, bonus kept.
     const again = feedDog({ ...r.player, treats: 2, fedDay: DAY2, fedDayN: 0 }, DAY1);
     expect(again).not.toBeNull();
     const capped = finishFetchRound(again!.player, 'quiet-lake', DAY1);
     expect(foundToday(capped.player, DAY1)).toBe(STICK_TUNING.perDay);
     expect(capped.found).toBeNull();
-    expect(cozyPending(capped.player)).toBe(false);
+    expect(cozyPending(capped.player)).toBe(true);
     expect(sticksOf(capped.player)).toHaveLength(2);
+    // The next day it brings a stick and is then spent.
+    const next = finishFetchRound(capped.player, 'quiet-lake', DAY2);
+    expect(next.found).not.toBeNull();
+    expect(cozyPending(next.player)).toBe(false);
+  });
+
+  it('a place with no stick left to find does not eat the bonus', () => {
+    const full: PlayerState = { ...newPlayer(), sticks: firstSticks('quiet-lake'), cozy: true };
+    const r = finishFetchRound(full, 'quiet-lake', DAY1);
+    expect(r.found).toBeNull();
+    expect(cozyPending(r.player)).toBe(true);
+    expect(r.player.fetchRounds).toBe(1);
   });
 
   it('a bonus that is never used keeps waiting (until the next finished round)', () => {

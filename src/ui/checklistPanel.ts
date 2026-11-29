@@ -152,7 +152,7 @@ function bundleSection(
   box.append(head);
   if (open) {
     const inner = el('div', 'padding:0 0 6px');
-    inner.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:#b9a589;font-style:italic`, bundle.flavour));
+    inner.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:#b9a589;font-style:italic`, tr(bundle.flavour)));
     const reward = el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.gold};margin-bottom:2px;display:flex;align-items:center;gap:6px`);
     if (checklistRewardText(bundle.reward)) reward.append('Reward:', rewardLine(bundle.reward));
     else reward.append('No reward, just the road');

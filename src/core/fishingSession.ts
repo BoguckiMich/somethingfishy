@@ -150,6 +150,11 @@ export function spinBarGear(gear: BarGear): BarGear {
   return { ...gear, zoneSize: SPIN_ROD.barGear.zoneSize, ...(SPIN_ROD.barGear.coreShare !== undefined ? { coreShare: SPIN_ROD.barGear.coreShare } : {}) };
 }
 
+/** The gear a running fight uses: the one it began with (spin gear for a lure fight, no bait calm; float gear plus the bait otherwise). */
+export function gearOfFight(fight: { lure?: string }, gear: BarGear, baitId: string | undefined): BarGear {
+  return fight.lure ? spinBarGear(gear) : fightGear(gear, baitId);
+}
+
 const spinEnv = (ctx: SessionContext): SpinEnv => ({ location: ctx.location, time: ctx.timeOfDay(), minute: ctx.minute?.(), fx: ctx.weatherFx?.(), fotdId: ctx.fotdId?.(), flow: ctx.flow?.() ?? 1 });
 
 /** The session's view of a spin step: the state to continue with and the events, or the fight a hooked strike starts. */
@@ -303,7 +308,7 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
         return same({ ...state, ...holdFight(state, input.type === 'press') });
       }
       if (input.type !== 'tick') return same(state);
-      const { fight, outcome } = tickFight(state, input.dtMs, state.fish, fightGear(ctx.barGear, ctx.baitId?.()), ctx.rng);
+      const { fight, outcome } = tickFight(state, input.dtMs, state.fish, gearOfFight(state, ctx.barGear, ctx.baitId?.()), ctx.rng);
       const { zone, fish, distanceM, hooked } = state;
       if (outcome.kind === 'caught') {
         return {

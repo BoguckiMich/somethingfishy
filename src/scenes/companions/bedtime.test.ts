@@ -56,7 +56,7 @@ describe('bedtime at 02:00 (slice 16)', () => {
     const s = settled();
     startBedtime(s, BEDTIME_LINES[2]);
     expect(s.mode).toBe('bed');
-    expect(s.bubble?.text).toBe('I need to change my socks');
+    expect(s.bubble?.text).toBe('I need to change my socks.');
     expect(s.bed?.phase).toBe('say');
     run(s, BED_TUNING.sayMs + 50, night);
     expect(s.bed?.phase).toBe('call');
@@ -66,7 +66,7 @@ describe('bedtime at 02:00 (slice 16)', () => {
 
   it('has three lines, one of them the socks joke', () => {
     expect(BEDTIME_LINES).toHaveLength(3);
-    expect(BEDTIME_LINES).toContain('I need to change my socks');
+    expect(BEDTIME_LINES).toContain('I need to change my socks.');
   });
 
   it('goes say, call, chase, catch, carry, door, enter, shut, light, asleep', () => {

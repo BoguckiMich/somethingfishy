@@ -9,7 +9,7 @@ import { showChecklistPanel, showRoadFixedCard } from '../ui/checklistPanel';
 import { allButPetrol, allDone as checklistAllDone, bundleTotal, checklistRewardText, doneCount as checklistDone, fittingSlots, totalOf, withBundlesDone } from '../core/checklist/checklist';
 import { showBottleCard, showChapterCard, showStoryCard } from '../ui/bottleCard';
 import { showFossilCard } from '../ui/fossilCard';
-import { FOSSIL_TOTAL, findFossil, fossilTabVisible, fossilsOf } from '../core/fossils';
+import { FOSSIL_TOTAL, STORY_FOSSIL_ID, findFossil, fossilTabVisible, fossilsOf } from '../core/fossils';
 import { FOSSIL_LINES } from '../core/data/pajkelLines';
 import { FOSSILS } from '../core/data/fossils';
 import { StoryView } from './StoryView';
@@ -39,7 +39,7 @@ import {
 } from '../art/layout';
 import { PAL } from '../art/palette';
 import { FONT, FS, textPad } from '../font';
-import { applyCameraZoom, sharpenTexts } from '../renderScale';
+import { applyCameraZoom, renderScale, sharpenTexts } from '../renderScale';
 import { drawFrame } from './frameDraw';
 import { mulberry32 } from '../art/raster';
 import { ALEX_FEET_Y, ALEX_HANDS_KEY, DOG_SIZE, ALEX_HAND, SHOW_OFF_FISH_ANCHOR, alexCrankKey, alexKey, alexShowOffKey } from '../art/characters';
@@ -104,7 +104,6 @@ import {
   canCast,
   chosenBait,
   chosenLure,
-  cheapestIndex,
   effectiveBarGear,
   equippedRod,
   freeWormsIfStuck,
@@ -118,15 +117,15 @@ import {
   riverGearOf,
   quarryGearOf,
   takeLureReturn,
-  swapForCheapest,
   toBagFish,
   type BagFish,
   type PlayerState,
 } from '../core/inventory';
-import { FIGHT_TUNING, INITIAL_STATE, step, type FishingInput, type FishingState, type SessionContext } from '../core/fishingSession';
+import { FIGHT_TUNING, INITIAL_STATE, gearOfFight, step, type FishingInput, type FishingState, type SessionContext } from '../core/fishingSession';
 import type { SoundSettings } from '../core/soundSettings';
 import { clearProfile, DEFAULT_PROFILE, loadProfile, normalizeProfile, saveProfile, type Profile } from '../core/profile';
 import { EN, setTextContext, tr, WATER_BY_BACKGROUND } from '../i18n/en';
+import { cheapestSwappable, swapForCheapestOrdinary } from '../core/keepers';
 import { showBagFullCard } from '../ui/bagFullCard';
 import { showBagWarnCard } from '../ui/bagWarnCard';
 import { ackBagWarning, bagSlotsOf, newBagWarning, nextBag, shouldWarnAtCast, syncBagWarning, type BagWarning } from '../core/bags';
@@ -444,6 +443,7 @@ export class LakeScene extends Phaser.Scene {
   private lookOverride: LookDir | null = null;
   private companions!: CompanionView;
   private profile: Profile = DEFAULT_PROFILE;
+  private hintColor = '';
   private tags: { text: Phaser.GameObjects.Text; age: number }[] = [];
   private swallowUp = false;
   /** Today's date on the device (YYYY-MM-DD), re-read every few seconds. */
@@ -598,6 +598,8 @@ export class LakeScene extends Phaser.Scene {
   private catchFotd = false;
   /** The caught fish fits an open checklist slot and has room in the bag (slice 20). */
   private catchFits = false;
+  /** The game minute the catch was noted at (the bag entry and the checklist check use this one, not the clock seconds later). */
+  private catchMinute = 0;
   private caughtFits!: Phaser.GameObjects.Text;
   private caughtFitsBack!: Phaser.GameObjects.Graphics;
   private caughtStarsBack!: Phaser.GameObjects.Graphics;
@@ -1288,10 +1290,9 @@ export class LakeScene extends Phaser.Scene {
     if (this.kitchenCheckMs >= 400 && jobsOf(this.player).length > 0) {
       this.kitchenCheckMs = 0;
       const r = collectDone(this.player, gameMinute(this.clock));
-      if (r.events.length > 0) {
-        this.setPlayer(r.player);
-        for (const e of r.events) this.onDishDone(e);
-      }
+      // The player can change without an event (a job from the future is clamped back), so apply it whenever it differs.
+      if (r.player !== this.player) this.setPlayer(r.player);
+      for (const e of r.events) this.onDishDone(e);
     }
     // One line at a time, once the bubble is free and Pajkel is up and about.
     const c = this.companions.state;
@@ -1309,7 +1310,7 @@ export class LakeScene extends Phaser.Scene {
       sound.play('dinner');
     }
     if (e.line && awake) this.kitchenLines.push(e.line);
-    if (e.recipe) this.pendingToasts = enqueueToast(this.pendingToasts, `Pajkel's recipe: ${name}`);
+    if (e.recipe) this.pendingToasts = enqueueToast(this.pendingToasts, `${tr("{companion}'s recipe")}: ${name}`);
   }
 
   // ---- Bedtime, naps and the sleep fade (slice 16) ----------------------------------------------
@@ -1672,7 +1673,7 @@ export class LakeScene extends Phaser.Scene {
     }
     if (!calm) return false;
     this.swallowUp = false;
-    const f = findFossil(this.player, Math.random);
+    const f = findFossil(this.player, Math.random, story ? STORY_FOSSIL_ID : undefined);
     this.setPlayer(story ? f.player : this.withGlintFlag(f.player));
     sound.play(f.fossil ? 'trophy' : 'coin');
     this.panel = showFossilCard({ fossil: f.fossil, coins: f.coins, have: fossilsOf(f.player).length, total: FOSSIL_TOTAL }, () => {
@@ -2109,10 +2110,11 @@ export class LakeScene extends Phaser.Scene {
     const r = recordCatch(this.player.log, hooked, perfect);
     const species = speciesById(hooked.speciesId);
     this.catchPerfect = perfect;
+    this.catchMinute = this.clock.minute;
     this.catchFetch = this.companions.state.mode === 'play';
     this.catchStar = species ? catchTierFor(species, hooked.lengthCm, perfect) : 'none';
     this.catchFotd = hooked.speciesId === this.fotdId();
-    this.catchFits = !slipsAway(hooked.speciesId) && !isTrophy(species) && this.player.bag.length < bagSlotsOf(this.player) && this.loc.checklistId !== null && fittingSlots(this.player, toBagFish(hooked, undefined, perfect, this.clock.minute, this.catchCtx()), this.loc.checklistId).length > 0;
+    this.catchFits = !slipsAway(hooked.speciesId) && !isTrophy(species) && this.player.bag.length < bagSlotsOf(this.player) && this.loc.checklistId !== null && fittingSlots(this.player, toBagFish(hooked, undefined, perfect, this.catchMinute, this.catchCtx()), this.loc.checklistId).length > 0;
     // The catch also moves today's quests (the game clock gives the time of day, the log the record).
     const q = applyCatchToPlayer({ ...this.player, log: r.log }, {
       speciesId: hooked.speciesId,
@@ -2200,7 +2202,7 @@ export class LakeScene extends Phaser.Scene {
       else if (this.catchTrophy === 'same') this.showToast(TROPHY_TEXT.backInLake);
       return;
     }
-    const r = addCatch(this.player, hooked, this.fotdId(), this.catchPerfect, this.clock.minute, this.catchCtx());
+    const r = addCatch(this.player, hooked, this.fotdId(), this.catchPerfect, this.catchMinute, this.catchCtx());
     if (r.result === 'added') {
       this.setPlayer(r.state);
       this.showToast(`${speciesById(hooked.speciesId)?.name ?? 'Fish'} goes in the bag`);
@@ -2236,7 +2238,8 @@ export class LakeScene extends Phaser.Scene {
   }
 
   private askBagFull(fish: BagFish): void {
-    const cheapest = this.player.bag[cheapestIndex(this.player.bag)];
+    const swap = cheapestSwappable(this.player, this.loc.checklistId);
+    const cheapest = this.player.bag[swap.index];
     this.swallowUp = false;
     this.panel = showBagFullCard(
       fish,
@@ -2247,10 +2250,11 @@ export class LakeScene extends Phaser.Scene {
         this.showToast(EN.releasedBack);
       },
       () => {
-        this.setPlayer(swapForCheapest(this.player, fish).state);
+        this.setPlayer(swapForCheapestOrdinary(this.player, fish, this.loc.checklistId).state);
         this.panel = null;
         this.showToast('Swapped');
       },
+      swap.keeper,
     );
   }
 
@@ -2799,7 +2803,7 @@ export class LakeScene extends Phaser.Scene {
     const flow = (age: number) => (this.loc.current ? -Math.min(1, age / 900) * 5 : 0);
     while (this.pebbleDigits.length < 5) {
       this.pebbleDigits.push(
-        this.add.text(0, 0, '', { fontFamily: FONT, fontSize: `${FS.small}px`, color: '#fff6e0', stroke: '#241a2e', strokeThickness: 2, padding: textPad(2, 1) }).setOrigin(0.5, 1).setDepth(Z.angler + 0.7).setVisible(false),
+        this.add.text(0, 0, '', { fontFamily: FONT, fontSize: `${FS.small}px`, color: '#fff6e0', stroke: '#241a2e', strokeThickness: 2, padding: textPad(2, 1) }).setOrigin(0.5, 1).setDepth(Z.angler + 0.7).setVisible(false).setResolution(renderScale()),
       );
     }
     this.pebbleDigits.forEach((t, i) => {
@@ -2925,7 +2929,7 @@ export class LakeScene extends Phaser.Scene {
     if (c.dog.shape === 'sleep' || c.dog.shape === 'curl') dog.push('asleep');
     if (c.mode === 'play' || c.mode === 'leaving' || c.mode === 'returning') dog.push('fetching');
     if (fedToday(this.player, this.today) > 0) dog.push('fed');
-    return { clock: this.clock, lucky: luckyChargesOf(this.player) > 0, bagCount: this.player.bag.length, bagSlots: bagSlotsOf(this.player), weather: this.weatherId(), dog, place: this.loc.id === RIVER_BEND.id ? 'river' : 'lake' };
+    return { clock: this.clock, lucky: luckyChargesOf(this.player) > 0, bagCount: this.player.bag.length, bagSlots: bagSlotsOf(this.player), weather: this.weatherId(), dog, place: this.loc.id === RIVER_BEND.id ? 'river' : this.loc.id === OLD_QUARRY.id ? 'quarry' : 'lake' };
   }
 
   /** The welcome back (slice 33): once per launch, a few calm seconds in; saved as the real date so it is said on the first launch of each day. */
@@ -3613,10 +3617,10 @@ export class LakeScene extends Phaser.Scene {
     const barTint = lerpColor(0xffffff, look.worldTint, 0.35);
     if (s.kind === 'fighting' && s.line) {
       this.catchBar.hide();
-      this.lineView.update(s.line, this.ctx.barGear, barTint, this.elapsed, s.fish.slipAfterMs, this.fightAnchor());
+      this.lineView.update(s.line, gearOfFight(s, this.ctx.barGear, undefined), barTint, this.elapsed, s.fish.slipAfterMs, this.fightAnchor());
     } else if (s.kind === 'fighting') {
       this.lineView.hide();
-      this.catchBar.update(s.bar, s.lucky ? luckyBarGear(this.ctx.barGear) : this.ctx.barGear, barTint, s.hooked.speciesId, s.fish.slipAfterMs);
+      this.catchBar.update(s.bar, s.lucky ? luckyBarGear(gearOfFight(s, this.ctx.barGear, undefined)) : gearOfFight(s, this.ctx.barGear, undefined), barTint, s.hooked.speciesId, s.fish.slipAfterMs);
     } else {
       this.catchBar.hide();
       this.lineView.hide();
@@ -3742,7 +3746,12 @@ export class LakeScene extends Phaser.Scene {
       : s.kind === 'caught' ? (slipsAway(s.hooked.speciesId) ? 'Tap to let it go' : 'Tap to continue')
       : '';
     if (this.hint.text !== hintText) this.hint.setText(hintText);
-    this.hint.setColor(s.kind === 'bite' ? ALERT : TEXT);
+    // setColor re-rasterises the text every call: only when the colour changed.
+    const hintColor = s.kind === 'bite' ? ALERT : TEXT;
+    if (hintColor !== this.hintColor) {
+      this.hintColor = hintColor;
+      this.hint.setColor(hintColor);
+    }
     this.drawPanels();
   }
 
@@ -4946,7 +4955,7 @@ export class LakeScene extends Phaser.Scene {
     panel(this.hint);
     panel(this.devTag);
     for (const t of this.tags) {
-      t.age += 16;
+      t.age += Math.min(100, this.game.loop.delta || 16); // the real frame time (a 30 fps phone ages them at the same speed)
       t.text.setVisible(t.age < 2400);
       panel(t.text);
     }

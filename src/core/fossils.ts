@@ -30,9 +30,16 @@ export interface FossilFind {
   coins: number;
 }
 
-/** A fossil glint was tapped: the next missing fossil is added; with all six found, a few coins instead. Never mutates; the rng is drawn only for the coins. */
-export function findFossil(p: PlayerState, rng: Rng): FossilFind {
-  const fossil = nextFossil(p);
+/** The fossil O3 (the story glint) hands over: the third-eye fish. */
+export const STORY_FOSSIL_ID = 'eyeFish';
+
+/**
+ * A fossil glint was tapped: the next missing fossil is added; with all six found, a few coins instead. Never mutates; the rng is drawn only for the coins.
+ * `preferId` (O3 passes the third-eye fish) is awarded instead when she does not own it yet; if she does, the next missing one is added as usual.
+ */
+export function findFossil(p: PlayerState, rng: Rng, preferId?: string): FossilFind {
+  const preferred = preferId !== undefined && !fossilsOf(p).includes(preferId) ? fossilById(preferId) : undefined;
+  const fossil = preferred ?? nextFossil(p);
   if (fossil) return { player: { ...p, fossils: [...fossilsOf(p), fossil.id] }, fossil, coins: 0 };
   const coins = randInt(rng, FOSSIL_TUNING.extraCoins.min, FOSSIL_TUNING.extraCoins.max);
   return { player: { ...p, coins: p.coins + coins }, fossil: null, coins };

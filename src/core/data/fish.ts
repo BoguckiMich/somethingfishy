@@ -198,7 +198,7 @@ export const SPECIES: Species[] = [
   {
     id: 'lamprey', name: 'Lamprey', plural: 'Lampreys', zone: 'deep', times: ['dawn', 'night'], rarity: 'uncommon', pattern: 'sinker', difficulty: 0.7,
     lengthCm: [25, 60], nibbles: [2, 4], bodyFactor: 0.0017, basePrice: 36,
-    fact: 'It has a mouth like a sink plug, and opinions. Its family is 360 million years old and has not changed its mind.',
+    fact: 'It has a mouth like a sink plug, and a grudge. Its family is 360 million years old and has not changed its mind.',
     odd: true,
   },
   {

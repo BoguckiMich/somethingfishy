@@ -49,7 +49,11 @@ function buildToast(onTap: () => void): HTMLButtonElement {
     '-webkit-user-select:none',
     'user-select:none',
   ].join(';');
-  btn.addEventListener('click', onTap);
+  btn.addEventListener('click', () => {
+    if (btn.disabled) return; // a second tap must not start a second reload
+    btn.disabled = true;
+    onTap();
+  });
   document.body.append(btn);
   return btn;
 }
@@ -58,6 +62,7 @@ function buildToast(onTap: () => void): HTMLButtonElement {
 export function setupUpdateToast(): void {
   if (!import.meta.env.PROD || typeof document === 'undefined' || !('serviceWorker' in navigator)) return;
   let toast: HTMLButtonElement | undefined;
+  let resizeHooked = false;
   const updateSW = registerSW({
     onNeedRefresh() {
       toast ??= buildToast(() => {
@@ -70,7 +75,10 @@ export function setupUpdateToast(): void {
       });
       toast.style.display = 'block';
       placeTopRight(toast);
-      window.addEventListener('resize', () => toast && placeTopRight(toast));
+      if (!resizeHooked) {
+        resizeHooked = true;
+        window.addEventListener('resize', () => toast && placeTopRight(toast));
+      }
     },
     onRegisteredSW(_url, registration) {
       if (!registration) return;

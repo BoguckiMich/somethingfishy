@@ -1,3 +1,4 @@
+import { gateByVolume } from '../core/ambientLayers';
 import { ambientMix, NO_QUARRY_MIX, NO_RIVER_MIX, NO_WEATHER_MIX, quarryMix, riverMix, weatherMix } from '../core/ambientMix';
 import type { WeatherId } from '../core/data/weather';
 import { eerieMix, noonLook, type EerieLevel } from '../core/eerie';
@@ -62,6 +63,7 @@ class Sound {
   set(settings: SoundSettings): void {
     this.settings = normalizeSoundSettings(settings);
     this.engine.setBuses(volumeGain(this.settings.sfx), volumeGain(this.settings.ambience));
+    this.applyMix();
     if (this.persist) saveSoundSettings(this.storage, this.settings);
   }
 
@@ -172,7 +174,8 @@ class Sound {
     const look = noonLook(this.noon);
     const gains = { ...clock, crickets: clock.crickets * look.crickets, hum: this.eerie === 2 ? 0 : look.hum, water: clock.water * rv.waterDuck * qm.waterDuck, frogs: clock.frogs * qm.frogDuck, birds: clock.birds * wx.birdDuck, rain: wx.rain, wind: wx.wind, fire: wx.fire, current: rv.current, drip: qm.drip } as LayerGains;
     if (this.solo) for (const l of AMBIENT_LAYERS) gains[l] = this.solo.has(l) ? 1 : 0;
-    return gains;
+    // Ambience at 0: every layer parks (its sources stop after the fade) and wakes again when the volume comes back.
+    return gateByVolume(gains, this.settings.ambience);
   }
 
   private applyMix(): void {

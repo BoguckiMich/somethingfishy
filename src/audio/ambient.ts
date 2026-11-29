@@ -1,3 +1,4 @@
+import { layersToRun, TEARDOWN_TC_MULT } from '../core/ambientLayers';
 import { nextCallDelayMs, type CallKind } from '../core/callSchedule';
 import type { Rng } from '../core/random';
 import { vary } from '../core/variation';
@@ -30,7 +31,11 @@ export class AmbientBed {
   private layers = {} as Record<AmbientLayer, GainNode>;
   private targets: LayerGains = { water: 0, birds: 0, frogs: 0, crickets: 0, drone: 0, rain: 0, wind: 0, fire: 0, current: 0, drip: 0, hum: 0 };
   private frogFilter: BiquadFilterNode;
-  private sources: (AudioScheduledSourceNode | undefined)[] = [];
+  /** The sound sources each layer owns while it runs (none while it is parked). */
+  private sources = {} as Record<AmbientLayer, AudioScheduledSourceNode[]>;
+  private running = {} as Record<AmbientLayer, boolean>;
+  private teardown: Partial<Record<AmbientLayer, ReturnType<typeof setTimeout>>> = {};
+  private building: AmbientLayer = 'water';
   private timers: Partial<Record<CallKind, ReturnType<typeof setTimeout>>> = {};
   private stopped = false;
 
@@ -40,6 +45,8 @@ export class AmbientBed {
   ) {
     const { ctx } = g;
     for (const l of AMBIENT_LAYERS) {
+      this.sources[l] = [];
+      this.running[l] = false;
       const node = ctx.createGain();
       node.gain.value = 0;
       node.connect(g.ambBus);
@@ -52,14 +59,7 @@ export class AmbientBed {
     this.frogFilter.Q.value = 1.4;
     this.frogFilter.connect(this.layers.frogs);
 
-    this.buildWater();
-    this.buildCrickets();
-    this.buildDrone();
-    this.buildRain();
-    this.buildWind();
-    this.buildFire();
-    this.buildCurrent();
-    this.buildHum();
+    // The layers' sound sources are built lazily by `setTargets`: only the layers that are audible run.
     this.schedule('birds');
     this.schedule('frogs');
     this.schedule('drops');
@@ -67,22 +67,88 @@ export class AmbientBed {
     this.schedule('drip');
   }
 
-  /** Gains 0..1 per layer (the ambient mix, or a solo choice); eased in over about a second. */
+  /** Gains 0..1 per layer (the ambient mix, or a solo choice); eased in over about a second. Layers that stay silent are stopped after their fade. */
   setTargets(t: LayerGains): void {
+    if (this.stopped) return;
     this.targets = { ...t };
     const now = this.g.ctx.currentTime;
-    for (const l of AMBIENT_LAYERS) this.layers[l].gain.setTargetAtTime(t[l] * LEVEL[l], now, l === 'drone' ? DRONE_FADE_TC : l === 'rain' || l === 'wind' || l === 'current' ? WEATHER_FADE_TC : FADE_TC);
+    const run = layersToRun(t);
+    for (const l of AMBIENT_LAYERS) {
+      const tc = l === 'drone' ? DRONE_FADE_TC : l === 'rain' || l === 'wind' || l === 'current' ? WEATHER_FADE_TC : FADE_TC;
+      if (run[l]) {
+        clearTimeout(this.teardown[l]);
+        this.teardown[l] = undefined;
+        this.startLayer(l);
+      } else if (this.running[l] && this.teardown[l] === undefined) {
+        // Let the gain ease to 0 first (it follows the same curve as before), then stop the sources.
+        this.teardown[l] = setTimeout(() => this.stopLayer(l), tc * TEARDOWN_TC_MULT * 1000);
+      }
+      this.layers[l].gain.setTargetAtTime(t[l] * LEVEL[l], now, tc);
+    }
+  }
+
+  private track(s: AudioScheduledSourceNode): void {
+    this.sources[this.building].push(s);
+  }
+
+  private startLayer(l: AmbientLayer): void {
+    if (this.running[l]) return;
+    this.running[l] = true;
+    this.building = l;
+    switch (l) {
+      case 'water': this.buildWater(); break;
+      case 'crickets': this.buildCrickets(); break;
+      case 'drone': this.buildDrone(); break;
+      case 'rain': this.buildRain(); break;
+      case 'wind': this.buildWind(); break;
+      case 'fire': this.buildFire(); break;
+      case 'current': this.buildCurrent(); break;
+      case 'hum': this.buildHum(); break;
+      default: break; // birds, frogs and drip are scheduled calls with no continuous source
+    }
+  }
+
+  private stopLayer(l: AmbientLayer): void {
+    this.teardown[l] = undefined;
+    if (!this.running[l]) return;
+    this.running[l] = false;
+    const { ctx } = this.g;
+    const gain = this.layers[l].gain;
+    const srcs = this.sources[l];
+    this.sources[l] = [];
+    try {
+      // The gain is already ~0; a last short ramp makes the stop click-free.
+      gain.cancelScheduledValues(ctx.currentTime);
+      gain.setValueAtTime(gain.value, ctx.currentTime);
+      gain.linearRampToValueAtTime(0, ctx.currentTime + 0.05);
+    } catch {
+      // ignore
+    }
+    setTimeout(() => {
+      for (const s of srcs) {
+        try {
+          s.stop();
+          s.disconnect();
+        } catch {
+          // already stopped
+        }
+      }
+    }, 80);
   }
 
   stop(): void {
     this.stopped = true;
     for (const k of Object.keys(this.timers) as CallKind[]) clearTimeout(this.timers[k]);
-    for (const s of this.sources) {
-      try {
-        s?.stop();
-      } catch {
-        // already stopped
+    for (const l of AMBIENT_LAYERS) {
+      clearTimeout(this.teardown[l]);
+      for (const s of this.sources[l]) {
+        try {
+          s.stop();
+        } catch {
+          // already stopped
+        }
       }
+      this.sources[l] = [];
     }
   }
 
@@ -94,7 +160,7 @@ export class AmbientBed {
       src.buffer = this.g.noise;
       src.loop = true;
       src.start(0, this.rng() * 1.5);
-      this.sources.push(src);
+      this.track(src);
       return src;
     };
     const lfo = (hz: number, depth: number, target: AudioParam): void => {
@@ -104,7 +170,7 @@ export class AmbientBed {
       amount.gain.value = depth;
       osc.connect(amount).connect(target);
       osc.start();
-      this.sources.push(osc);
+      this.track(osc);
     };
 
     // Body of the lap: dark noise swelling and ebbing.
@@ -148,11 +214,11 @@ export class AmbientBed {
         depth.gain.value = 0.5;
         osc.connect(depth).connect(target);
         osc.start();
-        this.sources.push(osc);
+        this.track(osc);
       }
       carrier.connect(pulse).connect(phrase).connect(out).connect(this.layers.crickets);
       carrier.start();
-      this.sources.push(carrier);
+      this.track(carrier);
     };
     // Lowered from ~4 kHz (it read as a whine on a phone speaker) to a softer tree-cricket range.
     voice(2150, 24, 1.2, 0.6);
@@ -181,7 +247,7 @@ export class AmbientBed {
       amount.gain.value = depth;
       osc.connect(amount).connect(target);
       osc.start();
-      this.sources.push(osc);
+      this.track(osc);
     };
     lfo(0.06, 90, filter.frequency); // the cutoff slowly opens and closes
     lfo(0.11, 0.25, swell.gain); // and the whole thing breathes
@@ -194,7 +260,7 @@ export class AmbientBed {
       gain.gain.value = level;
       osc.connect(gain).connect(filter);
       osc.start();
-      this.sources.push(osc);
+      this.track(osc);
     };
     voice('sawtooth', 55, 0.5);
     voice('sawtooth', 55.6, 0.5);
@@ -205,7 +271,7 @@ export class AmbientBed {
     src.buffer = this.g.noise;
     src.loop = true;
     src.start(0, this.rng() * 1.5);
-    this.sources.push(src);
+    this.track(src);
     const rumble = ctx.createBiquadFilter();
     rumble.type = 'lowpass';
     rumble.frequency.value = 160;
@@ -220,7 +286,7 @@ export class AmbientBed {
     src.buffer = this.g.noise;
     src.loop = true;
     src.start(0, this.rng() * 1.5);
-    this.sources.push(src);
+    this.track(src);
     return src;
   }
 
@@ -232,7 +298,7 @@ export class AmbientBed {
     amount.gain.value = depth;
     osc.connect(amount).connect(target);
     osc.start();
-    this.sources.push(osc);
+    this.track(osc);
   }
 
   /** Rain: a steady hiss, a brighter shimmer that swells and ebbs, and a dull patter on the lake (the droplets are scheduled in `call`). */
@@ -339,7 +405,7 @@ export class AmbientBed {
       if (trem > 0) this.wobble(tremHz, trem, gain.gain);
       osc.connect(gain).connect(swell);
       osc.start();
-      this.sources.push(osc);
+      this.track(osc);
     };
     voice(98, 0.55);
     voice(99.4, 0.5);

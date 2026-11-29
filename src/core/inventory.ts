@@ -572,7 +572,9 @@ export function effectiveBarGear(state: PlayerState): BarGear {
  * so the bait shop owner slips the player a few worms.
  */
 export function freeWormsIfStuck(state: PlayerState): { state: PlayerState; granted: boolean } {
-  const stuck = totalBait(state) === 0 && state.coins < SHOP.wormPackPrice && state.bag.length === 0;
+  // She can still earn with dishes to sell, a job in the kitchen, or a lure for the spinning rod.
+  const canEarn = (state.dishes?.length ?? 0) > 0 || (state.cooking?.length ?? 0) > 0 || (hasSpinRod(state) && ownedLures(state).length > 0);
+  const stuck = totalBait(state) === 0 && state.coins < SHOP.wormPackPrice && state.bag.length === 0 && !canEarn;
   if (!stuck) return { state, granted: false };
   return { state: { ...state, worms: SHOP.freeWorms }, granted: true };
 }

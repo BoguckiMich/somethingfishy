@@ -45,7 +45,7 @@ export interface ChatContext {
   /** Asleep and mid-fetch beat fed-today. */
   dog: readonly DogMood[];
   tod: TimeOfDay;
-  place: 'lake' | 'river';
+  place: 'lake' | 'river' | 'quarry';
 }
 
 /** What `tapChat` remembers between taps: the last lines said and when (scene ms), so it can cool down and not repeat. */
