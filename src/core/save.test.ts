@@ -84,7 +84,7 @@ describe('normalizeSave', () => {
     const bag = [fish, { ...fish, speciesId: 'dragon' }, { ...fish, lengthCm: 'x' }, null, 5, { ...fish, weightG: 0 }];
     const many = Array.from({ length: 15 }, () => fish);
     expect(normalizeSave({ player: { bag } }).player.bag).toEqual([fish]);
-    expect(normalizeSave({ player: { bag: many } }).player.bag).toHaveLength(SHOP.bagSlots);
+    expect(normalizeSave({ player: { bag: many } }).player.bag).toHaveLength(10);
     const log = {
       perch: { count: 2, bestLengthCm: 22, bestWeightG: 200 },
       dragon: { count: 1, bestLengthCm: 1, bestWeightG: 1 },

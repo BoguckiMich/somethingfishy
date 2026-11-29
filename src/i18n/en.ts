@@ -67,4 +67,11 @@ export const EN = {
   feedBedtime: 'Bedtime first.',
   feedAfter: '{dog} can eat after this one.',
   feedHeading: 'For {dog}',
+  // Bags (slice 36)
+  bagWarnTitle: 'Bag is full',
+  bagWarnText: 'Any fish you catch now needs a swap or goes back.',
+  bagWarnSell: 'Sell at the shop',
+  bagWarnAnyway: 'Fish anyway',
+  bagLine: "A bigger creel's in the shop, you know.",
+  bagsHeading: 'Bags',
 } as const;

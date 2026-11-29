@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { withBundlesDone } from './checklist/checklist';
 import { speciesById } from './data/fish';
 import { RODS } from './data/rods';
-import { SHOP } from './data/shop';
 import { LINES, REELS } from './data/tackle';
 import type { GameEvent } from './events';
 import type { HookedFish } from './fish';
@@ -88,7 +87,7 @@ describe('addCatch', () => {
     expect(r.state.bag).toEqual([{ speciesId: 'roach', lengthCm: 30, weightG: 300, price: 10 }]);
   });
   it('reports bagFull and leaves the state alone when 10 are in', () => {
-    const full = withBag(SHOP.bagSlots);
+    const full = withBag(10);
     const r = addCatch(full, hooked);
     expect(r.result).toBe('bagFull');
     expect(r.state).toBe(full);

@@ -557,9 +557,82 @@ export function jigIconSprite(): Sprite {
   );
 }
 
+/** The canvas creel (slice 36): a green canvas satchel with a leather strap, a flap and a gold buckle. */
+export function canvasCreelIconSprite(): Sprite {
+  return fromGrid(
+    `
+    ....DDDDDD....
+    ...D......D...
+    ...D......D...
+    ..dddddddddd..
+    .dhhhhhhhhhhd.
+    .dbbbbggbbbbd.
+    .dddddggddddd.
+    .dbbbbbbbbbbd.
+    .dbbbbbbbbbbd.
+    .dbbbbbbbbbbd.
+    .dbbbbbbbbbbd.
+    ..dddddddddd..
+    ..............
+    ..............
+    `,
+    { D: PAL.woodDark, d: PAL.leafDark, h: PAL.leafLight, b: PAL.leaf, g: PAL.gold },
+  );
+}
+
+/** The wicker creel (slice 36): a woven basket with a lid and a leather strap over the top. */
+export function wickerCreelIconSprite(): Sprite {
+  return fromGrid(
+    `
+    ....DDDDDD....
+    ...D......D...
+    ..rrrrrrrrrr..
+    .rssssssssssr.
+    .rrrrrrrrrrrr.
+    .abababababab.
+    .babababababa.
+    .abababababab.
+    ..bababababa..
+    ..ababababab..
+    ...rrrrrrrr...
+    ..............
+    ..............
+    ..............
+    `,
+    { D: PAL.woodDark, r: PAL.wood, s: PAL.woodHi, a: PAL.woodLight, b: PAL.sandDark },
+  );
+}
+
+/** The keep net (slice 36): a wooden hoop with a mesh net hanging from it. */
+export function keepNetIconSprite(): Sprite {
+  return fromGrid(
+    `
+    ..............
+    ...hhhhhhhh...
+    ..hSSSSSSSSh..
+    ..hhhhhhhhhh..
+    ..mkmkmkmkmk..
+    ..kmkmkmkmkm..
+    ...mkmkmkmk...
+    ...kmkmkmkm...
+    ....mkmkmk....
+    ....kmkmkm....
+    .....mkmk.....
+    ......mm......
+    ..............
+    ..............
+    `,
+    { h: PAL.woodDark, S: PAL.deep0, m: PAL.foam, k: PAL.deep2 },
+  );
+}
+
 const BUILDERS: Record<string, () => Sprite> = {
   worms: wormPackSprite,
   treats: treatsSprite,
+  // Bags (slice 36), ids as in core/data/bags.ts.
+  canvas: canvasCreelIconSprite,
+  wicker: wickerCreelIconSprite,
+  keepnet: keepNetIconSprite,
   bamboo: () => rodSprite(ROD_ART.bamboo),
   fiberglass: () => rodSprite(ROD_ART.fiberglass),
   carbon: () => rodSprite(ROD_ART.carbon),

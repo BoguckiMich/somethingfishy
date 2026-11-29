@@ -88,7 +88,6 @@ import { glintAlpha, makeGlints, makeStreaks, ropePixels, ropePoints, ropeSway, 
 import { setHandoff, takeHandoff } from './travelHandoff';
 import { RODS } from '../core/data/rods';
 import { LINES, REELS } from '../core/data/tackle';
-import { SHOP } from '../core/data/shop';
 import type { GameEvent } from '../core/events';
 import { fightProfile, formatCatchSize, rollHookedFish, weightG, type HookedFish } from '../core/fish';
 import {
@@ -122,6 +121,9 @@ import type { SoundSettings } from '../core/soundSettings';
 import { clearProfile, DEFAULT_PROFILE, loadProfile, normalizeProfile, saveProfile, type Profile } from '../core/profile';
 import { EN, setTextContext, tr, WATER_BY_BACKGROUND } from '../i18n/en';
 import { showBagFullCard } from '../ui/bagFullCard';
+import { showBagWarnCard } from '../ui/bagWarnCard';
+import { ackBagWarning, bagSlotsOf, newBagWarning, nextBag, shouldWarnAtCast, syncBagWarning, type BagWarning } from '../core/bags';
+import { BAGS } from '../core/data/bags';
 import { openBagPanel, openShopPanel } from '../ui/bagShop';
 import { openLogPanel } from '../ui/logPanel';
 import { openSoundBoard } from '../ui/soundBoard';
@@ -705,6 +707,8 @@ export class LakeScene extends Phaser.Scene {
   private feedLater = false;
   /** Pajkel's line for the new spinning rod waits for a calm moment (slice 32). */
   private spinLineDue = false;
+  /** The full-bag warning at the cast (slice 36): whether she already chose "Fish anyway" in this full episode. Never saved. */
+  private bagWarn: BagWarning = newBagWarning('quiet-lake');
   /** Scene ms when Bestia may next fetch a washed-up lure; null = none waits (slice 32). */
   private bringAtMs: number | null = null;
   private broughtSeen = 0;
@@ -796,6 +800,9 @@ export class LakeScene extends Phaser.Scene {
     if (line) this.setPlayer({ ...this.player, lineId: line.id });
     const reel = REELS.find((r) => r.id === params.get('reel'));
     if (reel) this.setPlayer({ ...this.player, reelId: reel.id });
+    // ?bag=canvas|wicker|keepnet owns that bag tier (slice 36, sandboxed like ?rod=); ?debug=bag&bagn=N fills the bag.
+    const bagTier = BAGS.find((b) => b.id === params.get('bag') && b.price > 0);
+    if (bagTier) this.setPlayer({ ...this.player, bagId: bagTier.id });
     // ?bait=<id> chooses that bait and gives 10; ?baits=all gives 10 of every special bait (sandboxed, never saved).
     const baitParam = BAITS.find((b) => b.id === params.get('bait'));
     if (baitParam) this.setPlayer({ ...addBait(this.player, baitParam.id, 10), baitId: baitParam.id });
@@ -1009,6 +1016,10 @@ export class LakeScene extends Phaser.Scene {
         this.freezeCaught = false;
         this.state = { ...this.state, shownMs: FIGHT_TUNING.showOffGuardMs };
       }
+      if (this.warnFullBag()) {
+        this.swallowUp = true;
+        return;
+      }
       companionPress(this.companions.state, this.state.kind);
       this.send({ type: 'press', x: pointer.worldX });
     });
@@ -1119,6 +1130,7 @@ export class LakeScene extends Phaser.Scene {
   /** The one way the player state changes: it is saved right after. */
   private setPlayer(p: PlayerState): void {
     this.player = recordMilestones(p);
+    this.bagWarn = syncBagWarning(this.bagWarn, this.player, this.loc.id);
     this.persist();
   }
 
@@ -1136,6 +1148,7 @@ export class LakeScene extends Phaser.Scene {
     if (objectPressOutcome(od.heldMs, this.holdHit(od.obj, p.worldX, p.worldY)) === 'charge') {
       this.objDown = null;
       this.swallowUp = false;
+      if (this.warnFullBag()) return;
       companionPress(this.companions.state, this.state.kind);
       this.send({ type: 'press', x: p.worldX }); // the meter starts from zero here
     }
@@ -1978,7 +1991,7 @@ export class LakeScene extends Phaser.Scene {
     this.catchFetch = this.companions.state.mode === 'play';
     this.catchStar = species ? catchTierFor(species, hooked.lengthCm, perfect) : 'none';
     this.catchFotd = hooked.speciesId === this.fotdId();
-    this.catchFits = !slipsAway(hooked.speciesId) && !isTrophy(species) && this.player.bag.length < SHOP.bagSlots && this.loc.checklistId !== null && fittingSlots(this.player, toBagFish(hooked, undefined, perfect, this.clock.minute, this.catchCtx()), this.loc.checklistId).length > 0;
+    this.catchFits = !slipsAway(hooked.speciesId) && !isTrophy(species) && this.player.bag.length < bagSlotsOf(this.player) && this.loc.checklistId !== null && fittingSlots(this.player, toBagFish(hooked, undefined, perfect, this.clock.minute, this.catchCtx()), this.loc.checklistId).length > 0;
     // The catch also moves today's quests (the game clock gives the time of day, the log the record).
     const q = applyCatchToPlayer({ ...this.player, log: r.log }, {
       speciesId: hooked.speciesId,
@@ -2071,6 +2084,32 @@ export class LakeScene extends Phaser.Scene {
     this.askBagFull(r.fish);
   }
 
+  /**
+   * A press to cast with a full bag (slice 36): idle and the warning not yet acknowledged in this full episode shows a small card instead of
+   * charging. Returns true when it did (the press goes no further). "Fish anyway" makes the next press cast; "Sell at the shop" opens the shop on its sell list.
+   */
+  private warnFullBag(): boolean {
+    if (this.state.kind !== 'idle' || this.panel) return false;
+    this.bagWarn = syncBagWarning(this.bagWarn, this.player, this.loc.id);
+    if (!shouldWarnAtCast(this.bagWarn, this.player, this.loc.id)) return false;
+    this.swallowUp = false;
+    const placeId = this.loc.id;
+    this.panel = showBagWarnCard(
+      () => this.openPlayerPanel('shop', undefined, undefined, 'sell'),
+      () => {
+        this.bagWarn = ackBagWarning(placeId);
+      },
+      () => (this.panel = null),
+    );
+    // Pajkel mentions the bigger bag once, the first time the card shows and the next one is affordable.
+    const next = nextBag(this.player);
+    if (next && this.player.coins >= next.price && !isSeen(this.player.seen, 'bagLine') && this.pajCanSpeak() && this.companions.state.bubble === null) {
+      this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, 'bagLine') });
+      this.companions.say(EN.bagLine);
+    }
+    return true;
+  }
+
   private askBagFull(fish: BagFish): void {
     const cheapest = this.player.bag[cheapestIndex(this.player.bag)];
     this.swallowUp = false;
@@ -2090,7 +2129,7 @@ export class LakeScene extends Phaser.Scene {
     );
   }
 
-  private openPlayerPanel(kind: 'bag' | 'shop' | 'log' | 'bait' | 'settings', startWith?: string, tab?: 'fish' | 'sticks' | 'fossils'): void {
+  private openPlayerPanel(kind: 'bag' | 'shop' | 'log' | 'bait' | 'settings', startWith?: string, tab?: 'fish' | 'sticks' | 'fossils', shopTab?: 'sell' | 'buy'): void {
     if (this.state.kind !== 'idle' || this.panel) return;
     this.swallowUp = false;
     if (kind === 'shop') {
@@ -2114,7 +2153,7 @@ export class LakeScene extends Phaser.Scene {
     const onClose = () => (this.panel = null);
     this.panel =
       kind === 'bag' ? openBagPanel(store, onClose, () => { this.panel?.close(); this.openPlayerPanel('shop'); })
-      : kind === 'shop' ? openShopPanel(store, onClose, undefined, this.loc)
+      : kind === 'shop' ? openShopPanel(store, onClose, shopTab, this.loc)
       : kind === 'bait' ? openRigPicker(store, onClose)
       : kind === 'settings' ? openSettingsPanel(this.settingsStore(), onClose)
       : openLogPanel(() => this.player.log, onClose, startWith, { sticks: () => this.player.sticks ?? [], placeId: this.loc.id, startTab: tab, fossils: () => fossilsOf(this.player), fossilTab: () => fossilTabVisible(this.player, this.visitedQuarry()), facts: (id) => storyFactsFor(storyOf(this.player), id) }, () => hasSpinRod(this.player), { open: () => openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend')), current: this.loc.id, startPage: pageParams().get('logpage') ?? undefined });
@@ -2249,7 +2288,7 @@ export class LakeScene extends Phaser.Scene {
       return toBagFish({ speciesId: id, lengthCm, weightG: Math.round(sp.bodyFactor * lengthCm ** 3) });
     };
     const ids = ['roach', 'perch', 'bleak', 'crucian', 'eel', 'bream', 'tench', 'carp', 'pike', 'rudd'];
-    const count = Number(pageParams().get('bagn') ?? (dbg === 'bag' ? 7 : dbg === 'shop' ? 5 : SHOP.bagSlots));
+    const count = Number(pageParams().get('bagn') ?? (dbg === 'bag' ? 7 : dbg === 'shop' ? 5 : bagSlotsOf(this.player)));
     // ?perfect=1: every second fish in the dev bag was caught perfectly (silver / gold / medal pictures in the rows).
     const perfectBag = pageParams().get('perfect') === '1';
     this.setPlayer({ ...this.player, bag: ids.slice(0, count).map((id, i) => ({ ...mid(id, 0.2 + ((i * 37) % 70) / 100), ...(perfectBag && i % 2 === 1 ? { perfect: true as const } : {}) })) });
@@ -2734,7 +2773,7 @@ export class LakeScene extends Phaser.Scene {
     if (c.dog.shape === 'sleep' || c.dog.shape === 'curl') dog.push('asleep');
     if (c.mode === 'play' || c.mode === 'leaving' || c.mode === 'returning') dog.push('fetching');
     if (fedToday(this.player, this.today) > 0) dog.push('fed');
-    return { clock: this.clock, lucky: luckyChargesOf(this.player) > 0, bagCount: this.player.bag.length, bagSlots: SHOP.bagSlots, weather: this.weatherId(), dog, place: this.loc.id === RIVER_BEND.id ? 'river' : 'lake' };
+    return { clock: this.clock, lucky: luckyChargesOf(this.player) > 0, bagCount: this.player.bag.length, bagSlots: bagSlotsOf(this.player), weather: this.weatherId(), dog, place: this.loc.id === RIVER_BEND.id ? 'river' : 'lake' };
   }
 
   /** The welcome back (slice 33): once per launch, a few calm seconds in; saved as the real date so it is said on the first launch of each day. */
@@ -3595,7 +3634,7 @@ export class LakeScene extends Phaser.Scene {
       canCast: canCast(this.player),
       baitTotal: totalBait(this.player),
       seen: this.player.seen,
-      bagFull: this.player.bag.length >= SHOP.bagSlots,
+      bagFull: this.player.bag.length >= bagSlotsOf(this.player),
       boxWaiting: this.crateVisible(),
       questReady: claimableCount(questsOf(this.player)) > 0 || weeklyClaimable(this.player),
       storyWaiting: this.storyBusy(),
@@ -4644,7 +4683,7 @@ export class LakeScene extends Phaser.Scene {
     this.bottomBar.draw(g, {
       enabled: this.state.kind === 'idle' && !this.panel,
       bagCount: this.player.bag.length,
-      bagSlots: SHOP.bagSlots,
+      bagSlots: bagSlotsOf(this.player),
       chip: rigChipView(this.player),
       lucky: luckyChargesOf(this.player),
       // Beside the coin panel: on the rig chip's edge it sat on the hint line ("Hold to reel...").
