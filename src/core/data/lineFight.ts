@@ -239,7 +239,7 @@ export interface SpeciesLineTune {
 export const SPECIES_LINE_TUNING: Record<string, SpeciesLineTune> = {
   ferryPike: { flexMul: 0.6, flexSlope: 2.2, slackMul: 2, releasedMul: 2.5, strengthMul: 1.1 },
   goldenTench: { flexMul: 0.75, flexSlope: 0.3 },
-  barbelKing: { flexMul: 1.3 },
+  barbelKing: { flexMul: 1.5 },
   pale: { flexMul: 0.75, flexSlope: 1 },
   ferryman: { flexMul: 0.75, flexSlope: 1 },
   ironjaw: { oneIn: 1, noCuts: true, everyMul: 1.2, reelMul: 0.3, flexMul: 0.12, flexSlope: 1.5, strengthMul: 1.1 },

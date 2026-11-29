@@ -231,7 +231,7 @@ export const SPECIES: Species[] = [
     logHint: 'When it rains after dark, the riffle lights up like a window.',
   },
   {
-    id: 'barbelKing', name: 'The Barbel King', zone: 'deep', times: ['dusk'], rarity: 'trophy', pattern: 'sinker', difficulty: 0.95,
+    id: 'barbelKing', name: 'The Barbel King', zone: 'deep', times: ['dusk'], rarity: 'trophy', pattern: 'sinker', difficulty: 0.9,
     lengthCm: [90, 130], nibbles: [2, 4], bodyFactor: 0.0072, basePrice: 650,
     fact: 'Barbel can live for twenty years or more, and the old ones grow whiskers like a walrus. This one has earned them.',
     logHint: 'The old king eats at dusk, when the sky cannot make up its mind.',
