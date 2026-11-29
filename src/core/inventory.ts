@@ -28,7 +28,7 @@ import { gearUnlocked } from './gearGates';
 import { QUIET_LAKE_STOCK, sold, type ShopStock } from './data/shopStock';
 import { TREATS } from './data/treats';
 import { BAGS } from './data/bags';
-import { bagSlotsOf } from './bags';
+import { bagSlotsOf, nextBag } from './bags';
 import { addTreats } from './feeding';
 
 /**
@@ -513,6 +513,8 @@ export function buyBag(state: PlayerState, id: string, stock: ShopStock = QUIET_
   const bag = BAGS.find((b) => b.id === id && b.price > 0);
   if (!bag || !sold(stock, bag.id)) return fail(state, 'notSoldHere');
   if (bag.slots <= bagSlotsOf(state)) return fail(state, 'owned');
+  // In order (user, 2026-11-29): only the next bag up can be bought, never skipping one.
+  if (nextBag(state)?.id !== bag.id) return fail(state, 'locked');
   if (!gearUnlocked(bag.id, state)) return fail(state, 'locked');
   if (state.coins < bag.price) return fail(state, 'needCoins', bag.price - state.coins);
   return { ok: true, state: { ...state, coins: state.coins - bag.price, bagId: bag.id } };

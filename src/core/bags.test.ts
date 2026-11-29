@@ -61,13 +61,16 @@ describe('buyBag', () => {
     expect(r).toMatchObject({ ok: false, error: 'needCoins', missing: 1 });
   });
   it('is locked behind the checklist bundles', () => {
-    expect(buyBag(rich(), 'wicker', lake)).toMatchObject({ ok: false, error: 'locked' });
-    expect(buyBag(withBundlesDone(rich(), 1), 'wicker', lake).state.bagId).toBe('wicker');
-    expect(buyBag(withBundlesDone(rich(), 2), 'keepnet', lake)).toMatchObject({ ok: false, error: 'locked' });
+    expect(buyBag({ ...rich(), bagId: 'canvas' }, 'wicker', lake)).toMatchObject({ ok: false, error: 'locked' });
+    expect(buyBag({ ...withBundlesDone(rich(), 1), bagId: 'canvas' }, 'wicker', lake).state.bagId).toBe('wicker');
+    expect(buyBag({ ...withBundlesDone(rich(), 2), bagId: 'wicker' }, 'keepnet', lake)).toMatchObject({ ok: false, error: 'locked' });
   });
-  it('a bigger bag replaces a smaller one, also skipping a tier; a smaller or the same one is owned', () => {
+  it('only the next bag up can be bought (in order, 2026-11-29); it replaces the smaller one; a smaller or the same one is owned', () => {
     const three = withBundlesDone(rich(), 3);
-    expect(buyBag(three, 'keepnet', lake).state.bagId).toBe('keepnet');
+    expect(buyBag(three, 'keepnet', lake)).toMatchObject({ ok: false, error: 'locked' });
+    expect(buyBag(three, 'wicker', lake)).toMatchObject({ ok: false, error: 'locked' });
+    expect(buyBag({ ...three, bagId: 'canvas' }, 'keepnet', lake)).toMatchObject({ ok: false, error: 'locked' });
+    expect(buyBag(three, 'canvas', lake).state.bagId).toBe('canvas');
     expect(buyBag({ ...three, bagId: 'wicker' }, 'keepnet', lake).state.coins).toBe(100_000 - 3000);
     expect(buyBag({ ...three, bagId: 'wicker' }, 'canvas', lake)).toMatchObject({ ok: false, error: 'owned' });
     expect(buyBag({ ...three, bagId: 'canvas' }, 'canvas', lake)).toMatchObject({ ok: false, error: 'owned' });

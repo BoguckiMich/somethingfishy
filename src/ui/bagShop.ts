@@ -7,7 +7,7 @@ import { SHOP_BAITS } from '../core/data/baits';
 import { speciesById } from '../core/data/fish';
 import { SHOP } from '../core/data/shop';
 import { BAGS } from '../core/data/bags';
-import { bagSlotsOf } from '../core/bags';
+import { bagSlotsOf, nextBag } from '../core/bags';
 import { sold } from '../core/data/shopStock';
 import { TREATS } from '../core/data/treats';
 import { treatsOf } from '../core/feeding';
@@ -575,6 +575,8 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
             ? itemCard({ id: bag.id, name: bag.name, note: 'Owned', effect: bag.effect, coins: p.coins })
             : itemCard({
                 gate: gateOf(bag.id),
+                // In order (2026-11-29): a bigger bag waits until the one before it is bought.
+                ...(nextBag(p)?.id === bag.id ? {} : { locked: `Buy the ${BAGS[BAGS.findIndex((b) => b.id === bag.id) - 1]?.name ?? 'smaller bag'} first` }),
                 id: bag.id,
                 name: bag.name,
                 price: bag.price,
