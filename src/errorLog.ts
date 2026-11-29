@@ -35,7 +35,8 @@ export function logError(kind: string, e: unknown): void {
 
 let installed = false;
 
-/** Hooks window error and unhandled rejections; `onAny` also hears every one (the boot guard uses it). */
+/** Hooks window error and unhandled rejections; `onAny` also hears every uncaught error (the boot guard uses it). Rejected promises are only
+ * logged: a stray one (audio, the service worker) must never put the boot card over a game that runs. */
 export function installErrorLog(onAny?: (e: unknown) => void): void {
   if (installed || typeof window === 'undefined') return;
   installed = true;
@@ -46,7 +47,6 @@ export function installErrorLog(onAny?: (e: unknown) => void): void {
   });
   window.addEventListener('unhandledrejection', (ev) => {
     logError('promise', ev.reason);
-    onAny?.(ev.reason);
   });
 }
 
