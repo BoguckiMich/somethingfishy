@@ -23,6 +23,7 @@ import { normalizeMilestones, normalizeStory, storyIsEmpty } from './story/story
 import { normalizeSeen } from './tips';
 import { normalizeWeatherSeen } from './daily/weather';
 import { QUEST_KINDS, QUEST_TIMES, newQuests, type Quest, type QuestsState } from './quests/quests';
+import { WEEKLY_KINDS, type WeeklyState } from './quests/weekly';
 
 /**
  * Saving: the player's belongings and the clock, as one versioned JSON object. Pure: storage is
@@ -135,6 +136,36 @@ function normalizeQuests(v: unknown): QuestsState {
   return { date: v.date, rerollUsed: v.rerollUsed === true, list };
 }
 
+/** The weekly quest (slice 33): a valid week (a date), a known kind, a sane target, progress and reward; anything unusable means no quest (it is rolled afresh). */
+export function normalizeWeekly(v: unknown): WeeklyState | null {
+  if (!isObj(v) || !isValidDate(v.week) || !isObj(v.quest)) return null;
+  const q = v.quest;
+  const kind = WEEKLY_KINDS.find((k) => k === q.kind);
+  if (!kind || !isNum(q.target) || q.target < 1 || !isObj(q.reward)) return null;
+  const target = Math.min(99, Math.floor(q.target));
+  const species = kind === 'species' ? [...new Set(Array.isArray(q.species) ? q.species.filter((id): id is string => typeof id === 'string' && speciesById(id) !== undefined) : [])].slice(0, 40) : undefined;
+  // The species quest counts its own list; every other kind keeps its number.
+  const progress = species ? Math.min(target, species.length) : isNum(q.progress) ? Math.min(target, Math.max(0, Math.floor(q.progress))) : 0;
+  const done = progress >= target;
+  const r = q.reward;
+  return {
+    week: v.week,
+    quest: {
+      kind,
+      target,
+      progress,
+      done,
+      claimed: done && q.claimed === true,
+      reward: {
+        coins: Math.min(5000, intAtLeast(r.coins, 0, 0)),
+        worms: Math.min(100, intAtLeast(r.worms, 0, 0)),
+        ...(isObj(r.bait) && baitById(r.bait.id as string) && intAtLeast(r.bait.n, 0, 0) > 0 ? { bait: { id: r.bait.id as string, n: Math.min(20, intAtLeast(r.bait.n, 0, 0)) } } : {}),
+      },
+      ...(species ? { species } : {}),
+    },
+  };
+}
+
 /** Bait counts: only known special baits, whole numbers >= 1 (anything else counts as 0 and is dropped). */
 export function normalizeBaits(v: unknown): Record<string, number> {
   const out: Record<string, number> = {};
@@ -217,6 +248,8 @@ function normalizePlayer(v: unknown): PlayerState {
     ...(isValidDate(p.skipsLineDay) ? { skipsLineDay: p.skipsLineDay } : {}),
     ...(isNum(p.luckyStone) && p.luckyStone >= 1 ? { luckyStone: Math.min(5, Math.floor(p.luckyStone)) } : {}),
     ...(isValidDate(p.welcomeDay) ? { welcomeDay: p.welcomeDay } : {}),
+    // The weekly quest (slice 33): stored only when there is a usable one (older saves have none).
+    ...(normalizeWeekly(p.weekly) ? { weekly: normalizeWeekly(p.weekly)! } : {}),
     // Feeding Bestia (slice 30): the treats, today's feed count and the cozy bonus; each key only when there is something to keep.
     ...normalizeFeeding(p),
   };

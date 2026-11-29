@@ -29,3 +29,24 @@ export function dayNumber(s: string): number {
 
 /** Whole days from `a` to `b`: positive when `b` is later. */
 export const daysBetween = (a: string, b: string): number => dayNumber(b) - dayNumber(a);
+
+/** The date `n` days after (negative: before) `s`, as `YYYY-MM-DD`. Throws on an invalid date. */
+export function addDays(s: string, n: number): string {
+  // Howard Hinnant's civil-from-days.
+  const z = dayNumber(s) + n + 719468;
+  const era = Math.floor(z / 146097);
+  const doe = z - era * 146097;
+  const yoe = Math.floor((doe - Math.floor(doe / 1460) + Math.floor(doe / 36524) - Math.floor(doe / 146096)) / 365);
+  const doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100));
+  const mp = Math.floor((5 * doy + 2) / 153);
+  const d = doy - Math.floor((153 * mp + 2) / 5) + 1;
+  const m = mp < 10 ? mp + 3 : mp - 9;
+  const y = yoe + era * 400 + (m <= 2 ? 1 : 0);
+  return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+/** Day of the week of a date: 0 = Monday .. 6 = Sunday (1970-01-01 was a Thursday). */
+export const weekdayIndex = (s: string): number => (((dayNumber(s) + 3) % 7) + 7) % 7;
+
+/** The Monday of the week (ISO weeks start on Monday) that `s` is in: the key of that week. */
+export const weekStart = (s: string): string => addDays(s, -weekdayIndex(s));

@@ -14,7 +14,9 @@ import { blinkIsNight, blinkLines, chapterById, chaptersOf, chapterWaits, q7Line
 import { boatNote, claimBoat, claimStar, momentClockRunning, newScheduler, openBottle, pickMoment, tickScheduler, type Scheduler } from '../core/moments/moments';
 import { MOMENT_KINDS, type MomentKind } from '../core/data/moments';
 import { MomentsView } from './MomentsView';
-import { applyCatchToPlayer, claimableCount, doneCount, questsOf, retargetQuests, syncQuests } from '../core/quests/quests';
+import { applyCatchToPlayer, claimableCount, doneCount, questsOf, retargetQuests, rewardText, syncQuests } from '../core/quests/quests';
+import { applyWeeklyCatch, syncWeekly, weeklyClaimable } from '../core/quests/weekly';
+import { weeklyDevFlags } from './weeklyDev';
 import type { ZoneId } from '../core/location';
 import { sound } from '../audio/sound';
 import { cssColor, dayLook, lerpColor, letterboxBands, moonArc, sunArc, type DayLook } from '../art/dayCycle';
@@ -878,6 +880,8 @@ export class LakeScene extends Phaser.Scene {
         this.setPlayer({ ...this.player, quests: { ...q, list } });
       }
     }
+    // Dev-only (slice 33): ?debug=weekly (&wkind= &wprog= &wdone=1|claimed) puts a weekly quest part way through, done or claimed on the board.
+    this.setPlayer(weeklyDevFlags(this.player, params, this.today));
     this.seenDone = doneCount(questsOf(this.player));
     let devCatch: { hooked: HookedFish; zone: ZoneId; perfect: boolean } | undefined;
     if (dbg === 'fight' || dbg === 'caught') {
@@ -1868,6 +1872,10 @@ export class LakeScene extends Phaser.Scene {
       isRecord: r.outcome.kind === 'newRecord',
       lure,
     });
+    // ...and the weekly quest (slice 33).
+    const wk = applyWeeklyCatch(q.player, { speciesId: hooked.speciesId, timeOfDay: timeOfDay(this.clock.minute), isRecord: r.outcome.kind === 'newRecord', gold: isGoldOrBetter(this.catchStar), placeId: this.loc.id, lure });
+    if (wk.completed) this.pendingToasts = enqueueToast(this.pendingToasts, 'Weekly quest done! Claim it on the board');
+    q.player = wk.player;
     this.setPlayer(zone === 'deep' && this.loc.id === QUIET_LAKE.id ? withFlag(q.player, 'deep') : this.loc.id === RIVER_BEND.id ? recordRiverCatch(q.player, distanceM === undefined ? 'riffle' : zoneAt(this.loc, distanceM).id) : q.player);
     this.catchOutcome = r.outcome;
     // A rare trophy (slice 23d) goes on the board, not in the bag; its first catch gets the longest show-off and a special cheer.
@@ -2086,7 +2094,7 @@ export class LakeScene extends Phaser.Scene {
       this.openChecklist();
       return;
     }
-    if (dbg === 'quests') {
+    if (dbg === 'quests' || dbg === 'weekly') {
       this.openQuests(new URLSearchParams(window.location.search).get('tab') === 'story' ? 'story' : 'quests');
       return;
     }
@@ -2263,6 +2271,7 @@ export class LakeScene extends Phaser.Scene {
 
   /** Makes the stored quests today's: a new day pays what was finished and rolls three new ones. */
   private syncQuestsNow(): void {
+    this.syncWeeklyNow();
     const r = syncQuests(this.player, this.today);
     // A species quest for a fish that cannot bite at this place is swapped for one that can (she may have driven here).
     const fixed = retargetQuests(r.player);
@@ -2279,6 +2288,15 @@ export class LakeScene extends Phaser.Scene {
       const bait = Object.values(r.paid.baits).reduce((a, b) => a + b, 0);
       this.showToast(`Yesterday's quests paid: +${r.paid.coins} coins, +${r.paid.worms} worms${bait > 0 ? `, +${bait} bait` : ''}`);
     }
+    this.questPanel?.refresh();
+  }
+
+  /** Makes the weekly quest this week's (slice 33): a new Monday pays a finished, unclaimed one and rolls the next. */
+  private syncWeeklyNow(): void {
+    const w = syncWeekly(this.player, this.today);
+    if (!w.rolled) return;
+    this.setPlayer(w.player);
+    if (w.paid) this.pendingToasts = enqueueToast(this.pendingToasts, `Last week's quest paid: ${rewardText(w.paid)}`);
     this.questPanel?.refresh();
   }
 
@@ -3418,7 +3436,7 @@ export class LakeScene extends Phaser.Scene {
       seen: this.player.seen,
       bagFull: this.player.bag.length >= SHOP.bagSlots,
       boxWaiting: this.crateVisible(),
-      questReady: claimableCount(questsOf(this.player)) > 0,
+      questReady: claimableCount(questsOf(this.player)) > 0 || weeklyClaimable(this.player),
       storyWaiting: this.storyBusy(),
     });
     if (next?.id !== this.tip?.id) this.tipAge = 0;

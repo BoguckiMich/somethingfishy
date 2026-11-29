@@ -18,6 +18,7 @@ import type { BarGear, Line, Reel, Rod } from './gear';
 import type { Rng } from './random';
 import { newDaily, type DailyState } from './daily/daily';
 import { newQuests, questsOf, questsOnSale, type QuestsState } from './quests/quests';
+import type { WeeklyState } from './quests/weekly';
 import { newNotes, type NotesState } from './moments/moments';
 import type { ChecklistState } from './checklist/checklist';
 import type { MilestoneFlags, StoryState } from './story/story';
@@ -118,6 +119,8 @@ export interface PlayerState {
   luckyStone?: number;
   /** Pajkel's welcome back (slice 33): the real date (YYYY-MM-DD) of the last launch he welcomed her on; missing = never. */
   welcomeDay?: string;
+  /** The weekly quest (slice 33): this week's goal, its progress and whether it was claimed; missing = none rolled yet. Read with weeklyOf() (core/quests/weekly.ts). */
+  weekly?: WeeklyState;
   /** Feeding Bestia (slice 30): dog treats in the bag, the real date she last ate and how many treats that day, and the cozy bonus waiting (her next finished fetch round counts as a stick round). Read with treatsOf() / fedToday() / cozyPending() (core/feeding.ts). */
   treats?: number;
   fedDay?: string;
