@@ -61,7 +61,7 @@ export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle
       return isOpen(MAP_PLACES.find((q) => q.id === 'river-bend')!) ? `Past the River bend, behind a gate. Finish the River bend checklist (${opts.river.done}/${opts.river.total})` : p.blurb;
     }
     // The quarry checklist is done (O7): the Sea pier stays "coming soon", but Pajkel is looking into it.
-    if (p.id === 'sea-pier' && quarryDone) return `${p.blurb} Pajkel is checking the tide tables.`;
+    if (p.id === 'sea-pier' && quarryDone) return `${p.blurb} ${tr('{companion} is checking the tide tables.')}`;
     return p.blurb;
   };
   let selected: string = opts.select && MAP_PLACES.some((p) => p.id === opts.select) ? opts.select : opts.current;

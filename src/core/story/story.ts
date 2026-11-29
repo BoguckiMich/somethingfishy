@@ -372,8 +372,15 @@ export function normalizeStory(v: unknown): StoryState {
   if (o.blinkLater === true && has(done, 'Q4')) out.blinkLater = true;
   if (o.q7Late === true && has(done, 'Q7')) out.q7Late = true;
   if (o.eyeNight === true && has(done, 'O5')) out.eyeNight = true;
-  if (typeof o.looked === 'number' && Number.isFinite(o.looked) && o.looked >= 1) out.looked = Math.min(Math.floor(o.looked), ALL.length + 3);
+  if (typeof o.looked === 'number' && Number.isFinite(o.looked) && o.looked >= 1) out.looked = Math.min(Math.floor(o.looked), maxJournalPages());
   return out;
+}
+
+/** The most pages the journal can ever hold (every chapter with a page, the three bonus pages and the road card): `looked` never needs to count past it. */
+export function maxJournalPages(): number {
+  const done: Record<string, string> = {};
+  for (const c of ALL) done[c.id] = '2000-01-01';
+  return journalEntries({ done, queue: [], pale: true, ferryman: true, ironjaw: true }, true).length;
 }
 
 /** One page of the story journal (slice 22d). */

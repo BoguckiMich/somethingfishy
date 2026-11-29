@@ -238,7 +238,7 @@ function recipeRow(card: (typeof RECIPE_CARDS)[number], found: boolean): HTMLEle
   if (!found) (pic as HTMLElement).style.filter = 'brightness(0) opacity(0.4)';
   const text = el('div', 'flex:1;min-width:0');
   if (found) {
-    text.append(el('div', `font:${FS.small}px/${LINE} ${FONT};color:${COLORS.cream}`, "Pajkel's recipe"), el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.gold}`, dishName({ speciesId: card.speciesId, method: card.method, spice: card.spice })));
+    text.append(el('div', `font:${FS.small}px/${LINE} ${FONT};color:${COLORS.cream}`, tr("{companion}'s recipe")), el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.gold}`, dishName({ speciesId: card.speciesId, method: card.method, spice: card.spice })));
   } else {
     text.append(el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.dim}`, `${COOK[card.method].verb} ${sp.name.toLowerCase()}: ???`), el('div', `font:${FS.small}px/${LINE} ${FONT};color:${COLORS.dim}`, 'Cook it with the right spice.'));
   }
@@ -249,7 +249,7 @@ function recipeRow(card: (typeof RECIPE_CARDS)[number], found: boolean): HTMLEle
 /** The Recipes tab: every species x method, found ones with their spice; "Found n/m" on top. */
 function recipesView(body: HTMLElement, have: readonly string[]): void {
   body.append(el('div', `text-align:center;margin-bottom:8px;font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream}`, `Found ${have.length}/${RECIPE_CARDS.length}`));
-  if (have.length === 0) body.append(el('div', `text-align:center;margin-bottom:8px;font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream};opacity:0.75`, 'Cook a fish with the spice it loves and Pajkel writes the recipe down. He drops hints when you miss.'));
+  if (have.length === 0) body.append(el('div', `text-align:center;margin-bottom:8px;font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream};opacity:0.75`, tr('Cook a fish with the spice it loves and {companion} writes the recipe down. He drops hints when you miss.')));
   const col = el('div', 'display:flex;flex-direction:column;gap:6px');
   for (const c of RECIPE_CARDS) col.append(recipeRow(c, have.includes(c.key)));
   body.append(col);

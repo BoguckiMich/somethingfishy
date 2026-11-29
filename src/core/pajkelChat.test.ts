@@ -10,6 +10,15 @@ const ctx = (o: Partial<ChatContext> = {}): ChatContext => ({ ...QUIET, ...o });
 const flat = (v: unknown): string[] => (Array.isArray(v) ? v.flatMap(flat) : typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(flat) : []);
 const bucketsOf = (c: ChatContext, seed = 1) => chatBuckets(c, seededRng(seed)).map((b) => b.bucket);
 
+describe('the quarry bucket', () => {
+  it('has 8 lines and the quarry never talks about the lake or the dock', () => {
+    expect(CHAT_LINES.place.quarry).toHaveLength(8);
+    for (const l of CHAT_LINES.place.quarry) expect(l).not.toMatch(/lake|dock/i);
+    const line = pickChatLine({ ...QUIET, tod: 'day', place: 'quarry' }, [], seededRng(3));
+    expect([...CHAT_LINES.time.day, ...CHAT_LINES.place.quarry, ...CHAT_LINES.generic]).toContain(line.line);
+  });
+});
+
 describe('the chat lines', () => {
   const all = [...flat(CHAT_LINES), ...flat(WELCOME_LINES)];
   it('are plain pixel-font-safe ASCII, short enough for the bubble, with only known placeholders and no hard-coded names', () => {

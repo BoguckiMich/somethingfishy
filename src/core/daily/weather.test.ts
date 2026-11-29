@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WEATHER_IDS, WEATHER_LOOK, WEATHER_TUNING, type WeatherId } from '../data/weather';
-import { FOG_LIFTED_LINES, WEATHER_LINES, WEATHER_NIGHT_LINES, weatherLinesFor } from '../data/pajkelLines';
+import { WEATHER_LINES, WEATHER_NIGHT_LINES, weatherLinesFor } from '../data/pajkelLines';
 import { speciesById } from '../data/fish';
 import { QUIET_LAKE } from '../data/locations';
 import { candidates, fightProfile, pickSpecies, spawnWeight } from '../fish';
@@ -233,7 +233,7 @@ describe('Pajkel weather line, once per weather change', () => {
       expect(WEATHER_LINES[id].length).toBeLessThanOrEqual(3);
       for (const l of WEATHER_LINES[id]) expect(l.length).toBeLessThanOrEqual(26);
     }
-    for (const l of [...FOG_LIFTED_LINES, ...Object.values(WEATHER_NIGHT_LINES).flat()]) expect(l.length).toBeLessThanOrEqual(26);
+    for (const l of Object.values(WEATHER_NIGHT_LINES).flat()) expect(l.length).toBeLessThanOrEqual(26);
   });
   it('says what the weather is at the hour it is said (no "nice day" at night, fog lines hold the whole fog hour)', () => {
     expect(weatherLinesFor('sunny', 12 * 60)).toBe(WEATHER_LINES.sunny);

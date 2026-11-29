@@ -50,14 +50,14 @@ export interface RoundResult {
  */
 export function finishFetchRound(p: PlayerState, placeId: string, today: string): RoundResult {
   const round = fetchRoundsOf(p) + 1;
-  // The cozy bonus of a fed day (slice 30) makes this round a stick round too; it is used up by this round whatever comes of it.
+  // The cozy bonus of a fed day (slice 30) makes this round a stick round too; it is only used up when a stick is actually brought.
   const cozy = cozyPending(p);
-  const counted: PlayerState = { ...spendCozy(p), fetchRounds: round };
+  const counted: PlayerState = { ...p, fetchRounds: round };
   if (!(isStickRound(round) || cozy) || foundToday(p, today) >= STICK_TUNING.perDay || !isValidDate(today)) return { player: counted, found: null };
   const found = nextStick(p, placeId);
   if (!found) return { player: counted, found: null };
   return {
-    player: { ...counted, sticks: [...sticksOf(p), found.id], stickDay: today, stickDayN: foundToday(p, today) + 1 },
+    player: { ...spendCozy(counted), sticks: [...sticksOf(p), found.id], stickDay: today, stickDayN: foundToday(p, today) + 1 },
     found,
   };
 }

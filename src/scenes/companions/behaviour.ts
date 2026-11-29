@@ -822,9 +822,28 @@ export function bubbleAlpha(b: Bubble | null): number {
   return Math.max(0, Math.min(1, (BUBBLE_MS - b.ageMs) / BUBBLE_FADE_MS));
 }
 
-/** A random line from a list (a list of one gives that line; an empty list gives ''). */
+/** The last lines said from each pool (by the list itself), so the same joke is not told twice in a row. */
+const RECENT_LINES = new WeakMap<readonly string[], string[]>();
+/** A pool longer than this avoids its last `LINE_MEMORY` lines. */
+const LINE_MEMORY = 2;
+
+/** Forgets what was said (tests, and a fresh session). */
+export function resetLineMemory(lines?: readonly string[]): void {
+  if (lines) RECENT_LINES.delete(lines);
+}
+
+/**
+ * A random line from a list (a list of one gives that line; an empty list gives ''). A pool of more than 2 lines never gives either of the
+ * last 2 lines it gave (the memory is per list, so the same `readonly string[]` constant must be passed each time); the rng stays the only source of chance.
+ */
 export function pickLine(lines: readonly string[], rng: Rng = Math.random): string {
-  return lines.length === 0 ? '' : lines[Math.min(lines.length - 1, Math.floor(rng() * lines.length))];
+  if (lines.length === 0) return '';
+  const recent = lines.length > LINE_MEMORY ? RECENT_LINES.get(lines) ?? [] : [];
+  const pool = recent.length > 0 ? lines.filter((l) => !recent.includes(l)) : lines;
+  const choices = pool.length > 0 ? pool : lines;
+  const line = choices[Math.min(choices.length - 1, Math.floor(rng() * choices.length))];
+  if (lines.length > LINE_MEMORY) RECENT_LINES.set(lines, [...recent, line].slice(-LINE_MEMORY));
+  return line;
 }
 
 /** Pet the dog. Returns true when it happened (the scene shows the heart). */

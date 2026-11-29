@@ -9,7 +9,7 @@ type WeatherLineId = 'sunny' | 'overcast' | 'rain' | 'windy' | 'fog';
 export const RECORD_LINES: readonly string[] = ["That's a beast... hehe", 'New record!', 'Look at the size of it!'];
 
 /** Pajkel at 02:00, off to nap in the car (slice 16). The socks one is an inside joke. */
-export const BEDTIME_LINES: readonly string[] = ["I'm off to nap in the car. {dog}, come!", 'Too late for me... {dog}! Car!', 'I need to change my socks'];
+export const BEDTIME_LINES: readonly string[] = ["I'm off to nap in the car. {dog}, come!", 'Too late for me... {dog}! Car!', 'I need to change my socks.'];
 
 /** Pajkel gives up chasing {dog}, who will not hand the stick over (slice 17). */
 export const GIVE_UP_LINES: readonly string[] = ['{dog}, give!', 'No take, only throw?', 'Fine. Keep it.'];
@@ -37,9 +37,6 @@ export const WEATHER_NIGHT_LINES: Partial<Record<WeatherLineId, readonly string[
   sunny: ['Calm, clear night.', 'Not a ripple. Lovely.', 'Quiet water tonight.'],
   overcast: ['Cloudy night. Cosy.', 'Overcast. Good fishing.', 'Dark and grey. Perfect.'],
 };
-
-/** Unused since balance A2 (fog now stays visible the whole hour it is on); kept for a future fog that lifts. */
-export const FOG_LIFTED_LINES: readonly string[] = ['The fog has lifted.', 'Fog is gone. Clear view.', 'Can see the far shore now.'];
 
 /** The line that says what the weather is NOW: the weather change can come at any hour of the in-game day. */
 export function weatherLinesFor(id: WeatherLineId, minute: number): readonly string[] {
@@ -78,8 +75,8 @@ export const CHAT_LINES = {
   weather: {
     sunny: ['Not a cloud. Rude, really.', 'Sunny. I brought a hat.', 'Good day for just sitting.', 'The water is a mirror.'],
     overcast: ['Grey sky. Fish like that.', 'Soft light. Nice.', 'Clouds make a cosy roof.', 'Good sweater weather.'],
-    rain: ['Rain on the water. Lovely.', 'Hear that? Rain on the lake.', 'Wet but happy.', 'Rain makes everything quiet.'],
-    windy: ['Hold on to your hat!', 'Windy! My tea is sideways.', 'The lake is all ripples.', 'Breezy. Fish are hiding.'],
+    rain: ['Rain on the water. Lovely.', 'Hear that? Rain on {water}.', 'Wet but happy.', 'Rain makes everything quiet.'],
+    windy: ['Hold on to your hat!', 'Windy! My tea is sideways.', 'All ripples out on {water}.', 'Breezy. Fish are hiding.'],
     fog: ['Fog. Can you see the far side?', 'Misty. Feels like a story.', 'Foggy. Fish may be odd.', 'It is so quiet in the fog.'],
   },
   /** Bestia: asleep, already fed today, or in the middle of a fetch. */
@@ -90,14 +87,15 @@ export const CHAT_LINES = {
   },
   /** The time of day (the in-game clock). */
   time: {
-    dawn: ['Early light. My favourite.', 'The lake is just waking up.', 'Dawn. Coffee time.', 'Fresh and quiet out here.'],
+    dawn: ['Early light. My favourite.', '{place} is just waking up.', 'Dawn. Coffee time.', 'Fresh and quiet out here.'],
     day: ['Nice and bright out.', 'Good fishing hours.', 'Lunch soon? Maybe.', 'A fine afternoon, {player}.'],
     dusk: ['The sky is going orange.', 'Dusk. Fish wake up now.', 'Lovely colours tonight.', 'Golden hour. Hold still.'],
-    night: ['Stars are out, {player}.', 'Quiet night. I like it.', 'The lake is dark and calm.', 'Night fishing is cosy.'],
+    night: ['Stars are out, {player}.', 'Quiet night. I like it.', '{place} is dark and calm.', 'Night fishing is cosy.'],
   },
-  /** The place (the lake, the river). */
+  /** The place (the lake, the river, the quarry). */
   place: {
     lake: ['{place} is a calm one.', 'I could sit here all week.', 'The lake keeps its secrets.', 'Nobody else for miles.', 'Good spot, this dock.', 'Still water. Perfect.'],
+    quarry: ['Clear water. Nothing to see.', 'Spooky? I brought sandwiches.', 'That echo owes me a sandwich.', 'Old rock. Old sign. Old news.', 'Warm water in a quarry. Sure.', 'Just a big puddle, {player}.', 'Wind. It is always the wind.', 'Good rock to nap on, this.'],
     river: ['The river never stops talking.', '{place}. Hear that current?', 'Rivers hide the good ones.', 'Mind the current, {player}.', 'Cosy hut over there.', 'The water goes somewhere nice.'],
   },
   /** Anything else. */
@@ -114,7 +112,7 @@ export const WELCOME_LINES = {
   },
   away: {
     dawn: ['Long time! Early start?', 'We missed you, {player}!', 'Look who is back! Morning!'],
-    day: ['Where have you been, {player}?', 'We missed you! Truly.', 'The lake missed you, too.'],
+    day: ['Where have you been, {player}?', 'We missed you! Truly.', '{place} missed you, too.'],
     dusk: ['You are back! Good evening.', 'Been a while, {player}!', 'We kept your spot warm.'],
     night: ['Long time! Late night, huh?', 'We missed you, {player}.', 'Welcome back, night owl!'],
   },

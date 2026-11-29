@@ -9,7 +9,7 @@ import { showChecklistPanel, showRoadFixedCard } from '../ui/checklistPanel';
 import { allButPetrol, allDone as checklistAllDone, bundleTotal, checklistRewardText, doneCount as checklistDone, fittingSlots, totalOf, withBundlesDone } from '../core/checklist/checklist';
 import { showBottleCard, showChapterCard, showStoryCard } from '../ui/bottleCard';
 import { showFossilCard } from '../ui/fossilCard';
-import { FOSSIL_TOTAL, findFossil, fossilTabVisible, fossilsOf } from '../core/fossils';
+import { FOSSIL_TOTAL, STORY_FOSSIL_ID, findFossil, fossilTabVisible, fossilsOf } from '../core/fossils';
 import { FOSSIL_LINES } from '../core/data/pajkelLines';
 import { FOSSILS } from '../core/data/fossils';
 import { StoryView } from './StoryView';
@@ -1309,7 +1309,7 @@ export class LakeScene extends Phaser.Scene {
       sound.play('dinner');
     }
     if (e.line && awake) this.kitchenLines.push(e.line);
-    if (e.recipe) this.pendingToasts = enqueueToast(this.pendingToasts, `Pajkel's recipe: ${name}`);
+    if (e.recipe) this.pendingToasts = enqueueToast(this.pendingToasts, `${tr("{companion}'s recipe")}: ${name}`);
   }
 
   // ---- Bedtime, naps and the sleep fade (slice 16) ----------------------------------------------
@@ -1672,7 +1672,7 @@ export class LakeScene extends Phaser.Scene {
     }
     if (!calm) return false;
     this.swallowUp = false;
-    const f = findFossil(this.player, Math.random);
+    const f = findFossil(this.player, Math.random, story ? STORY_FOSSIL_ID : undefined);
     this.setPlayer(story ? f.player : this.withGlintFlag(f.player));
     sound.play(f.fossil ? 'trophy' : 'coin');
     this.panel = showFossilCard({ fossil: f.fossil, coins: f.coins, have: fossilsOf(f.player).length, total: FOSSIL_TOTAL }, () => {
@@ -2925,7 +2925,7 @@ export class LakeScene extends Phaser.Scene {
     if (c.dog.shape === 'sleep' || c.dog.shape === 'curl') dog.push('asleep');
     if (c.mode === 'play' || c.mode === 'leaving' || c.mode === 'returning') dog.push('fetching');
     if (fedToday(this.player, this.today) > 0) dog.push('fed');
-    return { clock: this.clock, lucky: luckyChargesOf(this.player) > 0, bagCount: this.player.bag.length, bagSlots: bagSlotsOf(this.player), weather: this.weatherId(), dog, place: this.loc.id === RIVER_BEND.id ? 'river' : 'lake' };
+    return { clock: this.clock, lucky: luckyChargesOf(this.player) > 0, bagCount: this.player.bag.length, bagSlots: bagSlotsOf(this.player), weather: this.weatherId(), dog, place: this.loc.id === RIVER_BEND.id ? 'river' : this.loc.id === OLD_QUARRY.id ? 'quarry' : 'lake' };
   }
 
   /** The welcome back (slice 33): once per launch, a few calm seconds in; saved as the real date so it is said on the first launch of each day. */

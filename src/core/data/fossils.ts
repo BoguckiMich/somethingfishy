@@ -16,7 +16,7 @@ export const FOSSILS: readonly FossilDef[] = [
   { id: 'trilobite', name: 'Trilobite', fact: 'Looks like a woodlouse. Do not tell it.' },
   { id: 'fern', name: 'Fern frond', fact: 'From before flowers. It kept very quiet about it.' },
   { id: 'sharkTooth', name: 'Shark tooth', fact: 'Lost in a sea that is now a quarry. Not its fault.' },
-  { id: 'dinoFish', name: 'Dino-fish jaw', fact: 'Tiny jaw, big opinions. It is NOT a dinosaur.' },
+  { id: 'dinoFish', name: 'Dino-fish jaw', fact: 'Tiny jaw, huge attitude. It is NOT a dinosaur.' },
 ];
 
 export const fossilById = (id: string): FossilDef | undefined => FOSSILS.find((f) => f.id === id);

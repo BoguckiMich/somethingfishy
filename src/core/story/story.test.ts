@@ -14,6 +14,7 @@ import {
   journalChapterCount,
   journalEntries,
   journalHasNew,
+  maxJournalPages,
   markJournalLooked,
   chapterById,
   lastSeenDate,
@@ -300,6 +301,16 @@ describe('the story journal (22d)', () => {
     expect(journalHasNew(s)).toBe(true);
     expect(journalHasNew(newStory())).toBe(false);
     expect(journalHasNew(markJournalLooked(s), true)).toBe(true); // the road is fixed: Q8
+  });
+  it('the dot clears at 100 % and stays clear after a save round trip', () => {
+    const done: Record<string, string> = {};
+    for (const [i, c] of Object.values(CHAPTERS).flat().entries()) done[c.id] = `2026-12-${String(1 + (i % 28)).padStart(2, '0')}`;
+    const full = { ...newStory(), done, pale: true, ferryman: true as const, ironjaw: true as const };
+    const total = journalEntries(full, true).length;
+    expect(maxJournalPages()).toBe(total);
+    const looked = markJournalLooked(full, true);
+    expect(looked.looked).toBe(total);
+    expect(journalHasNew(normalizeStory(JSON.parse(JSON.stringify(looked))), true)).toBe(false);
   });
   it('looked survives a save round trip', () => {
     const s = markJournalLooked(seen(['Q1', 'Q2']));

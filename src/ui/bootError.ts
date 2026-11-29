@@ -22,7 +22,7 @@ export function showBootError(): void {
   card.className = 'rb-panel';
   card.append(
     el('div', `font:${FS.heading}px/${LINE} ${FONT};color:${COLORS.gold};margin-bottom:6px`, "The lake didn't load."),
-    el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.cream};margin-bottom:10px`, 'Something went wrong while starting the game. Your save is safe. Try again, and if it keeps happening, copy the diagnostic log and send it to Pajkel.'),
+    el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.cream};margin-bottom:10px`, 'Something went wrong while starting the game. Your save is safe. Try again, and if it keeps happening, copy the diagnostic log and send the details to the developer.'),
   );
   const status = el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.gold};min-height:${FS.body * LINE}px;margin-top:6px`);
   const row = el('div', 'display:flex;gap:8px');

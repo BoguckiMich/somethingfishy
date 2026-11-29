@@ -18,7 +18,7 @@ export interface ChatSceneInputs {
   weather?: WeatherId;
   /** What Bestia is doing now. */
   dog: readonly DogMood[];
-  place: 'lake' | 'river';
+  place: 'lake' | 'river' | 'quarry';
 }
 
 export class PajkelChat {

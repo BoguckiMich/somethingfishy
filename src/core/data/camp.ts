@@ -14,13 +14,13 @@ export interface CampItem {
 export const CAMP_ITEMS: readonly CampItem[] = [
   { id: 'campfire', name: 'Campfire', price: 1200, effect: 'Crackles by the car, glows at dusk and night' },
   { id: 'deckchair', name: 'Deck chair for {companion}', price: 900, effect: 'A striped chair for {companion} on the dock' },
-  { id: 'dogbed', name: "{dog}'s bed", price: 1500, effect: 'A bed for {dog} by the car' },
+  { id: 'dogbed', name: "{dog}'s bed", price: 1500, effect: 'A bed for {dog} on the dock' },
   { id: 'tent', name: 'Tent', price: 2250, effect: 'A small tent by the car' },
   { id: 'lights', name: 'String lights', price: 1800, effect: 'Coloured lights that glow at night' },
   { id: 'windsock', name: 'Windsock', price: 600, effect: "Shows the wind: limp, half or full" },
   // Pajkel's kitchen (slice 40): cook fish from the bag for more coins. The grill comes with a free jar of salt & pepper.
   { id: 'grill', name: 'Grill', price: 1400, effect: 'Cooks one fish in an hour. Comes with salt & pepper' },
-  { id: 'smoker', name: 'Smoker', price: 2600, effect: 'Smokes three fish at once, slowly. Worth more' },
+  { id: 'smoker', name: 'Smoker', price: 2600, effect: 'Smokes two fish at once, slowly. Worth more' },
 ];
 
 export const CAMP_IDS: readonly CampId[] = CAMP_ITEMS.map((c) => c.id);

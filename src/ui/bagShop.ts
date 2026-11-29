@@ -303,7 +303,7 @@ export function openCookCard(store: PlayerStore, index: number, place: Location,
         const free = slotsFree(p, m);
         const first = jobsOn(p, m).map((j) => jobLeft(j, now())).sort((x, y) => x - y)[0];
         const left = cooksLeft(p, m, now());
-        const status = left <= 0 ? (m === 'grill' ? "Pajkel's done grilling for today." : "Pajkel's done smoking for today.") : free > 0 ? `${left} left today, takes ${realTimeText(COOK[m].minutes)}` : `Full, next in ${realTimeText(first ?? 0)}`;
+        const status = left <= 0 ? (m === 'grill' ? tr("{companion}'s done grilling for today.") : tr("{companion}'s done smoking for today.")) : free > 0 ? `${left} left today, takes ${realTimeText(COOK[m].minutes)}` : `Full, next in ${realTimeText(first ?? 0)}`;
         body.append(pickBox(`${COOK[m].name} (${COOK[m].slots === 1 ? '1 fish' : `${COOK[m].slots} fish`})`, status, method === m, free > 0 && left > 0, () => { method = m; panel.refresh(); }, m));
       }
       body.append(sectionTitle('Spice'));
