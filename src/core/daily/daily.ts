@@ -2,7 +2,7 @@ import { DAILY_BOX } from '../data/daily';
 import { SHOP_BAITS } from '../data/baits';
 import { addBait, type PlayerState } from '../inventory';
 import { randInt, type Rng } from '../random';
-import { BAIT_BOX_TEXT } from '../../i18n/storyCompass.en';
+import { tr } from '../../i18n';
 import { daysBetween, isValidDate } from './dates';
 
 /**
@@ -110,7 +110,7 @@ export function openBox(player: PlayerState, today: string, rng: Rng): { player:
 
 /** The line under the streak squares (slice 22b): what the next day in a row brings, or (day 5) that a new round starts tomorrow. */
 export function tierHint(tier: number): string {
-  if (tier >= DAILY_BOX.maxTier) return BAIT_BOX_TEXT.topHint;
+  if (tier >= DAILY_BOX.maxTier) return tr('baitBox.topHint');
   if (tier < DAILY_BOX.glow.minTier) return `Tomorrow, day ${tier + 1}: a chance of glow bait`;
   return `Tomorrow, day ${tier + 1}: a bigger box`;
 }

@@ -17,8 +17,8 @@ import { progressBar } from './progressBar';
 import { weeklyCard } from './weeklyCard';
 import { unknownHints } from '../core/rare';
 import { locationOf } from '../core/place';
-import { EN, tr } from '../i18n/en';
-import { COMPASS_TEXT } from '../i18n/storyCompass.en';
+import { fillText, tr } from '../i18n';
+import { placeLabel } from '../i18n/places';
 import { compassLine, type CompassRow } from '../core/story/compass';
 
 /** What the quest panel needs: the player (read and written back) and today's date. */
@@ -94,9 +94,9 @@ function journalRow(e: JournalEntry, names: { alex: string; paj: string }): HTML
   const pic = el('div', 'flex:none;width:44px;height:36px;display:flex;align-items:center;justify-content:center');
   pic.append(spriteCanvas(icon, icon.width * scale));
   const col = el('div', 'flex:1;min-width:0');
-  col.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.text}`, keepSignature(tr(e.text))));
+  col.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.text}`, keepSignature(fillText(e.text))));
   const thought = el('div', `margin-top:4px;font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream}`);
-  thought.append(el('span', `color:${COLORS.gold}`, `${e.by === 'alex' ? names.alex : names.paj}: `), el('span', 'font-style:italic;font-synthesis:style', tr(e.thought)));
+  thought.append(el('span', `color:${COLORS.gold}`, `${e.by === 'alex' ? names.alex : names.paj}: `), el('span', 'font-style:italic;font-synthesis:style', fillText(e.thought)));
   col.append(thought);
   row.append(pic, col);
   return row;
@@ -105,12 +105,12 @@ function journalRow(e: JournalEntry, names: { alex: string; paj: string }): HTML
 /** "What's next" (slice 42): one compact row per reachable place, above the journal pages. Readable cream text, never the dim colour. */
 function compassBlock(rows: readonly CompassRow[]): HTMLElement {
   const box = el('div', `margin:2px 0 8px;padding:6px 8px;border:2px solid ${COLORS.woodLight};background:${COLORS.outline}`);
-  box.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.gold}`, COMPASS_TEXT.title));
+  box.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.gold}`, tr('compass.title')));
   rows.forEach((r, i) => {
     const row = el('div', `padding:4px 0;${i > 0 ? `border-top:1px solid ${COLORS.woodLight}` : ''}`);
     row.append(
       el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.text}`, locationById(r.place).name),
-      el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream}`, tr(compassLine(r, (id) => locationById(id).name))),
+      el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream}`, compassLine(r, (id) => placeLabel(id, locationById(id).name))),
     );
     box.append(row);
   });
@@ -152,7 +152,7 @@ export function showQuestPanel(store: QuestStore, onClose: () => void, startTab:
         const compass = store.compass();
         if (compass.length > 0) body.append(compassBlock(compass));
         if (entries.length === 0) {
-          body.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream};padding:6px 0`, tr(EN.noPagesYet)));
+          body.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream};padding:6px 0`, tr('common.noPagesYet')));
           return;
         }
         const names = store.names();
@@ -230,7 +230,7 @@ export function showQuestPanel(store: QuestStore, onClose: () => void, startTab:
       // W.'s note from the hut about the spinning rod (slice 32): the River bend's board carries it (the hut has no tappable note).
       if (here.id === 'river-bend') {
         const w = el('div', `margin-top:12px;padding:8px;border:2px solid ${COLORS.woodLight};background:${COLORS.outline}`);
-        w.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.gold};margin-bottom:4px`, 'Pinned by the hut'), el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream}`, tr(EN.spinNoteW)));
+        w.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.gold};margin-bottom:4px`, 'Pinned by the hut'), el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream}`, tr('common.spinNoteW')));
         body.append(w);
       }
       const close = el('div', 'margin-top:10px');

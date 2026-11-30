@@ -9,7 +9,7 @@ import { newPlayer } from '../core/inventory';
 import { questText, rewardText, QUEST_KINDS, QUEST_TIMES, type Quest } from '../core/quests/quests';
 import { weeklyText, WEEKLY_KINDS } from '../core/quests/weekly';
 import { compassLine, type CompassRow } from '../core/story/compass';
-import { COMPASS_HINTS } from './storyCompass.en';
+import { EN_STRINGS } from './en';
 
 /**
  * Slice 44 (B1): English output of the grammar builders is pinned to a snapshot written BEFORE the refactor.
@@ -61,7 +61,7 @@ describe('English output is pinned', () => {
     for (const status of ['done', 'locked', 'ready', 'tomorrow'] as const) for (const here of [true, false]) for (const cap of [1, 2, 3, 4, 5, 6]) {
       rows.push({ place: 'quiet-lake', status, chapterId: 'Q1', here, cap }, { place: 'old-quarry', status, chapterId: null, here, cap });
     }
-    for (const id of Object.keys(COMPASS_HINTS)) rows.push({ place: 'quiet-lake', status: 'locked', chapterId: id, here: true, cap: 2 });
+    for (const id of Object.keys(EN_STRINGS).filter((k) => k.startsWith('compass.hint.')).map((k) => k.slice(13))) rows.push({ place: 'quiet-lake', status: 'locked', chapterId: id, here: true, cap: 2 });
     expect(rows.map((r) => compassLine(r, name))).toMatchSnapshot();
   });
 });

@@ -1,4 +1,4 @@
-import { COMPASS_STORY_LINES } from '../../i18n/storyCompass.en';
+import { tr } from '../../i18n';
 
 /**
  * Story chapters (GAME_DESIGN section 3, slice 21). Texts are copied from docs/STORY.md section 3
@@ -58,8 +58,10 @@ export interface ChapterDef {
 }
 
 export const STORY_LINES: Record<string, string> = {
-  // Slice 42: the "enough for today" line and the reactions to R5 and O6 (strings in i18n/storyCompass.en.ts).
-  ...COMPASS_STORY_LINES,
+  // Slice 42: the "enough for today" line and the reactions to R5 and O6 (keys `pajkel.story.*`; getters, so they follow the language).
+  get capToday() { return tr('pajkel.story.capToday'); },
+  get r5() { return tr('pajkel.story.r5'); },
+  get o6() { return tr('pajkel.story.o6'); },
   q1: 'A pen pal! Ask if they have snacks.',
   q2a: 'HEY. That was MY sandwich.',
   q2b: "...I know it's you, duck.",

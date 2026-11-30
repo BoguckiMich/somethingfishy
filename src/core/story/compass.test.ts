@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS, STORY_LINES } from '../data/story';
-import { COMPASS_HINTS, COMPASS_STORY_LINES } from '../../i18n/storyCompass.en';
+import { EN_STRINGS } from '../../i18n/en';
 import { capLineDue, compassLine, markCapSaid, storyCompass } from './compass';
 import { newStory, normalizeStory, type StoryState } from './story';
 
@@ -66,10 +66,12 @@ describe('storyCompass', () => {
 
 describe('compass hints and lines', () => {
   it('every chapter has a hint, and nothing else', () => {
-    expect(Object.keys(COMPASS_HINTS).sort()).toEqual([...ALL_IDS].sort());
+    const hints = Object.keys(EN_STRINGS).filter((k) => k.startsWith('compass.hint.')).map((k) => k.slice('compass.hint.'.length));
+    expect(hints.sort()).toEqual([...ALL_IDS].sort());
   });
   it('the new Pajkel lines are bubble sized and known to the story', () => {
-    for (const [id, t] of Object.entries(COMPASS_STORY_LINES)) {
+    for (const id of ['capToday', 'r5', 'o6']) {
+      const t = EN_STRINGS[`pajkel.story.${id}` as keyof typeof EN_STRINGS] as string;
       expect(t.length).toBeLessThanOrEqual(40);
       expect(STORY_LINES[id]).toBe(t);
     }

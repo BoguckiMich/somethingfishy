@@ -1,0 +1,27 @@
+import type { Value } from '../types';
+
+/** English, area "pajkel": the companion's bubbles (40 characters or fewer; {dog}, {player} and {companion} are never inflected). */
+export const pajkel = {
+  /** After a bag-full bite: the creel hint. */
+  'pajkel.bagLine': "A bigger creel's in the shop, you know.",
+  'pajkel.feedBonus': 'Spoiled. Good.',
+  /** The first time a bobber settles in the river's slack water (slice 25c). */
+  'pajkel.eddyLine': "Slack water. Fish don't love it there.",
+  'pajkel.shadowLine': 'See that shadow? Cast near it. Not ON it.',
+  /** The first cast at the river with the trotting float / the heavy lead (slice 25g). */
+  'pajkel.floatLine': 'That float rides it nicely. Longer in the seam.',
+  'pajkel.leadLine': 'The lead holds it down there. Patient fish like that.',
+  /** The first cast at the quarry with the polarised glasses / into the pit with the deep sinker (slice 35f). */
+  'pajkel.glassesLine': 'Glasses on. Now I can see them glaring back.',
+  'pajkel.sinkerLine': 'That sinker gets it right down to the old ones.',
+  /** When the spinning rod is bought (slice 32), and when she brings the lure back. */
+  'pajkel.spinLine': 'Hold to reel, let go to let it flutter. Watch for a shadow.',
+  'pajkel.spinBringBack': "She's better at this than both of us.",
+  // Slice 42 story lines (ids are saved in the story queue)
+  /** Said once per real date when the next chapter is ready but today's cap is reached. */
+  'pajkel.story.capToday': 'Enough mystery for today. Tomorrow!',
+  /** After R5 ("Odd fish aren't really fish..."). */
+  'pajkel.story.r5': 'Dreams? I dream about sandwiches.',
+  /** After O6 ("It's lonely."). */
+  'pajkel.story.o6': 'Lonely. Huh. Leave it a sandwich?',
+} satisfies Record<string, Value>;

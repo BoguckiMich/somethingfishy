@@ -1,5 +1,5 @@
 import { FONT, FS, LINE } from '../font';
-import { EN, tr } from '../i18n/en';
+import { fillText, trList } from '../i18n';
 import { fishIconSprite } from '../art/fishArt';
 import { coinSprite } from '../art/iconArt';
 import { fossilIconSprite } from '../art/fossilArt';
@@ -68,11 +68,11 @@ function slotLook(slot: ChecklistSlot): { pic: HTMLElement; text: string } {
     // A shadow under the water: a dark soft oval (the quarry's "Sight Unseen").
     else if (slot.tag === 'sight') pic.append(el('div', `width:26px;height:11px;border-radius:50%;background:${COLORS.outline};opacity:0.85;box-shadow:0 0 0 2px #1d7a98`));
     else pic.append(el('div', `width:22px;height:11px;border-radius:11px 11px 0 0;background:${COLORS.amber};border-bottom:3px solid ${COLORS.dim}`));
-    return { pic, text: tr(slot.label) };
+    return { pic, text: fillText(slot.label) };
   }
   if (slot.kind === 'fossil') {
     pic.append(spriteCanvas(fossilIconSprite('ammonite'), 32));
-    return { pic, text: tr(slot.label) };
+    return { pic, text: fillText(slot.label) };
   }
   pic.append(spriteCanvas(coinSprite(), 32));
   return { pic, text: `${slot.amount} coins` };
@@ -152,7 +152,7 @@ function bundleSection(
   box.append(head);
   if (open) {
     const inner = el('div', 'padding:0 0 6px');
-    inner.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:#b9a589;font-style:italic`, tr(bundle.flavour)));
+    inner.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:#b9a589;font-style:italic`, fillText(bundle.flavour)));
     const reward = el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.gold};margin-bottom:2px;display:flex;align-items:center;gap:6px`);
     if (checklistRewardText(bundle.reward)) reward.append('Reward:', rewardLine(bundle.reward));
     else reward.append('No reward, just the road');
@@ -168,7 +168,7 @@ export function showRoadFixedCard(onClose: () => void): PanelHandle {
   const panel: PanelHandle = openPanel(
     'Road fixed!',
     (body) => {
-      for (const t of EN.roadFixedLines.map(tr)) body.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.text};padding:2px 0`, t));
+      for (const t of trList('common.roadFixedLines')) body.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.text};padding:2px 0`, t));
       const col = el('div', 'display:flex;flex-direction:column;gap:8px;margin-top:12px');
       col.append(woodButton('Close', () => panel.close()));
       body.append(col);

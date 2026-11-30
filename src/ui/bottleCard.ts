@@ -1,7 +1,7 @@
 import { FS, LINE } from '../font';
 import type { BottleContents } from '../core/moments/moments';
 import type { ChapterCard } from '../core/data/story';
-import { tr } from '../i18n/en';
+import { fillText } from '../i18n';
 import { COLORS, el, openPanel, woodButton, type PanelHandle } from './panel';
 
 /**
@@ -31,13 +31,13 @@ export const keepSignature = (text: string): string => text.replace(/\s(—)\s(\
 /** A chapter card (River bend R1, R2, R6): like the story card, but with `tagLast` the last line is a small wooden gate tag on a string. */
 export function showChapterCard(card: ChapterCard, onClose: () => void): PanelHandle {
   const panel: PanelHandle = openPanel(
-    tr(card.title),
+    fillText(card.title),
     (body) => {
       // The lines from `plate.from` on are one rusty sign or one folded note (the quarry's O2 and O7).
       const plateFrom = card.plate?.from ?? card.lines.length;
       let plate: HTMLElement | null = null;
       card.lines.forEach((raw, i) => {
-        const t = tr(raw);
+        const t = fillText(raw);
         if (card.plate && i >= plateFrom) {
           if (!plate) {
             const rust = card.plate.look === 'rust';

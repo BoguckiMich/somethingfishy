@@ -1,4 +1,5 @@
 import { CATCH_STYLES, DEFAULT_CATCH_STYLE, type CatchStyle } from './fight';
+import { DEFAULT_LANG, isLang, type Lang } from '../i18n/types';
 
 /**
  * Device sound preferences. Not part of SaveData and not in the export code: they live under
@@ -19,9 +20,11 @@ export interface SoundSettings {
    * stored 'classic' without this flag is not a choice and becomes Line.
    */
   catchStylePicked?: boolean;
+  /** The language of the text (slice 44, B1). English for everybody until the Polish is proofread (B5 may detect the phone's language). */
+  lang: Lang;
 }
 
-export const DEFAULT_SOUND_SETTINGS: SoundSettings = { sfx: 100, ambience: 100, haptics: true, catchStyle: DEFAULT_CATCH_STYLE };
+export const DEFAULT_SOUND_SETTINGS: SoundSettings = { sfx: 100, ambience: 100, haptics: true, catchStyle: DEFAULT_CATCH_STYLE, lang: DEFAULT_LANG };
 
 export const SOUND_SETTINGS_KEY = 'rybki.settings.v1';
 
@@ -38,6 +41,7 @@ export function normalizeSoundSettings(raw: Partial<Record<keyof SoundSettings, 
     ambience: volume(raw?.ambience, DEFAULT_SOUND_SETTINGS.ambience),
     haptics: typeof raw?.haptics === 'boolean' ? raw.haptics : DEFAULT_SOUND_SETTINGS.haptics,
     ...catchStyleOf(raw),
+    lang: isLang(raw?.lang) ? raw.lang : DEFAULT_SOUND_SETTINGS.lang,
   };
 }
 

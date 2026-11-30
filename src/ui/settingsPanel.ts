@@ -7,6 +7,8 @@ import { saveSummary, type SaveData } from '../core/save';
 import { decodeSaveCode, type DecodeResult } from '../core/saveCode';
 import { SPECIES } from '../core/data/fish';
 import { buildDiagnosticText, copyText } from '../errorLog';
+import { language, tr, type LineKey } from '../i18n';
+import { languageSwitchVisible, reloadInLanguage } from './languageSwitch';
 import { nameFields } from './nameOverlay';
 import { COLORS, el, openPanel, woodButton as baseButton, type ButtonOptions, type PanelHandle } from './panel';
 
@@ -236,6 +238,19 @@ export function openSettingsPanel(store: SettingsStore, onClose: () => void): Pa
       note(line ? 'Line: hold to reel, let go when the fish pulls. Keep the line out of the red.' : 'Classic: hold to raise the bar and keep the fish inside it.', COLORS.dim),
     );
     if (store.catchStyleFlag?.()) body.append(note(`The dev flag ?catch=${store.catchStyleFlag()} is on for this session.`, COLORS.amber));
+
+    // Language (slice 44): the label is in the language it names; switching saves the choice and the game, then reloads. Dev only until B5.
+    if (languageSwitchVisible()) {
+      body.append(
+        row(
+          woodButton(tr('settings.language', { name: tr(`settings.languageName.${language()}` as LineKey) }), () => {
+            const to = language() === 'en' ? 'pl' : 'en';
+            store.setSoundSettings({ ...store.soundSettings(), lang: to });
+            reloadInLanguage(to, store.sandbox);
+          }),
+        ),
+      );
+    }
 
     body.append(sectionTitle('Names'));
     // The three fields of the first-launch card, plus a button that keeps the typing (nothing is lost on a refresh).
