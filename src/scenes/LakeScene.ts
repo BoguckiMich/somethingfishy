@@ -1,29 +1,31 @@
 import Phaser from 'phaser';
 import { pageParams } from '../urlParams';
+import { Z } from './layers';
+import { devPlayerSteps, devQuestSteps, parseDevFlags, type DevFlags } from './devFlags';
+import { multiply, pixelEllipse } from './fxMath';
+import { CampView, POST_BASES, type CampFrame, type Firefly } from './CampView';
+import { GLINT_N, WeatherView, type Sparkle, type UnderWaterHook, type WeatherFrame } from './WeatherView';
 import { hourLocal, todayLocal } from '../localDate';
 import { boxAvailable, dailyOf, openBox, tierFor } from '../core/daily/daily';
 import { showBaitBoxCard } from '../ui/baitBoxCard';
 import { openRigPicker } from '../ui/baitPicker';
 import { showQuestPanel, type NoticeTab } from '../ui/questPanel';
-import { addDays } from '../core/daily/dates';
 import { capLineDue, markCapSaid, storyCompass, type CompassRow } from '../core/story/compass';
 import { COMPASS_STORY_LINES } from '../i18n/storyCompass.en';
 import { showChecklistPanel, showRoadFixedCard } from '../ui/checklistPanel';
-import { allButPetrol, allDone as checklistAllDone, bundleTotal, checklistRewardText, doneCount as checklistDone, fittingSlots, totalOf, withBundlesDone } from '../core/checklist/checklist';
+import { allDone as checklistAllDone, bundleTotal, checklistRewardText, doneCount as checklistDone, fittingSlots, totalOf } from '../core/checklist/checklist';
 import { showBottleCard, showChapterCard, showStoryCard } from '../ui/bottleCard';
 import { showFossilCard } from '../ui/fossilCard';
 import { FOSSIL_TOTAL, STORY_FOSSIL_ID, findFossil, fossilTabVisible, fossilsOf } from '../core/fossils';
 import { FOSSIL_LINES } from '../core/data/pajkelLines';
-import { FOSSILS } from '../core/data/fossils';
 import { StoryView } from './StoryView';
 import { CHAPTERS, FERRYMAN_BEAT, IRONJAW_BEAT, PALE_BEAT, STORY_TUNING, type ChapterDef } from '../core/data/story';
-import { blinkIsNight, blinkLines, eyeLines, recordQuarryCatch, recordQuarryVisit, rollQuarryGlint, storyFactsFor, chapterById, chaptersOf, chapterWaits, q7Lines, lineText, ferrymanBeatDue, ironjawBeatDue, markFerrymanSeen, markIronjawSeen, markPaleSeen, markSecondBlink, markSeen, secondBlinkDue, nextLine, paleBeatDue, queueLines, recordMilestones, recordRiverCatch, recordRiverVisit, storyMilestones, storyOf, todaysChapter, isNightVisit, withFlag, type StoryState } from '../core/story/story';
+import { blinkIsNight, blinkLines, eyeLines, recordQuarryCatch, recordQuarryVisit, rollQuarryGlint, storyFactsFor, chapterById, chaptersOf, chapterWaits, q7Lines, lineText, ferrymanBeatDue, ironjawBeatDue, markFerrymanSeen, markIronjawSeen, markPaleSeen, markSecondBlink, markSeen, secondBlinkDue, nextLine, paleBeatDue, queueLines, recordMilestones, recordRiverCatch, recordRiverVisit, storyMilestones, storyOf, todaysChapter, isNightVisit, withFlag } from '../core/story/story';
 import { boatNote, claimBoat, claimStar, inHourWindow, momentClockRunning, newScheduler, openBottle, pickMoment, tickScheduler, type Scheduler } from '../core/moments/moments';
-import { MOMENT_KINDS, type MomentKind } from '../core/data/moments';
+import { type MomentKind } from '../core/data/moments';
 import { MomentsView } from './MomentsView';
 import { applyCatchToPlayer, claimableCount, doneCount, questsOf, retargetQuests, rewardText, syncQuests } from '../core/quests/quests';
 import { applyWeeklyCatch, syncWeekly, weeklyClaimable } from '../core/quests/weekly';
-import { weeklyDevFlags } from './weeklyDev';
 import type { ZoneId } from '../core/location';
 import { sound } from '../audio/sound';
 import { biteFx, nibbleFx, nightTip, tipFlash } from '../art/biteFx';
@@ -37,7 +39,6 @@ import {
   NEAR_SHORE_TOP,
   ROD_TIP,
   SHORE_Y,
-  H,
   W,
 } from '../art/layout';
 import { PAL } from '../art/palette';
@@ -49,12 +50,11 @@ import { ALEX_FEET_Y, ALEX_HANDS_KEY, DOG_SIZE, ALEX_HAND, SHOW_OFF_FISH_ANCHOR,
 import { crankFrame, lureScreenPos } from '../art/spinFx';
 import { lookEvent, newLook, tickLook, type LookDir, type LookState } from './anglerLook';
 import { fishHugKey, fishKey, fishSizeClass, isHugged } from '../art/fishArt';
-import { boulderKey, createQuarryTextures, createRiverTextures, createTextures, ensureSignTexture, lanternKey, repaintSky, TEX, weatherKey } from '../art/textures';
+import { boulderKey, createQuarryTextures, createRiverTextures, createTextures, ensureSignTexture, repaintSky, TEX, weatherKey } from '../art/textures';
 import { SIGN_GLINT, SIGN_SIZE, signNoteCenter, signSlots, type SignLook } from '../art/signArt';
 import { activeGlints, allSeen, GLINTS, glintPhase, isSeen, markCast, markSeen as markHintSeen, markSpinCast, spinCastCount, pickTip, signAction, TIP_TUNING, type Glint, type Tip } from '../core/tips';
 import { CAR_PARTS, CAR_SIZE, carKey } from '../art/carArt';
-import { LANTERN_FLAME, LANTERN_SIZE } from '../art/lanternArt';
-import { napCooldownLeftMs, crossedCompanionBedtime, crossedWarning, inCarWindow, inSleepWindow, inWarnHour, lanternGlow, loadClock, morningClock, napWakeClock, wakeGreeting, warningLines, type NapOption } from '../core/bedtime';
+import { napCooldownLeftMs, crossedCompanionBedtime, crossedWarning, inCarWindow, inSleepWindow, inWarnHour, loadClock, morningClock, napWakeClock, wakeGreeting, warningLines, type NapOption } from '../core/bedtime';
 import { fadeView, newSleepFade, tickSleepFade, type SleepFade } from '../core/sleepFade';
 import { showMapPanel } from '../ui/mapPanel';
 import { canOpenMap, napAvailable, openPlaceIds } from '../core/carMap';
@@ -63,28 +63,24 @@ import { aimCastX, castDistance, chargePower } from '../core/casting';
 import { QUARRY_GEAR, glassesOn } from '../core/quarryGear';
 import { forceShadows, lureShadow, newShadows, releaseShadow, shadowField, sightAt, lureRadius, spookShadow, takeShadow, tickShadows, weatherClarity, castable, type Shadow, type ShadowEnv, type ShadowField } from '../core/shadows';
 import { ShadowView } from './ShadowView';
-import { advanceClock, daylight, formatClock, NEW_GAME_CLOCK, timeOfDay, type GameClock } from '../core/clock';
-import { FISH_PATTERNS, type FishProfile } from '../core/catchBar';
-import { beginFight, holdFight, CATCH_STYLES, type CatchStyle } from '../core/fight';
+import { advanceClock, formatClock, NEW_GAME_CLOCK, timeOfDay, type GameClock } from '../core/clock';
+import { type FishProfile } from '../core/catchBar';
+import { beginFight, holdFight, type CatchStyle } from '../core/fight';
 import { LINE_FIGHT_TUNING } from '../core/data/lineFight';
 import { inGold, lineGearOf, surgeLevel, warnLevel } from '../core/lineFight';
 import { isLegendary, isTrophy, isUnique, speciesById, SPECIES } from '../core/data/fish';
 import { BOAT_NOTE, HINT_GAP_MS, PAJKEL_HINT_FISH, PAJKEL_HINT_LINES, RARE_TUNING, TROPHY_BAIT_LINE, TROPHY_NOW_LINES, TROPHY_SHORT, TROPHY_TEXT } from '../core/data/rare';
-import { addTrophy, boardIds, boardShows, fullBoard, trophyBaitMiss, trophyWindowNow } from '../core/rare';
+import { addTrophy, boardIds, boardShows, trophyBaitMiss, trophyWindowNow } from '../core/rare';
 import { showTrophyCard } from '../ui/trophyCard';
-import { campfireKey, ensureTrophyBoardTexture, grillKey, smokerKey, windsockKey } from '../art/textures';
-import { GRILL_COALS, GRILL_SIZE, SMOKER_CHIMNEY, SMOKER_FIREBOX, SMOKER_SIZE } from '../art/campArt';
-import { ALL_RECIPES, allRecipes, allSpices, collectDone, devDishes, dishName, gameMinute, isCooking, jobsOf, jobsOn, recipesFound, startCooking, type CookEvent } from '../core/cooking';
-import type { CookMethod } from '../core/data/kitchen';
+import { ensureTrophyBoardTexture } from '../art/textures';
+import { collectDone, dishName, gameMinute, isCooking, jobsOf, recipesFound, type CookEvent } from '../core/cooking';
 import { BOWL_SIZE } from '../art/bowlArt';
 import { checkFeed, feedDog, fedToday } from '../core/feeding';
 import { shoreHitBoxes } from '../art/hitBoxes';
-import { TENT_APEX, TENT_DOOR, tentDoorHalf, BED_FRONT_FROM, BED_SIZE, CAMPFIRE_FLAME, CAMPFIRE_FRAMES, CAMPFIRE_SIZE, POLE_ANCHOR, POLE_SIZE, TENT_ANCHOR, TENT_SIZE } from '../art/campArt';
-import { SOCK_ORIGIN_X } from '../art/campLayout';
 import { catchJingle } from '../core/catchSound';
-import { allCamp, campfireLook, hasCamp, tentGlow, windsockLevel } from '../core/camp';
+import { hasCamp } from '../core/camp';
 import { FERRYMAN, IRONJAW, NOON_WINDOW, PALE_ONE } from '../core/data/legendary';
-import { eerieLevel, eerieLook, ferryCreak, ferryWindowOpen, noonLook, noonWindowOpen, type FerryCreak } from '../core/eerie';
+import { eerieLevel, eerieLook, ferryCreak, ferryWindowOpen, noonWindowOpen, type FerryCreak } from '../core/eerie';
 import { slipsAway } from '../core/legendary';
 import { LOCATIONS, OLD_QUARRY, QUIET_LAKE, RIVER_BEND } from '../core/data/locations';
 import { zoneAt, type Location, type Spots } from '../core/location';
@@ -92,11 +88,10 @@ import { TRAVEL_MINUTES, canTravel, locationOf, withPlace } from '../core/place'
 import { showRoadCard, type RoadCardHandle } from '../ui/roadCard';
 import { QuarryView } from './QuarryView';
 import { onQuarryWater, WALL_TOP } from '../art/quarryArt';
-import { bandBendY, cottageWindow, EDDY_X, onOpenWater, FERRY, FERRY_SIGN_FEET, HUT_FEET, JETTY, jettyBox, HUT_SIZE, RIGHT_BANK, RIVER_ROCKS, ROPE_FAR, ROPE_POST_POS } from '../art/riverArt';
-import { glintAlpha, makeGlints, makeStreaks, ropePixels, ropePoints, ropeSway, rockFoam, spitFoam, STREAK_RAIN_BOOST, streakAt, streakSegments, type RiffleGlint, type Streak } from '../art/riverFx';
+import { bandBendY, EDDY_X, onOpenWater, FERRY, FERRY_SIGN_FEET, HUT_FEET, JETTY, jettyBox, HUT_SIZE, RIGHT_BANK, RIVER_ROCKS, ROPE_POST_POS } from '../art/riverArt';
+import { STREAK_RAIN_BOOST } from '../art/riverFx';
 import { setHandoff, takeHandoff } from './travelHandoff';
 import { RODS } from '../core/data/rods';
-import { LINES, REELS } from '../core/data/tackle';
 import type { GameEvent } from '../core/events';
 import { fightProfile, formatCatchSize, rollHookedFish, weightG, type HookedFish } from '../core/fish';
 import {
@@ -132,22 +127,21 @@ import { cheapestSwappable, swapForCheapestOrdinary } from '../core/keepers';
 import { showBagFullCard } from '../ui/bagFullCard';
 import { showBagWarnCard } from '../ui/bagWarnCard';
 import { ackBagWarning, bagSlotsOf, newBagWarning, nextBag, shouldWarnAtCast, syncBagWarning, type BagWarning } from '../core/bags';
-import { BAGS } from '../core/data/bags';
 import { showOffGuardMs } from '../core/showOffGuard';
 import { openBagPanel, openShopPanel } from '../ui/bagShop';
 import { openLogPanel } from '../ui/logPanel';
 import { openSoundBoard } from '../ui/soundBoard';
-import { recordCatch, speciesAtPlace, speciesCaught, type CatchOutcome, type FishLog } from '../core/fishLog';
-import { backupSave, clearSave, isSandbox, loadSave, startOver, writeSave, type SaveData } from '../core/save';
+import { recordCatch, speciesCaught, type CatchOutcome } from '../core/fishLog';
+import { backupSave, clearSave, loadSave, startOver, writeSave, type SaveData } from '../core/save';
 import { encodeSaveCode } from '../core/saveCode';
 import { showNameOverlay } from '../ui/nameOverlay';
 import { openSettingsPanel } from '../ui/settingsPanel';
 import type { PanelHandle } from '../ui/panel';
 import { BAR_TOP, BottomBar, baitChipRect } from './BottomBar';
-import { BRING_GAP_MS, baitCueText, baitRunOutToast, lureLostToasts, nextBringAt, rigChipView, spinDevFlags } from './RigChip';
+import { BRING_GAP_MS, baitCueText, baitRunOutToast, lureLostToasts, nextBringAt, rigChipView } from './RigChip';
 import { SpinView } from './SpinView';
 import { SPIN_ROD, lureById } from '../core/data/spinning';
-import { BAITS, baitById } from '../core/data/baits';
+import { baitById } from '../core/data/baits';
 import { CatchBarView } from './CatchBarView';
 import { fishScreenPos, LineFightView, type FightAnchor } from './LineFightView';
 import { driftPos, fightEveryMul } from '../core/current';
@@ -157,12 +151,12 @@ import { noteSkips, skipText, throwFor, type FlickSample } from '../core/skippin
 import { pebbleRoute } from './pebbleRoute';
 import { PajkelChat, type ChatSceneInputs } from './PajkelChat';
 import type { DogMood, WelcomeKind } from '../core/pajkelChat';
-import { LUCKY_TOAST, luckyDevFlag } from './luckyStoneDev';
+import { LUCKY_TOAST } from './luckyStoneDev';
 import { luckyBarGear, luckyChargesOf, spendLucky } from '../core/luckyStone';
-import { finishFetchRound, firstSticks } from '../core/sticks';
+import { finishFetchRound } from '../core/sticks';
 import { STONES_SIZE } from '../art/stonesArt';
 import { WEATHER_IDS, WEATHER_LOOK, type WeatherId } from '../core/data/weather';
-import { fogStrength, weatherEffects, weatherFlipAllowed, weatherForHour, weatherHourKey, weatherLineDue, type WeatherEffects } from '../core/daily/weather';
+import { weatherEffects, weatherFlipAllowed, weatherForHour, weatherHourKey, weatherLineDue, type WeatherEffects } from '../core/daily/weather';
 import { weatherLook } from '../art/weatherArt';
 import { fishOfTheDay } from '../core/daily/fotd';
 import { isGoldOrBetter, lengthForStar, tierFor as catchTierFor, type Tier } from '../core/data/stars';
@@ -188,50 +182,14 @@ const SLIP_NOTE_MS = 4500;
 const SLIP_NOTE = 'It slips back into the dark water…';
 /** Time constant (ms) of the eerie look easing in and out. */
 const EERIE_EASE_MS = 700;
-const EERIE_GREEN = 0x1e4a2c; // dark murky green: darkens and greens the water rather than brightening it
 /** The clock is saved this often (real ms of play) besides every player change. */
 const CLOCK_SAVE_MS = 10_000;
 
 const TEXT = '#fff6e4';
 const ALERT = '#ffd35a';
 
-/** Depth layers, back to front. */
-const Z = {
-  sky: 0,
-  stars: 1,
-  celestial: 2,
-  clouds: 3,
-  farShore: 4,
-  water: 5,
-  waterGlow: 6,
-  reflection: 7,
-  waterFx: 8,
-  waterDecor: 9,
-  nearShore: 10,
-  dock: 11,
-  postFx: 12,
-  posts: 13,
-  angler: 14,
-  action: 15,
-  bobber: 16,
-  alert: 17,
-  fireflies: 18,
-  uiPanel: 30,
-  uiText: 31,
-};
-
 /** Pajkel's first-shadow line waits this long after the scene opens, so the arrival lines are not replaced (slice 35c). */
 const SHADOW_LINE_AFTER_MS = 9000;
-
-/** Dock posts standing in the water: [centre x, base y]. */
-const POST_BASES: [number, number][] = [
-  [113, 376],
-  [113, 404],
-  [113, 432],
-  [252, 376],
-  [252, 404],
-  [252, 432],
-];
 
 /** She stands near the dock's far end, feet on the planks. */
 /** Catch screen text stack (game px): title, size line, badge, note; the note's bottom must stay above Alex's head. */
@@ -265,7 +223,6 @@ const QUEST_CUE_MS = 1800;
 const DATE_CHECK_MS = 5000;
 /** The weather crossfade when the real hour flips (rain, fog, grey, wind). */
 const WEATHER_FADE_MS = 10000;
-const GLINT_N = 130;
 /**
  * The car (slice 16): its front quarter peeks in from the LEFT screen edge, on the grass between the
  * bushes and the bottom bar. Why there: the dock, the crate, the fetch area (x 112-320) and the right
@@ -278,51 +235,8 @@ const GLINT_N = 130;
  * fetch lawn (PLAY_AREA x 100+, y 500+). Its feet are at the bottom middle; the tap area is a little bigger than the 40 x 34 sprite.
  */
 /** Where the camp items stand (slice 23e): the spots and the reasons are in art/campLayout.ts. */
-const LIGHT_BULBS = [PAL.redLight, PAL.gold, PAL.leafHi, PAL.blueFlower, PAL.pink] as const;
-/** The dock lantern's feet, and the centre of its glow (between the lantern and Alex, near the dock end). */
-const GLOW_CENTER = { x: 194, y: 374 };
-const GLOW_RX = 64;
-const GLOW_COLOR = 0xffa94a;
 /** A "Zzz..." from the car lasts this long. */
 const ZZZ_MS = 1500;
-
-/** Multiplies two 0xRRGGBB colours (what setTint does on the GPU). */
-function multiply(a: number, b: number): number {
-  const ch = (s: number) => Math.round((((a >> s) & 255) * ((b >> s) & 255)) / 255);
-  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
-}
-
-/** 1px ring drawn as individual pixels so it stays crisp. */
-function pixelEllipse(g: Phaser.GameObjects.Graphics, cx: number, cy: number, rx: number, ry: number, color: number, alpha: number): void {
-  g.fillStyle(color, alpha);
-  const n = Math.max(12, Math.ceil((rx + ry) * 2.2));
-  let lx = NaN;
-  let ly = NaN;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    const x = Math.round(cx + Math.cos(a) * rx);
-    const y = Math.round(cy + Math.sin(a) * ry);
-    if (x !== lx || y !== ly) g.fillRect(x, y, 1, 1);
-    lx = x;
-    ly = y;
-  }
-}
-
-/** Dev-only: a made-up log for ?debug=log (about half the species) and ?log=all. */
-function debugLog(which: 'half' | 'all'): FishLog {
-  const log: FishLog = {};
-  SPECIES.forEach((sp, i) => {
-    if (which === 'half' && (i % 2 === 1 || sp.rarity === 'legendary')) return; // half: the legendary stays "???"
-    const lengthCm = Math.round(sp.lengthCm[0] + (sp.lengthCm[1] - sp.lengthCm[0]) * (0.25 + ((i * 37) % 70) / 100));
-    log[sp.id] = { count: 1 + ((i * 5) % 9), bestLengthCm: lengthCm, bestWeightG: Math.round(sp.bodyFactor * lengthCm ** 3) };
-  });
-  return log;
-}
-
-function hash01(n: number): number {
-  const h = Math.sin(n * 12.9898) * 43758.5453;
-  return h - Math.floor(h);
-}
 
 /** Real ms of calm play before today's chapter shows up (60-90 s). */
 function rollStoryDelay(): number {
@@ -355,21 +269,6 @@ const ARRIVE_MS = 1100;
 const ARRIVE_CLEAR_MS = 800;
 
 /** Lake screen: the angler on the dock, casting a float into the lake. */
-/** Dev flag ?seen: a comma list of chapter ids and ranges (`Q1-Q7`); the last `today` of them are dated today, the others long ago. */
-function devSeen(s: StoryState, spec: string, today: number, date: string): StoryState {
-  const list = Object.values(CHAPTERS).flat().map((c) => c.id);
-  const ids: string[] = [];
-  for (const part of spec.split(',')) {
-    const [a, b] = part.trim().toUpperCase().split('-');
-    const from = list.indexOf(a);
-    const to = b === undefined ? from : list.indexOf(b);
-    if (from >= 0 && to >= from) ids.push(...list.slice(from, to + 1));
-  }
-  const done = { ...s.done };
-  ids.forEach((id, i) => (done[id] = i >= ids.length - today ? date : `2026-10-${String(Math.min(28, i + 1)).padStart(2, '0')}`));
-  return { ...s, done };
-}
-
 const ALL_MILESTONES: Record<string, boolean> = Object.fromEntries(Object.values(CHAPTERS).flat().map((c) => [c.id, true]));
 
 export class LakeScene extends Phaser.Scene {
@@ -420,8 +319,6 @@ export class LakeScene extends Phaser.Scene {
   private clockIcon!: Phaser.GameObjects.Image;
   /** Today's weather (slice 23b): its icon next to the clock, the rain/wind overlay and the fog. */
   private weatherIcon!: Phaser.GameObjects.Image;
-  private weatherFxG!: Phaser.GameObjects.Graphics;
-  private fogFx!: Phaser.GameObjects.Graphics;
   /** Dev flag ?weather=: that weather for the whole session (null = by the real hour). */
   private weatherOverride: WeatherId | null = null;
   /** The weather in force (hourly, decided 2026-11-24) and the real hour it belongs to (`YYYY-MM-DD-HH`). */
@@ -441,6 +338,8 @@ export class LakeScene extends Phaser.Scene {
   private clock: GameClock = NEW_GAME_CLOCK;
   /** Dev flags in the URL: nothing is loaded or saved (see isSandbox). */
   private sandbox = false;
+  /** The URL dev flags, parsed once when the scene opens (devFlags.ts). */
+  private flags!: DevFlags;
   /** Dev flag ?milestones=all: every story milestone counts as met (sandboxed). */
   private milestonesAll = false;
   /** The last write to storage failed (the settings panel says so). */
@@ -530,33 +429,11 @@ export class LakeScene extends Phaser.Scene {
   // Slice 16: the car, the lantern, bedtime and naps.
   private carImg!: Phaser.GameObjects.Image;
   private carFx!: Phaser.GameObjects.Graphics;
-  private lanternImg!: Phaser.GameObjects.Image;
-  private lanternFx!: Phaser.GameObjects.Graphics;
-  // Slice 23e: the camp items.
-  private campFire!: Phaser.GameObjects.Image;
-  private campTent!: Phaser.GameObjects.Image;
-  private campPole!: Phaser.GameObjects.Image;
-  /** The lights' second pole, standing where the tent's ridge pole would be while the tent is not owned. */
-  private campPole2!: Phaser.GameObjects.Image;
-  private campBed!: Phaser.GameObjects.Image;
-  /** Bestia's food bowl by the car (slice 30): empty, or with kibble from the moment a treat goes in until she has eaten it. */
-  private bowlImg!: Phaser.GameObjects.Image;
-  /** The bed's front rim again, drawn over Bestia when she lies in it (slice 27). */
-  private campBedFront!: Phaser.GameObjects.Image;
-  private campSock!: Phaser.GameObjects.Image;
-  /** Pajkel's grill and smoker (slice 40), their smoke puffs, and Pajkel's kitchen lines waiting for a free bubble. */
-  private campGrill!: Phaser.GameObjects.Image;
-  private campSmoker!: Phaser.GameObjects.Image;
-  private kitchenSmoke: { x: number; y: number; age: number; life: number; seed: number; big: boolean }[] = [];
-  private kitchenSmokeClock = 0;
+  /** The lantern, the camp, the dock posts' ripples and the fireflies (CampView). */
+  private camp!: CampView;
+  /** Pajkel's kitchen lines waiting for a free bubble (slice 40). */
   private kitchenCheckMs = 0;
   private kitchenLines: string[] = [];
-  private campFx!: Phaser.GameObjects.Graphics;
-  private campSparks: { x: number; y: number; age: number; life: number; vx: number }[] = [];
-  private sparkClock = 0;
-  /** Smoke puffs over the campfire and the clock for the next one (slice 27). */
-  private campSmoke: { x: number; y: number; age: number; life: number; seed: number }[] = [];
-  private smokeClock = 0;
   private carZs: { img: Phaser.GameObjects.Image; age: number }[] = [];
   private sinceAutoZ = 0;
   private fadeGfx!: Phaser.GameObjects.Graphics;
@@ -646,19 +523,16 @@ export class LakeScene extends Phaser.Scene {
   private ironjawCardPending = false;
   /** Drift clock of the water dashes: runs slower while the lake is still. */
   private driftT = 0;
-  private eerieFx!: Phaser.GameObjects.Graphics;
 
   // Per-frame graphics layers.
   private stars!: Phaser.GameObjects.Graphics;
   private waterGlow!: Phaser.GameObjects.Graphics;
-  private waterFx!: Phaser.GameObjects.Graphics;
-  /** The river's moving pictures (slice 25b): foam streaks, riffle glints, white water behind rocks, and the ferry rope. */
-  private riverFx?: Phaser.GameObjects.Graphics;
+  /** The water's sparkles, the river's foam and rope, the rain and the fog (WeatherView). */
+  private weatherView!: WeatherView;
   private rightReflectImg?: Phaser.GameObjects.Image;
   private jettyReflectImg?: Phaser.GameObjects.Image;
   private ferryImg?: Phaser.GameObjects.Image;
   private ferryReflectImg?: Phaser.GameObjects.Image;
-  private ropeFx?: Phaser.GameObjects.Graphics;
   /** The Old quarry's gate, boulders and shimmer (slice 35a); only there. */
   private quarryView?: QuarryView;
   /** The quarry's fish shadows (slice 35c): the pure state, the field they swim in, and the drawing. */
@@ -669,18 +543,11 @@ export class LakeScene extends Phaser.Scene {
   private catchSight = false;
   /** Dev flag ?shadows=N: put N shadows in the water at the next update (slice 35c). */
   private devShadows: { n: number; fish?: string } | null = null;
-  private riverStreaks: Streak[] = [];
-  private riverGlints: RiffleGlint[] = [];
-  /** The river's flow clock: real time scaled by the weather, so a rain shower speeds the streaks up without a jump. */
-  private riverFlowT = 0;
   /** Dev flag ?flow=N: the river's drift runs N times faster (slice 25c). */
   private devFlow = 1;
   /** Where the fight is centred while it eases from the drifted bobber back to the middle (slice 25c); null at a lake. */
   private fightFrom: FightAnchor | null = null;
-  private riverLastT = 0;
-  private postFx!: Phaser.GameObjects.Graphics;
   private action!: Phaser.GameObjects.Graphics;
-  private fireflies!: Phaser.GameObjects.Graphics;
   private ui!: Phaser.GameObjects.Graphics;
 
   private zoneLabel!: Phaser.GameObjects.Text;
@@ -690,8 +557,8 @@ export class LakeScene extends Phaser.Scene {
   private alertMark!: Phaser.GameObjects.Text;
 
   private starPoints: { x: number; y: number; phase: number; big: boolean }[] = [];
-  private sparkles: { x: number; y: number; phase: number; speed: number }[] = [];
-  private flies: { x: number; y: number; ax: number; ay: number; sx: number; sy: number; phase: number; blink: number }[] = [];
+  private sparkles: Sparkle[] = [];
+  private flies: Firefly[] = [];
   private glintSpeed: number[] = [];
   private glintPhase: number[] = [];
   private stateAge = 0;
@@ -761,10 +628,11 @@ export class LakeScene extends Phaser.Scene {
 
   create(): void {
     applyCameraZoom(this);
-    // Dev helper: ?time=22 starts the clock at 22:00, to check night/dawn without waiting.
-    const params = pageParams();
-    this.sandbox = isSandbox([...params.keys()]);
-    const saveStatus = this.setupSave(params);
+    // The URL dev flags, parsed once (devFlags.ts): the scene reads this object, never the URL.
+    const flags = parseDevFlags(pageParams());
+    this.flags = flags;
+    this.sandbox = flags.sandbox;
+    const saveStatus = this.setupSave(flags);
     // Arriving from a drive (or a place change by loading): the state comes in the handoff, since a sandbox cannot re-read it.
     const handoff = takeHandoff();
     if (handoff) {
@@ -776,149 +644,63 @@ export class LakeScene extends Phaser.Scene {
       this.persist();
     }
     // The dev sandbox pretends every hint was seen (a clean lake for the other flags); ?debug=fresh pretends none was.
-    if (this.sandbox) this.setPlayer({ ...this.player, seen: params.get('debug') === 'fresh' ? (params.get('casts') === '3' ? ['cast1', 'cast2', 'cast3', 'crate', 'sign', 'dog'] : []) : allSeen() });
+    if (this.sandbox) this.setPlayer({ ...this.player, seen: flags.hints === 'fresh3' ? ['cast1', 'cast2', 'cast3', 'crate', 'sign', 'dog'] : flags.hints === 'fresh' ? [] : allSeen() });
     // Same for Pajkel's weather line (slice 23b): only ?weather= (or ?debug=weatherline) lets him say it in the sandbox.
-    if (this.sandbox && !params.has('weather') && params.get('debug') !== 'weatherline') this.setPlayer({ ...this.player, weatherSeen: weatherHourKey(this.today, this.hourNow) });
-    const startHour = Number(params.get('time'));
-    if (startHour >= 0 && startHour < 24 && !!params.get('time') && !handoff) {
-      this.clock = { ...NEW_GAME_CLOCK, minute: startHour * 60 };
+    if (this.sandbox && !flags.weatherLine) this.setPlayer({ ...this.player, weatherSeen: weatherHourKey(this.today, this.hourNow) });
+    // Dev helper: ?time=22 starts the clock at 22:00, to check night/dawn without waiting.
+    if (flags.startHour !== null && !handoff) {
+      this.clock = { ...NEW_GAME_CLOCK, minute: flags.startHour * 60 };
     }
 
-    // Slice 16 dev flags: ?kit=1 owns the night kit, ?debug=bedtime starts the clock at 23:59:30 (the companions'
-    // midnight), ?debug=warn at 00:59:50 (the 01:00 warning), ?debug=sleep at 01:59:30 (Alex's 02:00),
-    // ?debug=incar starts with Pajkel and Bestia asleep in the car (at 03:00, with the kit).
-    if (params.get('kit') === '1') this.setPlayer({ ...this.player, nightKit: true });
-    // Dev-only (slice 25g): ?gear=float,lead owns the river gear (the trotting float, the heavy lead); sandboxed, like the other flags.
-    const gearParam = (params.get('gear') ?? '').split(',');
-    if (gearParam.includes('float')) this.setPlayer({ ...this.player, riverFloat: true });
-    if (gearParam.includes('lead')) this.setPlayer({ ...this.player, riverLead: true });
-    // Slice 35f: ?gear=glasses,sinker owns the quarry gear.
-    if (gearParam.includes('glasses')) this.setPlayer({ ...this.player, glasses: true });
-    if (gearParam.includes('sinker')) this.setPlayer({ ...this.player, sinker: true });
-    if (params.get('debug') === 'bedtime') this.clock = { ...this.clock, minute: 23 * 60 + 59.5 };
-    if (params.get('debug') === 'warn') this.clock = { ...this.clock, minute: 59 + 50 / 60 };
-    if (params.get('debug') === 'sleep') this.clock = { ...this.clock, minute: 119.5 };
-    if (params.get('debug') === 'incar') {
-      this.setPlayer({ ...this.player, nightKit: true });
-      if (!params.get('time')) this.clock = { ...this.clock, minute: 3 * 60 };
+    // Slice 16 dev flags: ?debug=bedtime starts the clock at 23:59:30 (the companions' midnight), ?debug=warn at 00:59:50 (the 01:00 warning),
+    // ?debug=sleep at 01:59:30 (Alex's 02:00), ?debug=incar starts with Pajkel and Bestia asleep in the car (at 03:00, with the kit).
+    const dbg = flags.debug;
+    if (dbg === 'bedtime') this.clock = { ...this.clock, minute: 23 * 60 + 59.5 };
+    if (dbg === 'warn') this.clock = { ...this.clock, minute: 59 + 50 / 60 };
+    if (dbg === 'sleep') this.clock = { ...this.clock, minute: 119.5 };
+    if (dbg === 'incar' && !flags.timeGiven) this.clock = { ...this.clock, minute: 3 * 60 };
+    // The flags that put things on her (kit, gear, rod, purse, camp, kitchen, checklist, story, log ...), each through setPlayer as before.
+    for (const step of devPlayerSteps(flags, { today: this.today, clock: this.clock, locId: this.loc.id, handoff: !!handoff })) {
+      const next = step(this.player);
+      if (next) this.setPlayer(next);
     }
 
     createTextures(this);
     // Dev-only: ?debug=waiting forces the waiting state at 10 m (screenshots).
-    if (params.get('debug') === 'waiting') {
+    if (dbg === 'waiting') {
       this.state = { kind: 'waiting', distanceM: 10, zone: 'shallow', hooked: { speciesId: 'perch', lengthCm: 20, weightG: 150 }, untilMs: 1e9, nibblesLeft: 0, hadNibble: false };
     }
-    const dbg = params.get('debug') ?? '';
-    const debugKind = dbg.startsWith('moment=') ? MOMENT_KINDS.find((k) => k === dbg.slice(7)) : undefined;
-    if (debugKind) this.debugMoment = { kind: debugKind, inMs: 1000 };
+    if (flags.momentKind) this.debugMoment = { kind: flags.momentKind, inMs: 1000 };
     if (dbg === 'bubble') this.debugBubbleInMs = 1000;
     // Dev-only: ?toast=<ms> says a long toast that many ms after load (default 1000) (during ?debug=fight it must wait for the fight to end).
-    if (params.has('toast')) this.debugToastInMs = Number(params.get('toast')) || 1000;
-    if (dbg === 'look=left' || dbg === 'look=right') this.lookOverride = dbg.slice(5) as LookDir;
+    if (flags.toastMs !== null) this.debugToastInMs = flags.toastMs;
+    if (flags.lookOverride) this.lookOverride = flags.lookOverride;
     // Dev-only: ?catch=line|classic picks the fight style for the whole session, over the Settings choice (sandboxed, never saved).
-    this.catchStyleOverride = CATCH_STYLES.find((s) => s === params.get('catch')) ?? null;
+    this.catchStyleOverride = flags.catchStyle;
     // Dev-only: ?fish=<pattern>&diff=<0..1> forces the fish; ?debug=fight / ?debug=caught jump into those states.
-    if (params.has('fish') || params.has('diff')) {
-      const pattern = FISH_PATTERNS.find((p) => p === params.get('fish')) ?? 'smooth';
-      const diff = Number(params.get('diff') ?? 0.5);
-      const fishOverride: FishProfile = { pattern, difficulty: Phaser.Math.Clamp(Number.isFinite(diff) ? diff : 0.5, 0, 1) };
+    if (flags.fishOverride) {
+      const fishOverride: FishProfile = { pattern: flags.fishOverride.pattern, difficulty: flags.fishOverride.difficulty };
       this.ctx = { ...this.ctx, fishOverride };
     }
     // Dev-only: ?species=<id> forces the species that bites; ?rod=<id> picks a rod (carbon reaches deep water).
-    const fotdParam = params.get('fotd');
-    if (fotdParam && speciesById(fotdParam)) this.fotdOverride = fotdParam;
-    this.weatherOverride = WEATHER_IDS.find((w) => w === params.get('weather')) ?? null;
+    if (flags.fotd) this.fotdOverride = flags.fotd;
+    this.weatherOverride = flags.weather;
     this.weatherKey = weatherHourKey(this.today, this.hourNow);
     this.weatherCur = this.weatherOverride ?? weatherForHour(this.today, this.hourNow);
-    const flipSec = Number(params.get('weatherflip'));
-    if (params.has('weatherflip') && Number.isFinite(flipSec) && flipSec >= 0) this.weatherFlipMs = flipSec * 1000;
-    const speciesParam = params.get('species') === 'legendary' ? PALE_ONE.speciesId : params.get('species');
-    if (speciesParam && speciesById(speciesParam)) this.ctx = { ...this.ctx, speciesOverride: speciesParam };
-    // Dev-only: ?rod=<id> owns that rod; ?coins=N and ?worms=N set the purse. Everything resets on reload.
-    const rod = RODS.find((r) => r.id === params.get('rod'));
-    if (rod) this.setPlayer({ ...this.player, rodId: rod.id });
-    // ?line=braided|fluoro and ?reel=smooth|pro own that line / reel (sandboxed like ?rod=).
-    const line = LINES.find((l) => l.id === params.get('line'));
-    if (line) this.setPlayer({ ...this.player, lineId: line.id });
-    const reel = REELS.find((r) => r.id === params.get('reel'));
-    if (reel) this.setPlayer({ ...this.player, reelId: reel.id });
-    // ?bag=canvas|wicker|keepnet owns that bag tier (slice 36, sandboxed like ?rod=); ?debug=bag&bagn=N fills the bag.
-    const bagTier = BAGS.find((b) => b.id === params.get('bag') && b.price > 0);
-    if (bagTier) this.setPlayer({ ...this.player, bagId: bagTier.id });
-    // ?bait=<id> chooses that bait and gives 10; ?baits=all gives 10 of every special bait (sandboxed, never saved).
-    const baitParam = BAITS.find((b) => b.id === params.get('bait'));
-    if (baitParam) this.setPlayer({ ...addBait(this.player, baitParam.id, 10), baitId: baitParam.id });
-    if (params.get('baits') === 'all') for (const b of BAITS) this.setPlayer(addBait(this.player, b.id, 10));
-    // Dev-only (slice 32): ?spinrod=1 ?lures=all ?lure=spinner|wobbler|jig ?rig=spin (see spinDevFlags).
-    this.setPlayer(spinDevFlags(this.player, params));
+    if (flags.weatherFlipSec !== null) this.weatherFlipMs = flags.weatherFlipSec * 1000;
+    if (flags.species) this.ctx = { ...this.ctx, speciesOverride: flags.species };
     // Dev-only (slice 33): ?welcome=1|back|away makes Pajkel say the welcome line (yesterday's or the 3+ days away kind) about 3 s after the lake settles, whatever the date.
-    const welcomeParam = params.get('welcome');
-    this.welcomeForce = welcomeParam === 'away' ? 'away' : welcomeParam === '1' || welcomeParam === 'back' ? 'back' : null;
-    // Dev-only (slice 33): ?lucky=N starts with N lucky stone charges (1-5).
-    this.setPlayer(luckyDevFlag(this.player, params));
+    this.welcomeForce = flags.welcome;
     // Dev-only (slice 23d, 25f): ?rare=goldenTench|mossback|silverGhost|lantern|barbelKing|ferryPike makes that fish bite on the next cast; ?trophies=all fills the board.
-    const rareParam = params.get('rare');
-    if (rareParam && isTrophy(speciesById(rareParam))) this.rareDev = rareParam;
+    if (flags.rare) this.rareDev = flags.rare;
     // Dev-only (slice 25f): ?ferry=1 holds the Ferryman's window open (the rope creaks by itself every few seconds, the current slows) whatever the clock says.
-    this.ferryDev = params.get('ferry') === '1';
+    this.ferryDev = flags.ferry;
     // Dev-only (slice 35e): ?noon=1 holds the Ironjaw's noon window open at the quarry (brighter water, the ring of stones, the hum) whatever the clock says.
-    this.noonDev = params.get('noon') === '1';
+    this.noonDev = flags.noon;
     // Dev-only (slice 25c): ?flow=N runs the river's drift N times faster (?debug=waiting&place=river-bend&flow=5; &dist=N casts the dev line N metres out).
-    const flowParam = Number(params.get('flow'));
-    if (flowParam > 0) this.devFlow = flowParam;
-    if (params.get('trophies') === 'all') {
-      const board = fullBoard(this.today);
-      const log = { ...this.player.log };
-      for (const [id, t] of Object.entries(board)) log[id] ??= { count: 1, bestLengthCm: t.lengthCm, bestWeightG: t.weightG };
-      log.pale ??= { count: 1, bestLengthCm: 182, bestWeightG: 64000 };
-      log.ferryman ??= { count: 1, bestLengthCm: 262, bestWeightG: 196000 };
-      log.ironjaw ??= { count: 1, bestLengthCm: 332, bestWeightG: 201000 };
-      this.setPlayer({ ...this.player, trophies: board, log });
-    }
-    // Dev-only (slice 23e): ?camp=all owns every camp item.
-    if (params.get('camp') === 'all' || params.get('debug') === 'bedrest') this.setPlayer({ ...this.player, camp: allCamp() });
-    // Dev-only (slice 40): ?kitchen=1 own the grill and smoker (with the free salt & pepper), ?spices=all 5 of every spice, ?cooking=grill|smoker|both something already cooking,
-    // ?dishes=N N finished dishes, ?recipes=all the whole recipe book.
-    if (params.get('kitchen') === '1') this.setPlayer({ ...this.player, camp: [...new Set([...(this.player.camp ?? []), 'grill', 'smoker'])], spices: { ...this.player.spices, salt: Math.max(5, this.player.spices?.salt ?? 0) } });
-    if (params.get('spices') === 'all') this.setPlayer(allSpices(this.player));
-    const cookingParam = params.get('cooking');
-    if (cookingParam === 'grill' || cookingParam === 'smoker' || cookingParam === 'both') {
-      let q: PlayerState = { ...this.player, camp: [...new Set([...(this.player.camp ?? []), 'grill', 'smoker'])] };
-      const methods: CookMethod[] = cookingParam === 'both' ? ['grill', 'smoker', 'smoker'] : [cookingParam];
-      const ids = ['perch', 'eel', 'roach'];
-      methods.forEach((m, i) => {
-        const sp = SPECIES.find((x) => x.id === ids[i])!;
-        q = startCooking({ ...q, bag: [{ speciesId: sp.id, lengthCm: sp.lengthCm[0], weightG: 200, price: Math.max(8, sp.basePrice) }] }, 0, m, i === 0 ? 'salt' : undefined, gameMinute(this.clock) + i * 20 - 15, null).state;
-      });
-      this.setPlayer({ ...q, bag: [] });
-    }
-    if (params.has('dishes')) this.setPlayer(devDishes(this.player, Math.max(0, Math.floor(Number(params.get('dishes')) || 0))));
-    if (params.get('recipes') === 'all') this.setPlayer(allRecipes(this.player));
-    void ALL_RECIPES;
-    // Dev-only (slice 26): ?sticks=all (or =N) fills the Stick Museum with the first N sticks of this place.
-    if (params.has('sticks')) {
-      const n = params.get('sticks') === 'all' ? Infinity : Math.max(0, Math.floor(Number(params.get('sticks')) || 0));
-      this.setPlayer({ ...this.player, sticks: firstSticks(this.loc.id, n) });
-    }
-    const coinsParam = Number(params.get('coins'));
-    if (params.has('coins') && Number.isFinite(coinsParam)) this.setPlayer({ ...this.player, coins: Math.max(0, Math.floor(coinsParam)) });
-    // Dev-only (slice 35d): ?fossils=N gives the first N fossils (all with `all`), sandboxed like the others.
-    if (params.has('fossils')) {
-      const n = params.get('fossils') === 'all' ? FOSSIL_TOTAL : Math.max(0, Math.min(FOSSIL_TOTAL, Math.floor(Number(params.get('fossils')) || 0)));
-      this.setPlayer({ ...this.player, fossils: FOSSILS.slice(0, n).map((f) => f.id) });
-    }
-    const wormsParam = Number(params.get('worms'));
-    if (params.has('worms') && Number.isFinite(wormsParam)) this.setPlayer({ ...this.player, worms: Math.max(0, Math.floor(wormsParam)) });
-    // The dev flags below act on the checklist of the place she starts at (?place= is read again further down).
-    const placeFlag = params.get('place');
-    const flagPlace = placeFlag && !handoff && LOCATIONS.some((l) => l.id === placeFlag) ? placeFlag : locationOf(this.player).id;
-    // Dev-only: ?cl=done fills every checklist slot but the petrol payment; ?cl=all fills them all (road fixed).
-    if (params.get('cl') === 'done') this.setPlayer(allButPetrol(this.player, false, flagPlace));
-    if (params.get('cl') === 'all') this.setPlayer(allButPetrol(flagPlace === QUIET_LAKE.id ? { ...this.player, checklist: undefined } : this.player, true, flagPlace));
-    // Dev-only: ?bundles=N finishes the first N checklist bundles (shop gear gates, slice 23a; applied after ?cl=).
-    if (params.has('bundles')) this.setPlayer(withBundlesDone(this.player, Math.max(0, Math.floor(Number(params.get('bundles')) || 0)), flagPlace));
+    if (flags.flow !== undefined) this.devFlow = flags.flow;
     // Dev-only: ?story=Q1..Q7 makes that chapter today's and starts it in ~3 s; ?story=pale shows the Pale One card.
-    const storyParam = params.get('story');
+    const storyParam = flags.story;
     if (storyParam === 'pale') this.paleCardPending = true;
     else if (storyParam === 'ferryman') this.ferrymanCardPending = true;
     else if (storyParam === 'ironjaw') this.ironjawCardPending = true;
@@ -929,69 +711,30 @@ export class LakeScene extends Phaser.Scene {
         this.storyTimerMs = 3000;
       }
     }
-    this.milestonesAll = params.get('milestones') === 'all';
-    // Dev-only (slice 42): ?boxtier=N pretends yesterday's bait box was tier N, so today's is tier N+1 (N=5 starts a new round); ?debug=box opens the card.
-    if (params.has('boxtier')) this.setPlayer({ ...this.player, daily: { lastBoxDate: addDays(this.today, -1), streakTier: Math.max(0, Math.min(5, Math.floor(Number(params.get('boxtier')) || 0))) } });
-    // Dev-only (slice 42): ?seen=Q1-Q7,R1-R2 marks those chapters seen (long ago); &seentoday=N dates the last N of them today, so today's cap can be reached.
-    const seenParam = params.get('seen');
-    if (seenParam !== null) this.setPlayer({ ...this.player, story: devSeen(storyOf(this.player), seenParam, Math.max(0, Math.floor(Number(params.get('seentoday')) || 0)), this.today) });
-    // Dev-only: ?q4day=1 marks Q4 as already told by day (today, no night version), so the second-chance blink can play.
-    const q4day = params.get('q4day') === '1';
-    if (q4day) this.setPlayer({ ...this.player, story: markSeen(storyOf(this.player), 'Q4', this.today, blinkLines(false)) });
-    this.storyOn = !this.sandbox || storyParam !== null || this.milestonesAll || q4day || seenParam !== null;
-    // Dev-only: ?journal=all marks every chapter seen (the night Q4, the Pale One and the road fixed) so the Story tab is full;
-    // with `&looked=1` the dot is already read. Nothing is queued, so Pajkel stays quiet.
-    if (params.get('journal') === 'all') {
-      const done = Object.fromEntries(['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'O1', 'O2', 'O3', 'O4', 'O5', 'O6', 'O7'].map((id, i) => [id, `2026-11-${String(i + 1).padStart(2, '0')}`]));
-      this.journalAll = true;
-      this.setPlayer({ ...this.player, story: { done, queue: [], pale: true, paleOn: '2026-11-04', blinkNight: true, eyeNight: true, ferryman: true, ferrymanOn: '2026-11-12' } });
-    }
-    if (dbg === 'log') this.setPlayer({ ...this.player, log: debugLog('half') });
-    if (params.get('log') === 'all') this.setPlayer({ ...this.player, log: debugLog('all') });
-    // Dev-only: ?log=lake / ?log=river fills just that place's page (a complete page shows the gold check on its tab, slice 34).
-    for (const [pid, placeId] of [['lake', 'quiet-lake'], ['river', 'river-bend'], ['quarry', 'old-quarry']]) if (params.get('log') === pid) this.setPlayer({ ...this.player, log: Object.fromEntries(speciesAtPlace(placeId).map((s) => [s.id, debugLog('all')[s.id]])) });
-    // Dev-only: ?perfect=1 with a dev log gives every species the medal as its best tier (the log tiles and cards show the medal).
-    if (params.get('perfect') === '1' && Object.keys(this.player.log).length > 0) {
-      const log: FishLog = {};
-      for (const [id, e] of Object.entries(this.player.log)) log[id] = { ...e, bestTier: 'medal' };
-      this.setPlayer({ ...this.player, log });
-    }
-    // Dev-only: ?logcount=N sets every caught species' count to N (fish knowledge tiers).
-    const logCount = Number(params.get('logcount'));
-    if (logCount >= 1) {
-      const log: FishLog = {};
-      for (const [id, e] of Object.entries(this.player.log)) log[id] = { ...e, count: Math.floor(logCount) };
-      this.setPlayer({ ...this.player, log });
-    }
+    this.milestonesAll = flags.milestonesAll;
+    this.storyOn = !this.sandbox || storyParam !== null || this.milestonesAll || flags.q4day || flags.seen !== null;
+    // ?journal=all fills the Story tab (see devPlayerSteps); with `&looked=1` the dot is already read. Nothing is queued, so Pajkel stays quiet.
+    if (flags.journalAll) this.journalAll = true;
     // Slice 25a: where she is. ?place=<id> starts there (dev, sandboxed); ?travel=1 opens the River bend on the map.
-    const placeParam = params.get('place');
-    if (placeParam && !handoff && LOCATIONS.some((l) => l.id === placeParam)) this.player = withPlace(this.player, placeParam);
-    this.travelAny = params.get('travel') === '1';
+    if (flags.place && !handoff) this.player = withPlace(this.player, flags.place);
+    this.travelAny = flags.travel;
     this.applyPlace(locationOf(this.player));
     // ?debug=waiting at moving water: the dev line drifts like a real cast (and ?dist=N moves it out).
-    if (this.state.kind === 'waiting' && (this.loc.current || Number(params.get('dist')) > 0)) {
-      const distanceM = Number(params.get('dist')) > 0 ? Number(params.get('dist')) : this.state.distanceM;
+    if (this.state.kind === 'waiting' && (this.loc.current || flags.dist !== null)) {
+      const distanceM = flags.dist !== null ? flags.dist : this.state.distanceM;
       this.state = { ...this.state, distanceM, zone: zoneAt(this.loc, distanceM).fishZone, ...(this.loc.current ? { drift: 0 } : {}) };
     }
     // Dev-only (slice 35c): ?debug=waiting&aim=<x> puts the dev line at that screen x (clamped like a real aimed cast); ?shadows=N puts N shadows in the water now (&shadowFish=<species id> makes them that fish).
-    const aimParam = Number(params.get('aim'));
-    if (this.state.kind === 'waiting' && this.loc.aim && params.get('aim') !== null && Number.isFinite(aimParam)) this.state = { ...this.state, aimX: aimCastX(aimParam, this.loc.aim) };
-    const shadowsParam = Number(params.get('shadows'));
-    if (params.get('shadows') !== null && Number.isFinite(shadowsParam)) this.devShadows = { n: Math.max(0, Math.min(3, Math.floor(shadowsParam))), fish: params.get('shadowFish') ?? undefined };
+    if (this.state.kind === 'waiting' && this.loc.aim && flags.aim !== null) this.state = { ...this.state, aimX: aimCastX(flags.aim, this.loc.aim) };
+    if (flags.shadows) this.devShadows = { n: flags.shadows.n, fish: flags.shadows.fish };
     this.syncRod();
     this.syncQuestsNow();
-    // Dev-only: ?qdone=1 finishes the first quest (see the Claim button).
-    // ?qdone=all finishes AND claims every quest (the board opens folded).
-    const qd = params.get('qdone');
-    if (qd === '1' || qd === 'all') {
-      const q = questsOf(this.player);
-      if (q.list.length > 0) {
-        const list = q.list.map((x, i) => (i === 0 || qd === 'all' ? { ...x, progress: x.params.target, done: true, claimed: qd === 'all' } : x));
-        this.setPlayer({ ...this.player, quests: { ...q, list } });
-      }
+    // Dev-only: ?qdone=1 finishes the first quest (see the Claim button); ?qdone=all finishes AND claims every quest (the board opens folded);
+    // ?debug=weekly (&wkind= &wprog= &wdone=1|claimed, slice 33) puts a weekly quest part way through.
+    for (const step of devQuestSteps(flags, this.today)) {
+      const next = step(this.player);
+      if (next) this.setPlayer(next);
     }
-    // Dev-only (slice 33): ?debug=weekly (&wkind= &wprog= &wdone=1|claimed) puts a weekly quest part way through, done or claimed on the board.
-    this.setPlayer(weeklyDevFlags(this.player, params, this.today));
     this.seenDone = doneCount(questsOf(this.player));
     let devCatch: { hooked: HookedFish; zone: ZoneId; perfect: boolean } | undefined;
     if (dbg === 'fight' || dbg === 'caught') {
@@ -999,7 +742,7 @@ export class LakeScene extends Phaser.Scene {
       let hooked = rollHookedFish('shallow', timeOfDay(this.clock.minute), this.ctx.rng, this.ctx.speciesOverride ?? 'perch');
       const species = speciesById(hooked.speciesId)!;
       // ?star=gold|silver|bronze|none makes the show-off fish that star.
-      const starParam = (['gold', 'silver', 'bronze', 'none'] as const).find((s) => s === params.get('star'));
+      const starParam = flags.star;
       if (starParam) {
         const lengthCm = lengthForStar(species, starParam);
         hooked = { ...hooked, lengthCm, weightG: weightG(species, lengthCm) };
@@ -1011,7 +754,7 @@ export class LakeScene extends Phaser.Scene {
       } else {
         this.state = { kind: 'caught', distanceM, zone: species.zone, hooked, fish, shownMs: 0 };
         this.freezeCaught = true;
-        devCatch = { hooked, zone: species.zone, perfect: params.get('perfect') === '1' }; // noted after buildUi: Pajkel (companions) must exist to speak
+        devCatch = { hooked, zone: species.zone, perfect: flags.perfect }; // noted after buildUi: Pajkel (companions) must exist to speak
       }
     }
     this.buildScenery();
@@ -1021,7 +764,7 @@ export class LakeScene extends Phaser.Scene {
     if (saveStatus === 'broken') this.showToast("Your save couldn't be read, starting fresh");
     if (handoff?.toast) this.showToast(handoff.toast);
 
-    this.setupProfile(params, handoff?.profile);
+    this.setupProfile(flags, handoff?.profile);
     this.syncText();
     this.setupDebugPanels(dbg);
     // Let the companions settle in (at night the dog is already dozing when the game opens).
@@ -1030,26 +773,26 @@ export class LakeScene extends Phaser.Scene {
     }
     // Opening the game between 00:00 and 05:00 finds them already asleep in the car.
     if (inCarWindow(this.clock.minute)) startInCar(this.companions.state);
-    if (params.get('debug') === 'afk') {
+    if (dbg === 'afk') {
       // Dev-only: jump into the grass play and fast-forward to a fetch in progress. &giveback=1 makes every round end with the stick given back.
-      if (params.get('giveback') === '1') this.companions.state.giveBackChance = 1;
+      if (flags.giveback) this.companions.state.giveBackChance = 1;
       startPlayNow(this.companions.state);
       for (let t = 0; t < 1500; t += 50) tickCompanions(this.companions.state, 50, { fishing: 'idle', night: false });
     }
     // Dev-only (slice 27): ?debug=bedrest owns the camp and has Bestia asleep curled up in her bed.
-    if (params.get('debug') === 'bedrest') startNapNow(this.companions.state);
+    if (dbg === 'bedrest') startNapNow(this.companions.state);
     this.roundsSeen = this.companions.state.roundsDone;
     // Dev-only (slice 26): ?debug=fetchround finishes one fetch round at once (the museum toast for the first stick).
-    if (params.get('debug') === 'fetchround') this.companions.state.roundsDone += 1;
+    if (dbg === 'fetchround') this.companions.state.roundsDone += 1;
     this.pebble = null;
     this.pebbleRings = [];
     this.stoneDown = null;
     this.pebbleFrozen = false;
     // Dev-only (slice 26): ?debug=pebbles throws a 4-skip pebble at the start; &pebbleAt=ms stops it at that age (screenshots).
-    if (params.get('debug') === 'pebbles') {
+    if (dbg === 'pebbles') {
       this.throwPebble(4, 0.2, DEBUG_PEBBLE_FROM);
-      const at = Number(params.get('pebbleAt'));
-      if (Number.isFinite(at) && params.has('pebbleAt')) {
+      const at = flags.pebbleAt;
+      if (at !== null) {
         for (let t = 0; t < at; t += 16) this.advancePebble(16);
         this.pebbleFrozen = true;
       }
@@ -1130,8 +873,7 @@ export class LakeScene extends Phaser.Scene {
     });
 
     // Dev-only: ?drive=<place id> starts the drive at once (screenshots of the road card).
-    const driveParam = params.get('drive');
-    if (driveParam) this.startTravel(driveParam);
+    if (flags.drive) this.startTravel(flags.drive);
 
     this.updateEerie(0, true); // opening inside the window (or a dev fight) starts with the look already there
     this.render();
@@ -1154,9 +896,9 @@ export class LakeScene extends Phaser.Scene {
    * Loads the saved game (unless sandboxed), asks the browser to keep the storage, and hooks the
    * "leaving the page" events that save the clock. Returns the load status for a toast.
    */
-  private setupSave(params: URLSearchParams): 'fresh' | 'loaded' | 'broken' | 'sandbox' {
+  private setupSave(flags: DevFlags): 'fresh' | 'loaded' | 'broken' | 'sandbox' {
     const store = this.safeStorage();
-    if (params.get('reset') === 'save') clearSave(store);
+    if (flags.reset === 'save') clearSave(store);
     try {
       void navigator.storage?.persist?.()?.catch(() => undefined);
     } catch {
@@ -1501,7 +1243,7 @@ export class LakeScene extends Phaser.Scene {
         travelAny: this.travelAny,
         travel: () => this.travelStatus(),
         onTravel: (id) => this.startTravel(id),
-        select: pageParams().get('select') ?? undefined,
+        select: this.flags.select,
       },
       () => (this.panel = null),
     );
@@ -2326,7 +2068,7 @@ export class LakeScene extends Phaser.Scene {
       : kind === 'shop' ? openShopPanel(store, onClose, shopTab, this.loc)
       : kind === 'bait' ? openRigPicker(store, onClose)
       : kind === 'settings' ? openSettingsPanel(this.settingsStore(), onClose)
-      : openLogPanel(() => this.player.log, onClose, startWith, { sticks: () => this.player.sticks ?? [], placeId: this.loc.id, startTab: tab, fossils: () => fossilsOf(this.player), fossilTab: () => fossilTabVisible(this.player, this.visitedQuarry()), recipes: () => recipesFound(this.player), recipeTab: () => hasCamp(this.player, 'grill') || hasCamp(this.player, 'smoker') || recipesFound(this.player).length > 0, facts: (id) => storyFactsFor(storyOf(this.player), id) }, () => hasSpinRod(this.player), { open: () => openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend')), current: this.loc.id, startPage: pageParams().get('logpage') ?? undefined });
+      : openLogPanel(() => this.player.log, onClose, startWith, { sticks: () => this.player.sticks ?? [], placeId: this.loc.id, startTab: tab, fossils: () => fossilsOf(this.player), fossilTab: () => fossilTabVisible(this.player, this.visitedQuarry()), recipes: () => recipesFound(this.player), recipeTab: () => hasCamp(this.player, 'grill') || hasCamp(this.player, 'smoker') || recipesFound(this.player).length > 0, facts: (id) => storyFactsFor(storyOf(this.player), id) }, () => hasSpinRod(this.player), { open: () => openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend')), current: this.loc.id, startPage: this.flags.logpage });
   }
 
   /** What the settings panel may ask of the scene. */
@@ -2444,7 +2186,7 @@ export class LakeScene extends Phaser.Scene {
       return;
     }
     if (dbg === 'log') {
-      this.openPlayerPanel('log', pageParams().get('species') ?? undefined);
+      this.openPlayerPanel('log', this.flags.speciesRaw ?? undefined);
       return;
     }
     if (dbg === 'sticks') {
@@ -2466,9 +2208,9 @@ export class LakeScene extends Phaser.Scene {
       return toBagFish({ speciesId: id, lengthCm, weightG: Math.round(sp.bodyFactor * lengthCm ** 3) });
     };
     const ids = ['roach', 'perch', 'bleak', 'crucian', 'eel', 'bream', 'tench', 'carp', 'pike', 'rudd'];
-    const count = Number(pageParams().get('bagn') ?? (dbg === 'bag' ? 7 : dbg === 'shop' ? 5 : bagSlotsOf(this.player)));
+    const count = Number(this.flags.bagn ?? (dbg === 'bag' ? 7 : dbg === 'shop' ? 5 : bagSlotsOf(this.player)));
     // ?perfect=1: every second fish in the dev bag was caught perfectly (silver / gold / medal pictures in the rows).
-    const perfectBag = pageParams().get('perfect') === '1';
+    const perfectBag = this.flags.perfect;
     this.setPlayer({ ...this.player, bag: ids.slice(0, count).map((id, i) => ({ ...mid(id, 0.2 + ((i * 37) % 70) / 100), ...(perfectBag && i % 2 === 1 ? { perfect: true as const } : {}) })) });
     if (dbg === 'bagfull') this.askBagFull(mid('catfish', 0.5));
     else this.openPlayerPanel(dbg);
@@ -2763,7 +2505,7 @@ export class LakeScene extends Phaser.Scene {
       tier,
       () => {
         const r = openBox(this.player, this.today, Math.random);
-        if (r.contents && pageParams().get('boxbait') === 'glow') {
+        if (r.contents && this.flags.boxbait === 'glow') {
           // Dev-only: ?boxbait=glow forces 2 glow bait into the box (to see the card).
           const forced = { ...r.contents, baits: { ...r.contents.baits, glow: 2 } };
           this.setPlayer(addBait(r.player, 'glow', 2));
@@ -3146,24 +2888,23 @@ export class LakeScene extends Phaser.Scene {
   }
 
   /** First launch: ask for names; otherwise use the stored ones. ?reset=profile clears them. */
-  private setupProfile(params: URLSearchParams, given?: Profile): void {
+  private setupProfile(flags: DevFlags, given?: Profile): void {
     if (given) {
       this.profile = given; // from a handoff: no name card
       return;
     }
     const store = this.safeStorage();
-    if (params.get('reset') === 'profile') clearProfile(store);
+    if (flags.reset === 'profile') clearProfile(store);
     const stored = loadProfile(store);
     if (stored) this.profile = stored;
     // Dev-only: ?names=Mia,Tom,Rex sets the three names for this (sandboxed) session and skips the name card.
-    const devNames = params.get('names');
+    const devNames = flags.names;
     if (devNames) {
       const [player, companion, dog] = devNames.split(',');
       this.profile = normalizeProfile({ player, companion, dog });
     }
     // Dev-only: ?skipnames (or any ?debug=) skips the first-launch card.
-    const skip = params.has('names') || params.has('skipnames') || params.has('debug') || params.has('story');
-    if (!stored && !skip) {
+    if (!stored && !flags.skipNameCard) {
       this.nameCardOpen = true;
       showNameOverlay(DEFAULT_PROFILE, true, (p) => {
         this.nameCardOpen = false;
@@ -3239,17 +2980,8 @@ export class LakeScene extends Phaser.Scene {
     this.waterImg = img(this.bg.water, 0, FAR_SHORE_Y, Z.water, false);
     this.waterGlow = this.add.graphics().setDepth(Z.waterGlow);
     this.reflectionImg = this.add.image(0, this.loc.background === 'river' ? FAR_SHORE_Y : FAR_SHORE_Y + 4, this.bg.reflection[0]).setOrigin(0, 0).setDepth(Z.reflection).setAlpha(this.loc.background === 'river' ? 0.42 : quarry ? 0.6 : 0.7);
-    this.waterFx = this.add.graphics().setDepth(Z.waterFx);
-    this.eerieFx = this.add.graphics().setDepth(Z.waterFx + 0.5);
-    if (this.loc.background === 'river') {
-      this.riverFx = this.add.graphics().setDepth(Z.waterFx + 0.2);
-      this.ropeFx = this.add.graphics().setDepth(Z.posts + 0.2);
-      this.riverStreaks = makeStreaks();
-      this.riverGlints = makeGlints();
-    }
-    // Weather (slice 23b): fog over the water and far shore, and the rain over the whole scene (under the UI).
-    this.fogFx = this.add.graphics().setDepth(Z.waterDecor + 0.5);
-    this.weatherFxG = this.add.graphics().setDepth(Z.fireflies + 0.5);
+    // The water's sparkles, eerie wash, the river's foam and rope, and the weather's fog and rain layers (the layout arrays are filled further down).
+    this.weatherView = new WeatherView(this, this.loc.background === 'river', { sparkles: this.sparkles, glintSpeed: this.glintSpeed, glintPhase: this.glintPhase }, this.weatherFrame(this.look2(), {} as WeatherFrame));
 
     // Decor on the water, away from the bobber column.
     const decor: [string, number, number][] = [
@@ -3315,7 +3047,8 @@ export class LakeScene extends Phaser.Scene {
       const p = this.add.image(x, base, river ? TEX.riverPost : TEX.post).setOrigin(0.5, 1).setDepth(Z.posts);
       this.worldImgs.push(p);
     }
-    this.postFx = this.add.graphics().setDepth(Z.postFx);
+    this.camp = new CampView(this.spots, this.flies, (...imgs) => this.worldImgs.push(...imgs), this.campFrame(this.look2(), 0, {} as CampFrame));
+    this.camp.addPostLayer(this);
 
     this.alexImg = this.add.image(ALEX_POS.x, ALEX_POS.y, alexKey('forward', 0)).setOrigin(0, 0).setDepth(Z.angler);
     this.worldImgs.push(this.alexImg);
@@ -3333,8 +3066,7 @@ export class LakeScene extends Phaser.Scene {
     this.carFx = this.add.graphics().setDepth(Z.postFx - 0.2);
     this.carImg = this.add.image(this.carPos.x, this.carPos.y, carKey('closed')).setOrigin(0, 0).setDepth(Z.postFx);
     this.worldImgs.push(this.carImg);
-    this.lanternImg = this.add.image(this.spots.lantern.x, this.spots.lantern.y, lanternKey(false)).setOrigin(0.5, 1).setDepth(Z.angler - 0.1).setVisible(false);
-    this.lanternFx = this.add.graphics().setDepth(Z.angler + 0.4);
+    this.camp.addLantern(this);
     this.crateImg = this.add.image(this.spots.crate.x, this.spots.crate.y, TEX.crate).setOrigin(0.5, 1).setDepth(Z.angler - 0.2);
     this.worldImgs.push(this.crateImg);
     this.crateFx = this.add.graphics().setDepth(Z.angler - 0.1);
@@ -3346,26 +3078,10 @@ export class LakeScene extends Phaser.Scene {
     this.trophyImg = this.add.image(this.spots.trophy.x, this.spots.trophy.y, ensureTrophyBoardTexture(this, [])).setOrigin(0.5, 1).setDepth(Z.angler - 0.2).setVisible(false);
     this.worldImgs.push(this.trophyImg);
     this.glintFx = this.add.graphics().setDepth(Z.angler + 0.45);
-    // The camp (slice 23e): ground things sort by their feet's y, a hair behind the other shore things (Z.angler - 0.3 .. -0.2).
-    const campDepth = (feetY: number) => Z.angler - 0.3 + feetY / 10000;
-    this.campTent = this.add.image(this.spots.camp.tent.x - TENT_SIZE.w / 2, this.spots.camp.tent.y - TENT_SIZE.h, TEX.campTent).setOrigin(0, 0).setDepth(campDepth(this.spots.camp.tent.y)).setVisible(false);
-    this.campPole = this.add.image(this.spots.camp.pole.x, this.spots.camp.pole.y, TEX.campPole).setOrigin(0, 0).setDepth(campDepth(this.spots.camp.pole.y + POLE_SIZE.h)).setVisible(false);
-    this.campPole2 = this.add.image(this.spots.camp.tent.x - TENT_SIZE.w / 2 + TENT_ANCHOR.x - POLE_ANCHOR.x, this.spots.camp.tent.y - TENT_SIZE.h + TENT_ANCHOR.y - POLE_ANCHOR.y, TEX.campPole).setOrigin(0, 0).setDepth(campDepth(this.spots.camp.tent.y - TENT_SIZE.h + POLE_SIZE.h)).setVisible(false);
-    this.campBed = this.add.image(this.spots.camp.bed.x, this.spots.camp.bed.y, TEX.campBed).setOrigin(0, 0).setDepth(Z.dock + 0.5).setVisible(false); // on the dock slice 31: above the planks, under Bestia
-    this.campSock = this.add.image(this.spots.camp.sock.x, this.spots.camp.sock.y, windsockKey(0, 0)).setOrigin(SOCK_ORIGIN_X, 1).setFlipX(true).setDepth(campDepth(this.spots.camp.sock.y)).setVisible(false);
-    this.campBedFront = this.add.image(this.spots.camp.bed.x, this.spots.camp.bed.y, TEX.campBed).setOrigin(0, 0).setDepth(Z.angler + 0.3).setCrop(0, BED_FRONT_FROM, BED_SIZE.w, BED_SIZE.h - BED_FRONT_FROM).setVisible(false);
-    // Her food bowl (slice 30): free and always there, on the grass by the car; sorted by its feet like the camp things.
-    this.bowlImg = this.add.image(this.spots.bowl.x, this.spots.bowl.y, TEX.bowl).setOrigin(0, 0).setDepth(campDepth(this.spots.bowl.y + BOWL_SIZE.h));
-    this.worldImgs.push(this.campTent, this.campPole, this.campPole2, this.campBed, this.campBedFront, this.campSock, this.bowlImg);
-    this.campGrill = this.add.image(this.spots.camp.grill.x, this.spots.camp.grill.y, grillKey(0)).setOrigin(0.5, 1).setDepth(campDepth(this.spots.camp.grill.y)).setVisible(false);
-    this.campSmoker = this.add.image(this.spots.camp.smoker.x, this.spots.camp.smoker.y, smokerKey(0)).setOrigin(0.5, 1).setDepth(campDepth(this.spots.camp.smoker.y)).setVisible(false);
-    this.worldImgs.push(this.campGrill, this.campSmoker);
-    this.campFire = this.add.image(this.spots.camp.fire.x, this.spots.camp.fire.y, campfireKey(0)).setOrigin(0.5, 1).setDepth(campDepth(this.spots.camp.fire.y)).setVisible(false);
-    this.campFx = this.add.graphics().setDepth(Z.angler - 0.15);
-
+    this.camp.addCamp(this);
     this.action = this.add.graphics().setDepth(Z.action);
     this.bobberImg = this.add.image(0, 0, TEX.bobber).setDepth(Z.bobber).setVisible(false);
-    this.fireflies = this.add.graphics().setDepth(Z.fireflies);
+    this.camp.addFireflyLayer(this);
     this.catchBar = new CatchBarView(this);
     this.lineView = new LineFightView(this);
     this.spin = new SpinView(this, { toast: (t) => this.showToast(t), queueToast: (t) => (this.pendingToasts = enqueueToast(this.pendingToasts, t)) });
@@ -3552,12 +3268,15 @@ export class LakeScene extends Phaser.Scene {
   private render(_deltaMs = 0): void {
     const look = this.look2();
     this.applyLook(look);
-    this.drawWaterFx(look);
-    if (this.riverFx && this.ropeFx) this.drawRiverFx(look);
-    this.drawEerie();
-    this.drawWeather(look);
-    this.drawPosts(look);
-    this.drawFireflies(look);
+    const wv = this.weatherView;
+    this.weatherFrame(look, wv.frame);
+    wv.drawWaterFx(this.underWaterFx);
+    if (wv.hasRiver) wv.drawRiverFx();
+    wv.drawEerie();
+    wv.drawWeather();
+    this.campFrame(look, _deltaMs, this.camp.frame);
+    this.camp.drawPosts();
+    this.camp.drawFireflies();
     this.moments.update(_deltaMs, look.worldTint);
     this.story.update(_deltaMs, look.worldTint);
 
@@ -3741,8 +3460,10 @@ export class LakeScene extends Phaser.Scene {
     this.drawSign();
     this.drawTrophyBoard();
     this.drawCar(look, _deltaMs);
-    this.drawLantern(look);
-    this.drawCamp(look, _deltaMs);
+    this.campFrame(look, _deltaMs, this.camp.frame);
+    this.camp.drawLantern();
+    this.companions.setDeckChair(hasCamp(this.player, 'deckchair'));
+    this.camp.drawCamp();
     this.drawFade();
 
     // Labels.
@@ -4026,260 +3747,6 @@ export class LakeScene extends Phaser.Scene {
     });
   }
 
-  /** The dock lantern (owned with the night kit) and its warm, stepped glow from 20:00 to 05:00. */
-  private drawLantern(look: DayLook): void {
-    const own = hasNightKit(this.player);
-    const glow = own ? lanternGlow(this.clock.minute) : 0;
-    this.lanternImg.setVisible(own).setTexture(lanternKey(glow > 0.02));
-    if (glow > 0.02) this.lanternImg.clearTint();
-    else this.lanternImg.setTint(look.worldTint);
-    const g = this.lanternFx;
-    g.clear();
-    if (glow <= 0.02) return;
-    // Concentric flat ellipses, each a little brighter towards the middle: reads as pixel-art light.
-    const flicker = 1 + 0.05 * Math.sin(this.elapsed / 170) + 0.03 * Math.sin(this.elapsed / 61);
-    const rings = 7;
-    for (let i = 0; i < rings; i++) {
-      const rx = (GLOW_RX * (rings - i)) / rings;
-      const ry = rx * 0.8;
-      g.fillStyle(GLOW_COLOR, 0.05 * glow * flicker);
-      for (let y = -Math.floor(ry); y < ry; y += 2) {
-        const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - ((y + 1) / ry) ** 2)));
-        if (half > 0) g.fillRect(GLOW_CENTER.x - half, GLOW_CENTER.y + y, half * 2, 2);
-      }
-    }
-    // The flame itself.
-    const fx = this.spots.lantern.x - Math.floor(LANTERN_SIZE.w / 2) + LANTERN_FLAME.x;
-    const fy = this.spots.lantern.y - LANTERN_SIZE.h + LANTERN_FLAME.y;
-    g.fillStyle(PAL.gold, 0.25 * glow).fillRect(fx - 3, fy - 3, 7, 7);
-  }
-
-  /**
-   * The camp items she owns (slice 23e): the tent, the pole and the bed are plain tinted sprites; the campfire flickers over 3 frames
-   * and glows from 20:00 to 05:00 (the lantern's ramp) with a few rising sparks; the string lights are small coloured bulbs on a sagging
-   * wire that shine at night; the windsock hangs limp, half or fully blown out by today's weather and flaps a little.
-   */
-  private drawCamp(look: DayLook, deltaMs: number): void {
-    const p = this.player;
-    this.companions.setDeckChair(hasCamp(p, 'deckchair'));
-    this.campTent.setVisible(hasCamp(p, 'tent'));
-    this.campBed.setVisible(hasCamp(p, 'dogbed'));
-    this.bowlImg.setTexture(bowlHasFood(this.companions.state) ? TEX.bowlFull : TEX.bowl);
-    this.campBedFront.setVisible(hasCamp(p, 'dogbed') && inDockBed(this.companions.state));
-    const lights = hasCamp(p, 'lights');
-    this.campPole.setVisible(lights);
-    this.campPole2.setVisible(lights && !hasCamp(p, 'tent'));
-    const sock = hasCamp(p, 'windsock');
-    this.campSock.setVisible(sock);
-    const g = this.campFx;
-    g.clear();
-    const glow = lanternGlow(this.clock.minute);
-
-    if (sock) {
-      const level = windsockLevel(this.weatherId());
-      const period = [1100, 520, 260][level];
-      this.campSock.setTexture(windsockKey(level, (Math.floor(this.elapsed / period) % 2) as 0 | 1));
-    }
-
-    if (hasCamp(p, 'campfire')) {
-      // Slice 27: rain damps it (a low flame, a duller picture, half the light, lots of smoke); a dry dusk or night flickers livelier.
-      const fx = campfireLook(this.weatherVis('rain'), glow);
-      let frame = Math.floor(this.elapsed / 130 + Math.sin(this.elapsed / 900) * 1.5);
-      if (fx.lowFlame > 0 && ((Math.floor(this.elapsed / 130) * 2654435761) >>> 0) % 100 < fx.lowFlame * 100) frame = CAMPFIRE_FRAMES - 1; // frame 2 is the low flame
-      // Sorted by feet like everything on the grass: the fire is in front of Pajkel when he stands behind it (feet above its own).
-      this.campFire.setDepth(this.companions.state.paj.y < this.spots.camp.fire.y ? Z.angler + 0.6 : Z.angler - 0.3 + this.spots.camp.fire.y / 10000);
-      this.campFire.setVisible(true).setTexture(campfireKey(((frame % CAMPFIRE_FRAMES) + CAMPFIRE_FRAMES) % CAMPFIRE_FRAMES));
-      // The logs go dark with the evening like everything else; the fire itself does not (the tint fades to white as the glow rises).
-      this.campFire.setTint(lerpColor(lerpColor(look.worldTint, 0xffffff, Math.max(glow, 0.35)), 0x8c929c, fx.damp));
-      const cx = this.spots.camp.fire.x - CAMPFIRE_SIZE.w / 2 + CAMPFIRE_FLAME.x;
-      const cy = this.spots.camp.fire.y - CAMPFIRE_SIZE.h + CAMPFIRE_FLAME.y;
-      this.drawSmoke(g, deltaMs, cx, cy, fx.smokeEveryMs, look);
-      if (glow > 0.02) {
-        // The flicker: two quick waves plus a slow swell, and now and then a brighter lick of flame.
-        const lick = Math.max(0, Math.sin(this.elapsed / 770) * Math.sin(this.elapsed / 310)) ** 3;
-        const flicker = 1 + fx.flicker * (0.7 * Math.sin(this.elapsed / 110) + 0.4 * Math.sin(this.elapsed / 47) + 1.2 * lick);
-        const rings = 6;
-        for (let i = 0; i < rings; i++) {
-          const rx = (54 * flicker * (rings - i)) / rings;
-          const ry = rx * 0.7;
-          g.fillStyle(GLOW_COLOR, 0.085 * glow * fx.glow);
-          for (let y = -Math.floor(ry); y < ry; y += 2) {
-            const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - ((y + 1) / ry) ** 2)));
-            if (half > 0) g.fillRect(cx - half, cy + 2 + y, half * 2, 2);
-          }
-        }
-        g.fillStyle(PAL.gold, 0.2 * glow * fx.glow).fillRect(cx - 4, cy - 3, 9, 8);
-      }
-      // A spark now and then rises from the flames and fades (more at dusk and night, hardly any in the rain).
-      this.sparkClock += deltaMs;
-      if (this.sparkClock > fx.sparkEveryMs) {
-        this.sparkClock = 0;
-        if (this.campSparks.length < 5) this.campSparks.push({ x: cx + (Math.random() - 0.5) * 6, y: cy - 4, age: 0, life: 900 + Math.random() * 600, vx: (Math.random() - 0.5) * 8 });
-      }
-      this.campSparks = this.campSparks.filter((s) => (s.age += deltaMs) < s.life);
-      for (const s of this.campSparks) {
-        const t = s.age / s.life;
-        g.fillStyle(t < 0.5 ? PAL.gold : PAL.redLight, 1 - t).fillRect(Math.round(s.x + s.vx * t), Math.round(s.y - 22 * t), 1, 1);
-      }
-    } else {
-      this.campFire.setVisible(false);
-      this.campSparks = [];
-      this.campSmoke = [];
-    }
-
-    this.drawTentGlow(g, tentGlow(hasCamp(p, 'tent'), glow, this.weatherVis('rain')));
-    this.drawKitchen(g, look, glow, deltaMs);
-
-    if (lights) {
-      // The wire from the tent's ridge pole to the pole: a shallow sag, a bulb every ~9 px.
-      const ax = this.spots.camp.tent.x - TENT_SIZE.w / 2 + TENT_ANCHOR.x;
-      const ay = this.spots.camp.tent.y - TENT_SIZE.h + TENT_ANCHOR.y;
-      const bx = this.spots.camp.pole.x + POLE_ANCHOR.x;
-      const by = this.spots.camp.pole.y + POLE_ANCHOR.y;
-      const sag = 3;
-      const wireY = (x: number) => {
-        const t = (x - ax) / (bx - ax);
-        return Math.round(ay + (by - ay) * t + sag * 4 * t * (1 - t));
-      };
-      g.fillStyle(multiply(PAL.outline, look.worldTint), 1);
-      for (let x = ax; x <= bx; x++) g.fillRect(x, wireY(x), 1, 1);
-      const n = 7;
-      for (let i = 1; i <= n; i++) {
-        const x = Math.round(ax + ((bx - ax) * i) / (n + 1));
-        const y = wireY(x) + 2; // the bulb hangs from a 1 px socket under the wire
-        const col = LIGHT_BULBS[i % LIGHT_BULBS.length];
-        // A gentle twinkle: each bulb dips now and then, out of step with its neighbours.
-        const tw = 0.82 + 0.18 * Math.sin(this.elapsed / 380 + i * 1.9);
-        if (glow > 0.02) {
-          g.fillStyle(col, 0.14 * glow * tw).fillRect(x - 4, y - 3, 10, 10);
-          g.fillStyle(col, 0.18 * glow * tw).fillRect(x - 2, y - 2, 6, 7);
-          g.fillStyle(PAL.outline, 1).fillRect(x, y - 1, 2, 1);
-          g.fillStyle(col, 1).fillRect(x, y, 2, 3);
-          g.fillStyle(PAL.white, 0.75 * glow * tw).fillRect(x, y, 1, 1);
-        } else {
-          g.fillStyle(multiply(PAL.outline, look.worldTint), 1).fillRect(x, y - 1, 2, 1);
-          g.fillStyle(multiply(col, look.worldTint), 1).fillRect(x, y, 2, 3);
-        }
-      }
-    }
-  }
-
-  /**
-   * The grill and the smoker (slice 40). The grill's coals glow and a thin smoke rises while a dish cooks (a warm halo at dusk and night); the
-   * smoker's firebox and window glow and grey smoke puffs from its chimney while it has fish in it. Cold ones are plain, tinted like the world.
-   */
-  private drawKitchen(g: Phaser.GameObjects.Graphics, look: DayLook, glow: number, deltaMs: number): void {
-    const p = this.player;
-    const now = gameMinute(this.clock);
-    const flick = Math.floor(this.elapsed / 170 + Math.sin(this.elapsed / 700) * 1.2);
-    const lit = (m: CookMethod) => hasCamp(p, m) && jobsOn(p, m).length > 0;
-    const sp = this.spots.camp;
-    const showGrill = hasCamp(p, 'grill');
-    const showSmoker = hasCamp(p, 'smoker');
-    const grillLit = lit('grill');
-    const smokerLit = lit('smoker');
-    this.campGrill.setVisible(showGrill).setTexture(grillKey(grillLit ? 1 + (((flick % 2) + 2) % 2) : 0));
-    this.campSmoker.setVisible(showSmoker).setTexture(smokerKey(smokerLit ? 1 + (((flick % 2) + 2) % 2) : 0));
-    // The glowing parts stay bright at dusk and night; the wood goes dark with the world.
-    this.campGrill.setTint(grillLit ? lerpColor(look.worldTint, 0xffffff, Math.max(glow, 0.3)) : look.worldTint);
-    this.campSmoker.setTint(smokerLit ? lerpColor(look.worldTint, 0xffffff, Math.max(glow, 0.25)) : look.worldTint);
-    const halo = (cx: number, cy: number, r: number, strength: number) => {
-      for (let i = 0; i < 4; i++) {
-        const rx = (r * (4 - i)) / 4;
-        const ry = rx * 0.6;
-        g.fillStyle(GLOW_COLOR, 0.07 * strength);
-        for (let y = -Math.floor(ry); y < ry; y += 2) {
-          const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - ((y + 1) / ry) ** 2)));
-          if (half > 0) g.fillRect(cx - half, cy + y, half * 2, 2);
-        }
-      }
-    };
-    const gx = sp.grill.x - GRILL_SIZE.w / 2 + GRILL_COALS.x;
-    const gy = sp.grill.y - GRILL_SIZE.h + GRILL_COALS.y;
-    const sx = sp.smoker.x - SMOKER_SIZE.w / 2 + SMOKER_FIREBOX.x;
-    const sy = sp.smoker.y - SMOKER_SIZE.h + SMOKER_FIREBOX.y;
-    const cx = sp.smoker.x - SMOKER_SIZE.w / 2 + SMOKER_CHIMNEY.x;
-    const cy = sp.smoker.y - SMOKER_SIZE.h + SMOKER_CHIMNEY.y;
-    if (grillLit) {
-      const k = 0.5 + 0.5 * Math.min(1, glow * 1.5 + 0.3);
-      halo(gx, gy + 2, 26, k);
-      g.fillStyle(PAL.gold, 0.25 * k).fillRect(gx - 5, gy - 1, 11, 4);
-    }
-    if (smokerLit) {
-      const k = 0.4 + 0.6 * Math.min(1, glow * 1.5 + 0.2);
-      halo(sx, sy + 1, 22, k);
-      g.fillStyle(PAL.redLight, 0.22 * k).fillRect(sx - 4, sy - 1, 9, 3);
-    }
-    // Smoke: the grill a thin wisp, the smoker bigger grey puffs from its chimney.
-    this.kitchenSmokeClock += deltaMs;
-    if (this.kitchenSmokeClock > 650) {
-      this.kitchenSmokeClock = 0;
-      if (this.kitchenSmoke.length < 16) {
-        if (grillLit) this.kitchenSmoke.push({ x: gx + (Math.random() - 0.5) * 5, y: gy - 6, age: 0, life: 1700 + Math.random() * 700, seed: Math.random() * 6, big: false });
-        if (smokerLit) this.kitchenSmoke.push({ x: cx + (Math.random() - 0.5) * 3, y: cy - 1, age: 0, life: 2600 + Math.random() * 900, seed: Math.random() * 6, big: true });
-      }
-    }
-    this.kitchenSmoke = this.kitchenSmoke.filter((q) => (q.age += deltaMs) < q.life);
-    const col = lerpColor(0xc4c8d0, look.worldTint, 0.35);
-    for (const q of this.kitchenSmoke) {
-      const t = q.age / q.life;
-      const size = (q.big ? 4 : 2) + Math.floor(t * (q.big ? 5 : 3));
-      const x = Math.round(q.x + Math.sin(t * 4 + q.seed) * 2 + t * (q.big ? 9 : 5));
-      const y = Math.round(q.y - (q.big ? 44 : 30) * t);
-      g.fillStyle(col, (q.big ? 0.6 : 0.4) * (1 - t) * Math.min(1, t * 8)).fillRect(x - Math.floor(size / 2), y - Math.floor(size / 2), size, size);
-    }
-    void now;
-  }
-
-  /** Puffs of grey smoke that rise from the campfire, drift a little and fade (slice 27). `every` ms apart. */
-  private drawSmoke(g: Phaser.GameObjects.Graphics, deltaMs: number, cx: number, cy: number, every: number, look: DayLook): void {
-    this.smokeClock += deltaMs;
-    if (this.smokeClock > every) {
-      this.smokeClock = 0;
-      if (this.campSmoke.length < 12) this.campSmoke.push({ x: cx + (Math.random() - 0.5) * 4, y: cy - 6, age: 0, life: 2200 + Math.random() * 900, seed: Math.random() * 6 });
-    }
-    this.campSmoke = this.campSmoke.filter((s) => (s.age += deltaMs) < s.life);
-    const col = lerpColor(0xc4c8d0, look.worldTint, 0.35);
-    for (const s of this.campSmoke) {
-      const t = s.age / s.life;
-      const size = 3 + Math.floor(t * 4);
-      const x = Math.round(s.x + Math.sin(t * 4 + s.seed) * 2.5 + t * 7);
-      const y = Math.round(s.y - 40 * t);
-      g.fillStyle(col, 0.5 * (1 - t) * Math.min(1, t * 8)).fillRect(x - Math.floor(size / 2), y - Math.floor(size / 2), size, size);
-    }
-  }
-
-  /** A soft, even warm glow from inside the tent (slice 27): the cloth is lit, the doorway glows and a faint halo spills on the grass. */
-  private drawTentGlow(g: Phaser.GameObjects.Graphics, tg: number): void {
-    if (tg <= 0.02) return;
-    const wx = this.spots.camp.tent.x - TENT_SIZE.w / 2;
-    const wy = this.spots.camp.tent.y - TENT_SIZE.h;
-    const breath = 0.94 + 0.06 * Math.sin(this.elapsed / 1300);
-    // The halo on the grass first (under the cloth's glow): wide, very faint rings round the doorway.
-    const hx = wx + TENT_DOOR.cx;
-    const hy = wy + TENT_DOOR.bottom - 3;
-    for (let i = 0; i < 4; i++) {
-      const rx = (30 * (4 - i)) / 4;
-      const ry = rx * 0.4;
-      g.fillStyle(GLOW_COLOR, 0.05 * tg * breath);
-      for (let y = -Math.floor(ry); y < ry; y += 2) {
-        const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - ((y + 1) / ry) ** 2)));
-        if (half > 0) g.fillRect(hx - half, hy + y, half * 2, 2);
-      }
-    }
-    // The cloth, lit from within: every row of the tent's triangle gets a wash of warm light (stronger lower down, near the lamp).
-    for (let y = TENT_APEX + 2; y < TENT_DOOR.bottom; y++) {
-      const hw = Math.round(((y - TENT_APEX) * 19) / (TENT_DOOR.bottom + 1 - TENT_APEX)) - 1;
-      if (hw > 0) g.fillStyle(0xffc060, (0.06 + 0.14 * ((y - TENT_APEX) / 31)) * tg * breath).fillRect(wx + TENT_DOOR.cx - hw, wy + y, hw * 2 + 1, 1);
-    }
-    // The doorway: the dark triangle becomes a warm amber one, brightest in the middle.
-    for (let y = TENT_DOOR.top; y <= TENT_DOOR.bottom; y++) {
-      const dw = tentDoorHalf(y);
-      g.fillStyle(0xffb347, 0.62 * tg * breath).fillRect(wx + TENT_DOOR.cx - dw, wy + y, dw * 2 + 1, 1);
-      if (dw >= 2) g.fillStyle(0xffe6a0, 0.4 * tg * breath).fillRect(wx + TENT_DOOR.cx - Math.floor(dw / 2), wy + y, dw + 1, 1);
-    }
-  }
-
   /** The black cover and the line of text while Alex sleeps. */
   private drawFade(): void {
     const g = this.fadeGfx;
@@ -4387,245 +3854,57 @@ export class LakeScene extends Phaser.Scene {
     }
   }
 
-  /** Sparkles, drifting dashes and the sun/moon glint on the water. */
-  private drawWaterFx(look: DayLook): void {
-    const g = this.waterFx;
-    g.clear();
-    const t = this.elapsed / 1000;
-    const sparkleColor = lerpColor(PAL.foam, look.skyBottom, 0.35);
-    const lightLevel = Math.min(1, 0.35 + look.sunAlpha * 0.65 + look.moonAlpha * 0.25);
-    // The Pale One's window: the lake goes still (fewer, fainter sparkles, slow dashes, quiet glints).
-    const calm = this.eerieCalm;
-    const still = 1 - 0.85 * calm;
-
-    for (const sp of this.sparkles) {
-      const v = Math.sin(t * sp.speed + sp.phase);
-      if (v < 0.55 + 0.35 * calm) continue;
-      const a = (v - 0.55 - 0.35 * calm) / (0.45 - 0.35 * calm);
-      g.fillStyle(sparkleColor, a * 0.85 * lightLevel * still).fillRect(sp.x, sp.y, a > 0.7 ? 2 : 1, 1);
-    }
-
-    // Drifting dashes (a windy day: more of them, and faster).
-    const windy = this.weatherVis('windy');
-    g.fillStyle(sparkleColor, (0.22 + 0.08 * windy) * lightLevel * still);
-    for (let i = 0; i < (this.loc.background === 'river' ? 0 : this.loc.background === 'quarry' ? Math.round(2 + 10 * windy) : Math.round(12 + 14 * windy)); i++) {
-      const y = FAR_SHORE_Y + 14 + ((i * 97) % (SHORE_Y - FAR_SHORE_Y - 40));
-      const speed = 4 + (i % 3) * 3;
-      const x = ((i * 53 + this.driftT * speed * (1 + 1.6 * windy)) % (W + 40)) - 20;
-      g.fillRect(Math.round(x), y, 5 + (i % 4) * 3, 1);
-    }
-
-    const rainVis = this.weatherVis('rain');
-    if (rainVis > 0) this.drawRainRipples(g, sparkleColor, lightLevel, still * rainVis);
-    // The quarry's clear water: slow shimmer bands, fewer in rain, fog and wind (the surface is broken up) and none in the still calm.
-    this.shadowView?.draw(this.shadows, (sh: Shadow) => this.shadowClarity(sh.life, sh.phase), (c: number) => multiply(c, look.worldTint));
-    this.quarryView?.drawNoon(this.noonK, t, look.worldTint);
-    this.quarryView?.draw(t, lightLevel * still * (1 - 0.7 * rainVis) * (1 - 0.5 * this.weatherVis('fog')), sparkleColor);
-
-    // Glitter under whichever body is up: short twinkling sparkles, densest at the horizon.
-    const sun = sunArc(this.clock.minute);
-    const moon = moonArc(this.clock.minute);
-    const sunStr = look.sunAlpha * (sun.up ? 1 : 0);
-    const moonStr = look.moonAlpha * (moon.up ? 1 : 0);
-    const useSun = sunStr >= moonStr;
-    const body = useSun ? sun : moon;
-    const strength = (useSun ? sunStr : moonStr * 0.95) * (0.7 + 0.3 * Math.min(1, body.height * 1.6)) * still * this.skyClear();
-    if (strength < 0.04) return;
-    const cx = body.x * W;
-    const color = useSun ? lerpColor(0xfff3b4, look.skyBottom, 0.3) : 0xc4d4ff;
-    const depthPx = (SHORE_Y - FAR_SHORE_Y) / 3;
-    for (let i = 0; i < GLINT_N; i++) {
-      const w = t * this.glintSpeed[i] + this.glintPhase[i];
-      const v = Math.sin(w);
-      if (v < 0.2) continue;
-      const cyc = Math.floor(w / Math.PI);
-      const r1 = hash01(i * 7.1 + cyc * 13.7);
-      const r2 = hash01(i * 3.3 + cyc * 5.9 + 1);
-      const r3 = hash01(i * 1.7 + cyc * 9.1 + 2);
-      const u = Math.pow(r1, 1.3);
-      const y = FAR_SHORE_Y + 5 + u * depthPx;
-      const x = cx + (r2 - 0.5) * 2 * (4 + u * 28);
-      const len = 1 + Math.floor(r3 * 3);
-      // At the river the glitter stays on open water: not over the far bank and the farmstead, the point, the hut or the gravel.
-      if (this.loc.background === 'river' && !(onOpenWater(Math.round(x), Math.round(y)) && onOpenWater(Math.round(x) + len, Math.round(y)))) continue;
-      if (this.loc.background === 'quarry' && !(onQuarryWater(Math.round(x), Math.round(y)) && onQuarryWater(Math.round(x) + len, Math.round(y)))) continue;
-      g.fillStyle(color, v * strength * (1 - u * 0.7)).fillRect(Math.round(x), Math.round(y), len, 1);
-    }
+  /** Writes this frame's numbers into the water and weather view's frame (the view never reads the scene). */
+  private weatherFrame(look: DayLook, f: WeatherFrame): WeatherFrame {
+    f.look = look;
+    f.elapsed = this.elapsed;
+    f.minute = this.clock.minute;
+    f.background = this.loc.background;
+    f.weatherId = this.weatherId();
+    f.weatherBlend = this.weatherBlend;
+    f.rainVis = this.weatherVis('rain');
+    f.fogVis = this.weatherVis('fog');
+    f.windyVis = this.weatherVis('windy');
+    f.skyClear = this.skyClear();
+    f.eerieCalm = this.eerieCalm;
+    f.eerieTint = this.eerieTint;
+    f.noonK = this.noonK;
+    f.driftT = this.driftT;
+    f.riverFlowRate = this.riverFlowRate();
+    f.ferryProgress = this.ferryNow.progress;
+    f.ferrySway = this.ferryNow.sway;
+    return f;
   }
+
+  /** Writes this frame's numbers into the camp view's frame (the view never reads the scene). */
+  private campFrame(look: DayLook, deltaMs: number, f: CampFrame): CampFrame {
+    f.look = look;
+    f.deltaMs = deltaMs;
+    f.elapsed = this.elapsed;
+    f.minute = this.clock.minute;
+    f.player = this.player;
+    f.weatherId = this.weatherId();
+    f.rainVis = this.weatherVis('rain');
+    f.eerieCalm = this.eerieCalm;
+    const comp = this.companions?.state;
+    f.bowlHasFood = comp ? bowlHasFood(comp) : false;
+    f.bedOccupied = comp ? inDockBed(comp) : false;
+    f.pajY = comp ? comp.paj.y : 0;
+    f.quarry = this.loc.background === 'quarry';
+    return f;
+  }
+
+  /** The quarry's own layers, drawn inside the water pass between the rain rings and the glitter (see WeatherView.drawWaterFx). */
+  private readonly underWaterFx: UnderWaterHook = (t, lightLevel, still, rainVis, sparkleColor) => {
+    const worldTint = this.weatherView.frame.look.worldTint;
+    this.shadowView?.draw(this.shadows, (sh: Shadow) => this.shadowClarity(sh.life, sh.phase), (c: number) => multiply(c, worldTint));
+    this.quarryView?.drawNoon(this.noonK, t, worldTint);
+    this.quarryView?.draw(t, lightLevel * still * (1 - 0.7 * rainVis) * (1 - 0.5 * this.weatherVis('fog')), sparkleColor);
+  };
 
   /** How fast the river runs now, 1 in normal weather: faster in rain, slower in the eerie calm and while the ferry rope creaks. The foam streaks and the bobber's drift (slice 25c) both follow it. */
   private riverFlowRate(): number {
     return (1 + STREAK_RAIN_BOOST * this.weatherVis('rain')) * (1 - 0.9 * this.eerieCalm) * this.ferryNow.current;
-  }
-
-  /** The river's moving water (slice 25b): foam streaks along the bend, riffle glints, white water behind the rocks, and the ferry rope. A few dozen rects a frame. */
-  private drawRiverFx(look: DayLook): void {
-    const g = this.riverFx!;
-    const rg = this.ropeFx!;
-    g.clear();
-    rg.clear();
-    const t = this.elapsed / 1000;
-    const calm = this.eerieCalm;
-    const still = 1 - 0.85 * calm;
-    const lightLevel = Math.min(1, 0.4 + look.sunAlpha * 0.6 + look.moonAlpha * 0.25);
-    const foam = multiply(PAL.foam, look.waterTint);
-    // Streaks drift along the bend, ~1.6x faster in rain; the flow clock keeps its phase when the weather changes.
-    const dt = Math.max(0, this.elapsed - this.riverLastT) / 1000;
-    this.riverLastT = this.elapsed;
-    this.riverFlowT += dt * this.riverFlowRate();
-    for (const s of this.riverStreaks) {
-      const d = streakAt(s, this.riverFlowT, 1);
-      if (!d) continue;
-      g.fillStyle(foam, d.alpha * lightLevel * still);
-      for (const seg of streakSegments(d)) g.fillRect(seg.x, seg.y, seg.w, d.thick ? 2 : 1);
-    }
-    // The riffle's standing-wave glints flicker in place.
-    const glintColor = lerpColor(multiply(PAL.shallow3, look.waterTint), foam, 0.5);
-    for (const gl of this.riverGlints) {
-      const a = glintAlpha(gl, t);
-      if (a > 0) g.fillStyle(glintColor, a * 0.8 * lightLevel * still).fillRect(gl.x, gl.y, gl.w, 1);
-    }
-    // The far cottage's window glows warmly after dusk.
-    const glow = Math.min(1, look.fireflyAlpha * 1.6);
-    if (glow > 0.05) {
-      const w = cottageWindow();
-      g.fillStyle(0xffc866, 0.22 * glow).fillRect(w.x - 2, w.y - 2, w.w + 4, w.h + 4);
-      g.fillStyle(0xffd98a, 0.9 * glow).fillRect(w.x, w.y, w.w, w.h);
-    }
-    // White water where the current meets the point's nose.
-    for (const f of spitFoam(t)) g.fillStyle(foam, Math.max(0, f.alpha) * lightLevel * still).fillRect(f.x, f.y, f.w, 1);
-    // White water behind the boulders in the water.
-    for (const rock of RIVER_ROCKS) {
-      for (const f of rockFoam(rock, t)) g.fillStyle(foam, f.alpha * lightLevel * still).fillRect(f.x, f.y, f.w, 1);
-    }
-    // The Ferryman's creak: a soft ripple ring spreads round the far post while the rope creaks by itself.
-    if (this.ferryNow.progress > 0) {
-      const p = this.ferryNow.progress;
-      for (const k of [0, 0.3]) {
-        const q = p - k;
-        if (q <= 0) continue;
-        g.lineStyle(1, foam, Math.max(0, 0.7 * (1 - q)) * lightLevel).strokeEllipse(ROPE_FAR.x, ROPE_FAR.y + 4, 6 + q * 26, 2 + q * 8);
-      }
-    }
-    // The ferry rope: pixel-stepped, tinted by the day, swaying more when it is windy.
-    const pts = ropePoints(ropeSway(t, this.weatherVis('windy')) + this.ferryNow.sway);
-    const ropeCol = multiply(PAL.sand, look.worldTint);
-    const shadow = multiply(PAL.woodDark, look.worldTint);
-    // A pixel line, not a box per segment (boxes filled whole diagonals and made the far end look fat): 2 px near us, 1 px far away.
-    for (const p of ropePixels(pts)) {
-      rg.fillStyle(shadow, 0.5).fillRect(p.x + 1, p.y, p.size, p.size);
-      rg.fillStyle(ropeCol, 1).fillRect(p.x, p.y, p.size, p.size);
-    }
-  }
-
-  /** Rain rings on the lake: a fixed set of slots that each bloom and fade, in a new spot every round (no state). */
-  private drawRainRipples(g: Phaser.GameObjects.Graphics, color: number, lightLevel: number, still: number): void {
-    const t = this.elapsed / 1000;
-    const span = SHORE_Y - FAR_SHORE_Y - 40;
-    for (let i = 0; i < 16; i++) {
-      const len = 1.5 + hash01(i * 2.3) * 0.9;
-      const u = t / len + hash01(i * 5.1);
-      const cyc = Math.floor(u);
-      const p = u - cyc;
-      const depth = Math.pow(hash01(i * 9.7 + cyc * 3.3), 0.8);
-      const x = 8 + hash01(i * 1.9 + cyc * 7.7 + 4) * (W - 16);
-      const y = FAR_SHORE_Y + 12 + depth * span;
-      const k = 0.5 + depth * 0.8;
-      if (this.loc.background === 'river' && !onOpenWater(Math.round(x), Math.round(y), 8)) continue;
-      if (this.loc.background === 'quarry' && !onQuarryWater(Math.round(x), Math.round(y), 8)) continue;
-      pixelEllipse(g, Math.round(x), Math.round(y), (1 + p * 5) * k, (0.5 + p * 1.6) * k, color, (1 - p) * 0.95 * Math.max(0.5, lightLevel) * still);
-    }
-  }
-
-  /** Weather over the lake (slice 23b): falling rain streaks, and the morning fog that thins out by 10:00. Both are skipped by the eerie night. */
-  private drawWeather(look: DayLook): void {
-    const id = this.weatherId();
-    const rg = this.weatherFxG;
-    const fg = this.fogFx;
-    rg.clear();
-    fg.clear();
-    const t = this.elapsed / 1000;
-    const calmLeft = 1 - this.eerieCalm;
-    const rainVis = this.weatherVis('rain');
-    const fogVis = this.weatherVis('fog');
-    if (!id && this.weatherBlend >= 1) return;
-    if (rainVis > 0) {
-      const color = multiply(0xcfe3f2, look.worldTint);
-      rg.fillStyle(color, 0.65 * calmLeft * rainVis);
-      for (let i = 0; i < 70; i++) {
-        const speed = 230 + hash01(i * 3.7) * 110;
-        const y = ((t * speed + hash01(i * 7.7) * (H + 30)) % (H + 30)) - 12;
-        const x = Math.round(hash01(i * 2.9) * (W + 20) - y * 0.12);
-        rg.fillRect(x, Math.round(y), 1, 3);
-        rg.fillRect(x - 1, Math.round(y) + 3, 1, 2);
-      }
-    }
-    if (fogVis > 0) {
-      // Full until 08:30, thinning to a mist by 10:00 that stays all the fog hour; a faint mist by night (balance A2); hidden in the Pale One's window.
-      const strength = fogStrength(this.clock.minute) * Math.max(0.4, daylight(this.clock.minute)) * calmLeft * fogVis;
-      if (strength < 0.01) return;
-      const top = FAR_SHORE_Y - 52;
-      const bands = 24;
-      const bandH = Math.ceil((SHORE_Y - top) / bands);
-      const color = multiply(0xf4f7f8, look.worldTint);
-      for (let i = 0; i < bands; i++) {
-        const u = i / (bands - 1);
-        // Thickest over the far bank (it fades in over the first bands so there is no hard top edge), thinner toward the near water,
-        // but still a clear milk over the whole lake (balance A2: the old one was too faint to see against the grey-blue water).
-        const a = 1.0 * strength * Math.min(1, 0.35 + u * 6) * (1 - 0.45 * u);
-        fg.fillStyle(color, a).fillRect(0, top + i * bandH, W, bandH);
-      }
-      // A few slow wisps on top.
-      for (let i = 0; i < 6; i++) {
-        const w = 90 + hash01(i * 4.1) * 80;
-        const x = ((hash01(i * 1.3) * (W + w) + t * (3 + (i % 3) * 2)) % (W + w)) - w;
-        const y = FAR_SHORE_Y + 8 + hash01(i * 8.9) * (SHORE_Y - FAR_SHORE_Y - 90);
-        fg.fillStyle(color, 0.28 * strength).fillRect(Math.round(x), Math.round(y), Math.round(w), 7);
-      }
-    }
-  }
-
-  /** The sickly green wash over the water: faint in the Pale One's window, stronger (and slowly pulsing) while it fights. */
-  private drawEerie(): void {
-    const g = this.eerieFx;
-    g.clear();
-    // The noon window: the whole water a step brighter (a pale wash, a touch livelier in the middle of the day).
-    if (this.noonK > 0.004) g.fillStyle(0xffffff, noonLook(this.noonK).brighten).fillRect(0, FAR_SHORE_Y, W, SHORE_Y - FAR_SHORE_Y + 4);
-    if (this.eerieTint < 0.004) return;
-    const pulse = 1 + 0.12 * Math.sin(this.elapsed / 900);
-    g.fillStyle(EERIE_GREEN, Math.min(1, this.eerieTint * pulse)).fillRect(0, FAR_SHORE_Y, W, SHORE_Y - FAR_SHORE_Y + 4);
-  }
-
-  private drawPosts(look: DayLook): void {
-    const g = this.postFx;
-    g.clear();
-    const t = this.elapsed / 1000;
-    const color = multiply(PAL.foam, look.waterTint);
-    if (this.loc.background === 'quarry') return; // the shelf has no posts to ripple around
-    for (let i = 0; i < POST_BASES.length; i++) {
-      const [x, base] = POST_BASES[i];
-      for (let k = 0; k < 2; k++) {
-        const p = (t * 0.55 + i * 0.27 + k * 0.5) % 1;
-        pixelEllipse(g, x, base, 3 + p * 6, 1 + p * 2, color, (1 - p) * 0.75 * (1 - 0.6 * this.eerieCalm));
-      }
-    }
-  }
-
-  private drawFireflies(look: DayLook): void {
-    const g = this.fireflies;
-    g.clear();
-    if (look.fireflyAlpha < 0.03) return;
-    const t = this.elapsed / 1000;
-    for (const f of this.flies) {
-      const blink = Math.pow(Math.max(0, Math.sin(t * f.blink + f.phase)), 0.6);
-      const a = look.fireflyAlpha * blink;
-      if (a < 0.05) continue;
-      const x = Math.round(f.x + Math.sin(t * f.sx + f.phase) * f.ax);
-      const y = Math.round(f.y + Math.sin(t * f.sy + f.phase * 2) * f.ay);
-      g.fillStyle(PAL.fireflyGlow, a * 0.18).fillRect(x - 2, y - 2, 5, 5);
-      g.fillStyle(PAL.fireflyGlow, a * 0.4).fillRect(x - 1, y - 1, 3, 3);
-      g.fillStyle(PAL.firefly, a).fillRect(x, y, 2, 2);
-    }
   }
 
   /** The last catch was a sight catch (slice 35c); the checklist of 35d and the Glass pike of 35e read it. */
