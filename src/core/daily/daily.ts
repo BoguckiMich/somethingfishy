@@ -111,6 +111,6 @@ export function openBox(player: PlayerState, today: string, rng: Rng): { player:
 /** The line under the streak squares (slice 22b): what the next day in a row brings, or (day 5) that a new round starts tomorrow. */
 export function tierHint(tier: number): string {
   if (tier >= DAILY_BOX.maxTier) return BAIT_BOX_TEXT.topHint;
-  if (tier < DAILY_BOX.glow.minTier) return `${tier + 1} days in a row: a chance of glow bait`;
-  return `${tier + 1} days in a row: a bigger box`;
+  if (tier < DAILY_BOX.glow.minTier) return `Tomorrow, day ${tier + 1}: a chance of glow bait`;
+  return `Tomorrow, day ${tier + 1}: a bigger box`;
 }

@@ -192,8 +192,8 @@ describe('openBox', () => {
 
 describe('tierHint', () => {
   it('says what the next day brings', () => {
-    expect(tierHint(1)).toBe('2 days in a row: a chance of glow bait');
-    expect(tierHint(3)).toBe('4 days in a row: a bigger box');
+    expect(tierHint(1)).toBe('Tomorrow, day 2: a chance of glow bait');
+    expect(tierHint(3)).toBe('Tomorrow, day 4: a bigger box');
     expect(tierHint(DAILY_BOX.maxTier)).toBe('Day 5: the big box. Tomorrow a new round starts.');
   });
 });
