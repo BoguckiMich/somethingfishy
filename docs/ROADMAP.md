@@ -92,7 +92,7 @@ M ≤ 1 week.
 - Small ones: error-log timestamp clamp, `freeWormsIfStuck` ignores dishes/lures, ShadowView negative-x wrap,
   update-toast double tap, save-code input size cap.
 
-**A2 · Story compass (S-M).** Alex's feedback, highest value per hour for her.
+**A2 · Story compass (S-M). Done 2026-11-30 as slice 42** (with the bait box in rounds of five, a bug the user found). Alex's feedback, highest value per hour for her.
 - The Story tab shows **what comes next**: the next chapter's place and a soft hint of its trigger, written as
   a W.-style line, not a checklist ("Something waits at Quiet Lake after dark", "Finish another bundle at the
   river", "The quarry is quiet at noon"). Data: `storyMilestones` + chapter order already know this.
