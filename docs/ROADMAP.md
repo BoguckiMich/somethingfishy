@@ -104,7 +104,7 @@ M ≤ 1 week.
   sandwiches, "the road continues").
 - No change to the per-day cap.
 
-**A3 · LakeScene pure moves (S-M).** Move out the 40+ dev URL flags (`DevFlags`), camp drawing
+**A3 · LakeScene pure moves (S-M). Done 2026-11-30 as slice 43** (LakeScene 5,026 → 4,305 lines; 20 screenshots pixel-identical before/after). Move out the 40+ dev URL flags (`DevFlags`), camp drawing
 (`CampRenderer`) and weather drawing (`WeatherRenderer`) with no behaviour change. Makes A1-B3 cheaper and safer.
 
 ### Phase B · Ready for strangers (M3)
