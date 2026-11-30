@@ -33,10 +33,13 @@ describe('tierFor', () => {
   it('starts at 1', () => {
     expect(tierFor(newDaily(), '2026-11-23')).toBe(1);
   });
-  it('goes up one tier for a consecutive day and caps at 5', () => {
+  it('goes up one tier for a consecutive day, up to 5', () => {
     expect(tierFor(d('2026-11-22', 1), '2026-11-23')).toBe(2);
     expect(tierFor(d('2026-11-22', 4), '2026-11-23')).toBe(5);
-    expect(tierFor(d('2026-11-22', 5), '2026-11-23')).toBe(5);
+  });
+  it('the day after a tier-5 box starts a new round at 1', () => {
+    expect(tierFor(d('2026-11-22', 5), '2026-11-23')).toBe(1);
+    expect(tierFor(d('2026-12-31', 5), '2027-01-01')).toBe(1);
   });
   it('works across a month and a year boundary', () => {
     expect(tierFor(d('2026-12-31', 2), '2027-01-01')).toBe(3);
@@ -49,7 +52,7 @@ describe('tierFor', () => {
   });
   it('repairs an odd stored tier', () => {
     expect(tierFor(d('2026-11-22', 0), '2026-11-23')).toBe(2);
-    expect(tierFor(d('2026-11-22', 99), '2026-11-23')).toBe(5);
+    expect(tierFor(d('2026-11-22', 99), '2026-11-23')).toBe(1); // clamped to 5, so a new round
   });
 });
 
@@ -103,10 +106,40 @@ describe('rollContents', () => {
     expect(rollContents(5, seq(0.5, 0.99999, 0, 0.99999))).toMatchObject({ worms: 20, coins: 80 });
     expect(rollContents(5, seq(0.01, 0.99999, 0, 0.99999))).toMatchObject({ worms: 60, coins: 240, lucky: true });
   });
+  it('the top tier always holds 2-3 glow bait, on top of a rolled glow', () => {
+    // luck, worms, coin chance, coins, glow roll (miss), pack roll (miss), top glow
+    const miss = rollContents(5, seq(0.5, 0, 0, 0, 0.99, 0.99, 0));
+    expect(miss.baits).toEqual({ glow: DAILY_BOX.topGlow.min });
+    const high = rollContents(5, seq(0.5, 0, 0, 0, 0.99, 0.99, 0.99999));
+    expect(high.baits).toEqual({ glow: DAILY_BOX.topGlow.max });
+    // a rolled glow (hit, amount 1) stays and the guarantee is added: 1 + 2
+    const both = rollContents(5, seq(0.5, 0, 0, 0, 0, 0, 0.99, 0));
+    expect(both.baits.glow).toBe(3);
+    const rng = seededRng(5);
+    for (let i = 0; i < 300; i++) expect(rollContents(5, rng).baits.glow ?? 0).toBeGreaterThanOrEqual(2);
+  });
+  it('tiers 1-4 get no guaranteed glow bait', () => {
+    expect(rollContents(1, seq(0.5, 0, 0, 0, 0.99, 0.99)).baits).toEqual({});
+    expect(rollContents(4, seq(0.5, 0, 0, 0, 0.99, 0.99)).baits).toEqual({});
+  });
   it('rounds to whole numbers at a middle tier', () => {
     const c = rollContents(2, seq(0.5, 0.2, 0, 0.2)); // x1.25
     expect(Number.isInteger(c.worms)).toBe(true);
     expect(Number.isInteger(c.coins)).toBe(true);
+  });
+});
+
+describe('openBox rounds', () => {
+  it('a tier-5 box is followed by a new round, and an old save at 5 restarts', () => {
+    const p = { ...newPlayer(), daily: { lastBoxDate: '2026-11-22', streakTier: 5 } };
+    const r = openBox(p, '2026-11-23', seq(0.5, 0, 0, 0));
+    expect(r.contents!.tier).toBe(1);
+    expect(r.player.daily).toEqual({ lastBoxDate: '2026-11-23', streakTier: 1 });
+    expect(r.contents!.baits).toEqual({});
+  });
+  it('a gap after tier 5 still only drops one tier', () => {
+    const p = { ...newPlayer(), daily: { lastBoxDate: '2026-11-20', streakTier: 5 } };
+    expect(openBox(p, '2026-11-23', seq(0.5, 0, 0, 0)).contents!.tier).toBe(4);
   });
 });
 
@@ -137,7 +170,7 @@ describe('openBox', () => {
     expect(back.contents).toBeNull();
     expect(back.player.daily).toEqual({ lastBoxDate: '2026-11-23', streakTier: 1 });
   });
-  it('builds a streak over consecutive days, then loses one tier after a gap', () => {
+  it('builds a streak over consecutive days, then drops a tier after a gap (never below 1)', () => {
     let p = newPlayer();
     const tiers: number[] = [];
     for (const day of ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29']) {
@@ -145,10 +178,10 @@ describe('openBox', () => {
       tiers.push(r.contents!.tier);
       p = r.player;
     }
-    expect(tiers).toEqual([1, 2, 3, 4, 5, 5, 5]);
+    expect(tiers).toEqual([1, 2, 3, 4, 5, 1, 2]);
     const after = openBox(p, '2026-12-05', rng());
-    expect(after.contents!.tier).toBe(4);
-    expect(after.player.daily).toEqual({ lastBoxDate: '2026-12-05', streakTier: 4 });
+    expect(after.contents!.tier).toBe(1);
+    expect(after.player.daily).toEqual({ lastBoxDate: '2026-12-05', streakTier: 1 });
   });
   it('works on an old player without a daily field', () => {
     const { daily: _daily, ...old } = newPlayer();
@@ -161,6 +194,6 @@ describe('tierHint', () => {
   it('says what the next day brings', () => {
     expect(tierHint(1)).toBe('2 days in a row: a chance of glow bait');
     expect(tierHint(3)).toBe('4 days in a row: a bigger box');
-    expect(tierHint(DAILY_BOX.maxTier)).toBe('Top tier: the biggest box');
+    expect(tierHint(DAILY_BOX.maxTier)).toBe('Day 5: the big box. Tomorrow a new round starts.');
   });
 });

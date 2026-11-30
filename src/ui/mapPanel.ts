@@ -4,6 +4,7 @@ import type { NapStatus } from '../core/carMap';
 import { MAP_PLACES, MAP_SIZE } from '../core/data/locations';
 import { FS, LINE } from '../font';
 import { tr } from '../i18n/en';
+import { SEA_PIER_TEXT } from '../i18n/storyCompass.en';
 import { COLORS, el, openPanel, woodButton, type PanelHandle } from './panel';
 
 /** A sprite as a canvas the map canvas can draw from. */
@@ -61,7 +62,7 @@ export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle
       return isOpen(MAP_PLACES.find((q) => q.id === 'river-bend')!) ? `Past the River bend, behind a gate. Finish the River bend checklist (${opts.river.done}/${opts.river.total})` : p.blurb;
     }
     // The quarry checklist is done (O7): the Sea pier stays "coming soon", but Pajkel is looking into it.
-    if (p.id === 'sea-pier' && quarryDone) return `${p.blurb} ${tr('{companion} is checking the tide tables.')}`;
+    if (p.id === 'sea-pier' && quarryDone) return `${p.blurb} ${tr('{companion} is checking the tide tables.')} ${SEA_PIER_TEXT.blurbEnd}`;
     return p.blurb;
   };
   let selected: string = opts.select && MAP_PLACES.some((p) => p.id === opts.select) ? opts.select : opts.current;
@@ -143,7 +144,7 @@ export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle
         el(
           'div',
           `font-size:${FS.body}px;line-height:${LINE};color:${isOpen(place) ? COLORS.cream : COLORS.amber}`,
-          place.id === opts.current ? 'You are here' : isOpen(place) ? 'Open' : 'Coming soon',
+          place.id === opts.current ? 'You are here' : isOpen(place) ? 'Open' : place.id === 'sea-pier' && quarryDone ? SEA_PIER_TEXT.status : 'Coming soon',
         ),
         el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream};margin-top:2px`, blurbOf(place)),
       );

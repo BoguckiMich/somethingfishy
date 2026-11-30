@@ -1,3 +1,5 @@
+import { COMPASS_STORY_LINES } from '../../i18n/storyCompass.en';
+
 /**
  * Story chapters (GAME_DESIGN section 3, slice 21). Texts are copied from docs/STORY.md section 3
  * (bottle <= 90 characters, bubble <= 40, card lines <= ~38). The rules live in core/story/; the
@@ -56,6 +58,8 @@ export interface ChapterDef {
 }
 
 export const STORY_LINES: Record<string, string> = {
+  // Slice 42: the "enough for today" line and the reactions to R5 and O6 (strings in i18n/storyCompass.en.ts).
+  ...COMPASS_STORY_LINES,
   q1: 'A pen pal! Ask if they have snacks.',
   q2a: 'HEY. That was MY sandwich.',
   q2b: "...I know it's you, duck.",
@@ -128,7 +132,7 @@ export const CHAPTERS: Record<string, readonly ChapterDef[]> = {
       after: [],
     },
     { id: 'R4', place: 'river-bend', kind: 'duckWorm', after: ['r4a', 'r4b'] },
-    { id: 'R5', place: 'river-bend', kind: 'bottle', text: "Odd fish aren't really fish. They're dreams that swam too far from the one dreaming. — W.", after: [] },
+    { id: 'R5', place: 'river-bend', kind: 'bottle', text: "Odd fish aren't really fish. They're dreams that swam too far from the one dreaming. — W.", after: ['r5'] },
     {
       id: 'R6',
       place: 'river-bend',
@@ -157,7 +161,7 @@ export const CHAPTERS: Record<string, readonly ChapterDef[]> = {
     { id: 'O4', place: 'old-quarry', kind: 'ring', after: [] },
     // O5: the night eye, or (day, or no kit) a sealed bottle; the bubble is only said for the night version.
     { id: 'O5', place: 'old-quarry', kind: 'eye', text: "That extra star in the lake? It's an eye. It's asleep. Mostly. Don't worry. — W.", after: [] },
-    { id: 'O6', place: 'old-quarry', kind: 'bottle', text: "It isn't hungry or angry. It's lonely. Also: the note signed 'The Lake' wasn't me. — W.", after: [] },
+    { id: 'O6', place: 'old-quarry', kind: 'bottle', text: "It isn't hungry or angry. It's lonely. Also: the note signed 'The Lake' wasn't me. — W.", after: ['o6'] },
     {
       id: 'O7',
       place: 'old-quarry',

@@ -13,6 +13,8 @@ export const DAILY_BOX = {
   topTierMultiplier: 2,
   /** Slice 15c, tier 2 and up: a chance of 1-3 glow bait (25% at tier 2, rising linearly to the top tier's value). */
   glow: { minTier: 2, chanceAtMinTier: 0.25, chanceAtMaxTier: 0.6, min: 1, max: 3 },
+  /** The top-tier box always holds this many glow bait on top (slice 42). */
+  topGlow: { min: 2, max: 3 },
   /** A small chance of a shop bait pack on top (any tier): 3-5 corn / maggots / fish strip. */
   pack: { chance: 0.15, min: 3, max: 5 },
 } as const;
