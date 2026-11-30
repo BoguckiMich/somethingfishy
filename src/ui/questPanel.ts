@@ -18,6 +18,8 @@ import { weeklyCard } from './weeklyCard';
 import { unknownHints } from '../core/rare';
 import { locationOf } from '../core/place';
 import { EN, tr } from '../i18n/en';
+import { COMPASS_TEXT } from '../i18n/storyCompass.en';
+import { compassLine, type CompassRow } from '../core/story/compass';
 
 /** What the quest panel needs: the player (read and written back) and today's date. */
 export interface QuestStore extends PlayerStore {
@@ -29,6 +31,8 @@ export interface QuestStore extends PlayerStore {
   checklist(): { done: number; total: number };
   /** The road to the river is fixed (the checklist is done): the last journal page. */
   roadFixed(): boolean;
+  /** The story compass rows (slice 42): the next chapter per reachable place, the current place first. */
+  compass(): CompassRow[];
   /** The names the thoughts are signed with. */
   names(): { alex: string; paj: string };
 }
@@ -98,6 +102,21 @@ function journalRow(e: JournalEntry, names: { alex: string; paj: string }): HTML
   return row;
 }
 
+/** "What's next" (slice 42): one compact row per reachable place, above the journal pages. Readable cream text, never the dim colour. */
+function compassBlock(rows: readonly CompassRow[]): HTMLElement {
+  const box = el('div', `margin:2px 0 8px;padding:6px 8px;border:2px solid ${COLORS.woodLight};background:${COLORS.outline}`);
+  box.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.gold}`, COMPASS_TEXT.title));
+  rows.forEach((r, i) => {
+    const row = el('div', `padding:4px 0;${i > 0 ? `border-top:1px solid ${COLORS.woodLight}` : ''}`);
+    row.append(
+      el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.text}`, locationById(r.place).name),
+      el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream}`, tr(compassLine(r, (id) => locationById(id).name))),
+    );
+    box.append(row);
+  });
+  return box;
+}
+
 /** The notice board: Quests (today's quests with progress, Claim (gold) and the one free Reroll (wood)) and Story (the journal, slice 22d). */
 export function showQuestPanel(store: QuestStore, onClose: () => void, startTab: NoticeTab = 'quests'): PanelHandle {
   let tab: NoticeTab = startTab;
@@ -130,6 +149,8 @@ export function showQuestPanel(store: QuestStore, onClose: () => void, startTab:
       pinned.append(tabs);
       if (tab === 'story') {
         const entries = journalEntries(storyOf(store.get()), road);
+        const compass = store.compass();
+        if (compass.length > 0) body.append(compassBlock(compass));
         if (entries.length === 0) {
           body.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream};padding:6px 0`, tr(EN.noPagesYet)));
           return;

@@ -5,6 +5,9 @@ import { boxAvailable, dailyOf, openBox, tierFor } from '../core/daily/daily';
 import { showBaitBoxCard } from '../ui/baitBoxCard';
 import { openRigPicker } from '../ui/baitPicker';
 import { showQuestPanel, type NoticeTab } from '../ui/questPanel';
+import { addDays } from '../core/daily/dates';
+import { capLineDue, markCapSaid, storyCompass, type CompassRow } from '../core/story/compass';
+import { COMPASS_STORY_LINES } from '../i18n/storyCompass.en';
 import { showChecklistPanel, showRoadFixedCard } from '../ui/checklistPanel';
 import { allButPetrol, allDone as checklistAllDone, bundleTotal, checklistRewardText, doneCount as checklistDone, fittingSlots, totalOf, withBundlesDone } from '../core/checklist/checklist';
 import { showBottleCard, showChapterCard, showStoryCard } from '../ui/bottleCard';
@@ -14,7 +17,7 @@ import { FOSSIL_LINES } from '../core/data/pajkelLines';
 import { FOSSILS } from '../core/data/fossils';
 import { StoryView } from './StoryView';
 import { CHAPTERS, FERRYMAN_BEAT, IRONJAW_BEAT, PALE_BEAT, STORY_TUNING, type ChapterDef } from '../core/data/story';
-import { blinkIsNight, blinkLines, eyeLines, recordQuarryCatch, recordQuarryVisit, rollQuarryGlint, storyFactsFor, chapterById, chaptersOf, chapterWaits, q7Lines, lineText, ferrymanBeatDue, ironjawBeatDue, markFerrymanSeen, markIronjawSeen, markPaleSeen, markSecondBlink, markSeen, secondBlinkDue, nextLine, paleBeatDue, queueLines, recordMilestones, recordRiverCatch, recordRiverVisit, storyMilestones, storyOf, todaysChapter, isNightVisit, withFlag } from '../core/story/story';
+import { blinkIsNight, blinkLines, eyeLines, recordQuarryCatch, recordQuarryVisit, rollQuarryGlint, storyFactsFor, chapterById, chaptersOf, chapterWaits, q7Lines, lineText, ferrymanBeatDue, ironjawBeatDue, markFerrymanSeen, markIronjawSeen, markPaleSeen, markSecondBlink, markSeen, secondBlinkDue, nextLine, paleBeatDue, queueLines, recordMilestones, recordRiverCatch, recordRiverVisit, storyMilestones, storyOf, todaysChapter, isNightVisit, withFlag, type StoryState } from '../core/story/story';
 import { boatNote, claimBoat, claimStar, inHourWindow, momentClockRunning, newScheduler, openBottle, pickMoment, tickScheduler, type Scheduler } from '../core/moments/moments';
 import { MOMENT_KINDS, type MomentKind } from '../core/data/moments';
 import { MomentsView } from './MomentsView';
@@ -352,6 +355,21 @@ const ARRIVE_MS = 1100;
 const ARRIVE_CLEAR_MS = 800;
 
 /** Lake screen: the angler on the dock, casting a float into the lake. */
+/** Dev flag ?seen: a comma list of chapter ids and ranges (`Q1-Q7`); the last `today` of them are dated today, the others long ago. */
+function devSeen(s: StoryState, spec: string, today: number, date: string): StoryState {
+  const list = Object.values(CHAPTERS).flat().map((c) => c.id);
+  const ids: string[] = [];
+  for (const part of spec.split(',')) {
+    const [a, b] = part.trim().toUpperCase().split('-');
+    const from = list.indexOf(a);
+    const to = b === undefined ? from : list.indexOf(b);
+    if (from >= 0 && to >= from) ids.push(...list.slice(from, to + 1));
+  }
+  const done = { ...s.done };
+  ids.forEach((id, i) => (done[id] = i >= ids.length - today ? date : `2026-10-${String(Math.min(28, i + 1)).padStart(2, '0')}`));
+  return { ...s, done };
+}
+
 const ALL_MILESTONES: Record<string, boolean> = Object.fromEntries(Object.values(CHAPTERS).flat().map((c) => [c.id, true]));
 
 export class LakeScene extends Phaser.Scene {
@@ -912,10 +930,15 @@ export class LakeScene extends Phaser.Scene {
       }
     }
     this.milestonesAll = params.get('milestones') === 'all';
+    // Dev-only (slice 42): ?boxtier=N pretends yesterday's bait box was tier N, so today's is tier N+1 (N=5 starts a new round); ?debug=box opens the card.
+    if (params.has('boxtier')) this.setPlayer({ ...this.player, daily: { lastBoxDate: addDays(this.today, -1), streakTier: Math.max(0, Math.min(5, Math.floor(Number(params.get('boxtier')) || 0))) } });
+    // Dev-only (slice 42): ?seen=Q1-Q7,R1-R2 marks those chapters seen (long ago); &seentoday=N dates the last N of them today, so today's cap can be reached.
+    const seenParam = params.get('seen');
+    if (seenParam !== null) this.setPlayer({ ...this.player, story: devSeen(storyOf(this.player), seenParam, Math.max(0, Math.floor(Number(params.get('seentoday')) || 0)), this.today) });
     // Dev-only: ?q4day=1 marks Q4 as already told by day (today, no night version), so the second-chance blink can play.
     const q4day = params.get('q4day') === '1';
     if (q4day) this.setPlayer({ ...this.player, story: markSeen(storyOf(this.player), 'Q4', this.today, blinkLines(false)) });
-    this.storyOn = !this.sandbox || storyParam !== null || this.milestonesAll || q4day;
+    this.storyOn = !this.sandbox || storyParam !== null || this.milestonesAll || q4day || seenParam !== null;
     // Dev-only: ?journal=all marks every chapter seen (the night Q4, the Pale One and the road fixed) so the Story tab is full;
     // with `&looked=1` the dot is already read. Nothing is queued, so Pajkel stays quiet.
     if (params.get('journal') === 'all') {
@@ -1732,7 +1755,19 @@ export class LakeScene extends Phaser.Scene {
   /** Today's chapter at this place: the dev flag, else the pure date rule (only when the story is on). */
   private nextChapter(): ChapterDef | null {
     if (!this.storyOn || this.loc.storyPlaceId === null) return null;
-    return this.storyDev ?? todaysChapter(storyOf(this.player), this.today, this.loc.storyPlaceId, this.milestonesAll ? ALL_MILESTONES : storyMilestones(this.player), this.checklistCatchUp());
+    return this.storyDev ?? todaysChapter(storyOf(this.player), this.today, this.loc.storyPlaceId, this.currentMilestones(), this.checklistCatchUp());
+  }
+
+  /** Which chapter milestones are met (all of them with the dev flag ?milestones=all). */
+  private currentMilestones(): Record<string, boolean> {
+    return this.milestonesAll ? ALL_MILESTONES : storyMilestones(this.player);
+  }
+
+  /** The story compass for the notice board's Story tab (slice 42): the places she can reach, where she stands first. */
+  private compassRows(): CompassRow[] {
+    const riverDone = this.travelAny || this.journalAll || checklistAllDone(this.player, 'river-bend');
+    const open = openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, riverDone);
+    return storyCompass(storyOf(this.player), this.currentMilestones(), this.today, this.loc.storyPlaceId ?? this.loc.id, this.checklistCatchUp(), open);
   }
 
   /** A chapter is due or being told: random moments wait. */
@@ -1852,6 +1887,11 @@ export class LakeScene extends Phaser.Scene {
       if (next) {
         this.setPlayer({ ...this.player, story: next.story });
         this.companions.say(next.text);
+        this.storyLineMs = STORY_TUNING.lineGapMs.min + Math.random() * (STORY_TUNING.lineGapMs.max - STORY_TUNING.lineGapMs.min);
+      } else if (this.storyOn && !this.storyRun && !this.storyDev && this.story.kind === null && this.pajCanSpeak() && this.loc.storyPlaceId !== null && capLineDue(storyOf(this.player), this.currentMilestones(), this.today, this.loc.storyPlaceId, this.checklistCatchUp())) {
+        // The next chapter is ready but today's cap is reached: Pajkel says why not now, once per real date (slice 42).
+        this.setPlayer({ ...this.player, story: markCapSaid(storyOf(this.player), this.today) });
+        this.companions.say(tr(COMPASS_STORY_LINES.capToday));
         this.storyLineMs = STORY_TUNING.lineGapMs.min + Math.random() * (STORY_TUNING.lineGapMs.max - STORY_TUNING.lineGapMs.min);
       }
     }
@@ -2352,6 +2392,10 @@ export class LakeScene extends Phaser.Scene {
       this.openNapCard();
       return;
     }
+    if (dbg === 'box') {
+      this.openBaitBox();
+      return;
+    }
     if (dbg === 'map') {
       this.openMap();
       return;
@@ -2675,6 +2719,7 @@ export class LakeScene extends Phaser.Scene {
         openChecklist: () => this.openChecklist(),
         checklist: () => ({ done: checklistDone(this.player, this.loc.checklistId ?? undefined), total: totalOf(this.loc.checklistId ?? undefined) }),
         roadFixed: () => this.roadFixed(),
+        compass: () => this.compassRows(),
         names: () => ({ alex: this.profile.player, paj: this.profile.companion }),
       },
       () => {

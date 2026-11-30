@@ -1,3 +1,4 @@
+import { BAIT_BOX_TEXT } from '../i18n/storyCompass.en';
 import { FS, LINE } from '../font';
 import { DAILY_BOX } from '../core/data/daily';
 import { tierHint, type BoxContents } from '../core/daily/daily';
@@ -7,10 +8,10 @@ import { shopIconSprite } from '../art/shopIconArt';
 import { spriteCanvas } from './spriteCanvas';
 import { COLORS, el, openPanel, woodButton, type PanelHandle } from './panel';
 
-/** Five pips, the first `filled` of them gold: the "Day-in-a-row" streak tier. */
+/** Five pips, the first `filled` of them gold: the day of the round ("Day N of 5"). */
 function streakRow(tier: number): HTMLElement {
   const row = el('div', 'display:flex;align-items:center;gap:8px;margin-top:10px');
-  row.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream}`, `Days in a row: ${tier}`));
+  row.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream}`, BAIT_BOX_TEXT.day.replace('{n}', String(tier)).replace('{max}', String(DAILY_BOX.maxTier))));
   const pips = el('div', 'display:flex;gap:4px;margin-left:auto');
   for (let i = 1; i <= DAILY_BOX.maxTier; i++) {
     const on = i <= tier;

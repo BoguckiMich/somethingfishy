@@ -62,6 +62,8 @@ export interface StoryState {
   q7Late?: boolean;
   /** O5 was told as the night eye (the journal's version); missing = the day bottle. */
   eyeNight?: boolean;
+  /** The date Pajkel last said "enough for today" (slice 42), so it is said once per real date. */
+  capSaid?: string;
   /** How many journal pages she had seen when she last opened the Story tab (the dot). */
   looked?: number;
 }
@@ -372,6 +374,7 @@ export function normalizeStory(v: unknown): StoryState {
   if (o.blinkLater === true && has(done, 'Q4')) out.blinkLater = true;
   if (o.q7Late === true && has(done, 'Q7')) out.q7Late = true;
   if (o.eyeNight === true && has(done, 'O5')) out.eyeNight = true;
+  if (isValidDate(o.capSaid)) out.capSaid = o.capSaid;
   if (typeof o.looked === 'number' && Number.isFinite(o.looked) && o.looked >= 1) out.looked = Math.min(Math.floor(o.looked), maxJournalPages());
   return out;
 }
