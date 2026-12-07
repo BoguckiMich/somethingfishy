@@ -203,7 +203,8 @@ function detail(s: Species, log: FishLog, onBack: () => void, spinRod = false, s
     el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.gold}`, `Record: ${formatCatchSize(entry.bestLengthCm, entry.bestWeightG)}`),
     ...[starRow(bestStar(log, s), 2)].filter((x): x is HTMLCanvasElement => !!x),
     ...[masteryLine(s, log)].filter((x): x is HTMLElement => !!x),
-    el('div', `font-size:${FS.body}px;color:${COLORS.cream}`, `Caught x${entry.count}`),
+    // "Caught xN" only where the mastery line does not already say "n/25 caught".
+    ...(canMaster(s) && !masteryProgress(log, s).mastered && entry.count < masteryProgress(log, s).need ? [] : [el('div', `font-size:${FS.body}px;color:${COLORS.cream}`, `Caught x${entry.count}`)]),
     el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.text}`, s.fact),
     // A line a chapter added (slice 35d: the Pale One's page after O3).
     ...storyFacts.map((f) => el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.gold}`, f)),
