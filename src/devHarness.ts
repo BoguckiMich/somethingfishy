@@ -30,6 +30,9 @@ export function installHarness(game: Phaser.Game): void {
         left -= dt;
         now += dt;
         scene.sys.step(now, dt); // PRE_UPDATE/UPDATE events (input plugin, tweens, time) then scene.update
+        // The glasshouse (slice 47) runs over the lake: its tweens and timers advance too while it is open.
+        const gh = game.scene.getScene('Glasshouse');
+        if (gh?.sys.isActive()) gh.sys.step(now, dt);
       }
       draw();
     },

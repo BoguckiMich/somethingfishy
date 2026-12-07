@@ -78,6 +78,10 @@ import { checkFeed, feedDog, fedToday } from '../core/feeding';
 import { shoreHitBoxes } from '../art/hitBoxes';
 import { catchJingle } from '../core/catchSound';
 import { hasCamp } from '../core/camp';
+import { gardenCalls } from '../core/garden';
+import { GH_TEX, createGlasshouseHudTexture } from '../art/glasshouseTextures';
+import { HUD_BUTTON } from '../art/glasshouseLayout';
+import { GLASSHOUSE_SCENE, type GlasshouseLink } from './GlasshouseScene';
 import { FERRYMAN, IRONJAW, NOON_WINDOW, PALE_ONE } from '../core/data/legendary';
 import { eerieLevel, eerieLook, ferryCreak, ferryWindowOpen, noonWindowOpen, type FerryCreak } from '../core/eerie';
 import { slipsAway } from '../core/legendary';
@@ -235,6 +239,8 @@ const WEATHER_FADE_MS = 10000;
  * fetch lawn (PLAY_AREA x 100+, y 500+). Its feet are at the bottom middle; the tap area is a little bigger than the 40 x 34 sprite.
  */
 /** Where the camp items stand (slice 23e): the spots and the reasons are in art/campLayout.ts. */
+/** The glasshouse button (slice 47): top right, a 44 x 44 finger target (art/glasshouseLayout.ts); it is drawn like the bottom bar's buttons. */
+const GLASS_BTN = HUD_BUTTON;
 /** A "Zzz..." from the car lasts this long. */
 const ZZZ_MS = 1500;
 
@@ -315,6 +321,8 @@ export class LakeScene extends Phaser.Scene {
   private bottomBar!: BottomBar;
   private coinLabel!: Phaser.GameObjects.Text;
   private coinIcon!: Phaser.GameObjects.Image;
+  /** The glasshouse button's icon (slice 47). */
+  private glassIcon!: Phaser.GameObjects.Image;
   /** The sun, half sun or moon in front of the clock (slice 22c). */
   private clockIcon!: Phaser.GameObjects.Image;
   /** Today's weather (slice 23b): its icon next to the clock, the rain/wind overlay and the fog. */
@@ -666,6 +674,7 @@ export class LakeScene extends Phaser.Scene {
     }
 
     createTextures(this);
+    createGlasshouseHudTexture(this);
     // Dev-only: ?debug=waiting forces the waiting state at 10 m (screenshots).
     if (dbg === 'waiting') {
       this.state = { kind: 'waiting', distanceM: 10, zone: 'shallow', hooked: { speciesId: 'perch', lengthCm: 20, weightG: 150 }, untilMs: 1e9, nibblesLeft: 0, hadNibble: false };
@@ -803,6 +812,7 @@ export class LakeScene extends Phaser.Scene {
     };
     document.addEventListener('visibilitychange', onVisible);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => document.removeEventListener('visibilitychange', onVisible));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scene.stop(GLASSHOUSE_SCENE));
 
     setHapticsEnabled(sound.current.haptics);
     // A long press on a phone can fire the context menu: keep it off the game.
@@ -836,6 +846,11 @@ export class LakeScene extends Phaser.Scene {
       this.send({ type: 'press', x: pointer.worldX });
     });
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      // The glasshouse is open on top (slice 47): its taps are its own.
+      if (this.panel) {
+        this.swallowUp = false;
+        return;
+      }
       // A press that started on a shore object and never became a charge: released on it, it is the object's action.
       const od = this.objDown;
       this.objDown = null;
@@ -2138,6 +2153,10 @@ export class LakeScene extends Phaser.Scene {
       this.openBaitBox();
       return;
     }
+    if (dbg === 'glasshouse') {
+      this.openGlasshouse();
+      return;
+    }
     if (dbg === 'map') {
       this.openMap();
       return;
@@ -2638,10 +2657,61 @@ export class LakeScene extends Phaser.Scene {
     }
   }
 
+  // ---- The glasshouse (slice 47) -----------------------------------------------------------------
+
+  private glassRect(): Phaser.Geom.Rectangle {
+    return new Phaser.Geom.Rectangle(GLASS_BTN.x, GLASS_BTN.y, GLASS_BTN.w, GLASS_BTN.h);
+  }
+
+  /** The glasshouse opens only while idle, with no panel, drive or fade (like the bottom bar's buttons). */
+  private glasshouseAllowed(): boolean {
+    return this.state.kind === 'idle' && !this.panel && !this.travel && !this.sleepFade;
+  }
+
+  /** The button in the top right corner: shown once she owns the glasshouse, shaded while it cannot open, with a gold dot when a bed is ripe or thirsty. */
+  private drawGlassButton(g: Phaser.GameObjects.Graphics): void {
+    // Hidden in a fight, on the catch card and while spinning: the catch bar and the card use the top right corner then.
+    const own = hasCamp(this.player, 'glasshouse') && this.state.kind !== 'fighting' && this.state.kind !== 'caught' && this.state.kind !== 'spinning';
+    this.glassIcon.setVisible(own);
+    if (!own) return;
+    const on = this.glasshouseAllowed();
+    drawFrame(g, GLASS_BTN.x, GLASS_BTN.y, GLASS_BTN.w, GLASS_BTN.h, 'buttonWood');
+    if (!on) g.fillStyle(PAL.outline, 0.4).fillRect(GLASS_BTN.x + 1, GLASS_BTN.y + 1, GLASS_BTN.w - 2, GLASS_BTN.h - 2);
+    this.glassIcon.setAlpha(on ? 1 : 0.7);
+    if (gardenCalls(this.player, gameMinute(this.clock))) {
+      // A gold dot on the corner, like the Shop button's.
+      const bx = GLASS_BTN.x + GLASS_BTN.w - 9;
+      const by = GLASS_BTN.y - 3;
+      g.fillStyle(PAL.outline).fillRect(bx, by, 12, 12).fillStyle(PAL.gold).fillRect(bx + 1, by + 1, 10, 10).fillStyle(PAL.white, 0.8).fillRect(bx + 2, by + 2, 3, 3);
+    }
+  }
+
+  /** Opens the glasshouse over the lake. The lake keeps running underneath (the game clock too: the crops grow); its input waits behind `this.panel`. */
+  private openGlasshouse(): void {
+    if (!this.glasshouseAllowed()) return;
+    this.swallowUp = false;
+    const link: GlasshouseLink = {
+      get: () => this.player,
+      set: (p) => this.setPlayer(p),
+      now: () => gameMinute(this.clock),
+      minute: () => this.clock.minute,
+      onClose: () => {
+        this.panel = null;
+      },
+    };
+    this.panel = { close: () => this.scene.stop(GLASSHOUSE_SCENE), refresh: () => undefined };
+    this.scene.launch(GLASSHOUSE_SCENE, link);
+  }
+
   /** Taps on the dog, Pajkel or the pencil button are handled here. Returns true when consumed. */
   private handleTap(x: number, y: number): boolean {
     // During the fight and the show-off every press belongs to the fishing state machine.
     if (this.state.kind === 'fighting' || this.state.kind === 'caught' || this.state.kind === 'spinning') return false;
+    // The glasshouse button (slice 47), top right: opens the glasshouse while idle; a tap on it never casts.
+    if (hasCamp(this.player, 'glasshouse') && this.glassRect().contains(x, y)) {
+      if (this.glasshouseAllowed()) this.openGlasshouse();
+      return true;
+    }
     // The bottom bar: its buttons work only while idle, and a tap there never casts.
     if (this.state.kind === 'idle' && this.bottomBar.covers(x, y)) {
       const hit = this.bottomBar.hit(x, y);
@@ -3170,6 +3240,7 @@ export class LakeScene extends Phaser.Scene {
       .setDepth(Z.uiText)
       .setVisible(false);
     this.bottomBar = new BottomBar(this, Z.uiText);
+    this.glassIcon = this.add.image(GLASS_BTN.x + GLASS_BTN.w / 2, GLASS_BTN.y + GLASS_BTN.h / 2, GH_TEX.hud).setScale(2).setDepth(Z.uiText).setVisible(false);
     this.questCue = this.add
       .text(W / 2, 150, 'Quest done!', { fontFamily: FONT, fontSize: `${FS.heading}px`, color: '#ffd35a', stroke: '#241a2e', strokeThickness: 4 })
       .setOrigin(0.5)
@@ -4287,6 +4358,7 @@ export class LakeScene extends Phaser.Scene {
     this.coinIcon.setPosition(Math.round(this.coinLabel.x) + 5, Math.round(this.coinLabel.y + this.coinLabel.height / 2) - 8);
     this.clockIcon.setPosition(Math.round(this.clockLabel.x) + 9, Math.round(this.clockLabel.y + this.clockLabel.height / 2) - Math.floor((9 * CLOCK_ICON_SCALE) / 2));
     this.weatherIcon.setPosition(Math.round(this.clockLabel.x + this.clockLabel.width) - 9 * CLOCK_ICON_SCALE - 14, Math.round(this.clockLabel.y + this.clockLabel.height / 2) - Math.floor((9 * CLOCK_ICON_SCALE) / 2));
+    this.drawGlassButton(g);
     this.bottomBar.draw(g, {
       enabled: this.state.kind === 'idle' && !this.panel,
       bagCount: this.player.bag.length,

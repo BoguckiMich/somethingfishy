@@ -22,7 +22,7 @@ export const CAMP_ITEMS: readonly CampItem[] = [
   { id: 'grill', name: 'Grill', price: 1400, effect: 'Cooks one fish in an hour. Comes with salt & pepper' },
   { id: 'smoker', name: 'Smoker', price: 2600, effect: 'Smokes two fish at once, slowly. Worth more' },
   // The glasshouse (slice 47): no picture at the camp; a button in the top right corner of the lake opens it, at every place.
-  { id: 'glasshouse', name: 'Glasshouse', price: 1500, effect: 'Grow corn and worms. A button opens it, top right' },
+  { id: 'glasshouse', name: 'Glasshouse', price: 1500, effect: 'Grow corn and worms. Opens from a button, top right' },
 ];
 
 export const CAMP_IDS: readonly CampId[] = CAMP_ITEMS.map((c) => c.id);

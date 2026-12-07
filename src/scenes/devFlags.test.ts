@@ -3,6 +3,7 @@ import { NEW_GAME_CLOCK } from '../core/clock';
 import { hasCamp } from '../core/camp';
 import { baitCount, newPlayer, type PlayerState } from '../core/inventory';
 import { isSandbox } from '../core/save';
+import { bedStatus, compostOf, gardenOf, gardenStockOf } from '../core/garden';
 import { devPlayerSteps, devQuestSteps, devSeen, parseDevFlags, type DevEnv } from './devFlags';
 
 const q = (s: string) => parseDevFlags(new URLSearchParams(s));
@@ -123,6 +124,22 @@ describe('devPlayerSteps', () => {
     const k = apply('kitchen=1');
     expect([hasCamp(k, 'grill'), hasCamp(k, 'smoker'), hasCamp(k, 'tent')]).toEqual([true, true, false]);
     expect(k.spices?.salt).toBeGreaterThanOrEqual(5);
+  });
+
+  it('?glasshouse=1 owns the glasshouse with some stock; ?garden= presets every bed (and implies the glasshouse); ?debug=glasshouse owns it too', () => {
+    const g = apply('glasshouse=1');
+    expect(hasCamp(g, 'glasshouse')).toBe(true);
+    expect([gardenStockOf(g, 'seeds'), gardenStockOf(g, 'fertiliser'), compostOf(g)]).toEqual([8, 3, 6]);
+    expect(g.garden).toBeUndefined();
+    for (const [flag, status] of [['ripe', 'ripe'], ['dry', 'dry'], ['empty', 'prep']] as const) {
+      const p = apply(`garden=${flag}`);
+      expect(hasCamp(p, 'glasshouse')).toBe(true);
+      expect(gardenOf(p, 0).beds.every((b) => bedStatus(b) === status)).toBe(true);
+    }
+    expect(new Set(gardenOf(apply('garden=mixed'), 0).beds.map(bedStatus))).toEqual(new Set(['ripe', 'growing', 'dry', 'prep']));
+    expect(hasCamp(apply('debug=glasshouse'), 'glasshouse')).toBe(true);
+    expect(q('garden=nonsense').garden).toBeNull();
+    expect(hasCamp(apply('camp=all'), 'glasshouse')).toBe(true);
   });
 
   it('?cooking=both starts the dishes and empties the bag', () => {

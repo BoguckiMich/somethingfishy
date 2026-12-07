@@ -290,6 +290,8 @@ Slice 42 flags (story compass, bait box rounds): `?seen=Q1-Q7,R1-R3` marks those
 
 Slice 44 flags (i18n): `?lang=pl|en` sets the language for this session over the saved choice, never saved, and does NOT make the run a sandbox (like `?skipnames`); it also shows the Settings "Language" row (otherwise dev builds only until B5 flips `LANGUAGE_SWITCH_PUBLIC` in `src/ui/languageSwitch.ts`).
 
+Slice 47 flags (glasshouse): `?glasshouse=1` owns the glasshouse and tops the garden stock up (8 seeds, 3 fertiliser, 6 compost); the button shows top right of the lake · `?debug=glasshouse` owns it and opens the inside at once · `?garden=ripe|dry|empty|mixed` puts every bed in that state (`mixed` = one ripe corn, one growing and fertilised, one dry, one bare, a growing worm bed) and implies the glasshouse · `?camp=all` includes it. All sandboxed. Screenshots: the harness steps the glasshouse scene too while it is open (`src/devHarness.ts`); tool bar centres are x 44 / 112 / 180 / 248 / 316 at y 618, the button is at (330, 60). Rules: `src/core/garden.ts`, data `src/core/data/garden.ts`, art `src/art/glasshouseArt.ts` + `glasshouseLayout.ts`, scene `src/scenes/GlasshouseScene.ts`.
+
 Any URL parameter except `?skipnames` / `?reset=` / `?lang=` runs the game as a sandbox: the save is neither loaded nor written and a "DEV · not saving" tag shows, so the flags above never touch the real save.
 
 Play-test harness (a tester agent plays headless Edge as a phone: tap/hold/swipe/step/shot/state; dev server + `?harness=1`): see `docs/PLAYTEST_HARNESS.md` and `node scripts/playtest.mjs help`.

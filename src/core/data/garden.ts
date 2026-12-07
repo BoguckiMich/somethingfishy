@@ -17,6 +17,8 @@ export interface PrepStep {
 export interface BedKind {
   id: BedKindId;
   name: string;
+  /** How the glasshouse lays it out: a small `plot` (two to a row) or a wide `box` (a row of its own). */
+  layout: 'plot' | 'box';
   /** Done in order before anything grows: corn is hoed and then sown, the worm bed gets compost. */
   prep: readonly PrepStep[];
   /** The growing stages, each needing one watering; the picture follows them. After the last one the bed is ripe. */
@@ -31,6 +33,7 @@ export const BED_KINDS: readonly BedKind[] = [
   {
     id: 'corn',
     name: 'Corn plot',
+    layout: 'plot',
     prep: [{ tool: 'hoe' }, { tool: 'seeds', use: { item: 'seeds', n: 1 } }],
     // Three growing stages of 8 game hours: one crop is one game day if she waters it each time.
     stages: [
@@ -44,6 +47,7 @@ export const BED_KINDS: readonly BedKind[] = [
   {
     id: 'worms',
     name: 'Worm bed',
+    layout: 'box',
     prep: [{ tool: 'feed', use: { item: 'compost', n: 2 } }],
     // Two stages of 6 game hours: half a game day.
     stages: [

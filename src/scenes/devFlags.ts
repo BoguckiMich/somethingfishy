@@ -14,6 +14,7 @@ import { WEATHER_IDS, type WeatherId } from '../core/data/weather';
 import { allButPetrol, withBundlesDone } from '../core/checklist/checklist';
 import type { GameClock } from '../core/clock';
 import { allCamp } from '../core/camp';
+import { addGardenItem, gardenStockOf, presetGarden, withGarden } from '../core/garden';
 import { allRecipes, allSpices, devDishes, gameMinute, startCooking } from '../core/cooking';
 import type { CookMethod } from '../core/data/kitchen';
 import { addDays } from '../core/daily/dates';
@@ -98,6 +99,10 @@ export interface DevFlags {
   /** `?camp=all` or `?debug=bedrest` */
   readonly campAll: boolean;
   readonly kitchen: boolean;
+  /** `?glasshouse=1`, `?garden=` or `?debug=glasshouse`: she owns the glasshouse (with some seeds, fertiliser and compost). */
+  readonly glasshouse: boolean;
+  /** `?garden=ripe|dry|empty|mixed`: every bed in that state (`mixed` shows one of each). */
+  readonly garden: 'ripe' | 'dry' | 'empty' | 'mixed' | null;
   readonly spicesAll: boolean;
   readonly cooking: 'grill' | 'smoker' | 'both' | null;
   readonly dishes: number | undefined;
@@ -204,6 +209,8 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
     trophiesAll: get('trophies') === 'all',
     campAll: get('camp') === 'all' || debug === 'bedrest',
     kitchen: get('kitchen') === '1',
+    glasshouse: get('glasshouse') === '1' || ['ripe', 'dry', 'empty', 'mixed'].includes(get('garden') ?? '') || debug === 'glasshouse',
+    garden: (['ripe', 'dry', 'empty', 'mixed'] as const).find((g) => g === get('garden')) ?? null,
     spicesAll: get('spices') === 'all',
     cooking: cooking === 'grill' || cooking === 'smoker' || cooking === 'both' ? cooking : null,
     dishes: params.has('dishes') ? Math.max(0, whole(params, 'dishes')) : undefined,
@@ -322,6 +329,13 @@ export function devPlayerSteps(f: DevFlags, env: DevEnv): PlayerStep[] {
   });
   add(f.campAll, (p) => ({ ...p, camp: allCamp() }));
   add(f.kitchen, (p) => ({ ...p, camp: [...new Set([...(p.camp ?? []), 'grill', 'smoker'])], spices: { ...p.spices, salt: Math.max(5, p.spices?.salt ?? 0) } }));
+  // The glasshouse (slice 47): owned with some stock to play with, and every bed in a preset state.
+  add(f.glasshouse, (p) => {
+    let q: PlayerState = { ...p, camp: [...new Set([...(p.camp ?? []), 'glasshouse'])] };
+    for (const [id, n] of [['seeds', 8], ['fertiliser', 3], ['compost', 6]] as const) q = addGardenItem(q, id, Math.max(0, n - gardenStockOf(q, id)));
+    return q;
+  });
+  add(f.garden, (p) => withGarden(p, presetGarden(f.garden!, gameMinute(env.clock))));
   add(f.spicesAll, (p) => allSpices(p));
   add(f.cooking, (p) => {
     let q: PlayerState = { ...p, camp: [...new Set([...(p.camp ?? []), 'grill', 'smoker'])] };
