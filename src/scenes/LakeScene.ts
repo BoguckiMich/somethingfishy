@@ -4059,7 +4059,8 @@ export class LakeScene extends Phaser.Scene {
     const comp = this.companions?.state;
     f.bowlHasFood = comp ? bowlHasFood(comp) : false;
     f.bedOccupied = comp ? inDockBed(comp) : false;
-    f.pajY = comp ? comp.paj.y : 0;
+    // During the weather dance the real Pajkel is hidden: sort the camp's fire by its own feet, so the dancer (DanceView, behind or in front by his angle) goes round it.
+    f.pajY = this.dance ? this.spots.camp.fire.y + 1 : comp ? comp.paj.y : 0;
     f.quarry = this.loc.background === 'quarry';
     return f;
   }
