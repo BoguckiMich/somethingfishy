@@ -1,5 +1,5 @@
 import { FS, LINE } from '../font';
-import { EN, tr } from '../i18n/en';
+import { tr } from '../i18n';
 import { COLORS, el, openPanel, woodButton, type PanelHandle } from './panel';
 
 /**
@@ -8,16 +8,16 @@ import { COLORS, el, openPanel, woodButton, type PanelHandle } from './panel';
  */
 export function showBagWarnCard(onSell: () => void, onFishAnyway: () => void, onClose: () => void): PanelHandle {
   const panel: PanelHandle = openPanel(
-    tr(EN.bagWarnTitle),
+    tr('common.bagWarnTitle'),
     (body) => {
-      body.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream};margin-bottom:10px`, tr(EN.bagWarnText)));
+      body.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream};margin-bottom:10px`, tr('common.bagWarnText')));
       const col = el('div', 'display:flex;flex-direction:column;gap:8px');
       col.append(
-        woodButton(tr(EN.bagWarnSell), () => {
+        woodButton(tr('common.bagWarnSell'), () => {
           panel.close();
           onSell();
         }),
-        woodButton(tr(EN.bagWarnAnyway), () => {
+        woodButton(tr('common.bagWarnAnyway'), () => {
           panel.close();
           onFishAnyway();
         }, { variant: 'wood' }),

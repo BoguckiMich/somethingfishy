@@ -1,5 +1,5 @@
 import { FONT, FS, LINE } from '../font';
-import { tr } from '../i18n/en';
+import { fillText, tr } from '../i18n';
 import { fishSizeClass, fishSprite } from '../art/fishArt';
 import { fishSilhouette } from '../art/fishVariants';
 import { spriteToRgba, TRANSPARENT, type Sprite } from '../art/pixelGrid';
@@ -196,7 +196,7 @@ function sticksView(body: HTMLElement, placeId: string, have: readonly string[])
   const col = el('div', 'display:flex;flex-direction:column;gap:6px');
   list.forEach((d, i) => col.append(stickRow(d, have.includes(d.id), i)));
   body.append(col);
-  if (n === 0) body.append(el('div', `margin-top:8px;text-align:center;font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream}`, tr('{dog} brings one now and then, when you leave them to play on the grass.')));
+  if (n === 0) body.append(el('div', `margin-top:8px;text-align:center;font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream}`, fillText('{dog} brings one now and then, when you leave them to play on the grass.')));
 }
 
 /** One row of the Fossils tab: the fossil's icon with its name and one-line fact, or a dim "???" for one not found yet. */
@@ -238,7 +238,7 @@ function recipeRow(card: (typeof RECIPE_CARDS)[number], found: boolean): HTMLEle
   if (!found) (pic as HTMLElement).style.filter = 'brightness(0) opacity(0.4)';
   const text = el('div', 'flex:1;min-width:0');
   if (found) {
-    text.append(el('div', `font:${FS.small}px/${LINE} ${FONT};color:${COLORS.cream}`, tr("{companion}'s recipe")), el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.gold}`, dishName({ speciesId: card.speciesId, method: card.method, spice: card.spice })));
+    text.append(el('div', `font:${FS.small}px/${LINE} ${FONT};color:${COLORS.cream}`, fillText("{companion}'s recipe")), el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.gold}`, dishName({ speciesId: card.speciesId, method: card.method, spice: card.spice })));
   } else {
     text.append(el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.dim}`, `${COOK[card.method].verb} ${sp.name.toLowerCase()}: ???`), el('div', `font:${FS.small}px/${LINE} ${FONT};color:${COLORS.dim}`, 'Cook it with the right spice.'));
   }
@@ -249,7 +249,7 @@ function recipeRow(card: (typeof RECIPE_CARDS)[number], found: boolean): HTMLEle
 /** The Recipes tab: every species x method, found ones with their spice; "Found n/m" on top. */
 function recipesView(body: HTMLElement, have: readonly string[]): void {
   body.append(el('div', `text-align:center;margin-bottom:8px;font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream}`, `Found ${have.length}/${RECIPE_CARDS.length}`));
-  if (have.length === 0) body.append(el('div', `text-align:center;margin-bottom:8px;font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream};opacity:0.75`, tr('Cook a fish with the spice it loves and {companion} writes the recipe down. Miss, and you get a hint.')));
+  if (have.length === 0) body.append(el('div', `text-align:center;margin-bottom:8px;font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream};opacity:0.75`, fillText('Cook a fish with the spice it loves and {companion} writes the recipe down. Miss, and you get a hint.')));
   const col = el('div', 'display:flex;flex-direction:column;gap:6px');
   for (const c of RECIPE_CARDS) col.append(recipeRow(c, have.includes(c.key)));
   body.append(col);
@@ -312,24 +312,24 @@ export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWi
         const total = sticksAt(museum.placeId);
         const tabs = el('div', 'display:flex;gap:4px;margin:2px 0 6px');
         tabs.append(
-          shopTab('Fish', tab === 'fish', () => { tab = 'fish'; panel.refresh(true); }),
-          shopTab(`Sticks ${total.filter((d) => have.includes(d.id)).length}/${total.length}`, tab === 'sticks', () => { tab = 'sticks'; panel.refresh(true); }),
+          shopTab(tr('tabs.fish'), tab === 'fish', () => { tab = 'fish'; panel.refresh(true); }),
+          shopTab(tr('tabs.sticks', { n: total.filter((d) => have.includes(d.id)).length, m: total.length }), tab === 'sticks', () => { tab = 'sticks'; panel.refresh(true); }),
         );
         const fossilsHave = normalizeFossils(museum.fossils?.() ?? []);
         const recipesHave = museum.recipes?.() ?? [];
-        if (museum.fossilTab?.()) tabs.append(shopTab(`Fossils ${fossilsHave.length}/${FOSSILS.length}`, tab === 'fossils', () => { tab = 'fossils'; panel.refresh(true); }));
-        if (museum.recipeTab?.()) tabs.append(shopTab(`Recipes ${recipesHave.length}/${RECIPE_CARDS.length}`, tab === 'recipes', () => { tab = 'recipes'; panel.refresh(true); }));
+        if (museum.fossilTab?.()) tabs.append(shopTab(tr('tabs.fossils', { n: fossilsHave.length, m: FOSSILS.length }), tab === 'fossils', () => { tab = 'fossils'; panel.refresh(true); }));
+        if (museum.recipeTab?.()) tabs.append(shopTab(tr('tabs.recipes', { n: recipesHave.length, m: RECIPE_CARDS.length }), tab === 'recipes', () => { tab = 'recipes'; panel.refresh(true); }));
         if (tabs.children.length > 2) {
           // Three or four tabs on one line at 360 px: a smaller label that never wraps.
           for (const b of Array.from(tabs.children) as HTMLElement[]) {
             b.style.fontSize = `${Math.round(FS.body * 0.84)}px`;
             b.style.whiteSpace = 'nowrap';
             b.style.padding = '0 2px';
+            // Never cut (B1 / slice 44): no min-width:0 and no overflow:hidden, so a long Polish label ("Skamieniałości") keeps its
+            // full width (flex:1 shares the rest equally, so the English row looks as it always did).
             if (tabs.children.length > 3) {
               // Four tabs: the count goes on a second line so no label is cut or runs past the card.
               b.style.fontSize = `${Math.round(FS.body * 0.72)}px`;
-              b.style.minWidth = '0';
-              b.style.overflow = 'hidden';
               b.style.whiteSpace = 'pre-line';
               b.style.lineHeight = '1.15';
               b.textContent = (b.textContent ?? '').replace(/ (\d+\/\d+)$/, '\n$1');

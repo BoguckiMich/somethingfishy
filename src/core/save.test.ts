@@ -181,6 +181,9 @@ describe('isSandbox', () => {
     expect(isSandbox([])).toBe(false);
     expect(isSandbox(['skipnames'])).toBe(false);
     expect(isSandbox(['skipnames', 'reset'])).toBe(false);
+    expect(isSandbox(['lang'])).toBe(false); // ?lang= picks the language only (slice 44)
+    expect(isSandbox(['lang', 'skipnames'])).toBe(false);
+    expect(isSandbox(['lang', 'time'])).toBe(true);
   });
   it('is true for any other param', () => {
     expect(isSandbox(['time'])).toBe(true);

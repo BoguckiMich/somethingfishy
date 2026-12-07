@@ -9,7 +9,8 @@ import { addBait, type PlayerState } from '../inventory';
 import { canBiteWithin, reachableFishZones, type ZoneId } from '../location';
 import { randInt, seededRng, type Rng } from '../random';
 import { speciesCaught } from '../fishLog';
-import { article } from '../../i18n/en';
+import { grammarOf } from '../../i18n/grammar';
+import { tr } from '../../i18n';
 
 /**
  * Daily quests (slice 13b). Pure: "today" is injected as `today` (YYYY-MM-DD) and every roll is
@@ -347,30 +348,25 @@ export function rerollQuest(player: PlayerState, index: number, today: string): 
 
 // ---- Words -----------------------------------------------------------------------------------
 
-/** "Catch 3 roach", "Catch a fish at dusk", "Sell fish for 100 coins", "Beat a personal best". */
+/** "Catch 3 roach", "Catch a fish at dusk", "Sell fish for 100 coins", "Beat a personal best" (the words of the current language). */
 export function questText(quest: Quest): string {
   const n = quest.params.target;
   switch (quest.kind) {
-    case 'catchSpecies': {
-      const sp = speciesById(quest.params.speciesId ?? '');
-      const one = (sp?.name ?? 'fish').toLowerCase();
-      const many = (sp?.plural ?? sp?.name ?? 'fish').toLowerCase();
-      return n === 1 ? `Catch ${article(one)} ${one}` : `Catch ${n} ${many}`;
-    }
-    case 'catchAny': return `Catch ${n} fish`;
+    case 'catchSpecies': return tr('quest.catchSpecies', { n, fish: grammarOf().speciesPhrase(quest.params.speciesId ?? '', n) });
+    case 'catchAny': return tr('quest.catchAny', { n });
     case 'catchAtTime': {
       const t = quest.params.timeOfDay ?? 'night';
-      const when = t === 'night' ? 'at night' : `at ${t}`;
-      return n === 1 ? `Catch a fish ${when}` : `Catch ${n} fish ${when}`;
+      return tr(t === 'dawn' ? 'quest.atDawn' : t === 'dusk' ? 'quest.atDusk' : 'quest.atNight', { n });
     }
-    case 'catchDeep': return `Catch ${n} fish in deep water`;
-    case 'sellCoins': return `Sell fish for ${n} coins`;
-    case 'beatRecord': return 'Beat a personal best';
-    case 'catchOnLure': return n === 1 ? 'Catch a predator on a lure' : `Catch ${n} predators on a lure`;
+    case 'catchDeep': return tr('quest.catchDeep', { n });
+    case 'sellCoins': return tr('quest.sellCoins', { n });
+    case 'beatRecord': return tr('quest.beatRecord');
+    case 'catchOnLure': return tr('quest.catchOnLure', { n });
   }
 }
 
+/** "+20 coins · +3 worms · +4 corn". */
 export const rewardText = (r: QuestReward): string => {
-  const bait = r.bait ? baitById(r.bait.id) : undefined;
-  return `+${r.coins} coins · +${r.worms} worms${bait && r.bait ? ` · +${r.bait.n} ${bait.name.toLowerCase()}` : ''}`;
+  const bait = r.bait ? grammarOf().baitInReward(r.bait.id, r.bait.n) : undefined;
+  return [tr('reward.coins', { n: r.coins }), tr('reward.worms', { n: r.worms }), ...(bait ? [bait] : [])].join(tr('reward.join'));
 };

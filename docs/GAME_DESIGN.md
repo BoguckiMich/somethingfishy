@@ -744,6 +744,17 @@ today's chapter when one is waiting (else the quests).
 - Built as (22e): `core/fishKnowledge.ts` `knowledgeRows` gives three rows (range, bait, gold) per species, unlocked by the saved `count` (no save change); tiers in `core/data/fishKnowledge.ts`. Gold from N = the shortest whole cm where `starFor` is gold; weights are rounded (two figures, kg from 1000 g, "1.6-43 kg" when both are kg). Bait line shows the bait icon and name(s) from `speciesBoost`. Deviation: "Caught xN" stays visible at every tier instead of waiting for 25. Dev flag `?logcount=N`.
 
 
+## Languages (slice 44, B1)
+
+_Decided by the main session; the user may veto any of it._
+
+- **Tables.** Every player-facing string that has been migrated lives in `src/i18n/en/<area>.ts` with the same keys in `src/i18n/pl/<area>.ts` (flat dotted keys, `common.releasedBack`, `compass.hint.Q1`, `bar.bag`). The PL object is typed against EN, so a missing or extra key fails `tsc`; `i18n.test.ts` checks key parity, value kinds and placeholders. A value is a line, a pool of lines or a plural entry. Read with `tr(key, params)` / `trList`. Hard-coded English elsewhere (about 2,500 strings) moves in B4; Polish for the rest comes in B5.
+- **Cases.** `{water:gen}`, `{place:loc}` etc. take a case; our place and water nouns have Polish forms (`src/i18n/places.ts`). Player-entered names (`{player} {companion} {dog}`) are never inflected: Polish lines are written so a name can stay in the nominative ("Dla psa: {dog}").
+- **Plurals.** `{ one, few, many, other }` picked by `Intl.PluralRules` from `{n}`; PL must give all four.
+- **Grammar.** Dish names, quest species phrases and bait words are built per language (`src/i18n/grammar`, Polish noun table `src/i18n/pl/nouns.ts`: gender and the forms used).
+- **Language setting.** `lang` in the device settings, English by default for everyone. `?lang=pl|en` overrides for a session (dev). The Settings "Language" row saves the choice and the game, then reloads; it shows only in dev builds or with `?lang=` until B5.
+- **Bottom bar.** Widths come from the worst-case labels (`src/ui/barLayout.ts`); Polish bar words are short ("Wór", "Sklep", "Log") so they fit 352 px with two-digit counts.
+
 ## 4. Roadmap
 
 > Milestones (M1-M5, Google Play) are now in [ROADMAP.md](ROADMAP.md) (2026-11-24). The list below is

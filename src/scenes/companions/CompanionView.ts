@@ -7,7 +7,7 @@ import { TEX, pajSitKey, pajWalkKey, stickGroundKey } from '../../art/textures';
 import { FONT, FS, textPad } from '../../font';
 import { WOOF_TEXT } from '../../core/data/pajkelLines';
 import type { Spots } from '../../core/location';
-import { tr } from '../../i18n/en';
+import { fillText } from '../../i18n';
 import { drawFrame } from '../frameDraw';
 import {
   bubbleAlpha,
@@ -113,7 +113,7 @@ export class CompanionView {
       .setDepth(BUBBLE_DEPTH + 1)
       .setVisible(false);
     this.woof = scene.add
-      .text(0, 0, tr(WOOF_TEXT), { fontFamily: FONT, fontSize: `${FS.small}px`, color: '#fff6e0', stroke: BUBBLE_INK, strokeThickness: 3, padding: textPad(2, 1) })
+      .text(0, 0, fillText(WOOF_TEXT), { fontFamily: FONT, fontSize: `${FS.small}px`, color: '#fff6e0', stroke: BUBBLE_INK, strokeThickness: 3, padding: textPad(2, 1) })
       .setOrigin(0.5, 1)
       .setDepth(BUBBLE_DEPTH)
       .setVisible(false);
@@ -143,7 +143,7 @@ export class CompanionView {
     const alpha = bubbleAlpha(b);
     // Out on the left shore (the pebble outing) the bubble wraps to two lines so it stays clear of Alex on the dock (slice 26b).
     this.bubbleText.setWordWrapWidth(p.x < SHORE_BUBBLE_X ? SHORE_BUBBLE_W : BUBBLE_VIEW_W - 2 * BUBBLE_MARGIN);
-    const shown = tr(b.text); // the lines hold {player} {dog} {water} placeholders
+    const shown = fillText(b.text); // the lines hold {player} {dog} {water} placeholders
     if (this.bubbleText.text !== shown) this.bubbleText.setText(shown);
     const w = Math.round(this.bubbleText.width);
     const h = Math.round(this.bubbleText.height);

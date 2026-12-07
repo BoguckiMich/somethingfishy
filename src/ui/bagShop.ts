@@ -21,7 +21,7 @@ import { CAMP_ITEMS } from '../core/data/camp';
 import { RIVER_GEAR_ITEMS, riverGearItem } from '../core/data/riverGear';
 import { QUARRY_GEAR_ITEMS, quarryGearItem } from '../core/data/quarryGear';
 import { LURES, SPIN_ROD } from '../core/data/spinning';
-import { EN, tr } from '../i18n/en';
+import { fillText, tr } from '../i18n';
 import { buyCampItem, hasCamp } from '../core/camp';
 import type { Line, Reel, Rod } from '../core/gear';
 import { gateText, gearUnlocked } from '../core/gearGates';
@@ -188,10 +188,10 @@ function itemCard(o: CardOptions): HTMLElement {
   const card = el('div', `display:flex;flex-direction:column;gap:6px;padding:6px 0;border-bottom:1px solid ${COLORS.woodLight}`);
   const top = el('div', 'display:flex;gap:8px;align-items:flex-start');
   const info = el('div', `flex:1;min-width:0;font-size:${FS.body}px`);
-  info.append(el('div', `color:${COLORS.text}`, tr(o.name)));
+  info.append(el('div', `color:${COLORS.text}`, fillText(o.name)));
   if (o.price !== undefined) info.append(coinAmount(o.price));
   if (o.note) info.append(el('div', `color:${COLORS.gold}`, o.note));
-  info.append(el('div', `font-size:${FS.small}px;line-height:1.1;color:${COLORS.cream};margin-top:2px`, tr(o.effect)));
+  info.append(el('div', `font-size:${FS.small}px;line-height:1.1;color:${COLORS.cream};margin-top:2px`, fillText(o.effect)));
   top.append(iconSlot(o.id, 48, missing > 0 || o.locked !== undefined), info);
   card.append(top);
   if (o.locked !== undefined) {
@@ -212,9 +212,9 @@ function gateCard(o: CardOptions, gate: string): HTMLElement {
   const card = el('div', `display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid ${COLORS.woodLight};opacity:0.8`);
   card.dataset.locked = o.id;
   const info = el('div', `flex:1;min-width:0;font-size:${FS.body}px`);
-  info.append(el('div', `color:${COLORS.dim}`, tr(o.name)));
+  info.append(el('div', `color:${COLORS.dim}`, fillText(o.name)));
   if (o.price !== undefined) info.append(coinAmount(o.price, COLORS.dim));
-  info.append(el('div', `font-size:${FS.small}px;line-height:1.1;color:${COLORS.dim};margin-top:2px`, tr(o.effect)));
+  info.append(el('div', `font-size:${FS.small}px;line-height:1.1;color:${COLORS.dim};margin-top:2px`, fillText(o.effect)));
   const lock = el('div', `display:flex;align-items:flex-start;gap:4px;margin-top:4px;font-size:${FS.small}px;line-height:1.1;color:${COLORS.cream}`);
   lock.append(
     spriteCanvas(lockSprite(), 16),
@@ -304,7 +304,7 @@ export function openCookCard(store: PlayerStore, index: number, place: Location,
         const free = slotsFree(p, m);
         const first = jobsOn(p, m).map((j) => jobLeft(j, now())).sort((x, y) => x - y)[0];
         const left = cooksLeft(p, m, now());
-        const status = left <= 0 ? (m === 'grill' ? tr("{companion}'s done grilling for today.") : tr("{companion}'s done smoking for today.")) : free > 0 ? `${left} left today, takes ${realTimeText(COOK[m].minutes)}` : `Full, next in ${realTimeText(first ?? 0)}`;
+        const status = left <= 0 ? (m === 'grill' ? fillText("{companion}'s done grilling for today.") : fillText("{companion}'s done smoking for today.")) : free > 0 ? `${left} left today, takes ${realTimeText(COOK[m].minutes)}` : `Full, next in ${realTimeText(first ?? 0)}`;
         body.append(pickBox(`${COOK[m].name} (${COOK[m].slots === 1 ? '1 fish' : `${COOK[m].slots} fish`})`, status, method === m, free > 0 && left > 0, () => { method = m; panel.refresh(); }, m));
       }
       body.append(sectionTitle('Spice'));
@@ -411,6 +411,7 @@ export function shopTab(label: string, active: boolean, onPick: () => void): HTM
     'button',
     [
       'flex:1',
+      'white-space:nowrap',
       'height:44px',
       'box-sizing:border-box',
       'padding:0 6px',
@@ -463,11 +464,11 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
 
       const tabs = el('div', 'display:flex;gap:4px;margin:8px 0 6px');
       tabs.append(
-        shopTab(`Sell (${p.bag.length + dishesOf(p).length})`, tab === 'sell', () => {
+        shopTab(tr('tabs.sell', { n: p.bag.length + dishesOf(p).length }), tab === 'sell', () => {
           tab = 'sell';
           panel.refresh(true);
         }),
-        shopTab('Buy', tab === 'buy', () => {
+        shopTab(tr('tabs.buy'), tab === 'buy', () => {
           tab = 'buy';
           panel.refresh(true);
         }),
@@ -538,12 +539,12 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
       const headingCss = `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.gold};margin:0 0 6px;border-bottom:2px solid ${COLORS.woodLight};padding-bottom:3px`;
       if (sold(stock, TREATS.id)) {
         body.append(
-          el('div', headingCss, tr(EN.feedHeading)),
+          el('div', headingCss, tr('common.feedHeading')),
           itemCard({
             id: TREATS.id,
             name: treatsOf(p) > 0 ? `${TREATS.name} x${TREATS.packSize} (have ${treatsOf(p)})` : `${TREATS.name} x${TREATS.packSize}`,
             price: TREATS.price,
-            effect: tr("For {dog}'s bowl by the car. She will be so pleased."),
+            effect: fillText("For {dog}'s bowl by the car. She will be so pleased."),
             coins: p.coins,
             buy: () => {
               apply(buyTreats(store.get(), stock), TREATS.id);
@@ -758,7 +759,7 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
       );
 
       // Bags (slice 36): sold at every place, each replaces the last. The ones she has outgrown show as owned; a bigger one behind the checklist is locked.
-      if (stock.bags.length > 0) body.append(sectionTitle(tr(EN.bagsHeading)));
+      if (stock.bags.length > 0) body.append(sectionTitle(tr('common.bagsHeading')));
       for (const bag of BAGS.filter((b) => sold(stock, b.id))) {
         body.append(
           bag.slots <= bagSlotsOf(p)

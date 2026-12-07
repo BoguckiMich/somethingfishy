@@ -5,6 +5,8 @@ import { TEX, baitIconKey, lureIconKey } from '../art/textures';
 import type { RigChipView } from './RigChip';
 import { FONT, FS, textPad } from '../font';
 import { drawFrame } from './frameDraw';
+import { BAR, barWidths, worstCaseLabels } from '../ui/barLayout';
+import { tr } from '../i18n';
 
 export type BarButton = 'bag' | 'shop' | 'log' | 'bait' | 'settings';
 
@@ -12,12 +14,18 @@ export type BarButton = 'bag' | 'shop' | 'log' | 'bait' | 'settings';
 const BTN = { y: 600, h: 34, gap: 4, hitY: 596, hitH: 44 };
 const ORDER: BarButton[] = ['bag', 'shop', 'log', 'bait', 'settings'];
 /**
- * Widths in ORDER; the gear is square. VT323 at the body size is ~10 px per letter, so "Bag 10/10" and
- * "Log 10/13" (9 letters) need ~98 px with the frame; "Shop" fits in 52, the bait chip holds a 16 px icon and
- * up to three digits. Together with the 4 px gaps they span 352 of the 360 px.
+ * Widths in ORDER; the gear is square. Bag, Shop and Log come from `barLayout.ts` (they fit the labels of the current language; VT323
+ * is ~10 px per letter), the bait chip holds a 16 px icon and up to three digits. Together with the 4 px gaps they span 352 of the 360 px.
+ * Computed when the bar is built (the language is set before the scene is created and only changes with a page reload).
  */
-const WIDTHS = [98, 52, 98, 54, 34];
-const X0 = Math.round((W - (WIDTHS.reduce((a, b) => a + b, 0) + BTN.gap * (WIDTHS.length - 1))) / 2);
+let WIDTHS: number[] = [98, 52, 98, BAR.bait, BAR.gear];
+let X0 = 4;
+
+function layoutBar(): void {
+  const w = barWidths(worstCaseLabels());
+  WIDTHS = [w.bag, w.shop, w.log, BAR.bait, BAR.gear];
+  X0 = Math.round((W - (WIDTHS.reduce((a, b) => a + b, 0) + BTN.gap * (WIDTHS.length - 1))) / 2);
+}
 
 const rectOf = (i: number) => {
   const x = X0 + WIDTHS.slice(0, i).reduce((a, b) => a + b + BTN.gap, 0);
@@ -67,6 +75,7 @@ export class BottomBar {
   private luckyLabel: Phaser.GameObjects.Text;
 
   constructor(scene: Phaser.Scene, depth: number) {
+    layoutBar();
     const gearRect = rectOf(ORDER.indexOf('settings'));
     this.gear = scene.add.image(gearRect.centerX, gearRect.centerY, TEX.gear).setDepth(depth);
     const chip = rectOf(ORDER.indexOf('bait'));
@@ -124,7 +133,7 @@ export class BottomBar {
       const label = this.labels[i];
       // Amber from 8 of 10 on, so the warning comes before the bag-full card.
       const full = id === 'bag' && v.bagCount >= v.bagSlots - 2;
-      label.setText(id === 'bag' ? `Bag ${v.bagCount}/${v.bagSlots}` : id === 'shop' ? 'Shop' : id === 'log' ? `Log ${v.logFound}/${v.logTotal}` : id === 'bait' ? String(v.chip.count) : '');
+      label.setText(id === 'bag' ? tr('bar.bag', { n: v.bagCount, m: v.bagSlots }) : id === 'shop' ? tr('bar.shop') : id === 'log' ? tr('bar.log', { n: v.logFound, m: v.logTotal }) : id === 'bait' ? String(v.chip.count) : '');
       if (id === 'settings') this.gear.setAlpha(a);
       if (id === 'bait') this.baitIcon.setTexture(v.chip.rig === 'spin' ? lureIconKey(v.chip.id) : baitIconKey(v.chip.id)).setAlpha(a);
       // setColor re-rasterises the text every call: only when the colour changed.

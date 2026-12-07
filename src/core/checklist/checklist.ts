@@ -4,6 +4,8 @@ import { TIER_RANK, bagTier, isGoldOrBetter } from '../data/stars';
 import type { BagFish, PlayerState } from '../inventory';
 import { fossilCount } from '../fossils';
 import { payReward, type QuestReward } from '../quests/quests';
+import { grammarOf } from '../../i18n/grammar';
+import { tr } from '../../i18n';
 
 /**
  * The Quiet Lake checklist (slice 20), pure. The saved state is, per bundle id, which slots are
@@ -198,18 +200,16 @@ export function giveWarning(p: PlayerState, bundleId: string, slot: number, fotd
 export function slotBlockReason(p: PlayerState, bundleId: string, slot: number): string | undefined {
   const s = bundleById(bundleId)?.slots[slot];
   if (!s || slotFilled(p, bundleId, slot) || canFill(p, bundleId, slot)) return undefined;
-  return s.kind === 'coins' ? `need ${s.amount - p.coins} more` : s.kind === 'fossil' ? 'find a fossil first' : 'not in bag';
+  return s.kind === 'coins' ? tr('checklist.needMore', { n: s.amount - p.coins }) : s.kind === 'fossil' ? tr('checklist.findFossil') : tr('checklist.notInBag');
 }
-
-const BAIT_WORDS: Record<string, string> = { strip: 'fish strip', glow: 'glow bait', corn: 'corn', maggots: 'maggots' };
 
 /** "+10 corn · +60 coins" style text for a reward ('' for none). */
 export function checklistRewardText(r: QuestReward): string {
   const parts: string[] = [];
-  if (r.bait) parts.push(`+${r.bait.n} ${BAIT_WORDS[r.bait.id] ?? r.bait.id}`);
-  if (r.worms > 0) parts.push(`+${r.worms} worms`);
-  if (r.coins > 0) parts.push(`+${r.coins} coins`);
-  return parts.join(' · ');
+  if (r.bait) parts.push(grammarOf().baitInChecklist(r.bait.id, r.bait.n));
+  if (r.worms > 0) parts.push(tr('reward.worms', { n: r.worms }));
+  if (r.coins > 0) parts.push(tr('reward.coins', { n: r.coins }));
+  return parts.join(tr('reward.join'));
 }
 
 /** The coin payment each place's dev flag leaves open (?cl=done): the petrol money at the lake, the ferry fare at the river, the gate key fund at the quarry. */

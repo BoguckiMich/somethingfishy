@@ -52,9 +52,9 @@ export const newSave = (): SaveData => ({ version: 1, player: newPlayer(), clock
 /** A fresh game; the names live elsewhere and are not touched. */
 export const startOver = (_save: SaveData): SaveData => newSave();
 
-/** Any URL parameter other than `skipnames` / `reset` makes a dev sandbox: no loading, no saving. */
+/** Any URL parameter other than `skipnames` / `reset` / `lang` makes a dev sandbox: no loading, no saving (`?lang=` only picks the language for the session). */
 export function isSandbox(paramNames: readonly string[]): boolean {
-  return paramNames.some((n) => n !== 'skipnames' && n !== 'reset');
+  return paramNames.some((n) => n !== 'skipnames' && n !== 'reset' && n !== 'lang');
 }
 
 // ---- Normalising ----------------------------------------------------------------------------

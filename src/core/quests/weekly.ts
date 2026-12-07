@@ -7,6 +7,7 @@ import { baitCount, type PlayerState } from '../inventory';
 import { randInt, seededRng, type Rng } from '../random';
 import { speciesCaught } from '../fishLog';
 import { hashString, payReward, type QuestReward } from './quests';
+import { tr, type LineKey } from '../../i18n';
 
 /**
  * The weekly quest (slice 33). Pure, like the dailies: "today" is injected, the roll is seeded from the week, the quest is stored in the save.
@@ -166,16 +167,17 @@ export const weeklyClaimable = (p: PlayerState): boolean => {
 
 // ---- Words -----------------------------------------------------------------------------------
 
-/** "Catch 6 different species", "Catch 35 fish", "Catch 3 gold-star fish"... */
+/** "Catch 6 different species", "Catch 35 fish", "Catch 3 gold-star fish"... (the words of the current language). */
 export function weeklyText(q: WeeklyQuest): string {
-  const n = q.target;
-  switch (q.kind) {
-    case 'species': return `Catch ${n} different species`;
-    case 'fish': return `Catch ${n} fish`;
-    case 'gold': return n === 1 ? 'Catch a gold-star fish' : `Catch ${n} gold-star fish`;
-    case 'records': return n === 1 ? 'Beat a personal best' : `Beat ${n} personal bests`;
-    case 'night': return `Catch ${n} fish at night`;
-    case 'river': return `Catch ${n} fish at the River bend`;
-    case 'lure': return `Catch ${n} fish on a lure`;
-  }
+  return tr(WEEKLY_KEYS[q.kind], { n: q.target });
 }
+
+const WEEKLY_KEYS = {
+  species: 'weekly.species',
+  fish: 'weekly.fish',
+  gold: 'weekly.gold',
+  records: 'weekly.records',
+  night: 'weekly.night',
+  river: 'weekly.river',
+  lure: 'weekly.lure',
+} as const satisfies Record<WeeklyKind, LineKey>;

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { pageParams } from './urlParams';
+import { langFlag, pageParams } from './urlParams';
+import { setLanguage } from './i18n';
 import { sound } from './audio/sound';
 import { isSandbox } from './core/save';
 import { installHarness } from './devHarness';
@@ -30,6 +31,11 @@ try {
   storage = undefined;
 }
 sound.init(storage, !isSandbox([...pageParams().keys()]));
+
+// The language (slice 44): the saved choice, or the dev flag ?lang= for this session (never saved). Set before any scene or text exists.
+const bootLang = langFlag() ?? sound.current.lang;
+setLanguage(bootLang);
+document.documentElement.lang = bootLang;
 
 // Phaser draws text on a canvas, so the pixel font must be ready before any text is created.
 setupUpdateToast();

@@ -20,25 +20,25 @@ describe('sound settings', () => {
   });
 
   it('defaults to full volume for both', () => {
-    expect(DEFAULT_SOUND_SETTINGS).toEqual({ sfx: 100, ambience: 100, haptics: true, catchStyle: 'line' });
-    expect(loadSoundSettings(undefined)).toEqual({ sfx: 100, ambience: 100, haptics: true, catchStyle: 'line' });
-    expect(loadSoundSettings(memory())).toEqual({ sfx: 100, ambience: 100, haptics: true, catchStyle: 'line' });
+    expect(DEFAULT_SOUND_SETTINGS).toEqual({ sfx: 100, ambience: 100, haptics: true, catchStyle: 'line', lang: 'en' });
+    expect(loadSoundSettings(undefined)).toEqual({ sfx: 100, ambience: 100, haptics: true, catchStyle: 'line', lang: 'en' });
+    expect(loadSoundSettings(memory())).toEqual({ sfx: 100, ambience: 100, haptics: true, catchStyle: 'line', lang: 'en' });
   });
 
   it('round-trips through storage', () => {
     const m = memory();
-    expect(saveSoundSettings(m, { sfx: 0, ambience: 40, haptics: false, catchStyle: 'classic', catchStylePicked: true })).toBe(true);
-    expect(loadSoundSettings(m)).toEqual({ sfx: 0, ambience: 40, haptics: false, catchStyle: 'classic', catchStylePicked: true });
-    expect(JSON.parse(m.data.get(SOUND_SETTINGS_KEY)!)).toEqual({ sfx: 0, ambience: 40, haptics: false, catchStyle: 'classic', catchStylePicked: true });
+    expect(saveSoundSettings(m, { sfx: 0, ambience: 40, haptics: false, catchStyle: 'classic', catchStylePicked: true, lang: 'en' })).toBe(true);
+    expect(loadSoundSettings(m)).toEqual({ sfx: 0, ambience: 40, haptics: false, catchStyle: 'classic', catchStylePicked: true, lang: 'en' });
+    expect(JSON.parse(m.data.get(SOUND_SETTINGS_KEY)!)).toEqual({ sfx: 0, ambience: 40, haptics: false, catchStyle: 'classic', catchStylePicked: true, lang: 'en' });
   });
 
   it('reads the old on/off toggles as full / silent', () => {
-    expect(loadSoundSettings(memory('{"sfx":false,"ambience":true}'))).toEqual({ sfx: 0, ambience: 100, haptics: true, catchStyle: 'line' });
+    expect(loadSoundSettings(memory('{"sfx":false,"ambience":true}'))).toEqual({ sfx: 0, ambience: 100, haptics: true, catchStyle: 'line', lang: 'en' });
   });
 
   it('clamps and rounds volumes to whole percents', () => {
-    expect(normalizeSoundSettings({ sfx: 150, ambience: -3 })).toEqual({ sfx: 100, ambience: 0, haptics: true, catchStyle: 'line' });
-    expect(normalizeSoundSettings({ sfx: 33.6, ambience: 50 })).toEqual({ sfx: 34, ambience: 50, haptics: true, catchStyle: 'line' });
+    expect(normalizeSoundSettings({ sfx: 150, ambience: -3 })).toEqual({ sfx: 100, ambience: 0, haptics: true, catchStyle: 'line', lang: 'en' });
+    expect(normalizeSoundSettings({ sfx: 33.6, ambience: 50 })).toEqual({ sfx: 34, ambience: 50, haptics: true, catchStyle: 'line', lang: 'en' });
   });
 
   it('survives junk', () => {
@@ -50,8 +50,8 @@ describe('sound settings', () => {
   });
 
   it('keeps a valid field next to a broken one', () => {
-    expect(loadSoundSettings(memory('{"sfx":20,"ambience":"x"}'))).toEqual({ sfx: 20, ambience: 100, haptics: true, catchStyle: 'line' });
-    expect(normalizeSoundSettings({ ambience: 0 })).toEqual({ sfx: 100, ambience: 0, haptics: true, catchStyle: 'line' });
+    expect(loadSoundSettings(memory('{"sfx":20,"ambience":"x"}'))).toEqual({ sfx: 20, ambience: 100, haptics: true, catchStyle: 'line', lang: 'en' });
+    expect(normalizeSoundSettings({ ambience: 0 })).toEqual({ sfx: 100, ambience: 0, haptics: true, catchStyle: 'line', lang: 'en' });
   });
 
   it('reports a failed write without throwing', () => {
@@ -94,8 +94,8 @@ describe('catch style (slice 28; Line default since 2026-11-27)', () => {
 
   it('a picked classic stays classic and round-trips through storage', () => {
     const m = memory();
-    expect(saveSoundSettings(m, { sfx: 100, ambience: 100, haptics: true, catchStyle: 'classic', catchStylePicked: true })).toBe(true);
-    expect(loadSoundSettings(m)).toEqual({ sfx: 100, ambience: 100, haptics: true, catchStyle: 'classic', catchStylePicked: true });
+    expect(saveSoundSettings(m, { sfx: 100, ambience: 100, haptics: true, catchStyle: 'classic', catchStylePicked: true, lang: 'en' })).toBe(true);
+    expect(loadSoundSettings(m)).toEqual({ sfx: 100, ambience: 100, haptics: true, catchStyle: 'classic', catchStylePicked: true, lang: 'en' });
     // Saving other settings later keeps the choice.
     expect(saveSoundSettings(m, { ...loadSoundSettings(m), sfx: 10 })).toBe(true);
     expect(loadSoundSettings(m).catchStyle).toBe('classic');
@@ -103,7 +103,23 @@ describe('catch style (slice 28; Line default since 2026-11-27)', () => {
 
   it('round-trips line through storage', () => {
     const m = memory();
-    expect(saveSoundSettings(m, { sfx: 100, ambience: 100, haptics: true, catchStyle: 'line', catchStylePicked: true })).toBe(true);
+    expect(saveSoundSettings(m, { sfx: 100, ambience: 100, haptics: true, catchStyle: 'line', catchStylePicked: true, lang: 'en' })).toBe(true);
     expect(loadSoundSettings(m).catchStyle).toBe('line');
+  });
+});
+
+describe('language (slice 44)', () => {
+  it('defaults to English and keeps a valid choice', () => {
+    expect(DEFAULT_SOUND_SETTINGS.lang).toBe('en');
+    expect(normalizeSoundSettings({}).lang).toBe('en');
+    expect(normalizeSoundSettings({ lang: 'pl' }).lang).toBe('pl');
+  });
+  it('turns junk into English', () => {
+    for (const junk of ['de', 3, null, undefined, {}, 'PL']) expect(normalizeSoundSettings({ lang: junk }).lang).toBe('en');
+  });
+  it('round-trips through storage', () => {
+    const m = memory();
+    expect(saveSoundSettings(m, { ...DEFAULT_SOUND_SETTINGS, lang: 'pl' })).toBe(true);
+    expect(loadSoundSettings(m).lang).toBe('pl');
   });
 });

@@ -1,5 +1,5 @@
 import { STORY_TUNING } from '../data/story';
-import { COMPASS_HINTS, COMPASS_TEXT, NUMBER_WORDS } from '../../i18n/storyCompass.en';
+import { hasKey, tr, trList, type LineKey } from '../../i18n';
 import { chaptersOf, slotFree, type StoryState } from './story';
 
 /**
@@ -59,17 +59,18 @@ export function capLineDue(story: StoryState, milestones: Readonly<Record<string
 /** He said it: remembered for this date. */
 export const markCapSaid = (s: StoryState, today: string): StoryState => (s.capSaid === today ? s : { ...s, capSaid: today });
 
-/** The text of a row (`placeNameOf` gives a place's display name). Not run through `tr()`: callers do that. */
+/** The text of a row in the current language (`placeNameOf` gives a place's display name). */
 export function compassLine(row: CompassRow, placeNameOf: (id: string) => string): string {
-  const T = COMPASS_TEXT;
   switch (row.status) {
     case 'done':
-      return row.place === 'old-quarry' ? T.quarryDone : T.done;
-    case 'locked':
-      return T.nextPrefix + (row.chapterId !== null && has(COMPASS_HINTS, row.chapterId) ? COMPASS_HINTS[row.chapterId] : '');
+      return tr(row.place === 'old-quarry' ? 'compass.quarryDone' : 'compass.done');
+    case 'locked': {
+      const hintKey = `compass.hint.${row.chapterId}`;
+      return tr('compass.next') + (row.chapterId !== null && hasKey(hintKey) ? tr(hintKey as LineKey) : '');
+    }
     case 'ready':
-      return row.here ? T.readyHere : T.readyElsewhere.replace('{target}', placeNameOf(row.place));
+      return row.here ? tr('compass.readyHere') : tr('compass.readyElsewhere', { target: placeNameOf(row.place) });
     case 'tomorrow':
-      return T.tomorrow.replace('{n}', NUMBER_WORDS[row.cap] ?? String(row.cap));
+      return tr('compass.tomorrow', { n: trList('compass.numberWords')[row.cap - 1] ?? String(row.cap) });
   }
 }

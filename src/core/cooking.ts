@@ -21,6 +21,7 @@ import { QUIET_LAKE_STOCK, sold, type ShopStock } from './data/shopStock';
 import { keeperReason } from './keepers';
 import type { PlayerState } from './inventory';
 import { questsOf, questsOnSale } from './quests/quests';
+import { grammarOf } from '../i18n/grammar';
 
 /**
  * Pajkel's kitchen (slice 40). Pure rules: starting a dish from a bag fish, the slots and the timing (on the GAME clock, so naps and nights count),
@@ -103,9 +104,7 @@ export const dishPrice = (fishPrice: number, speciesId: string, method: CookMeth
 
 /** "Grilled perch", "Smoked eel with juniper", "Grilled roach with salt & pepper". */
 export function dishName(d: { speciesId: string; method: CookMethod; spice?: SpiceId }): string {
-  const fish = (speciesById(d.speciesId)?.name ?? d.speciesId).toLowerCase();
-  const spice = spiceById(d.spice);
-  return `${COOK[d.method].verb} ${fish}${spice ? ` with ${spice.name.toLowerCase()}` : ''}`;
+  return grammarOf().dishName(d); // per language (src/i18n/grammar)
 }
 
 /** Is this dish made with the species' favourite spice (the best one)? */

@@ -11,7 +11,6 @@ import { showBaitBoxCard } from '../ui/baitBoxCard';
 import { openRigPicker } from '../ui/baitPicker';
 import { showQuestPanel, type NoticeTab } from '../ui/questPanel';
 import { capLineDue, markCapSaid, storyCompass, type CompassRow } from '../core/story/compass';
-import { COMPASS_STORY_LINES } from '../i18n/storyCompass.en';
 import { showChecklistPanel, showRoadFixedCard } from '../ui/checklistPanel';
 import { allDone as checklistAllDone, bundleTotal, checklistRewardText, doneCount as checklistDone, fittingSlots, totalOf } from '../core/checklist/checklist';
 import { showBottleCard, showChapterCard, showStoryCard } from '../ui/bottleCard';
@@ -122,7 +121,8 @@ import {
 import { FIGHT_TUNING, INITIAL_STATE, gearOfFight, step, type FishingInput, type FishingState, type SessionContext } from '../core/fishingSession';
 import type { SoundSettings } from '../core/soundSettings';
 import { clearProfile, DEFAULT_PROFILE, loadProfile, normalizeProfile, saveProfile, type Profile } from '../core/profile';
-import { EN, setTextContext, tr, WATER_BY_BACKGROUND } from '../i18n/en';
+import { fillText, language, setTextContext, tr } from '../i18n';
+import { buildTextContext } from '../i18n/places';
 import { cheapestSwappable, swapForCheapestOrdinary } from '../core/keepers';
 import { showBagFullCard } from '../ui/bagFullCard';
 import { showBagWarnCard } from '../ui/bagWarnCard';
@@ -1075,7 +1075,7 @@ export class LakeScene extends Phaser.Scene {
       sound.play('dinner');
     }
     if (e.line && awake) this.kitchenLines.push(e.line);
-    if (e.recipe) this.pendingToasts = enqueueToast(this.pendingToasts, `${tr("{companion}'s recipe")}: ${name}`);
+    if (e.recipe) this.pendingToasts = enqueueToast(this.pendingToasts, `${fillText("{companion}'s recipe")}: ${name}`);
   }
 
   // ---- Bedtime, naps and the sleep fade (slice 16) ----------------------------------------------
@@ -1276,7 +1276,7 @@ export class LakeScene extends Phaser.Scene {
           if (gearOpenedBy(bundle.id, this.player).length > 0) {
             this.shopDot = true;
             this.gearToastTimer?.remove();
-            this.gearToastTimer = this.time.delayedCall(2600, () => this.showToast(EN.newGearInShop));
+            this.gearToastTimer = this.time.delayedCall(2600, () => this.showToast(tr('common.newGearInShop')));
           }
           if (allFixed) {
             this.panel?.close();
@@ -1633,7 +1633,7 @@ export class LakeScene extends Phaser.Scene {
       } else if (this.storyOn && !this.storyRun && !this.storyDev && this.story.kind === null && this.pajCanSpeak() && this.loc.storyPlaceId !== null && capLineDue(storyOf(this.player), this.currentMilestones(), this.today, this.loc.storyPlaceId, this.checklistCatchUp())) {
         // The next chapter is ready but today's cap is reached: Pajkel says why not now, once per real date (slice 42).
         this.setPlayer({ ...this.player, story: markCapSaid(storyOf(this.player), this.today) });
-        this.companions.say(tr(COMPASS_STORY_LINES.capToday));
+        this.companions.say(tr('pajkel.story.capToday'));
         this.storyLineMs = STORY_TUNING.lineGapMs.min + Math.random() * (STORY_TUNING.lineGapMs.max - STORY_TUNING.lineGapMs.min);
       }
     }
@@ -1810,7 +1810,7 @@ export class LakeScene extends Phaser.Scene {
     sound.setNoon(this.noonK);
     if (noonOpen && this.noonK > 0.5 && !this.noonToasted) {
       this.noonToasted = true;
-      this.showToast(EN.noonToast);
+      this.showToast(tr('common.noonToast'));
     }
     // The Ferryman's window (slice 25f): at dusk at the river the rope creaks by itself now and then and the current slows for a moment.
     const ferryOpen = this.ferryDev || ferryWindowOpen(this.loc.id, this.clock.minute);
@@ -2014,7 +2014,7 @@ export class LakeScene extends Phaser.Scene {
     const next = nextBag(this.player);
     if (next && this.player.coins >= next.price && !isSeen(this.player.seen, 'bagLine') && this.pajCanSpeak() && this.companions.state.bubble === null) {
       this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, 'bagLine') });
-      this.companions.say(EN.bagLine);
+      this.companions.say(tr('pajkel.bagLine'));
     }
     return true;
   }
@@ -2029,7 +2029,7 @@ export class LakeScene extends Phaser.Scene {
       () => {
         this.setPlayer(releasePending(this.player));
         this.panel = null;
-        this.showToast(EN.releasedBack);
+        this.showToast(tr('common.releasedBack'));
       },
       () => {
         this.setPlayer(swapForCheapestOrdinary(this.player, fish, this.loc.checklistId).state);
@@ -2048,8 +2048,8 @@ export class LakeScene extends Phaser.Scene {
       this.shopDot = false;
       this.gearToastTimer?.remove();
       this.gearToastTimer = undefined;
-      const gearText = tr(EN.newGearInShop);
-      this.pendingToasts = this.pendingToasts.filter((t) => tr(t) !== gearText);
+      const gearText = tr('common.newGearInShop');
+      this.pendingToasts = this.pendingToasts.filter((t) => fillText(t) !== gearText);
       if (this.toast.text === gearText) this.toastAge = Infinity;
     }
     const store = {
@@ -2305,7 +2305,7 @@ export class LakeScene extends Phaser.Scene {
   private onDriftSettled(): void {
     if (isSeen(this.player.seen, 'eddy')) return;
     this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, 'eddy') });
-    if (this.pajCanSpeak() && this.companions.state.bubble === null) this.companions.say(EN.eddyLine);
+    if (this.pajCanSpeak() && this.companions.state.bubble === null) this.companions.say(tr('pajkel.eddyLine'));
   }
 
   /** The first cast at the river with the trotting float / the heavy lead, Pajkel says how it rides (saved like the hints; once each). */
@@ -2315,7 +2315,7 @@ export class LakeScene extends Phaser.Scene {
     const next = gear.float && !isSeen(this.player.seen, 'riverFloat') ? 'riverFloat' : gear.lead && !isSeen(this.player.seen, 'riverLead') ? 'riverLead' : undefined;
     if (!next) return;
     this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, next) });
-    this.companions.say(next === 'riverFloat' ? EN.floatLine : EN.leadLine);
+    this.companions.say(next === 'riverFloat' ? tr('pajkel.floatLine') : tr('pajkel.leadLine'));
   }
 
   /** The first cast at the quarry with the polarised glasses, and the first into the pit with the deep sinker, Pajkel says so (saved like the hints; once each). */
@@ -2326,7 +2326,7 @@ export class LakeScene extends Phaser.Scene {
     const next = gear.glasses && !isSeen(this.player.seen, 'glassesLine') ? 'glassesLine' : gear.sinker && inPit && !isSeen(this.player.seen, 'sinkerLine') ? 'sinkerLine' : undefined;
     if (!next) return;
     this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, next) });
-    this.companions.say(next === 'glassesLine' ? EN.glassesLine : EN.sinkerLine);
+    this.companions.say(next === 'glassesLine' ? tr('pajkel.glassesLine') : tr('pajkel.sinkerLine'));
   }
 
   private addRipple(distanceM: number, big: boolean): void {
@@ -2496,7 +2496,7 @@ export class LakeScene extends Phaser.Scene {
 
   /** The crate card: offers the box; taking it grants the contents and saves. Only while idle. */
   private openBaitBox(): void {
-    if (this.state.kind === 'waiting' && !this.panel && this.crateVisible()) this.showToast(EN.reelInForBait); // a tap here never reels in
+    if (this.state.kind === 'waiting' && !this.panel && this.crateVisible()) this.showToast(tr('common.reelInForBait')); // a tap here never reels in
     if (this.state.kind !== 'idle' || this.panel || !this.crateVisible()) return;
     this.swallowUp = false;
     this.markHint('crate');
@@ -2808,15 +2808,15 @@ export class LakeScene extends Phaser.Scene {
     const c = this.companions.state;
     if (treatInBowl(c) || this.feedLater) return; // a treat is already in the bowl
     const check = checkFeed(this.player, this.today);
-    if (check === 'noTreats') return this.showToast(EN.feedNoTreats);
-    if (check === 'full') return this.showToast(EN.feedFull);
+    if (check === 'noTreats') return this.showToast(tr('common.feedNoTreats'));
+    if (check === 'full') return this.showToast(tr('common.feedFull'));
     // The line is out: the rod stays as it is, she eats once it is reeled in.
     if (k !== 'idle') {
       this.feedLater = true;
-      return this.showToast(EN.feedAfter);
+      return this.showToast(tr('common.feedAfter'));
     }
     const r = feedRequest(c, { night: timeOfDay(this.clock.minute) === 'night' });
-    if (r === 'no') this.showToast(c.mode === 'bed' && !isInCar(c) ? EN.feedBedtime : EN.feedAsleep);
+    if (r === 'no') this.showToast(c.mode === 'bed' && !isInCar(c) ? tr('common.feedBedtime') : tr('common.feedAsleep'));
   }
 
   /** A meal finished (slice 30): the treat leaves the bag, today's count goes up, a heart pops; the first of the day switches the cozy bonus on and Pajkel says so. */
@@ -2833,7 +2833,7 @@ export class LakeScene extends Phaser.Scene {
       sound.play('boof');
       if (!r) continue;
       this.setPlayer(r.player);
-      if (r.bonus && this.pajCanSpeak()) this.companions.say(EN.feedBonus);
+      if (r.bonus && this.pajCanSpeak()) this.companions.say(tr('pajkel.feedBonus'));
     }
   }
 
@@ -2849,7 +2849,7 @@ export class LakeScene extends Phaser.Scene {
       this.spinLineDue = false;
       if (!isSeen(this.player.seen, 'spinLine')) {
         this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, 'spinLine') });
-        this.companions.say(EN.spinLine);
+        this.companions.say(tr('pajkel.spinLine'));
       }
     }
     this.bringAtMs = nextBringAt(lureReturnsOf(this.player).length > 0, this.bringAtMs, this.elapsed);
@@ -2860,7 +2860,7 @@ export class LakeScene extends Phaser.Scene {
       if (!r.lure) continue;
       this.setPlayer(r.state);
       this.showToast(`{dog} brought back your ${lureById(r.lure)?.name.toLowerCase() ?? 'lure'}.`);
-      if (this.pajCanSpeak()) this.companions.say(EN.spinBringBack);
+      if (this.pajCanSpeak()) this.companions.say(tr('pajkel.spinBringBack'));
     }
   }
 
@@ -2881,7 +2881,7 @@ export class LakeScene extends Phaser.Scene {
       chapterWaiting: chapter !== null && this.storyRun === null,
       calm: this.storyCalm(),
     });
-    if (action !== 'quests' && waiting) this.showToast(EN.reelInFirstStory);
+    if (action !== 'quests' && waiting) this.showToast(tr('common.reelInFirstStory'));
     else if (action === 'bottle') this.openStoryBottle();
     else if (action === 'chapter' && chapter) this.beginChapter(chapter);
     else this.openQuests();
@@ -2924,9 +2924,9 @@ export class LakeScene extends Phaser.Scene {
     }
   }
 
-  /** Tells the text helper who the three characters are and where she is, so `tr` fills {player}, {place} and so on. */
+  /** Tells the text helper who the three characters are and where she is, so `tr` and `fillText` fill {player}, {place} and so on. */
   private syncText(): void {
-    setTextContext({ ...this.profile, place: this.loc.name, water: WATER_BY_BACKGROUND[this.loc.background] });
+    setTextContext(buildTextContext(this.profile, { id: this.loc.id, name: this.loc.name, background: this.loc.background }, language()));
   }
 
   private safeStorage(): Storage | undefined {
@@ -2943,7 +2943,7 @@ export class LakeScene extends Phaser.Scene {
       this.pendingToasts = enqueueToast(this.pendingToasts, text);
       return;
     }
-    this.toast.setText(tr(text)); // placeholders ({player} {dog} {water}...) are filled when shown
+    this.toast.setText(fillText(text)); // placeholders ({player} {dog} {water}...) are filled when shown
     this.toastAge = 0;
   }
 
@@ -3397,7 +3397,7 @@ export class LakeScene extends Phaser.Scene {
       this.caughtText.setText(speciesById(s.hooked.speciesId)?.name ?? 'Caught!');
       this.caughtSub.setText(formatCatchSize(s.hooked.lengthCm, s.hooked.weightG));
       const o = this.catchOutcome;
-      const badge = o.kind === 'newSpecies' ? 'New species!' : o.kind === 'newRecord' ? EN.newRecord : '';
+      const badge = o.kind === 'newSpecies' ? 'New species!' : o.kind === 'newRecord' ? tr('common.newRecord') : '';
       this.caughtBadge.setText(isGoldOrBetter(this.catchStar) ? (badge ? `${badge} Gold!` : 'Gold!') : badge);
       this.caughtNote.setText(
         this.catchTrophy === 'first' ? TROPHY_TEXT.firstLine : o.kind === 'newSpecies' ? (speciesById(s.hooked.speciesId)?.fact ?? '') : o.kind === 'newRecord' ? `was ${o.previousCm} cm` : '',
@@ -3411,7 +3411,7 @@ export class LakeScene extends Phaser.Scene {
       const tag = this.catchFits ? CATCH_FITS_GAP : 0;
       const fitsY = CATCH_SUB_Y + 28;
       const bottom = noteBottom + tag;
-      const bubbleText = tr(this.companions.state.bubble?.text ?? '');
+      const bubbleText = fillText(this.companions.state.bubble?.text ?? '');
       const limit = Math.min(CATCH_TEXT_LIMIT, CATCH_BUBBLE_TOP - (bubbleText.length > 24 ? 31 : 0));
       const lift = this.caughtNote.text || this.catchFits ? Math.min(0, limit - bottom) : 0;
       this.caughtText.setY(CATCH_TITLE_Y + lift);
@@ -3950,7 +3950,7 @@ export class LakeScene extends Phaser.Scene {
     if (this.state.kind !== 'idle' && this.state.kind !== 'waiting') return;
     if (!this.shadows.shadows.some((sh) => castable(sh) && this.shadowClarity(sh.life, sh.phase) > 0.35)) return;
     this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, 'shadows') });
-    this.companions.say(EN.shadowLine);
+    this.companions.say(tr('pajkel.shadowLine'));
   }
 
   /** Where a drifting bobber sits (slice 25c): `x` along its run from the landing to the eddy, `dy` the band's bend offset there so it stays in its band. Still water: the landing column. */

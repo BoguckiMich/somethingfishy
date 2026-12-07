@@ -1,0 +1,23 @@
+import type { Strings } from '../types';
+import { bar } from './bar';
+import { common } from './common';
+import { compass } from './compass';
+import { pajkel } from './pajkel';
+import { settings } from './settings';
+import { words } from './words';
+
+/**
+ * Polish tables, one per area, with the same keys as the English ones (`Strings` is typed against `EN_STRINGS`, so a missing or extra
+ * key fails `tsc`). Rules for writing the Polish:
+ *
+ *  - NAMES ARE NEVER INFLECTED. `{player}`, `{companion}` and `{dog}` are whatever the player typed ("Alex", "Pajkel", "Bestia" or any
+ *    other name), always in the nominative. Write the line so the name can stand in the nominative: "Dla psa: {dog}", never "Dla {dog}"
+ *    (which would need "Bestii"). A case suffix on a name is ignored by `tr`.
+ *  - OUR nouns do have cases: `{water}` and `{place}` take `:nom :gen :dat :acc :inst :loc` ("do {water:gen}", "na {water:loc}"). The forms live in
+ *    `src/i18n/places.ts`; bare `{water}` is the nominative.
+ *  - Plural entries give `one`, `few`, `many` and `other` (a test checks). Numbers are in `{n}`.
+ *  - Short, warm, dry. W.'s notes are terse; Pajkel's story bubbles stay at 40 characters or fewer.
+ *  - Mark anything unsure with `// B5: proofread`; the whole file set is a first draft until B5.
+ */
+export const PL_STRINGS: Strings = { ...common, ...pajkel, ...compass, ...bar, ...settings, ...words };
+export const PL_AREAS = [common, pajkel, compass, bar, settings, words] as const;

@@ -3,8 +3,7 @@ import { spriteToRgba, type Sprite } from '../art/pixelGrid';
 import type { NapStatus } from '../core/carMap';
 import { MAP_PLACES, MAP_SIZE } from '../core/data/locations';
 import { FS, LINE } from '../font';
-import { tr } from '../i18n/en';
-import { SEA_PIER_TEXT } from '../i18n/storyCompass.en';
+import { fillText, tr } from '../i18n';
 import { COLORS, el, openPanel, woodButton, type PanelHandle } from './panel';
 
 /** A sprite as a canvas the map canvas can draw from. */
@@ -62,7 +61,7 @@ export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle
       return isOpen(MAP_PLACES.find((q) => q.id === 'river-bend')!) ? `Past the River bend, behind a gate. Finish the River bend checklist (${opts.river.done}/${opts.river.total})` : p.blurb;
     }
     // The quarry checklist is done (O7): the Sea pier stays "coming soon", but Pajkel is looking into it.
-    if (p.id === 'sea-pier' && quarryDone) return `${p.blurb} ${tr('{companion} is checking the tide tables.')} ${SEA_PIER_TEXT.blurbEnd}`;
+    if (p.id === 'sea-pier' && quarryDone) return `${p.blurb} ${fillText('{companion} is checking the tide tables.')} ${tr('map.seaPier.blurbEnd')}`;
     return p.blurb;
   };
   let selected: string = opts.select && MAP_PLACES.some((p) => p.id === opts.select) ? opts.select : opts.current;
@@ -144,7 +143,7 @@ export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle
         el(
           'div',
           `font-size:${FS.body}px;line-height:${LINE};color:${isOpen(place) ? COLORS.cream : COLORS.amber}`,
-          place.id === opts.current ? 'You are here' : isOpen(place) ? 'Open' : place.id === 'sea-pier' && quarryDone ? SEA_PIER_TEXT.status : 'Coming soon',
+          place.id === opts.current ? 'You are here' : isOpen(place) ? 'Open' : place.id === 'sea-pier' && quarryDone ? tr('map.seaPier.status') : 'Coming soon',
         ),
         el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream};margin-top:2px`, blurbOf(place)),
       );
@@ -158,7 +157,7 @@ export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle
           woodButton('Drive there', () => {
             panel.close();
             opts.onTravel(place.id);
-          }, t.available ? {} : { disabledReason: tr(t.reason) }),
+          }, t.available ? {} : { disabledReason: fillText(t.reason) }),
         );
       }
       const atRiver = opts.current === 'river-bend';
@@ -176,7 +175,7 @@ export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle
         woodButton('Nap in the car...', () => {
           panel.close();
           onNap();
-        }, napNow.available ? { variant: 'wood' } : { variant: 'wood', disabledReason: tr(napNow.reason) }),
+        }, napNow.available ? { variant: 'wood' } : { variant: 'wood', disabledReason: fillText(napNow.reason) }),
       );
       body.append(
         nap,

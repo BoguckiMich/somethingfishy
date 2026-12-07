@@ -1,6 +1,7 @@
 import { bundleById, bundleDone, bundlesOf, doneCount } from './checklist/checklist';
 import { GEAR_GATES, type GearGate } from './data/gearGates';
 import type { PlayerState } from './inventory';
+import { tr } from '../i18n';
 
 /** Finished checklist bundles (all of them, Duck Tax and Petrol Money too). */
 export const bundlesDone = (p: PlayerState): number => doneCount(p);
@@ -20,16 +21,16 @@ export function gearUnlocked(itemId: string, p: PlayerState): boolean {
 }
 
 /** Where the checklist is, said on every lock line: the car opens the road map, which has the Quiet Lake checklist button. */
-export const CHECKLIST_WHERE = 'Quiet Lake checklist: tap the car';
+export const checklistWhere = (): string => tr('gate.where');
 
 /** The lock line of a shop card: "Finish The Bottom of Things (Quiet Lake checklist: tap the car)", or the same for "a main bundle (0/1)". */
 export function gateText(itemId: string, p: PlayerState): string {
   const gate = gateFor(itemId);
   if (!gate) return '';
-  if ('bundle' in gate) return `Finish ${bundleById(gate.bundle)?.name ?? 'a checklist bundle'} (${CHECKLIST_WHERE})`;
+  if ('bundle' in gate) return tr('gate.finishBundle', { bundle: bundleById(gate.bundle)?.name ?? tr('gate.bundleFallback'), where: checklistWhere() });
   const have = Math.min(gate.count, countedDone(gate, p));
-  if (gate.place) return `Unlocks after ${gate.count} ${gate.place === 'old-quarry' ? 'quarry' : 'river'} checklist ${gate.count === 1 ? 'bundle' : 'bundles'} (${have}/${gate.count})`;
-  return `Finish ${gate.count === 1 ? 'a main bundle' : `${gate.count} main bundles`} ${have}/${gate.count} (${CHECKLIST_WHERE})`;
+  if (gate.place) return tr(gate.place === 'old-quarry' ? 'gate.quarryBundles' : 'gate.riverBundles', { n: gate.count, have });
+  return tr('gate.mainBundles', { n: gate.count, have, where: checklistWhere() });
 }
 
 /** Shop gear that finishing this bundle just opened (called right after it is handed in): its own bundle gate, or a count gate it just reached. */
