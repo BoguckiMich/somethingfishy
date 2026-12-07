@@ -959,7 +959,7 @@ Closes the M2 item "fish log pages per place". The user asked for content while 
     bag space. Pajkel leaves his chair, stands at the grill (tongs, smoke puffs, sizzle), comes back when done;
     the smoker just puffs on its own. Finished fish wait in a "Cooked" row in the shop's Sell tab (no spoiling).
   - One fish at a time per device (grill 1, smoker up to 3 slots) so it is a small daily rhythm, not a grind;
-    keepers (checklist fits, gold, medal, trophies) can't be cooked, so nothing precious is lost by mistake.
+    keepers (checklist fits, trophies) can't be cooked, so nothing precious is lost by mistake.
   - **Dishes and spices (user, same day):** instead of only "cooked fish", Pajkel makes named dishes that sell for
     more. A dish = fish + method (grill/smoker) + spices. Spices are bought per place, which gives each shop
     something new to want: salt + pepper (start, Quiet Lake), dill and lemon (Quiet Lake), garlic and paprika
@@ -1102,7 +1102,7 @@ The user's idea: Pajkel grills or smokes fish so they sell for more, and special
   salt & pepper.
 - **Cook from the bag:** a bag row gets a "Cook" button (next to Sell) when a grill or smoker is owned. It opens a small
   card: method (Grill / Smoker, only owned ones, greyed when full) and spice (owned jars; "Salt & pepper" or "No spice").
-  The fish leaves the bag (frees a slot). Keepers (slice 37: checklist fits, gold, medal, trophies) cannot be cooked:
+  The fish leaves the bag (frees a slot). Keepers (slice 37: checklist fits, trophies) cannot be cooked:
   the button is absent on their rows.
 - **Time and slots:** the grill holds 1 fish and takes 60 in-game minutes (~50 s real); the smoker holds 2 (changed from 3 with the 2-a-day cap, 2026-11-29) and takes
   240 in-game minutes each (counted from when each went in). Cooking time follows the game clock (naps and nights
@@ -1142,7 +1142,7 @@ The user's idea: Pajkel grills or smokes fish so they sell for more, and special
 
 ### Slice 37: Comfort batch (decided by the main session, user may veto)
 
-- **Sell all protects keepers.** A fish is a *keeper* if it fits an open slot of the current place's checklist (the "Fits the checklist!" rule), is gold-star or better (gold, medal), or is a trophy or the legendary. "Sell all +N" sells only the ordinary fish and shows their value; keepers stay in the bag and carry a tag on their row (wood "Fits the checklist!" or a gold "Keep: gold / medal / trophy"). Each keeper can still be sold with its own Sell button. When only keepers are left the button is greyed: "Only keepers left". Sales count for the sell-coins quests as before. Code: `src/core/keepers.ts`.
+- **Sell all protects keepers.** A fish is a *keeper* if it fits an open slot of the current place's checklist (the "Fits the checklist!" rule), or is a trophy or the legendary (gold and medal fish were keepers until 2026-12-07; the user wants Sell all to sell them, and they can be cooked). "Sell all +N" sells only the ordinary fish and shows their value; keepers stay in the bag and carry a tag on their row (wood "Fits the checklist!" or a gold "Keep: trophy"). Each keeper can still be sold with its own Sell button. When only keepers are left the button is greyed: "Only keepers left". Sales count for the sell-coins quests as before. Code: `src/core/keepers.ts`.
 - **Catch-screen guard.** Taps are ignored for 400 ms after a won fight, but 1200 ms for a new species, a new record, a gold star, a medal, a trophy or a legendary, so an excited thumb cannot skip the moment. Code: `src/core/showOffGuard.ts`.
 - **Bite cues without sound.** A nibble throws four small droplets and a dot ring from the bobber. The real bite (hook window) is brighter: a gold and white splash ring opens, spray jumps over the float, and the tip flashes white. At night the tip is drawn pale yellow with a faint halo. Same at the lake, the river (drifting bobber) and the quarry; the spinning rig keeps its own look. Code: `src/art/biteFx.ts`.
 

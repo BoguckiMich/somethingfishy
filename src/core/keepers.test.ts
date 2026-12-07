@@ -42,29 +42,29 @@ describe('keepers', () => {
     expect(keeperReason(p, p.bag[0])).toBe('checklist');
     expect(keeperReason(closed(p.bag), p.bag[0])).toBeUndefined();
   });
-  it('gold-star and medal fish are keepers, a trophy and the legendary too', () => {
+  it('a trophy and the legendary are keepers; gold-star and medal fish are not (2026-12-07)', () => {
     const perfectGold = mk('perch', lengthForStar(speciesById('perch')!, 'gold'), true);
     const p = closed([gold('perch'), perfectGold, mk('goldenTench', 50), mk('ironjaw', 150)]);
-    expect(p.bag.map((f) => keeperReason(p, f))).toEqual(['gold', 'medal', 'trophy', 'trophy']);
+    expect(p.bag.map((f) => keeperReason(p, f))).toEqual([undefined, undefined, 'trophy', 'trophy']);
   });
-  it('Sell all sells only the ordinary fish and keeps the rest', () => {
-    const p = closed([small('perch'), gold('perch'), small('pike')]);
-    const want = p.bag[0].price + p.bag[2].price;
+  it('Sell all sells gold fish with the ordinary ones and keeps the trophies', () => {
+    const p = closed([small('perch'), gold('perch'), mk('goldenTench', 50), small('pike')]);
+    const want = p.bag[0].price + p.bag[1].price + p.bag[3].price;
     expect(ordinaryValue(p)).toBe(want);
     const r = sellAllOrdinary(p);
     expect(r.ok).toBe(true);
     expect(r.state.coins).toBe(5 + want);
-    expect(r.state.bag).toEqual([p.bag[1]]);
+    expect(r.state.bag).toEqual([p.bag[2]]);
   });
   it('Sell all with only keepers (or nothing) fails and changes nothing', () => {
-    const p = closed([gold('perch')]);
+    const p = closed([mk('goldenTench', 50)]);
     const r = sellAllOrdinary(p);
     expect(r).toMatchObject({ ok: false, error: 'onlyKeepers' });
     expect(r.state).toBe(p);
     expect(sellAllOrdinary(closed([]))).toMatchObject({ ok: false, error: 'emptyBag' });
   });
   it('the sale counts for the sell-coins quests', () => {
-    const base = closed([small('perch'), gold('perch')]);
+    const base = closed([small('perch'), mk('goldenTench', 50)]);
     const price = base.bag[0].price;
     const quests: QuestsState = {
       date: '2026-11-29', rerollUsed: false,
@@ -80,7 +80,7 @@ describe('keepers', () => {
 
 describe('the bag-full swap', () => {
   it('gives up the cheapest ordinary fish, not a cheaper keeper', () => {
-    const p = closed([gold('perch'), small('pike'), small('perch')]);
+    const p = closed([mk('goldenTench', 50), small('pike'), small('perch')]);
     const cheapGold = { ...p.bag[0], price: 1 };
     const q = { ...p, bag: [cheapGold, p.bag[1], p.bag[2]] };
     const r = cheapestSwappable(q);
@@ -91,7 +91,7 @@ describe('the bag-full swap', () => {
     expect(s.state.bag).toHaveLength(3);
   });
   it('falls back to the cheapest keeper, and says so, when every fish is a keeper', () => {
-    const p = closed([gold('perch'), gold('pike')]);
+    const p = closed([mk('goldenTench', 50), mk('ironjaw', 150)]);
     const r = cheapestSwappable(p);
     expect(r.keeper).toBe(true);
     expect(p.bag[r.index].price).toBe(Math.min(p.bag[0].price, p.bag[1].price));

@@ -1,10 +1,12 @@
 import { claimedFish, fittingSlots } from './checklist/checklist';
 import { isUnique, speciesById } from './data/fish';
-import { bagTier, isGoldOrBetter } from './data/stars';
 import { bagValue, sellSome, type BagFish, type Outcome, type PlayerState } from './inventory';
 
-/** Why a bagged fish is a keeper (slice 37): "Sell all" leaves these in the bag. */
-export type KeeperReason = 'checklist' | 'gold' | 'medal' | 'trophy';
+/**
+ * Why a bagged fish is a keeper (slice 37): "Sell all" leaves these in the bag. Gold and medal fish were keepers
+ * too until 2026-12-07: the user wants Sell all to sell them (a gold checklist slot still keeps its fish).
+ */
+export type KeeperReason = 'checklist' | 'trophy';
 
 const claimedCache = new WeakMap<PlayerState, Map<string, Set<BagFish>>>();
 /** The fish the open checklist slots would take, computed once per player state (the bag UI asks per row). */
@@ -18,15 +20,12 @@ function claimedOf(state: PlayerState, place?: string): Set<BagFish> {
 }
 
 /**
- * Is this fish worth keeping rather than selling in bulk? A trophy or the legendary, a gold-star fish, a
- * medal (perfect) fish, or a fish an open slot of this place's checklist would take (one fish per slot, like the hand-in; `place` = the checklist id;
+ * Is this fish worth keeping rather than selling in bulk? A trophy or the legendary, or a fish an open slot of
+ * this place's checklist would take (one fish per slot, like the hand-in; `place` = the checklist id;
  * undefined = Quiet Lake's, as in `fittingSlots`).
  */
 export function keeperReason(state: PlayerState, fish: BagFish, place?: string | null): KeeperReason | undefined {
   if (isUnique(speciesById(fish.speciesId))) return 'trophy';
-  const tier = bagTier(fish);
-  if (tier === 'medal') return 'medal';
-  if (isGoldOrBetter(tier)) return 'gold';
   if (place !== null) {
     const inBag = state.bag.includes(fish);
     if (inBag ? claimedOf(state, place).has(fish) : fittingSlots(state, fish, place).length > 0) return 'checklist';

@@ -99,7 +99,7 @@ function coinButtonLabel(button: HTMLButtonElement, prefix: string, n: number): 
 /** The little tag on a keeper's row (slice 37): the wood "Fits the checklist!" one, or a gold "Keep" pip for gold, medal and trophy fish. */
 function keeperPip(reason: KeeperReason): HTMLElement {
   const checklist = reason === 'checklist';
-  const label = checklist ? 'Fits the checklist!' : reason === 'trophy' ? 'Keep: trophy' : reason === 'medal' ? 'Keep: medal' : 'Keep: gold';
+  const label = checklist ? 'Fits the checklist!' : 'Keep: trophy';
   const colors = checklist ? `background:${COLORS.woodLight};color:#f3e3bf;border:1px solid ${COLORS.outline}` : `background:${COLORS.gold};color:${COLORS.wood};border:1px solid ${COLORS.outline}`;
   const pip = el('span', `font-size:${FS.small}px;padding:0 4px;white-space:nowrap;${colors}`, label);
   pip.dataset.keeper = reason;

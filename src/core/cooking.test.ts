@@ -136,12 +136,12 @@ describe('starting a dish', () => {
     expect(s.bag).toHaveLength(2);
   });
 
-  it('refuses a trophy, a gold fish and a fish that fits the checklist (the keepers of slice 37)', () => {
+  it('refuses a trophy and a fish that fits the checklist (the keepers), but a gold fish cooks', () => {
     const base = cook(['goldenTench']);
     expect(cookCheck(base, 0, 'grill', undefined, NONE)).toBe('keeper');
     expect(cookable(base, 0, NONE)).toBe(false);
     const gold = cook(['perch'], { bag: [{ ...fish('perch'), lengthCm: speciesById('perch')!.lengthCm[1] }] });
-    expect(cookCheck(gold, 0, 'grill', undefined, NONE)).toBe('keeper');
+    expect(cookCheck(gold, 0, 'grill', undefined, NONE)).not.toBe('keeper');
     // At Quiet Lake's checklist a roach fits an open species slot, so it is a keeper there.
     const lake = cook(['roach']);
     expect(cookable(lake, 0, undefined)).toBe(false);
