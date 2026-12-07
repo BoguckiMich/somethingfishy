@@ -109,7 +109,7 @@ M ≤ 1 week.
 
 ### Phase B · Ready for strangers (M3)
 
-**B1 · i18n foundation (M).** `tr(key, params)` with Polish plurals (`Intl.PluralRules`: one / few / many), string
+**B1 · i18n foundation (M). Done 2026-12-07 as slice 44** (EN/PL key tables in `src/i18n/en|pl/`, `tr(key, params)`, plurals, `{water:gen}` cases, per-language grammar, bar widths from labels; Polish bar words "Wór / Sklep / Log" are width compromises for B5; Settings language row dev-only until B5 flips `LANGUAGE_SWITCH_PUBLIC`). `tr(key, params)` with Polish plurals (`Intl.PluralRules`: one / few / many), string
 tables per area, a check that EN and PL have the same keys, a `?lang=pl` flag and a language switch in Settings.
 Grammar builders (`article()`, `dishName()`, quest text) become per-language. Bottom bar and Log tabs stop using
 fixed pixel widths (Polish words are longer).
