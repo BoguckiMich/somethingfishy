@@ -15,4 +15,6 @@ export const pajkel = {
   'pajkel.story.capToday': 'Dość tajemnic na dziś. Do jutra!',
   'pajkel.story.r5': 'Sny? Mnie śnią się kanapki.',
   'pajkel.story.o6': 'Samotny. Hm. Zostawimy mu kanapkę?',
+  'pajkel.masteredFish': ['{fish}: mistrzostwo. Patrz na siebie!', 'Znasz już {fish} na pamięć.', '{fish}? Opanowane. Łatwizna.', 'Korona dla ryby: {fish}. Zasłużona.'],
+  'pajkel.masteredPage': ['{place}: wszystkie ryby opanowane!', '{place}: korona na każdej rybie.'],
 } satisfies Record<string, Value>;

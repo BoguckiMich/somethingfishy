@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SPECIES } from './data/fish';
-import { newFishLog, pageProgress, recordCatch, speciesAtPlace, speciesCaught, lockedHint, whereWhen, type FishLog } from './fishLog';
+import { bitesNow, filterSpecies, isMastered, masteryGain, masteryProgress, missingBlocker, neighbourSpecies, newFishLog, pageMastery, pageProgress, recordCatch, speciesAtPlace, speciesCaught, lockedHint, whereWhen, type FishLog, type LogNow } from './fishLog';
+import { speciesById } from './data/fish';
+import { weatherEffects } from './daily/weather';
 
 const roach = (lengthCm: number, weightG = lengthCm * 10) => ({ speciesId: 'roach', lengthCm, weightG });
 
@@ -116,5 +118,121 @@ describe('log pages per place (slice 34)', () => {
     expect(lake.found).toBeGreaterThan(0);
     expect(lake.complete).toBe(false);
     expect(pageProgress({}, 'quiet-lake')).toMatchObject({ found: 0, complete: false });
+  });
+});
+
+// ---- Slice 45: fish log depth ----
+
+const sp = (id: string) => speciesById(id)!;
+const LAKE: LogNow = { placeId: 'quiet-lake', minute: 12 * 60, reachM: 14 };
+
+describe('bitesNow', () => {
+  it('a pool fish bites in its hours, in water her rod reaches', () => {
+    expect(bitesNow(sp('roach'), LAKE)).toBe(true);
+    expect(bitesNow(sp('roach'), { ...LAKE, minute: 23 * 60 })).toBe(false); // night: roach is a day fish
+    expect(bitesNow(sp('eel'), { ...LAKE, minute: 23 * 60 })).toBe(true);
+  });
+  it('a deep fish needs a rod that reaches the deep band', () => {
+    expect(bitesNow(sp('carp'), LAKE)).toBe(false);
+    expect(bitesNow(sp('carp'), { ...LAKE, reachM: 26 })).toBe(true);
+  });
+  it('overcast lets the fish that like it bite at any time of day', () => {
+    const night = { ...LAKE, minute: 23 * 60 };
+    const liker = SPECIES.find((s) => s.rarity !== 'legendary' && s.rarity !== 'trophy' && s.zone === 'shallow' && !s.times.includes('night') && s.likes?.includes('overcast'));
+    if (!liker) return;
+    expect(bitesNow(liker, night)).toBe(false);
+    expect(bitesNow(liker, { ...night, weather: 'overcast', fx: weatherEffects('overcast') })).toBe(true);
+  });
+  it('a fish of another place does not bite here', () => {
+    expect(bitesNow(sp('grayling'), LAKE)).toBe(false);
+    expect(bitesNow(sp('grayling'), { placeId: 'river-bend', minute: 12 * 60, reachM: 14 })).toBe(true);
+  });
+  it("the river's band hours count (its pool bites perch at night)", () => {
+    expect(bitesNow(sp('perch'), { placeId: 'river-bend', minute: 23 * 60, reachM: 40 })).toBe(true);
+    expect(bitesNow(sp('perch'), { placeId: 'river-bend', minute: 23 * 60, reachM: 14 })).toBe(false);
+  });
+  it('a trophy needs its weather and its time; a legendary never', () => {
+    const tench = sp('goldenTench');
+    expect(bitesNow(tench, { ...LAKE, minute: 5 * 60 + 30, weather: 'rain' })).toBe(true);
+    expect(bitesNow(tench, { ...LAKE, minute: 5 * 60 + 30, weather: 'sunny' })).toBe(false);
+    expect(bitesNow(tench, { ...LAKE, minute: 12 * 60, weather: 'rain' })).toBe(false);
+    expect(bitesNow(tench, { ...LAKE, minute: 5 * 60 + 30 })).toBe(false);
+    expect(bitesNow(tench, { ...LAKE, placeId: 'river-bend', minute: 5 * 60 + 30, weather: 'rain' })).toBe(false);
+    for (const id of ['pale', 'ferryman', 'ironjaw']) expect(bitesNow(sp(id), { ...LAKE, minute: 23 * 60, weather: 'rain' })).toBe(false);
+  });
+});
+
+describe('missingBlocker', () => {
+  it('names the rod when it does not reach any band where the species bites here', () => {
+    expect(missingBlocker(sp('carp'), 'quiet-lake', 14)).toBe('reach');
+    expect(missingBlocker(sp('carp'), 'quiet-lake', 26)).toBeUndefined();
+    expect(missingBlocker(sp('roach'), 'quiet-lake', 14)).toBeUndefined();
+  });
+  it('says nothing for trophies, legendaries and fish that do not live here', () => {
+    expect(missingBlocker(sp('goldenTench'), 'quiet-lake', 14)).toBeUndefined();
+    expect(missingBlocker(sp('pale'), 'quiet-lake', 14)).toBeUndefined();
+    expect(missingBlocker(sp('grayling'), 'quiet-lake', 14)).toBeUndefined();
+  });
+});
+
+describe('mastery', () => {
+  const entry = (count: number, bestTier?: 'gold') => ({ count, bestLengthCm: 10, bestWeightG: 100, ...(bestTier ? { bestTier } : {}) });
+  it('needs the gold tier AND 25 catches', () => {
+    expect(isMastered({ roach: entry(25, 'gold') }, sp('roach'))).toBe(true);
+    expect(isMastered({ roach: entry(24, 'gold') }, sp('roach'))).toBe(false);
+    expect(isMastered({ roach: entry(25) }, sp('roach'))).toBe(false);
+    expect(masteryProgress({ roach: entry(12, 'gold') }, sp('roach'))).toEqual({ count: 12, need: 25, gold: true, mastered: false });
+    expect(masteryProgress({}, sp('roach')).count).toBe(0);
+  });
+  it('trophies and legendaries cannot be mastered', () => {
+    expect(isMastered({ goldenTench: entry(30, 'gold'), pale: entry(30, 'gold') }, sp('goldenTench'))).toBe(false);
+    expect(isMastered({ pale: entry(30, 'gold') }, sp('pale'))).toBe(false);
+  });
+  it('counts the crowns of a page against its pool species', () => {
+    const lakePool = speciesAtPlace('quiet-lake').filter((s) => s.rarity !== 'trophy' && s.rarity !== 'legendary');
+    const log: FishLog = Object.fromEntries(lakePool.slice(0, 2).map((s) => [s.id, entry(25, 'gold')]));
+    expect(pageMastery(log, 'quiet-lake')).toEqual({ mastered: 2, total: lakePool.length, complete: false });
+    const all: FishLog = Object.fromEntries(lakePool.map((s) => [s.id, entry(25, 'gold')]));
+    expect(pageMastery(all, 'quiet-lake').complete).toBe(true);
+  });
+  it('masteryGain sees the catch that crosses the line, and the page it completes', () => {
+    const lakePool = speciesAtPlace('quiet-lake').filter((s) => s.rarity !== 'trophy' && s.rarity !== 'legendary');
+    const last = lakePool[lakePool.length - 1];
+    const before: FishLog = Object.fromEntries(lakePool.map((s) => [s.id, entry(25, 'gold')]));
+    before[last.id] = entry(24, 'gold');
+    const after = { ...before, [last.id]: entry(25, 'gold') };
+    const g = masteryGain(before, after, last.id);
+    expect(g.species).toBe(true);
+    expect(g.pages).toContain('quiet-lake');
+    // already mastered: nothing new; not yet mastered: nothing
+    expect(masteryGain(after, after, last.id)).toEqual({ species: false, pages: [] });
+    expect(masteryGain(before, before, last.id)).toEqual({ species: false, pages: [] });
+  });
+  it('a species mastered on a page that still has gaps gives no page', () => {
+    const before: FishLog = { roach: entry(24, 'gold') };
+    const g = masteryGain(before, { roach: entry(25, 'gold') }, 'roach');
+    expect(g).toEqual({ species: true, pages: [] });
+  });
+});
+
+describe('filters and neighbours', () => {
+  it('Missing keeps the species not in the log; Now keeps the dotted ones', () => {
+    const list = speciesAtPlace('quiet-lake');
+    const log: FishLog = { roach: { count: 1, bestLengthCm: 10, bestWeightG: 10 } };
+    const missing = filterSpecies(list, log, 'missing');
+    expect(missing.some((s) => s.id === 'roach')).toBe(false);
+    expect(missing.length).toBe(list.length - 1);
+    const now = filterSpecies(list, log, 'now', LAKE);
+    expect(now.map((s) => s.id)).toContain('roach');
+    expect(now.every((s) => bitesNow(s, LAKE))).toBe(true);
+    expect(filterSpecies(list, log, 'now')).toEqual([]);
+    expect(filterSpecies(list, log, 'all')).toEqual(list);
+  });
+  it('Prev and Next wrap around the ends', () => {
+    const list = speciesAtPlace('quiet-lake');
+    expect(neighbourSpecies(list, list[0].id, -1)).toBe(list[list.length - 1]);
+    expect(neighbourSpecies(list, list[list.length - 1].id, 1)).toBe(list[0]);
+    expect(neighbourSpecies(list, list[1].id, 1)).toBe(list[2]);
+    expect(neighbourSpecies(list, 'nope', 1)).toBeUndefined();
   });
 });

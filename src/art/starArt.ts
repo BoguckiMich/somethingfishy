@@ -47,6 +47,24 @@ export function medalSprite(): Sprite {
   return sprite(MEDAL, { o: PAL.outline, r: PAL.red, R: PAL.redDark, f: 0xffc72c, h: 0xfff3a6, d: 0xc88a10 });
 }
 
+/** The mastery crown (slice 45), 9 x 9, gold: three points with a jewel each over a banded base. Sits above the stars of a mastered fish. */
+const CROWN = `
+o...o...o
+oo.ofo.oo
+ofoofoofo
+offfhfffo
+offfffffo
+ofhfffhfo
+offfffffo
+odddddddo
+ooooooooo
+`;
+export const CROWN_SIZE = 9;
+
+export function crownSprite(): Sprite {
+  return sprite(CROWN, { o: PAL.outline, f: 0xffc72c, h: 0xfff3a6, d: 0xc88a10 });
+}
+
 /** One star of the tier. */
 export function starSprite(tier: StarTier): Sprite {
   return sprite(STAR, { o: FILL[tier].o, f: FILL[tier].f, h: FILL[tier].h });

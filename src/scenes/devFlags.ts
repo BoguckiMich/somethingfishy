@@ -1,6 +1,7 @@
 import { FISH_PATTERNS, type FishPattern } from '../core/catchBar';
 import { CATCH_STYLES, type CatchStyle } from '../core/fight';
-import { isTrophy, speciesById, SPECIES } from '../core/data/fish';
+import { isTrophy, POOL_SPECIES, speciesById, SPECIES } from '../core/data/fish';
+import { KNOWLEDGE_TIERS } from '../core/data/fishKnowledge';
 import { BAGS } from '../core/data/bags';
 import { BAITS } from '../core/data/baits';
 import { CHAPTERS } from '../core/data/story';
@@ -122,6 +123,8 @@ export interface DevFlags {
   readonly log: string | null;
   readonly perfect: boolean;
   readonly logcount: number | undefined;
+  /** `?mastered=all`: every pool species is in the log with 25 catches and a gold best (slice 45's crowns). */
+  readonly masteredAll: boolean;
   readonly travel: boolean;
   /** `?dist=N` when positive. */
   readonly dist: number | null;
@@ -225,6 +228,7 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
     log: get('log'),
     perfect: get('perfect') === '1',
     logcount: logcount >= 1 ? Math.floor(logcount) : undefined,
+    masteredAll: get('mastered') === 'all',
     travel: get('travel') === '1',
     dist: Number(get('dist')) > 0 ? Number(get('dist')) : null,
     aim: get('aim') !== null && Number.isFinite(aim) ? aim : null,
@@ -368,6 +372,13 @@ export function devPlayerSteps(f: DevFlags, env: DevEnv): PlayerStep[] {
   add(f.logcount !== undefined, (p) => {
     const log: FishLog = {};
     for (const [id, e] of Object.entries(p.log)) log[id] = { ...e, count: f.logcount! };
+    return { ...p, log };
+  });
+  // Slice 45: every pool species mastered (25 catches, gold best), on top of whatever the log has.
+  add(f.masteredAll, (p) => {
+    const filled = debugLog('all');
+    const log: FishLog = { ...p.log };
+    for (const s of POOL_SPECIES) log[s.id] = { ...(log[s.id] ?? filled[s.id]), count: KNOWLEDGE_TIERS.gold, bestTier: 'gold' };
     return { ...p, log };
   });
   return steps;

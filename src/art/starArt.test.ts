@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TRANSPARENT } from './pixelGrid';
-import { MEDAL_H, MEDAL_W, medalSprite, STAR_SIZE, starRowSprite, starSprite } from './starArt';
+import { CROWN_SIZE, crownSprite, MEDAL_H, MEDAL_W, medalSprite, STAR_SIZE, starRowSprite, starSprite } from './starArt';
 
 describe('star art', () => {
   it('draws a 9 x 9 star with an outline in every tier', () => {
@@ -23,5 +23,12 @@ describe('star art', () => {
     expect(m.pixels.filter((p) => p !== TRANSPARENT).length).toBeGreaterThan(50);
     expect(starRowSprite('medal')!.width).toBe(9);
     expect(starRowSprite('medal')!.height).toBe(11);
+  });
+  it('the mastery crown is a 9 x 9 gold picture with an outline', () => {
+    const c = crownSprite();
+    expect([c.width, c.height]).toEqual([CROWN_SIZE, CROWN_SIZE]);
+    expect([CROWN_SIZE]).toEqual([9]);
+    expect(c.pixels.filter((p) => p !== TRANSPARENT).length).toBeGreaterThan(40);
+    expect(c.pixels.includes(0xffc72c)).toBe(true);
   });
 });

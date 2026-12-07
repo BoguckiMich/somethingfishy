@@ -1,11 +1,14 @@
-import type { TimeOfDay } from './clock';
+import { timeOfDay, type TimeOfDay } from './clock';
 import { POOL_SPECIES, SPECIES, speciesById, type Species } from './data/fish';
 import { TIER_RANK, isGoldOrBetter, isTier, starFor, tierFor, type Tier } from './data/stars';
 import { FERRYMAN, IRONJAW, PALE_ONE } from './data/legendary';
 import { RARE_RULES } from './data/rare';
-import type { HookedFish } from './fish';
+import { candidates, type HookedFish } from './fish';
 import { LOCATIONS, OLD_QUARRY, RIVER_BEND, locationById } from './data/locations';
-import { livesAt, zonesOfSpecies } from './location';
+import { canBiteWithin, livesAt, poolAt, zonesOfSpecies } from './location';
+import type { WeatherEffects } from './daily/weather';
+import type { WeatherId } from './data/weather';
+import { KNOWLEDGE_TIERS } from './data/fishKnowledge';
 
 /**
  * The fish log: per species how many were caught and the record (longest fish; weight follows
@@ -180,4 +183,109 @@ export function whereWhen(species: Species): string {
   const where = riverOnly(species) ? riverWhere(species) : quarryOnly(species) ? quarryWhere(species) : species.zone === 'deep' ? 'Deep water' : 'Shallow water';
   const when = species.times.length >= 4 ? 'any time' : species.times.join(', ');
   return `${where} · ${when}`;
+}
+
+// ---- What bites now, what is in the way, mastery (slice 45) ----
+
+/** Where, when and with what she fishes: what the log needs to say "bites now" and "your rod doesn't reach". */
+export interface LogNow {
+  placeId: string;
+  /** Minute of the in-game day. */
+  minute: number;
+  /** Today's weather id (the whole day, fog included) and what it does to the bites. */
+  weather?: WeatherId;
+  fx?: WeatherEffects;
+  /** The equipped rod's `maxCastM`. */
+  reachM: number;
+}
+
+const MINUTES_PER_DAY = 24 * 60;
+
+/**
+ * Can this species bite right now at the place she stands at? A pool fish: its hours (or the weather's any-time rule, the same as `candidates`)
+ * in a band her rod reaches. A trophy: its rule's weather and time of day (or hours) match; bait, distance and band are hers to work out.
+ * A legendary never says so. Only for the page of the current place (other places' fish are never "now").
+ */
+export function bitesNow(species: Species, now: LogNow): boolean {
+  if (species.rarity === 'legendary') return false;
+  if (species.rarity === 'trophy') {
+    const rule = RARE_RULES.find((r) => r.speciesId === species.id);
+    if (!rule || rule.placeId !== now.placeId || !now.weather || rule.weather !== now.weather) return false;
+    const m = ((now.minute % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+    if (rule.times && !rule.times.includes(timeOfDay(m))) return false;
+    if (rule.hours && !(m >= rule.hours.from * 60 && m < rule.hours.to * 60)) return false;
+    return true;
+  }
+  const place = LOCATIONS.find((l) => l.id === now.placeId);
+  if (!place || !livesAt(place, species.id)) return false;
+  const time = timeOfDay(((now.minute % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY);
+  return place.zones.some((z) => z.fromM < now.reachM && candidates(z.fishZone, time, now.fx, poolAt(place, z.fromM)).some((c) => c.id === species.id));
+}
+
+/** The one thing she can fix that stops a missing species from ever biting at this place: her rod does not reach its water. */
+export type MasteryBlocker = 'reach';
+
+export function missingBlocker(species: Species, placeId: string, reachM: number): MasteryBlocker | undefined {
+  if (species.rarity === 'legendary' || species.rarity === 'trophy') return undefined;
+  const place = LOCATIONS.find((l) => l.id === placeId);
+  if (!place || !livesAt(place, species.id)) return undefined;
+  return canBiteWithin(place, species, reachM) ? undefined : 'reach';
+}
+
+/** Only the pool species can be mastered: a trophy or a legendary is a one-off catch. */
+export const canMaster = (species: Species): boolean => species.rarity !== 'legendary' && species.rarity !== 'trophy';
+
+/** Where a species stands on its way to mastery: gold or better, and `need` catches. */
+export interface MasteryProgress {
+  count: number;
+  need: number;
+  gold: boolean;
+  mastered: boolean;
+}
+
+export function masteryProgress(log: FishLog, species: Species): MasteryProgress {
+  const need = KNOWLEDGE_TIERS.gold;
+  const count = log[species.id]?.count ?? 0;
+  const gold = isGoldOrBetter(bestStar(log, species));
+  return { count, need, gold, mastered: canMaster(species) && gold && count >= need };
+}
+
+export const isMastered = (log: FishLog, species: Species): boolean => canMaster(species) && masteryProgress(log, species).mastered;
+
+/** "Crowns n/m" of one page: its mastered pool species out of all its pool species. */
+export function pageMastery(log: FishLog, placeId: string): { mastered: number; total: number; complete: boolean } {
+  const list = speciesAtPlace(placeId).filter(canMaster);
+  const mastered = list.filter((s) => isMastered(log, s)).length;
+  return { mastered, total: list.length, complete: list.length > 0 && mastered === list.length };
+}
+
+/** What one catch changed: the species just became mastered, and the places whose page just got all its crowns. */
+export interface MasteryGain {
+  species: boolean;
+  pages: string[];
+}
+
+/** Compares the log before and after a catch of `speciesId` (a catch can only master its own species, so it can only finish its own pages). */
+export function masteryGain(before: FishLog, after: FishLog, speciesId: string): MasteryGain {
+  const species = speciesById(speciesId);
+  if (!species || !canMaster(species) || isMastered(before, species) || !isMastered(after, species)) return { species: false, pages: [] };
+  const pages = LOCATIONS.filter((l) => speciesAtPlace(l.id).some((s) => s.id === speciesId) && pageMastery(after, l.id).complete).map((l) => l.id);
+  return { species: true, pages };
+}
+
+/** The log page's filter chips (slice 45): everything, only what is not in the log yet, only what bites now. */
+export type LogFilter = 'all' | 'missing' | 'now';
+
+/** A page's species in log order, narrowed by the filter (`now` needs the current place's `LogNow`). */
+export function filterSpecies(list: readonly Species[], log: FishLog, filter: LogFilter, now?: LogNow): Species[] {
+  if (filter === 'missing') return list.filter((s) => !log[s.id]);
+  if (filter === 'now') return list.filter((s) => !!now && bitesNow(s, now));
+  return [...list];
+}
+
+/** The species after (`step` 1) or before (-1) `id` in the list, wrapping at the ends; the same id when the list has no other, undefined when `id` is not in it. */
+export function neighbourSpecies(list: readonly Species[], id: string, step: 1 | -1): Species | undefined {
+  const i = list.findIndex((s) => s.id === id);
+  if (i < 0) return undefined;
+  return list[(i + step + list.length) % list.length];
 }
