@@ -28,6 +28,8 @@ export const SFX_NAMES = [
   'creak',
   'sizzle',
   'dinner',
+  'howl',
+  'drum',
 ] as const;
 export type SfxName = (typeof SFX_NAMES)[number];
 
@@ -215,6 +217,18 @@ const PLAYERS: Record<SfxName, Player> = {
     ping(0, 2900, 1);
     ping(0.11, 3400, 0.45);
     burst(g, out, t, { filter: 'highpass', f0: 3500, q: 0.7, dur: 0.02, attack: 0.002, peak: 0.05 * v.volume });
+  },
+  // Bestia's howl at the weather dance (slice 46): a voice that slides up to a long note and sags back down, an octave of breath above it.
+  howl: (g, out, t, v) => {
+    tone(g, out, t, { type: 'triangle', f0: 300 * v.pitch, f1: 620 * v.pitch, at: 0, dur: 0.5, attack: 0.08, peak: 0.2 * v.volume });
+    tone(g, out, t, { type: 'triangle', f0: 620 * v.pitch, f1: 410 * v.pitch, at: 0.48, dur: 0.75, attack: 0.02, peak: 0.19 * v.volume });
+    tone(g, out, t, { type: 'sine', f0: 1240 * v.pitch, f1: 820 * v.pitch, at: 0.3, dur: 0.9, attack: 0.1, peak: 0.04 * v.volume });
+    burst(g, out, t, { filter: 'bandpass', f0: 900 * v.pitch, q: 1.5, at: 0.05, dur: 1.1, attack: 0.15, peak: 0.03 * v.volume });
+  },
+  // A hand drum at the dance fire (slice 46): a low skin thump that drops in pitch, with a dull slap of noise.
+  drum: (g, out, t, v) => {
+    tone(g, out, t, { f0: 150 * v.pitch, f1: 58 * v.pitch, dur: 0.2, attack: 0.004, peak: 0.34 * v.volume });
+    burst(g, out, t, { filter: 'lowpass', f0: 420 * v.pitch, q: 0.8, dur: 0.07, attack: 0.003, peak: 0.1 * v.volume });
   },
   // A handful of little bloops rising from below.
   bubbles: (g, out, t, v) => {

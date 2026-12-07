@@ -58,6 +58,11 @@ import { fadeView, newSleepFade, tickSleepFade, type SleepFade } from '../core/s
 import { showMapPanel } from '../ui/mapPanel';
 import { canOpenMap, napAvailable, openPlaceIds } from '../core/carMap';
 import { showNapCard } from '../ui/napCard';
+import { showDanceOffer, showDancePick } from '../ui/danceCard';
+import { beginDance, danceAllowed, hasDanceKit } from '../core/dance';
+import { DANCE_TIMING } from '../core/data/dance';
+import { weatherInEffect } from '../core/weatherSpell';
+import { DanceView } from './DanceView';
 import { aimCastX, castDistance, chargePower } from '../core/casting';
 import { QUARRY_GEAR, glassesOn } from '../core/quarryGear';
 import { forceShadows, lureShadow, newShadows, releaseShadow, shadowField, sightAt, lureRadius, spookShadow, takeShadow, tickShadows, weatherClarity, castable, type Shadow, type ShadowEnv, type ShadowField } from '../core/shadows';
@@ -156,7 +161,7 @@ import { luckyBarGear, luckyChargesOf, spendLucky } from '../core/luckyStone';
 import { finishFetchRound } from '../core/sticks';
 import { STONES_SIZE } from '../art/stonesArt';
 import { WEATHER_IDS, WEATHER_LOOK, type WeatherId } from '../core/data/weather';
-import { weatherEffects, weatherFlipAllowed, weatherForHour, weatherHourKey, weatherLineDue, type WeatherEffects } from '../core/daily/weather';
+import { weatherEffects, weatherFlipAllowed, weatherHourKey, weatherLineDue, type WeatherEffects } from '../core/daily/weather';
 import { weatherLook } from '../art/weatherArt';
 import { fishOfTheDay } from '../core/daily/fotd';
 import { isGoldOrBetter, lengthForStar, tierFor as catchTierFor, type Tier } from '../core/data/stars';
@@ -331,6 +336,11 @@ export class LakeScene extends Phaser.Scene {
   private weatherWant: { key: string | undefined; id: WeatherId | undefined } | null = null;
   /** Dev flag ?weatherflip=<sec>: force a flip to a different weather after that many seconds (once). */
   private weatherFlipMs = -1;
+  /** The weather dance (slice 46) while it runs: the weather it ends with and whether that was handed to the crossfade yet. */
+  private dance: { weather: WeatherId; flipped: boolean } | null = null;
+  private danceView!: DanceView;
+  /** Dev flag ?debug=dance=<weather>: start that dance this many ms from now. */
+  private debugDanceIn: { ms: number; weather: WeatherId } | null = null;
   /** The first-launch name card is up: Pajkel keeps his weather line for after it. */
   private nameCardOpen = false;
   private wormCue!: Phaser.GameObjects.Text;
@@ -686,7 +696,8 @@ export class LakeScene extends Phaser.Scene {
     if (flags.fotd) this.fotdOverride = flags.fotd;
     this.weatherOverride = flags.weather;
     this.weatherKey = weatherHourKey(this.today, this.hourNow);
-    this.weatherCur = this.weatherOverride ?? weatherForHour(this.today, this.hourNow);
+    this.weatherCur = this.weatherOverride ?? this.forecastNow();
+    if (flags.danceWeather) this.debugDanceIn = { ms: 1000, weather: flags.danceWeather };
     if (flags.weatherFlipSec !== null) this.weatherFlipMs = flags.weatherFlipSec * 1000;
     if (flags.species) this.ctx = { ...this.ctx, speciesOverride: flags.species };
     // Dev-only (slice 33): ?welcome=1|back|away makes Pajkel say the welcome line (yesterday's or the 3+ days away kind) about 3 s after the lake settles, whatever the date.
@@ -813,7 +824,7 @@ export class LakeScene extends Phaser.Scene {
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       this.objDown = null;
       this.stoneDown = null;
-      if (this.panel || this.sleepFade || this.travel) return;
+      if (this.panel || this.sleepFade || this.travel || this.dance) return;
       if (this.handleTap(pointer.worldX, pointer.worldY)) {
         this.swallowUp = true; // a pet or a button press never reaches the fishing state machine
         return;
@@ -1036,6 +1047,7 @@ export class LakeScene extends Phaser.Scene {
       this.companions.say(pickLine(RECORD_LINES));
       this.debugBubbleInMs = null;
     }
+    this.updateDance(deltaMs);
     this.companions.update(
       deltaMs,
       { fishing: this.state.kind, night: timeOfDay(this.clock.minute) === 'night', bed: hasCamp(this.player, 'dogbed'), fire: hasCamp(this.player, 'campfire'), grill: hasCamp(this.player, 'grill') && isCooking(this.player, 'grill') },
@@ -1082,7 +1094,7 @@ export class LakeScene extends Phaser.Scene {
 
   /** Calm enough for bedtime to start: nothing but an idle or waiting line, no panel or card, no fade. */
   private calmForBed(): boolean {
-    return (this.state.kind === 'idle' || this.state.kind === 'waiting') && !this.panel && !this.sleepFade && this.companions.state.feed === null;
+    return (this.state.kind === 'idle' || this.state.kind === 'waiting') && !this.panel && !this.sleepFade && !this.dance && this.companions.state.feed === null;
   }
 
   /**
@@ -1524,7 +1536,7 @@ export class LakeScene extends Phaser.Scene {
 
   /** Pajkel can say something: not in bed (asleep, going to bed, waking). */
   private pajCanSpeak(): boolean {
-    return this.companions.state.mode !== 'bed';
+    return this.companions.state.mode !== 'bed' && !this.dance;
   }
 
   /** Real ms until Pajkel's next rare-fish hint: sooner on a foggy day (the weather Old Mossback needs). */
@@ -2354,7 +2366,8 @@ export class LakeScene extends Phaser.Scene {
     this.hourNow = hourLocal();
     // A new real hour has a new weather; it waits for a calm moment (see updateWeather).
     const key = weatherHourKey(this.today, this.hourNow);
-    this.weatherWant = key !== this.weatherKey ? { key, id: this.weatherOverride ?? weatherForHour(this.today, this.hourNow) } : null;
+    // (Mid-dance the new weather waits: the dance hands it over itself, `applyDanceWeather`.)
+    if (!this.dance || this.dance.flipped) this.weatherWant = key !== this.weatherKey ? { key, id: this.weatherOverride ?? this.forecastNow() } : null;
     this.syncQuestsNow();
   }
 
@@ -2427,6 +2440,18 @@ export class LakeScene extends Phaser.Scene {
     this.setPlayer(w.player);
     if (w.paid) this.pendingToasts = enqueueToast(this.pendingToasts, `Last week's quest paid: ${rewardText(w.paid)}`);
     this.questPanel?.refresh();
+  }
+
+  /** The weather the clock asks for now: a weather spell (slice 46) while it is on, else the hourly forecast. The one place both are read. */
+  private forecastNow(): WeatherId | undefined {
+    return weatherInEffect(this.player.weatherSpell, Date.now(), this.today, this.hourNow);
+  }
+
+  /** The dance is over its middle: the weather it cast goes to the crossfade (the usual 10 s one), and Pajkel does not repeat the hour's weather line. */
+  private applyDanceWeather(): void {
+    const key = weatherHourKey(this.today, this.hourNow);
+    this.weatherWant = { key, id: this.weatherOverride ?? this.forecastNow() };
+    if (key) this.setPlayer({ ...this.player, weatherSeen: key });
   }
 
   /** The weather in force (slice 23b): the dev flag, else the pure pick from the real date and hour, switched in by `updateWeather`. */
@@ -2711,14 +2736,75 @@ export class LakeScene extends Phaser.Scene {
 
   /** A tap on Pajkel (slice 33): the very first one ever shows his name tag as a hint; after that he says one line by context (the rules: core/pajkelChat.ts). */
   private tapPajkel(paj: Phaser.Geom.Rectangle): void {
-    if (this.panel || this.sleepFade) return;
+    if (this.panel || this.sleepFade || this.dance) return;
     if (!isSeen(this.player.seen, 'pajChat')) {
       this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, 'pajChat') });
       this.showTag(1, this.profile.companion, paj.centerX, paj.y - 2);
       return;
     }
+    // With one of each ingredient he offers the weather dance (slice 46); "Just chat" says his usual line.
+    if (hasDanceKit(this.player) && danceAllowed(this.state.kind, this.nameCardOpen)) {
+      this.swallowUp = false;
+      this.panel = showDanceOffer(
+        () => this.openDancePick(),
+        () => this.pajChatLine(),
+        () => {
+          if (this.panel === offer) this.panel = null;
+        },
+      );
+      const offer = this.panel;
+      return;
+    }
+    this.pajChatLine();
+  }
+
+  private pajChatLine(): void {
     const line = this.chat.tap(this.chatInputs(), this.elapsed);
     if (line !== null) this.companions.say(line);
+  }
+
+  // ---- The weather dance (slice 46) ----------------------------------------------------------
+
+  /** The pick card: five weathers, the one on now greyed. The ingredients are used when she confirms. */
+  private openDancePick(): void {
+    if (this.panel || this.dance || !danceAllowed(this.state.kind, this.nameCardOpen)) return;
+    this.panel = showDancePick(
+      this.weatherId(),
+      (w) => this.startDance(w),
+      () => (this.panel = null),
+    );
+  }
+
+  /** Uses one of each ingredient, casts the spell and starts the show (`force`: the dev flag, which dances for the weather already on too). */
+  private startDance(weather: WeatherId, force = false): void {
+    if (this.dance) return;
+    const next = beginDance(this.player, weather, this.weatherId(), new Date());
+    if (next) this.setPlayer(next);
+    else if (!force) return;
+    this.dance = { weather, flipped: false };
+    this.companions.setDancing(true);
+    this.danceView.start();
+  }
+
+  /** Runs the dance: the view draws it, halfway through its last second the weather goes to the crossfade, at the end Pajkel is back with a smug line. */
+  private updateDance(deltaMs: number): void {
+    if (this.debugDanceIn && !this.dance && this.state.kind === 'idle' && (this.debugDanceIn.ms -= deltaMs) <= 0) {
+      const w = this.debugDanceIn.weather;
+      this.debugDanceIn = null;
+      this.startDance(w, true);
+    }
+    const d = this.dance;
+    if (!d) return;
+    const ended = this.danceView.update(deltaMs, this.look2().worldTint, !hasCamp(this.player, 'campfire'));
+    if (!d.flipped && (ended || this.danceView.elapsedMs >= DANCE_TIMING.flipAtMs)) {
+      d.flipped = true;
+      this.applyDanceWeather();
+    }
+    if (ended) {
+      this.dance = null;
+      this.companions.setDancing(false);
+      if (this.companions.state.mode !== 'bed') this.companions.say(pickLine(trList('dance.doneLines')));
+    }
   }
 
   /** What Pajkel's chat needs to know right now. */
@@ -3074,6 +3160,7 @@ export class LakeScene extends Phaser.Scene {
     this.showOffHands = this.add.image(ALEX_POS.x, ALEX_POS.y, ALEX_HANDS_KEY).setOrigin(0, 0).setDepth(Z.angler + 0.6).setVisible(false);
     this.worldImgs.push(this.showOffHands);
     this.companions = new CompanionView(this, this.spots);
+    this.danceView = new DanceView(this, this.spots.camp.fire);
     // The car's shadow and picture, the lantern and its glow, the fade.
     this.carFx = this.add.graphics().setDepth(Z.postFx - 0.2);
     this.carImg = this.add.image(this.carPos.x, this.carPos.y, carKey('closed')).setOrigin(0, 0).setDepth(Z.postFx);
