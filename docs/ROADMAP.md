@@ -9,6 +9,21 @@ state and workflow in [HANDOFF.md](HANDOFF.md)._
 
 Rule of thumb (unchanged): every slice ends in something Alex can play on her phone, even if we stopped there.
 
+## 0. Direction change (2026-12-07): our game, not a product
+
+The user: "I want it to be my game, not a game for people. Maybe sometime, when it is polished, it will be out.
+Now I am doing it for my own pleasure and my wife's pleasure."
+
+This overrides the public-release framing below (2026-11-29). From now on:
+- **The test for a slice is "will the user or Alex enjoy it?"**, not retention, stores or strangers.
+- **The content freeze (decision 1) is lifted**: it only existed to get to the closed test.
+- **Parked, not deleted** (for a someday release): M3 "ready for strangers" (B1 title screen for strangers,
+  B4-B5 string migration and Polish, B6 Android, B7 store prep), Phase C closed test, Phase D money and online,
+  §5 Google Play account and testers. New strings through `src/i18n/` is optional, not a rule.
+- **Still worth doing because they make it better for us**: bug fixes, A-phase items, guidance that helped Alex
+  (story compass), fish log depth, Line/Classic balance, sound pass, LakeScene moves (strangler fig), M4.5 looks,
+  M5 Sea Pier and the finale, personal "— P." bottles.
+
 ---
 
 ## 1. Where we are (2026-11-29)
