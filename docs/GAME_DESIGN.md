@@ -1178,6 +1178,16 @@ species a long goal, with no change to the economy or the catch rules.
 
 New strings go through `src/i18n` (EN, plus a PL draft to keep the key check green).
 
+### Slice 46: weather dance
+
+_Decided with the user 2026-12-07, details by the main session._ Alex finds waiting for the right weather hard (trophies need rain, fog, wind). Pajkel and Bestia can now do a shaman dance over a fire to change it.
+
+- **Ingredients.** Every shop sells dried herbs (300), an owl feather (300) and pine resin (400): about 1,000 coins for one dance. They stack (saved counts, old saves read 0). Icons in the shop-icon style, a short joke each.
+- **Starting.** With one of each she taps Pajkel: a small card offers "Weather dance" or "Just chat". The dance works at every place, whenever she is idle (not mid-cast or fight). A pick card lists the five weathers with icons, the one on now greyed; confirming uses one of each ingredient.
+- **The dance (about 6 s).** The real Pajkel and Bestia step out (a poof of smoke) and a small campfire shows on the camp's fire spot (the camp's own fire if she owns it). Pajkel dances round it almost naked: bare chest, red boxer shorts, bare feet and a shaman hat (fur-banded leather cap, three big feathers, beads); Bestia hops, wears a tiny feather on her collar and howls twice. Drum thumps every half second, sparks and smoke rise. Inputs are blocked. Near the end the weather goes to the usual 10 s crossfade, the poof brings his clothes back, and he says a smug line. It never fails.
+- **How long.** The chosen weather holds until the end of the NEXT real hour (danced at 14:20 -> until 16:00), then the hourly forecast resumes. Dancing again replaces the spell; no daily cap (the price is the cap). The spell is saved (`weatherSpell`) and ignored once over. Every reader of "the weather now" goes through one function, so bites, rare-fish rules, the Ironjaw noon light, ambient sound, the windsock, Pajkel's lines and the look all agree. Fog from a dance never thins below `fogFloor`.
+- **Code.** `core/dance.ts`, `core/weatherSpell.ts`, `core/data/dance.ts`; the strings are in `i18n/*/dance.ts` (Polish is a draft for B5).
+
 ## 5. Retention: daily & weekly content (future)
 
 Goal: a gentle reason to open the game every day. It should feel cozy and never punishing.
