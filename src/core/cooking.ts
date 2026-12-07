@@ -1,6 +1,7 @@
 import type { GameClock } from './clock';
 import { MINUTES_PER_DAY } from './clock';
 import { hasCamp } from './camp';
+import { addScraps } from './garden';
 import { SPECIES, speciesById } from './data/fish';
 import {
   COOK,
@@ -153,7 +154,8 @@ export function startCooking(p: PlayerState, bagIndex: number, method: CookMetho
     else delete spices[spice];
     next = Object.keys(spices).length > 0 ? { ...next, spices } : omit(next, 'spices');
   }
-  return { ok: true, state: next };
+  // The fish scraps go in the glasshouse's compost (slice 47).
+  return { ok: true, state: addScraps(next) };
 }
 
 function omit<K extends keyof PlayerState>(p: PlayerState, key: K): PlayerState {

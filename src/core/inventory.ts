@@ -31,6 +31,8 @@ import { BAGS } from './data/bags';
 import { bagSlotsOf, nextBag } from './bags';
 import { addTreats } from './feeding';
 import type { CookJob, Dish } from './cooking';
+import type { GardenState } from './garden';
+import type { GardenItemId } from './data/garden';
 
 /**
  * The player's belongings: coins, worms, the bag and the equipped rod. A plain serialisable
@@ -153,6 +155,9 @@ export interface PlayerState {
   cookMiss?: Record<string, number>;
   /** The dishes started today per method (the daily limit): the game day they count for and the counts; missing = none. Read with cooksLeft(). */
   cookDay?: { day: number; grill: number; smoker: number };
+  /** The glasshouse (slice 47): the beds and what grows in them, and the seeds, fertiliser and compost (the fish scraps of Pajkel's dishes) she has. Read with gardenOf() / gardenStockOf() (core/garden.ts). */
+  garden?: GardenState;
+  gardenStock?: Partial<Record<GardenItemId, number>>;
 }
 
 export function newPlayer(): PlayerState {

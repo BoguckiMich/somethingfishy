@@ -4,6 +4,7 @@ import { normalizeFossils } from './fossils';
 import { normalizeSticks } from './sticks';
 import { normalizeFeeding } from './feeding';
 import { normalizeKitchen } from './cooking';
+import { normalizeGardenSave } from './garden';
 import { normalizeTrophies } from './rare';
 import { NEW_GAME_CLOCK, MINUTES_PER_DAY, type GameClock } from './clock';
 import { BAITS, baitById } from './data/baits';
@@ -272,6 +273,8 @@ function normalizePlayer(v: unknown): PlayerState {
     ...normalizeFeeding(p),
     // Pajkel's kitchen (slice 40): spices, dishes in the pans, finished dishes, recipes and misses; each key only when there is something to keep.
     ...normalizeKitchen(p),
+    // The glasshouse (slice 47): the beds and the garden stock, each key only when there is something to keep.
+    ...normalizeGardenSave(p),
   };
 }
 

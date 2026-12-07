@@ -4,6 +4,7 @@ import { BAITS } from '../core/data/baits';
 import { LINES, REELS } from '../core/data/tackle';
 import { CAMP_ITEMS } from '../core/data/camp';
 import { SPICE_IDS } from '../core/data/kitchen';
+import { GARDEN_ITEM_IDS } from '../core/data/garden';
 import { NIGHT_KIT } from '../core/data/nightKit';
 import { RODS } from '../core/data/rods';
 import { RIVER_GEAR_ITEMS } from '../core/data/riverGear';
@@ -26,6 +27,7 @@ const GROUPS: Record<string, string[]> = {
   nightKit: [NIGHT_KIT.id],
   camp: CAMP_ITEMS.map((c) => c.id),
   spices: [...SPICE_IDS],
+  garden: GARDEN_ITEM_IDS.slice(),
   riverGear: RIVER_GEAR_ITEMS.map((g) => g.id),
   quarryGear: QUARRY_GEAR_ITEMS.map((g) => g.id),
   spinning: [SPIN_ROD_ID, ...LURES.map((l) => l.id)],
