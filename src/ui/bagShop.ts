@@ -23,6 +23,8 @@ import { QUARRY_GEAR_ITEMS, quarryGearItem } from '../core/data/quarryGear';
 import { LURES, SPIN_ROD } from '../core/data/spinning';
 import { fillText, tr } from '../i18n';
 import { buyCampItem, hasCamp } from '../core/camp';
+import { GARDEN_ITEMS, GARDEN_STOCK_MAX } from '../core/data/garden';
+import { buyGardenItem, gardenStockOf } from '../core/garden';
 import type { Line, Reel, Rod } from '../core/gear';
 import { gateText, gearUnlocked } from '../core/gearGates';
 import {
@@ -624,6 +626,28 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
               blocked: (() => { const t = buyDanceItem(p, item.id, stock); return !t.ok && t.error === 'full' ? 'enough' : undefined; })(),
               buy: () => {
                 apply(buyDanceItem(store.get(), item.id, stock), item.id);
+                panel.refresh();
+              },
+            }),
+          );
+        }
+      }
+
+      // The garden (slice 47): seeds, fertiliser and compost for the glasshouse, once she owns it (sold at every place).
+      if (hasCamp(p, 'glasshouse')) {
+        body.append(sectionTitle(tr('garden.shopHeading')));
+        for (const item of GARDEN_ITEMS.filter((x) => sold(stock, x.id))) {
+          const have = gardenStockOf(p, item.id);
+          body.append(
+            itemCard({
+              id: item.id,
+              name: `${item.name} x${item.pack}${have > 0 ? ` (have ${have})` : ''}`,
+              price: item.price,
+              effect: fillText(item.effect),
+              coins: p.coins,
+              blocked: have >= GARDEN_STOCK_MAX ? 'stock is full' : undefined,
+              buy: () => {
+                apply(buyGardenItem(store.get(), item.id, stock), item.id);
                 panel.refresh();
               },
             }),

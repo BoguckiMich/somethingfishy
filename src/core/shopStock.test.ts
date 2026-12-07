@@ -11,6 +11,7 @@ const BEFORE_SLICE_29 = [
   'fiberglass', 'carbon', 'braided', 'fluoro', 'smooth', 'pro', 'lantern',
   'campfire', 'deckchair', 'dogbed', 'tent', 'lights', 'windsock',
   'grill', 'smoker', // Pajkel's kitchen (slice 40)
+  'glasshouse', 'seeds', 'fertiliser', 'compost', // the glasshouse and the garden's shop items (slice 47)
 ];
 
 const lake = QUIET_LAKE.shop;

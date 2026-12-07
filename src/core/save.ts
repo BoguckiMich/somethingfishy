@@ -6,6 +6,7 @@ import { normalizeFeeding } from './feeding';
 import { normalizeKitchen } from './cooking';
 import { normalizeDanceKit } from './dance';
 import { normalizeSpell } from './weatherSpell';
+import { normalizeGardenSave } from './garden';
 import { normalizeTrophies } from './rare';
 import { NEW_GAME_CLOCK, MINUTES_PER_DAY, type GameClock } from './clock';
 import { BAITS, baitById } from './data/baits';
@@ -277,6 +278,8 @@ function normalizePlayer(v: unknown): PlayerState {
     // The weather dance (slice 46): the ingredients and the spell it cast; each key only when there is something to keep.
     ...(Object.keys(normalizeDanceKit(p.danceKit)).length > 0 ? { danceKit: normalizeDanceKit(p.danceKit) } : {}),
     ...(normalizeSpell(p.weatherSpell) ? { weatherSpell: normalizeSpell(p.weatherSpell)! } : {}),
+    // The glasshouse (slice 47): the beds and the garden stock, each key only when there is something to keep.
+    ...normalizeGardenSave(p),
   };
 }
 

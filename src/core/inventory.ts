@@ -33,6 +33,8 @@ import { addTreats } from './feeding';
 import type { CookJob, Dish } from './cooking';
 import type { DanceItemId } from './data/dance';
 import type { WeatherSpell } from './weatherSpell';
+import type { GardenState } from './garden';
+import type { GardenItemId } from './data/garden';
 
 /**
  * The player's belongings: coins, worms, the bag and the equipped rod. A plain serialisable
@@ -158,6 +160,9 @@ export interface PlayerState {
   /** The weather dance (slice 46): the ingredients she holds by id (missing = none) and the weather spell the last dance cast (ignored once it ends). Read with core/dance.ts and core/weatherSpell.ts. */
   danceKit?: Partial<Record<DanceItemId, number>>;
   weatherSpell?: WeatherSpell;
+  /** The glasshouse (slice 47): the beds and what grows in them, and the seeds, fertiliser and compost (the fish scraps of Pajkel's dishes) she has. Read with gardenOf() / gardenStockOf() (core/garden.ts). */
+  garden?: GardenState;
+  gardenStock?: Partial<Record<GardenItemId, number>>;
 }
 
 export function newPlayer(): PlayerState {

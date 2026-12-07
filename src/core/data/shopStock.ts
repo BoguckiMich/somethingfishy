@@ -10,6 +10,7 @@ import { QUARRY_GEAR_ITEMS } from './quarryGear';
 import { LURES, SPIN_ROD_ID } from './spinning';
 import { SPICES } from './kitchen';
 import { DANCE_ITEM_IDS } from './dance';
+import { GARDEN_ITEM_IDS } from './garden';
 
 /** What one place's shop sells, as item ids by section (slice 29). Owned gear stays owned and usable everywhere; this only gates buying. */
 export interface ShopStock {
@@ -35,7 +36,8 @@ export interface ShopStock {
 const spicesAt = (place: string): string[] => SPICES.filter((sp) => sp.place === place).map((sp) => sp.id);
 
 /** Worms, the basic bait packs (corn, maggots, strip) and the dog treats (slice 30), sold at every place. */
-export const BASIC_BAIT: readonly string[] = ['worms', ...SHOP_BAITS.map((b) => b.id), TREATS.id];
+/** The garden's seeds, fertiliser and compost (slice 47) are sold with the basics too: she tends the glasshouse from anywhere (the shop shows them once she owns it). */
+export const BASIC_BAIT: readonly string[] = ['worms', ...SHOP_BAITS.map((b) => b.id), TREATS.id, ...GARDEN_ITEM_IDS];
 
 /** Quiet Lake sells exactly what the shop sold before slice 29. */
 export const QUIET_LAKE_STOCK: ShopStock = {

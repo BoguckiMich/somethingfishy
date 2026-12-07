@@ -30,6 +30,9 @@ export const SFX_NAMES = [
   'dinner',
   'howl',
   'drum',
+  'hoe',
+  'water',
+  'harvest',
 ] as const;
 export type SfxName = (typeof SFX_NAMES)[number];
 
@@ -177,6 +180,25 @@ const PLAYERS: Record<SfxName, Player> = {
   dinner: (g, out, t, v) => {
     bell(g, out, t, 0, G5, 0.22, 0.2, v);
     bell(g, out, t, 0.16, C6, 0.5, 0.24, v);
+  },
+  // The glasshouse (slice 47). A hoe biting into earth: a dull thump and a short scrape of gritty noise.
+  hoe: (g, out, t, v) => {
+    tone(g, out, t, { type: 'sine', f0: 150 * v.pitch, f1: 62 * v.pitch, dur: 0.14, attack: 0.004, peak: 0.26 * v.volume });
+    burst(g, out, t, { filter: 'bandpass', f0: 1100 * v.pitch, f1: 600, q: 0.9, at: 0.02, dur: 0.16, attack: 0.01, peak: 0.1 * v.volume });
+    burst(g, out, t, { filter: 'highpass', f0: 3000 * v.pitch, q: 0.7, at: 0.09, dur: 0.05, attack: 0.004, peak: 0.04 * v.volume });
+  },
+  // Water from a can: a soft falling rush of filtered noise with a few little bubbles on top.
+  water: (g, out, t, v) => {
+    burst(g, out, t, { filter: 'bandpass', f0: 2600 * v.pitch, f1: 1500, q: 0.7, dur: 0.6, attack: 0.06, peak: 0.1 * v.volume });
+    burst(g, out, t, { filter: 'highpass', f0: 5000 * v.pitch, q: 0.5, dur: 0.5, attack: 0.08, peak: 0.04 * v.volume });
+    [0.12, 0.25, 0.38, 0.5].forEach((at, i) => tone(g, out, t, { type: 'sine', f0: (620 + i * 140) * v.pitch, f1: (900 + i * 160) * v.pitch, at, dur: 0.07, attack: 0.005, peak: 0.07 * v.volume }));
+  },
+  // Picking a crop: a rustle of leaves and a rising three-note bell, a little like a coin but greener.
+  harvest: (g, out, t, v) => {
+    burst(g, out, t, { filter: 'highpass', f0: 2800 * v.pitch, q: 0.6, dur: 0.18, attack: 0.01, peak: 0.07 * v.volume });
+    bell(g, out, t, 0.04, C5, 0.2, 0.16, v);
+    bell(g, out, t, 0.13, E5, 0.2, 0.16, v);
+    bell(g, out, t, 0.22, G5, 0.45, 0.2, v);
   },
   // A dog's boof in her sleep: lower, softer and slower than the awake one, with a sigh of breath.
   sleepyBoof: (g, out, t, v) => {
