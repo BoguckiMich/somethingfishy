@@ -7,7 +7,9 @@ for his wife (Alex), a Stardew Valley / Terraria fan. **All design decisions liv
 _Last updated: 2026-11-27. What is done, what to fix and what comes next: [ROADMAP.md](ROADMAP.md) (rewritten 2026-11-27 from the adversarial review in `docs/review/`). Every slice in the table below is merged into `main` and pushed, and the user has played every pushed build on the phone; "seen only as stills" notes in the weak spots mean the agent never watched it in motion, not that it is unplayed._
 
 
-> **2026-12-07:** slice 44 (B1 i18n foundation) merged and pushed. Next in ROADMAP §4: B2 first ten minutes.
+> **2026-12-07 direction change:** the game is again **for the user and Alex**, not a public product. Store prep, closed test, Polish translation, Android, money and online are parked (maybe someday, once polished); the content freeze is lifted. See [ROADMAP.md](ROADMAP.md) §0 before planning; it overrides the 2026-11-29 notes below.
+
+> **2026-12-07 (later):** slice 44 (B1 i18n foundation) was already built when the direction changed; the user said to push it anyway. English is unchanged and the Polish switch is dev-only (`LANGUAGE_SWITCH_PUBLIC = false`), so it is dormant groundwork for a someday release.
 
 > **2026-11-29 (night) roadmap rewrite:** after the second adversarial review (`docs/review/2026-11-29/`) the roadmap was rewritten: content freeze, then A1 bug sweep, A2 story compass (Alex: the story feels unguided, she wants to know why there is no more today), A3 LakeScene pure moves, then M3 with Polish (testers are mostly Polish), Android, closed test. Classic stays a first-class option (Alex plays it). New player-facing strings go through `src/i18n/` from now on. Read [ROADMAP.md](ROADMAP.md) §3-4 before planning.
 
