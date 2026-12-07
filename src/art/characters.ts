@@ -9,6 +9,8 @@ import { TRANSPARENT, sprite, type Sprite } from './pixelGrid';
 
 export class Pix {
   readonly px: Int32Array;
+  /** Every painted y is moved down by this many rows (a taller canvas for a tall hat: the dance frames use it). */
+  dy = 0;
   constructor(
     readonly w: number,
     readonly h: number,
@@ -17,7 +19,7 @@ export class Pix {
   }
   set(x: number, y: number, c: number): void {
     x = Math.round(x);
-    y = Math.round(y);
+    y = Math.round(y) + this.dy;
     if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.px[y * this.w + x] = c;
   }
   get(x: number, y: number): number {
@@ -766,11 +768,14 @@ export function pajkelSittingSprite(pose: PajPose, breath: 0 | 1, deck = false):
 
 // Standing / walking side view, facing right (flip for left).
 export const PAJ_WALK_SIZE = { w: 32, h: 52 };
-export type PajWalkPose = 'stand' | 'walk0' | 'walk1' | 'walk2' | 'walk3' | 'throw' | 'carry0' | 'carry1' | 'carry2' | 'carry3' | 'stretch0' | 'stretch1' | 'bend' | 'flick0' | 'flick1' | 'crouch0' | 'crouch1';
+/** The dance frames (slice 46) are 8 rows taller than the walk frames, so the feathers of his shaman hat fit above the head; his feet stay at `PAJ_DANCE_FEET_Y`. */
+export const PAJ_DANCE_SIZE = { w: 32, h: 60 };
+export const PAJ_DANCE_FEET_Y = 58;
+export type PajWalkPose = 'stand' | 'walk0' | 'walk1' | 'walk2' | 'walk3' | 'throw' | 'carry0' | 'carry1' | 'carry2' | 'carry3' | 'stretch0' | 'stretch1' | 'bend' | 'flick0' | 'flick1' | 'crouch0' | 'crouch1' | 'dance0' | 'dance1' | 'dance2' | 'dance3';
 /** Number of frames in the walk cycle (walk0..walkN-1; carry0..carryN-1 is the same cycle with Bestia in his arms). */
 export const PAJ_WALK_FRAMES = 4;
 /** Every standing / walking pose, in the order the textures are baked. */
-export const PAJ_WALK_POSES: readonly PajWalkPose[] = ['stand', 'walk0', 'walk1', 'walk2', 'walk3', 'throw', 'carry0', 'carry1', 'carry2', 'carry3', 'stretch0', 'stretch1', 'bend', 'flick0', 'flick1', 'crouch0', 'crouch1'];
+export const PAJ_WALK_POSES: readonly PajWalkPose[] = ['stand', 'walk0', 'walk1', 'walk2', 'walk3', 'throw', 'carry0', 'carry1', 'carry2', 'carry3', 'stretch0', 'stretch1', 'bend', 'flick0', 'flick1', 'crouch0', 'crouch1', 'dance0', 'dance1', 'dance2', 'dance3'];
 
 /**
  * Bestia held in Pajkel's arms (slice 16), painted into his walking sprite: her body lies across the
@@ -801,13 +806,13 @@ function paintCarriedDog(p: Pix, bob: number): void {
 }
 
 /** Both arms stretched up: `high` = straight overhead, else out and up like a yawn. */
-function paintStretchArms(p: Pix, high: boolean): void {
+function paintStretchArms(p: Pix, high: boolean, bare = false): void {
   const arm = (sx: number, ex: number, ey: number, c: number, edge: number) => {
     for (let dx = 0; dx < 4; dx++) p.line(sx + dx, 21, ex + dx, ey, dx === 3 ? edge : c);
   };
-  // The far arm (darker, behind) and the near arm; the fists end in skin.
-  arm(8, high ? 2 : 4, high ? 4 : 10, PAL.jacketDark, PAL.jacketDark);
-  arm(17, high ? 25 : 24, high ? 3 : 8, PAL.jacket, PAL.jacketDark);
+  // The far arm (darker, behind) and the near arm; the fists end in skin. Bare (the weather dance): the sleeves are his own skin.
+  arm(8, high ? 2 : 4, high ? 4 : 10, bare ? PAL.skinShade : PAL.jacketDark, bare ? PAL.skinShade : PAL.jacketDark);
+  arm(17, high ? 25 : 24, high ? 3 : 8, bare ? PAL.skin : PAL.jacket, bare ? PAL.skinShade : PAL.jacketDark);
   for (const [x, y] of high ? [[2, 0], [25, 0]] : [[4, 7], [24, 5]]) {
     p.rect(x, y, 4, 4, PAL.skin);
     p.rect(x + 3, y, 1, 4, PAL.skinShade);
@@ -829,16 +834,17 @@ function limb(p: Pix, pts: [number, number][], cols: number[]): void {
 type LegPose = [[number, number], [number, number], [number, number], number];
 
 /** One walking leg: hip, knee, ankle and a shoe (6x3, toe to the right) whose sole sits `lift` px above the ground row. */
-function pajLeg(p: Pix, near: boolean, [hip, knee, ankle, lift]: LegPose): void {
-  const cols = near ? [PAL.denim, PAL.jeans, PAL.jeans, PAL.denimDark] : [PAL.jeans, PAL.denimDark, PAL.denimDark, PAL.denimDark];
+function pajLeg(p: Pix, near: boolean, [hip, knee, ankle, lift]: LegPose, bare = false): void {
+  const cols = bare ? (near ? [PAL.skinShade, PAL.skin, PAL.skin, PAL.skinShade] : [PAL.skinShade, PAL.skinShade, PAL.skinShade, PAL.skinShade]) : near ? [PAL.denim, PAL.jeans, PAL.jeans, PAL.denimDark] : [PAL.jeans, PAL.denimDark, PAL.denimDark, PAL.denimDark];
   limb(p, [hip, knee, ankle], cols);
-  if (near) p.set(knee[0], knee[1], PAL.denimLight);
+  if (near && !bare) p.set(knee[0], knee[1], PAL.denimLight);
   const ax = ankle[0];
   const sole = 51 - lift;
-  p.rect(ax - 1, sole - 2, 5, 1, near ? PAL.shoe : PAL.stone);
-  p.rect(ax - 1, sole - 1, 6, 1, near ? PAL.shoe : PAL.stone);
-  p.rect(ax - 1, sole, 6, 1, PAL.shoeDark);
-  if (lift >= 2) p.set(ax + 4, sole + 1, PAL.shoeDark); // toe still touching as the heel comes up
+  // Barefoot at the dance fire.
+  p.rect(ax - 1, sole - 2, 5, 1, bare ? (near ? PAL.skin : PAL.skinShade) : near ? PAL.shoe : PAL.stone);
+  p.rect(ax - 1, sole - 1, 6, 1, bare ? (near ? PAL.skin : PAL.skinShade) : near ? PAL.shoe : PAL.stone);
+  p.rect(ax - 1, sole, 6, 1, bare ? PAL.skinShade : PAL.shoeDark);
+  if (lift >= 2) p.set(ax + 4, sole + 1, bare ? PAL.skinShade : PAL.shoeDark); // toe still touching as the heel comes up
 }
 
 /** A sleeve from the shoulder `(sx, sy)` to a wrist at `(wx, wy)`, with a cuff and a hand. */
@@ -865,13 +871,33 @@ function pajTorso(p: Pix, bob: number): void {
   p.rect(14, 19 + bob, 6, 1, PAL.jacket);
 }
 
+/** The weather dance (slice 46): no jacket, no jeans. A bare chest and belly in the same silhouette, and plain boxer shorts (red with a white waistband). */
+function pajBareTorso(p: Pix, bob: number): void {
+  for (let y = 20 + bob; y <= 31; y++) {
+    let [x0, x1] = [10, 22];
+    if (y === 20 + bob) [x0, x1] = [12, 21];
+    else if (y === 21 + bob) [x0, x1] = [11, 22];
+    else if (y >= 30) [x0, x1] = [11, 21];
+    for (let x = x0; x <= x1; x++) p.set(x, y, x <= x0 + 1 ? PAL.skinShade : x >= x1 - 1 ? PAL.skinShade : PAL.skin);
+  }
+  p.rect(13, 19 + bob, 8, 2, PAL.skinShade); // neck under the beard
+  p.set(17, 25 + bob, PAL.skinShade); // a navel's worth of detail
+  p.set(15, 23 + bob, PAL.skinShade);
+  // The shorts: waistband, red body, a darker back, ending above the knee.
+  p.rect(11, 31, 11, 1, PAL.white);
+  for (let y = 32; y <= 38; y++) for (let x = 11; x <= 21; x++) p.set(x, y, x >= 20 ? PAL.redDark : y >= 37 ? PAL.redDark : PAL.red);
+  p.set(14, 34, PAL.redLight);
+  p.set(17, 35, PAL.redLight);
+  p.set(15, 36, PAL.redLight);
+}
+
 /**
  * Head, long messy hair, sunglasses, the beard; `bob` is the body's vertical offset (+ = down).
  * A real profile at ~13 px: a rounded skull with strands breaking it, a fringe over the forehead, brow
  * ridge, a dip at the nose bridge, a sloping nose with a shaded underside, a lens with a glint and a
  * temple arm to the ear, a cheekbone, sideburn, the beard along the jaw and a hint of lip.
  */
-function pajHead(p: Pix, bob: number): void {
+function pajHead(p: Pix, bob: number, shaman = false): void {
   const s = (x: number, y: number, c: number) => p.set(x, y + bob, c);
   const row = (x0: number, x1: number, y: number, c: number | ((x: number, y: number) => number)) => {
     for (let x = x0; x <= x1; x++) s(x, y, typeof c === 'number' ? c : c(x, y));
@@ -942,7 +968,45 @@ function pajHead(p: Pix, bob: number): void {
     for (let x = x0; x <= x1; x++) s(x, y, x === x1 && y <= 22 ? PAL.beardLight : pajBeard(x, y));
   }
   row(16, 17, 15, PAL.beardDark); // the jaw line under the ear
-  pajCap(p, bob);
+  if (shaman) pajShamanHat(p, bob);
+  else pajCap(p, bob);
+}
+
+/** The weather dance's hat (slice 46): a fur-trimmed leather cap with three big feathers fanning up and back, and beads hanging behind the ear. */
+function pajShamanHat(p: Pix, bob: number): void {
+  const s = (x: number, y: number, c: number) => p.set(x, y + bob, c);
+  // The cap: a leather dome over the skull with a thick fur band on the brow line.
+  for (let y = 3; y <= 8; y++) {
+    for (let x = 6; x <= 22; x++) {
+      if (((x - 14.5) / 8.4) ** 2 + ((y - 8.2) / 5.2) ** 2 > 1) continue;
+      s(x, y, y <= 4 ? PAL.woodLight : y <= 6 ? PAL.wood : PAL.woodDark);
+    }
+  }
+  for (let x = 6; x <= 22; x++) {
+    s(x, 7, x % 2 === 0 ? PAL.sandLight : PAL.cream); // the fur band
+    s(x, 8, x % 2 === 0 ? PAL.sand : PAL.sandLight);
+  }
+  s(5, 8, PAL.sand);
+  s(23, 8, PAL.sandLight);
+  s(24, 8, PAL.sand);
+  // Three feathers from the crown, fanning up and back (to the left), shafts cream, vanes red, gold and blue.
+  const feather = (x0: number, y0: number, dx: number, len: number, vane: number, tip: number) => {
+    for (let i = 0; i < len; i++) {
+      const x = x0 + Math.round(dx * i);
+      const y = y0 - i;
+      s(x, y, PAL.cream);
+      s(x - 1, y, i < len - 1 ? vane : tip);
+      if (i > 0 && i < len - 1) s(x + 1, y, vane);
+    }
+  };
+  feather(15, 4, -0.15, 8, PAL.red, PAL.redLight);
+  feather(12, 4, -0.45, 10, PAL.gold, PAL.strawLight);
+  feather(9, 5, -0.8, 8, PAL.denimLight, PAL.denim);
+  // Beads on a thong behind the ear.
+  s(8, 9, PAL.cream);
+  s(8, 10, PAL.red);
+  s(8, 11, PAL.gold);
+  s(8, 12, PAL.denimLight);
 }
 
 /**
@@ -974,13 +1038,17 @@ function pajCap(p: Pix, bob: number): void {
 
 
 export function pajkelWalkSprite(pose: PajWalkPose): Sprite {
-  const p = new Pix(32, 52);
+  const dance = pose.startsWith('dance');
+  const p = dance ? new Pix(PAJ_DANCE_SIZE.w, PAJ_DANCE_SIZE.h) : new Pix(32, 52);
+  if (dance) p.dy = PAJ_DANCE_SIZE.h - PAJ_WALK_SIZE.h;
   const carry = pose.startsWith('carry');
   const stretch = pose.startsWith('stretch');
   const walking = pose.startsWith('walk') || carry;
+  // The weather dance (slice 46): four frames of a shaman's hop round the fire, arms up and out in turn, the body rising on the odd frames.
+  const df = dance ? Number(pose.slice(-1)) : 0;
   const f = walking ? Number(pose.slice(-1)) : 0;
   const passing = walking && f % 2 === 1;
-  const bob = passing ? -1 : 0; // the body rises as the legs pass, lowest at contact
+  const bob = passing || (dance && df % 2 === 1) ? -1 : 0; // the body rises as the legs pass, lowest at contact
   const hipY = 35 + bob;
   const swing = walking ? [-3, 0, 3, 0][f] : 0; // near hand: back at f0, forward at f2
   // The far arm sits behind the torso: only the part that swings clear shows.
@@ -997,6 +1065,8 @@ export function pajkelWalkSprite(pose: PajWalkPose): Sprite {
     // Crouching at the stones (slice 26b): knees bent forward, hips low, the body lowered 7 px.
     far = [[12, 37], [19, 42], [14, 48], 0];
     near = [[14, 37], [21, 42], [17, 48], 0];
+  } else if (dance) {
+    [far, near] = df === 0 ? [back(14), fwd(16)] : df === 1 ? [swung(15), planted(15)] : df === 2 ? [fwd(16), back(14)] : [planted(15), swung(15)];
   } else if (!walking) {
     far = [[14, hipY], [13, 42], [12, 48], 0];
     near = [[16, hipY], [16, 42], [16, 48], 0];
@@ -1004,11 +1074,13 @@ export function pajkelWalkSprite(pose: PajWalkPose): Sprite {
   else if (f === 1) [far, near] = [swung(15), planted(15)];
   else if (f === 2) [far, near] = [fwd(16), back(14)];
   else [far, near] = [planted(15), swung(15)];
-  pajLeg(p, false, far);
-  pajLeg(p, true, near);
-  pajTorso(p, crouch ? 7 : bob);
+  pajLeg(p, false, far, dance);
+  pajLeg(p, true, near, dance);
+  if (dance) pajBareTorso(p, bob);
+  else pajTorso(p, crouch ? 7 : bob);
   if (carry) paintCarriedDog(p, bob);
   else if (stretch) paintStretchArms(p, pose === 'stretch1');
+  else if (dance) paintStretchArms(p, df % 2 === 0, true);
   else if (pose === 'bend') {
     // Picking a stick up: the near arm reaches down and forward to the grass, hand open.
     pajArm(p, 17, 22, 23, 43, true);
@@ -1031,7 +1103,7 @@ export function pajkelWalkSprite(pose: PajWalkPose): Sprite {
   } else if (pose !== 'throw') {
     pajArm(p, 16, 22 + bob, 16 + swing, 31 + bob, true);
   }
-  pajHead(p, crouch ? 7 : bob);
+  pajHead(p, crouch ? 7 : bob, dance);
   if (pose === 'throw') {
     // The arm winds up in front of the beard, stick in the fist.
     for (let dx = 0; dx < 4; dx++) p.line(17 + dx, 22, 24 + dx, 11, dx === 3 ? PAL.jacketDark : dx === 0 ? PAL.jacketLight : PAL.jacket);

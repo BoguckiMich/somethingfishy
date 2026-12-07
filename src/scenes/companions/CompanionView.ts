@@ -73,6 +73,8 @@ export class CompanionView {
   private chair: Phaser.GameObjects.Image;
   /** The deck chair from the camp shop (slice 23e): only the chair art changes, his seated frames are the same. */
   private deck = false;
+  /** The weather dance is on (slice 46): the dance view draws Pajkel and Bestia, so these two stay hidden (their state keeps running). */
+  private dancing = false;
   private steam: { img: Phaser.GameObjects.Image; age: number; x: number; y: number }[] = [];
   private steamClock = 0;
   private puff: Phaser.GameObjects.Image;
@@ -119,6 +121,12 @@ export class CompanionView {
       .setVisible(false);
   }
 
+
+  /** Hides the real Pajkel and Bestia while the weather dance shows its own (and puts his empty chair out if he was sitting in it). */
+  setDancing(on: boolean): void {
+    this.dancing = on;
+    if (on) this.state.bubble = null;
+  }
 
   /** Swaps his red camp chair for the striped deck chair (or back). */
   setDeckChair(on: boolean): void {
@@ -345,6 +353,14 @@ export class CompanionView {
       if (g) img.setTexture(stickGroundKey(g.variant as StickVariant)).setPosition(Math.round(g.x), Math.round(g.y)).setAlpha(groundStickAlpha(g)).setTint(tint);
     });
 
+    if (this.dancing) {
+      this.paj.setVisible(false);
+      this.dog.setVisible(false);
+      this.chair.setVisible(isSeatedShape(p.shape) && s.mode !== 'bed');
+      this.stick.setVisible(false);
+      this.lure.setVisible(false);
+      this.zs.forEach((z) => z.setVisible(false));
+    }
     this.drawBubble();
 
     // A woof: pops up over her head and drifts up as it fades.

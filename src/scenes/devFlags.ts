@@ -16,6 +16,7 @@ import { allButPetrol, withBundlesDone } from '../core/checklist/checklist';
 import type { GameClock } from '../core/clock';
 import { allCamp } from '../core/camp';
 import { allRecipes, allSpices, devDishes, gameMinute, startCooking } from '../core/cooking';
+import { giveDanceKit } from '../core/dance';
 import type { CookMethod } from '../core/data/kitchen';
 import { addDays } from '../core/daily/dates';
 import { FOSSIL_TOTAL } from '../core/fossils';
@@ -77,6 +78,10 @@ export interface DevFlags {
   /** `?weather=` and the seconds of `?weatherflip=`. */
   readonly weather: WeatherId | null;
   readonly weatherFlipSec: number | null;
+  /** `?dance=1` gives one set of the weather dance's ingredients (slice 46). */
+  readonly dance: boolean;
+  /** `?debug=dance=<weather>` also gives the set and starts that dance about 1 s after load. */
+  readonly danceWeather: WeatherId | null;
   /** `?species=<id>` (`legendary` is the Pale One) when it is a real species. */
   readonly species: string | undefined;
   /** `?species=` as typed, for the log panel's detail card. */
@@ -188,6 +193,8 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
         : null,
     fotd: fotd && speciesById(fotd) ? fotd : undefined,
     weather: WEATHER_IDS.find((w) => w === get('weather')) ?? null,
+    dance: get('dance') === '1',
+    danceWeather: debug.startsWith('dance=') ? WEATHER_IDS.find((w) => w === debug.slice(6)) ?? null : null,
     weatherFlipSec: params.has('weatherflip') && Number.isFinite(flipSec) && flipSec >= 0 ? flipSec : null,
     species: speciesParam && speciesById(speciesParam) ? speciesParam : undefined,
     speciesRaw: get('species'),
@@ -327,6 +334,7 @@ export function devPlayerSteps(f: DevFlags, env: DevEnv): PlayerStep[] {
   add(f.campAll, (p) => ({ ...p, camp: allCamp() }));
   add(f.kitchen, (p) => ({ ...p, camp: [...new Set([...(p.camp ?? []), 'grill', 'smoker'])], spices: { ...p.spices, salt: Math.max(5, p.spices?.salt ?? 0) } }));
   add(f.spicesAll, (p) => allSpices(p));
+  add(f.dance || f.danceWeather, (p) => giveDanceKit(p));
   add(f.cooking, (p) => {
     let q: PlayerState = { ...p, camp: [...new Set([...(p.camp ?? []), 'grill', 'smoker'])] };
     const methods: CookMethod[] = f.cooking === 'both' ? ['grill', 'smoker', 'smoker'] : [f.cooking!];

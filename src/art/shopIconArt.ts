@@ -772,6 +772,74 @@ const SPICE_ICON_COLOURS: Record<string, [number, number, number]> = {
   chilli: [PAL.redDark, PAL.red, PAL.woodDeep],
 };
 
+// ---- The weather dance's ingredients (slice 46), ids as in core/data/dance.ts ------------------------------------------
+
+/** A bundle of dried herbs: a fan of green sprigs tied with straw twine. */
+function herbsSprite(): Sprite {
+  return fromGrid(
+    `
+    ..............
+    ...h.....h....
+    ..hgh...hgh...
+    ..gGg.h.gGg.h.
+    .hgGghgGgGghg.
+    ..gGgGgHgGgG..
+    ...gGgGgGgG...
+    ....gGgGgG....
+    .....gGgG.....
+    .....ttTt.....
+    .....tTtT.....
+    ......gG......
+    .....gGgG.....
+    ..............
+    `,
+    { h: PAL.leafHi, g: PAL.leaf, G: PAL.leafDark, H: PAL.leafLight, t: PAL.straw, T: PAL.strawDark },
+  );
+}
+
+/** An owl feather: a barred tawny vane on a cream shaft, leaning up to the right. */
+function owlFeatherSprite(): Sprite {
+  const p = painter();
+  for (let t = 0; t <= 11; t++) {
+    const cx = 1 + t;
+    const cy = 12 - t;
+    const half = t < 2 ? 0 : t > 10 ? 1 : Math.round(1 + Math.sin(((t - 1) / 10) * Math.PI) * 2.2);
+    for (let k = -half; k <= half; k++) {
+      const bar = t % 3 === 1 && k !== 0;
+      const col = k === 0 ? PAL.cream : bar ? PAL.woodLight : k < 0 ? PAL.sandLight : PAL.sand;
+      p.set(cx + k, cy + k, col);
+      if (half > 0) p.set(cx + k + 1, cy + k, k === 0 ? PAL.sandLight : col);
+    }
+  }
+  p.set(0, 13, PAL.cream); // the quill
+  p.set(1, 13, PAL.cream);
+  p.set(0, 12, PAL.cream);
+  return p.done();
+}
+
+/** A glob of pine resin: an amber drop with a bright glint, resting on a scrap of bark. */
+function pineResinSprite(): Sprite {
+  return fromGrid(
+    `
+    ..............
+    ......aa......
+    .....aAAa.....
+    ....aAAAAa....
+    ...aAhhAAAa...
+    ..aAAhAAAAAa..
+    ..aAAAAAAAda..
+    ..aAAAAAAddda.
+    ..aAAAAAAddda.
+    ...aAAAAdddd..
+    ....addddda...
+    ..bBbBbBbBbB..
+    ..bbBbBbBbbb..
+    ..............
+    `,
+    { a: PAL.strawDark, A: PAL.straw, h: PAL.strawLight, d: PAL.sandDark, b: PAL.woodDark, B: PAL.wood },
+  );
+}
+
 const BUILDERS: Record<string, () => Sprite> = {
   worms: wormPackSprite,
   treats: treatsSprite,
@@ -813,6 +881,10 @@ const BUILDERS: Record<string, () => Sprite> = {
   windsock: windsockIconSprite,
   grill: grillIconSprite,
   smoker: smokerIconSprite,
+  // The weather dance's ingredients (slice 46), ids as in core/data/dance.ts.
+  herbs: herbsSprite,
+  owlFeather: owlFeatherSprite,
+  pineResin: pineResinSprite,
   // The spice jars (slice 40), ids as in core/data/kitchen.ts.
   ...Object.fromEntries(Object.entries(SPICE_ICON_COLOURS).map(([id, c]) => [id, () => spiceJarSprite(c[0], c[1], c[2])])),
 };

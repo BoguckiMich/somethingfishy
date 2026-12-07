@@ -291,6 +291,8 @@ Slice 42 flags (story compass, bait box rounds): `?seen=Q1-Q7,R1-R3` marks those
 
 Slice 44 flags (i18n): `?lang=pl|en` sets the language for this session over the saved choice, never saved, and does NOT make the run a sandbox (like `?skipnames`); it also shows the Settings "Language" row (otherwise dev builds only until B5 flips `LANGUAGE_SWITCH_PUBLIC` in `src/ui/languageSwitch.ts`).
 
+Slice 46 flags (weather dance): `?dance=1` gives one set of the three ingredients (dried herbs, owl feather, pine resin; then tap Pajkel: "Weather dance" -> pick card) and `?debug=dance=sunny|overcast|rain|windy|fog` gives the set and starts that dance about 1 s after load (it plays even for the weather already on; the real weather spell is only cast when the weather differs). Both are sandboxed like the rest. Rules: `src/core/dance.ts`, `src/core/weatherSpell.ts` (every reader of the weather goes through `LakeScene.forecastNow()` -> `weatherInEffect`), art `characters.ts` (`dance0..3` poses), `src/scenes/DanceView.ts`, cards `src/ui/danceCard.ts`, strings `src/i18n/*/dance.ts`.
+
 Any URL parameter except `?skipnames` / `?reset=` / `?lang=` runs the game as a sandbox: the save is neither loaded nor written and a "DEV · not saving" tag shows, so the flags above never touch the real save.
 
 Play-test harness (a tester agent plays headless Edge as a phone: tap/hold/swipe/step/shot/state; dev server + `?harness=1`): see `docs/PLAYTEST_HARNESS.md` and `node scripts/playtest.mjs help`.
