@@ -156,6 +156,8 @@ export interface TendResult {
   state: PlayerState;
   ok: boolean;
   error?: GardenError;
+  /** With `needStock`: the garden item that was missing. */
+  missing?: GardenItemId;
   harvest?: Harvest;
 }
 
@@ -184,14 +186,14 @@ export function tendBed(p: PlayerState, now: number, index: number, tool: Garden
     const step = kind.prep[bed.prep];
     let from = p;
     if (step.use) {
-      if (gardenStockOf(p, step.use.item) < step.use.n) return fail(p, 'needStock');
+      if (gardenStockOf(p, step.use.item) < step.use.n) return { state: p, ok: false, error: 'needStock', missing: step.use.item };
       from = addGardenItem(p, step.use.item, -step.use.n);
     }
     return { ok: true, state: put({ ...bed, prep: bed.prep + 1 }, from) };
   }
   // Fertiliser: the Feed tool on a sown, unripe corn bed, once.
   if (tool === 'feed' && kind.fertiliser && prepDone(bed) && !isRipe(bed) && !bed.fed) {
-    if (gardenStockOf(p, 'fertiliser') < 1) return fail(p, 'needStock');
+    if (gardenStockOf(p, 'fertiliser') < 1) return { state: p, ok: false, error: 'needStock', missing: 'fertiliser' };
     return { ok: true, state: put({ ...bed, fed: true }, addGardenItem(p, 'fertiliser', -1)) };
   }
   return fail(p, 'wrongTool');
@@ -211,6 +213,8 @@ export interface TendAllResult {
   harvests: Harvest[];
   /** The first bed that needed the tool but had no stock for it. */
   needStock: boolean;
+  /** The item that ran out for that bed. */
+  missing?: GardenItemId;
 }
 
 /** A tool applied to every bed it can work on, in bed order, until the stock runs out. */
@@ -218,6 +222,7 @@ export function tendAll(p: PlayerState, now: number, tool: GardenTool, rng: Rng)
   let state = p;
   let done = 0;
   let needStock = false;
+  let missing: GardenItemId | undefined;
   const harvests: Harvest[] = [];
   const n = gardenOf(p, now).beds.length;
   for (let i = 0; i < n; i++) {
@@ -226,9 +231,12 @@ export function tendAll(p: PlayerState, now: number, tool: GardenTool, rng: Rng)
       state = r.state;
       done++;
       if (r.harvest) harvests.push(r.harvest);
-    } else if (r.error === 'needStock') needStock = true;
+    } else if (r.error === 'needStock') {
+      needStock = true;
+      missing ??= r.missing;
+    }
   }
-  return { state, done, harvests, needStock };
+  return { state, done, harvests, needStock, missing };
 }
 
 /** How many beds each tool could work on right now (the tool bar lights up for the ones above 0; stock not checked). */
@@ -240,6 +248,36 @@ export function toolReady(g: GardenState): Record<GardenTool, number> {
     if (kindOf(b).fertiliser && prepDone(b) && !isRipe(b) && !b.fed) out.feed++;
   }
   return out;
+}
+
+/** How many beds the tool could work on right now WITH the stock she has (the tool bar is gold only when this is above 0). */
+export function toolWorkable(p: PlayerState, g: GardenState): Record<GardenTool, number> {
+  const ready = toolReady(g);
+  let seeds = gardenStockOf(p, 'seeds');
+  let fert = gardenStockOf(p, 'fertiliser');
+  let compost = gardenStockOf(p, 'compost');
+  // Feed works two ways: compost for a bed whose prep says so, fertiliser for a sown unripe bed that has not had it.
+  let feed = 0;
+  let seedBeds = 0;
+  for (const b of g.beds) {
+    const k = kindOf(b);
+    const step = prepDone(b) ? null : k.prep[b.prep];
+    if (step?.tool === 'seeds' && seeds > 0) {
+      seeds--;
+      seedBeds++;
+    }
+    if (step?.tool === 'feed') {
+      const n = step.use?.item === 'compost' ? step.use.n : 0;
+      if (compost >= n) {
+        compost -= n;
+        feed++;
+      }
+    } else if (k.fertiliser && prepDone(b) && !isRipe(b) && !b.fed && fert > 0) {
+      fert--;
+      feed++;
+    }
+  }
+  return { ...ready, seeds: seedBeds, feed };
 }
 
 export interface GardenSummary {
@@ -319,7 +357,7 @@ export function presetGarden(kind: 'ripe' | 'dry' | 'empty' | 'mixed', now: numb
   });
   if (kind === 'mixed') {
     const corn = (stage: number, watered: boolean, progress = 0, fed = false): Bed => ({ kind: 'corn', prep: 2, stage, progress, watered, fed });
-    return { at: now, beds: [corn(3, false), corn(1, true, 200, true), corn(2, false), freshBed('corn'), { kind: 'worms', prep: 1, stage: 1, progress: 100, watered: true, fed: false }] };
+    return { at: now, beds: [corn(3, false), corn(1, true, 200, true), corn(2, false), corn(0, true, 100), { kind: 'worms', prep: 1, stage: 1, progress: 100, watered: true, fed: false }] };
   }
   return { at: now, beds };
 }

@@ -167,50 +167,82 @@ function blade(p: Pix, x0: number, y0: number, x1: number, y1: number, x2: numbe
   }
 }
 
-/** One corn plant in stage 0 (sprout), 1 (young), 2 (tall) or 3 (ripe: golden ears and a tassel). Outlined, 24 x 40. */
+/** The tall corn plant of stages 2 and 3 (`ripe`: a golden-brown tassel and two fat cobs in husks). `feet` is the bottom row of the stalk. */
+function tallCorn(p: Pix, cx: number, feet: number, ripe: boolean): void {
+  const top = feet - 26;
+  // The stalk: a thick two-tone pole with a joint every few rows.
+  p.rect(cx - 1, top, 3, feet - top, PAL.leaf);
+  p.rect(cx - 1, top, 1, feet - top, PAL.leafLight);
+  p.rect(cx + 1, top, 1, feet - top, PAL.leafDark);
+  for (let y = top + 5; y < feet - 2; y += 6) p.rect(cx - 1, y, 3, 1, PAL.leafDark);
+  // Long leaves in alternating pairs, the lower ones longest, arching up and out and drooping at the tips.
+  for (let k = 0; k < 4; k++) {
+    const y = feet - 4 - k * 6;
+    const len = k === 0 ? 10 : k === 3 ? 7 : 8;
+    blade(p, cx - 1, y, cx - 1 - len, y - 8, cx - 2 - len, y - 1, k % 2 ? PAL.leaf : PAL.leafLight, PAL.leafHi);
+    blade(p, cx + 2, y - 3, cx + 2 + len, y - 11, cx + 3 + len, y - 4, k % 2 ? PAL.leafLight : PAL.leaf, PAL.leafHi);
+  }
+  // The tassel: a little fan of spikes on top of the stalk.
+  const [spike, spikeHi] = ripe ? [PAL.strawDark, PAL.woodLight] : [PAL.leafLight, PAL.leafHi];
+  p.rect(cx, top - 5, 1, 5, spike);
+  p.line(cx, top - 1, cx - 4, top - 6, spike);
+  p.line(cx + 1, top - 1, cx + 5, top - 6, spike);
+  p.line(cx, top - 2, cx - 2, top - 8, spike);
+  p.line(cx + 1, top - 2, cx + 3, top - 8, spike);
+  p.set(cx, top - 6, spikeHi);
+  p.set(cx - 4, top - 6, spikeHi);
+  p.set(cx + 5, top - 6, spikeHi);
+  if (!ripe) return;
+  // Two big cobs with husks that stick out: one low on the left, one higher on the right.
+  for (const [ex, ey, dir] of [[cx - 8, feet - 12, -1], [cx + 4, feet - 20, 1]] as const) {
+    // The husk behind the cob, wide at the base and open at the tip.
+    p.rect(ex - 1, ey + 8, 7, 5, PAL.leaf);
+    p.rect(ex - 1, ey + 8, 7, 1, PAL.leafLight);
+    p.rect(ex, ey + 12, 5, 1, PAL.leafDark);
+    // The cob: fat, golden, a lit left edge, a shaded right one and a grid of kernels.
+    p.rect(ex, ey, 5, 10, PAL.gold);
+    p.rect(ex, ey + 1, 1, 8, PAL.strawLight);
+    p.rect(ex + 4, ey + 1, 1, 9, PAL.strawDark);
+    p.rect(ex + 1, ey - 1, 3, 1, PAL.gold);
+    for (let y = ey + 1; y < ey + 9; y += 2) for (let x = ex + 1; x < ex + 4; x += 2) p.set(x, y, PAL.strawDark);
+    // Husk leaves peeling away from the cob and a silk tuft at the tip.
+    p.line(ex + (dir < 0 ? 0 : 4), ey + 9, ex + (dir < 0 ? -3 : 7), ey + 4, PAL.leafLight);
+    p.line(ex + (dir < 0 ? 1 : 3), ey + 10, ex + (dir < 0 ? -2 : 6), ey + 5, PAL.leaf);
+    p.set(ex + 2, ey - 2, PAL.straw);
+    p.set(ex + 3, ey - 3, PAL.strawLight);
+  }
+}
+
+/** One corn plant in stage 0 (a tiny sprout), 1 (knee-high), 2 (tall, a pale green tassel) or 3 (ripe: golden tassel, two fat cobs). Outlined, 24 x 40. */
 export function cornSprite(stage: number): Sprite {
   const s = Math.max(0, Math.min(CORN_STAGES - 1, Math.floor(stage)));
   const p = new Pix(CORN_SIZE.w, CORN_SIZE.h);
   const cx = 12;
   const feet = CORN_SIZE.h - 2;
   // A little mound of earth at the foot.
-  p.rect(cx - 3, feet, 6, 1, PAL.woodDark);
-  p.rect(cx - 2, feet - 1, 4, 1, PAL.wood);
+  p.rect(cx - 4, feet, 8, 1, PAL.woodDark);
+  p.rect(cx - 3, feet - 1, 6, 1, PAL.wood);
+  p.rect(cx - 2, feet - 2, 4, 1, PAL.woodLight);
   if (s === 0) {
-    p.rect(cx, feet - 4, 1, 4, PAL.leafLight);
-    blade(p, cx, feet - 3, cx - 3, feet - 7, cx - 5, feet - 5, PAL.leaf, PAL.leafLight);
-    blade(p, cx + 1, feet - 4, cx + 4, feet - 8, cx + 6, feet - 6, PAL.leaf, PAL.leafLight);
-  } else {
-    const height = s === 1 ? 15 : 31;
-    // The stalk.
-    p.rect(cx - 1, feet - height, 2, height, PAL.leaf);
-    p.rect(cx - 1, feet - height, 1, height, PAL.leafLight);
-    // Leaves in pairs, longer lower down, drooping at the tips.
-    const pairs = s === 1 ? 2 : 4;
-    for (let k = 0; k < pairs; k++) {
-      const y = feet - 3 - k * (s === 1 ? 6 : 7);
-      const len = (s === 1 ? 6 : 9) - (k > 2 ? 2 : 0);
-      blade(p, cx - 1, y, cx - 1 - len, y - 6, cx - 2 - len, y - 1, k % 2 ? PAL.leaf : PAL.leafLight, PAL.leafHi);
-      blade(p, cx + 1, y - 3, cx + 1 + len, y - 9, cx + 2 + len, y - 4, k % 2 ? PAL.leafLight : PAL.leaf, PAL.leafHi);
-    }
-    if (s >= 2) {
-      // The tassel at the top.
-      p.rect(cx - 1, feet - height - 3, 2, 3, PAL.strawLight);
-      p.set(cx - 2, feet - height - 2, PAL.straw);
-      p.set(cx + 1, feet - height - 2, PAL.straw);
-    }
-    if (s === 3) {
-      // Two ripe ears: a golden cob in a green husk on each side of the stalk.
-      for (const [ex, ey, dir] of [[cx - 5, feet - 17, -1], [cx + 2, feet - 24, 1]] as const) {
-        p.rect(ex, ey, 4, 8, PAL.gold);
-        p.rect(ex + (dir < 0 ? 0 : 3), ey, 1, 8, PAL.strawDark);
-        p.rect(ex + (dir < 0 ? 1 : 0), ey + 1, 1, 6, PAL.strawLight);
-        p.rect(ex - 1, ey + 6, 6, 3, PAL.leafLight);
-        p.rect(ex - 1, ey + 8, 6, 1, PAL.leaf);
-        p.rect(ex + 1, ey - 2, 2, 2, PAL.straw);
-      }
-    }
-  }
+    // Two small, round seed leaves on a short stem.
+    p.rect(cx, feet - 5, 1, 4, PAL.leafLight);
+    p.rect(cx - 4, feet - 7, 4, 2, PAL.leaf);
+    p.rect(cx - 3, feet - 8, 3, 1, PAL.leafLight);
+    p.rect(cx + 1, feet - 8, 4, 2, PAL.leaf);
+    p.rect(cx + 1, feet - 9, 3, 1, PAL.leafLight);
+    p.set(cx - 4, feet - 5, PAL.leafDark);
+    p.set(cx + 4, feet - 6, PAL.leafDark);
+  } else if (s === 1) {
+    // A knee-high plant: a short stalk with four arching leaves and a little spear of new growth.
+    const top = feet - 12;
+    p.rect(cx - 1, top, 2, 12, PAL.leaf);
+    p.rect(cx - 1, top, 1, 12, PAL.leafLight);
+    p.rect(cx, top - 3, 1, 3, PAL.leafHi);
+    blade(p, cx - 1, feet - 3, cx - 7, feet - 9, cx - 9, feet - 5, PAL.leaf, PAL.leafHi);
+    blade(p, cx + 1, feet - 4, cx + 8, feet - 10, cx + 10, feet - 6, PAL.leafLight, PAL.leafHi);
+    blade(p, cx - 1, feet - 8, cx - 6, feet - 15, cx - 8, feet - 11, PAL.leafLight, PAL.leafHi);
+    blade(p, cx + 1, feet - 9, cx + 6, feet - 16, cx + 8, feet - 12, PAL.leaf, PAL.leafHi);
+  } else tallCorn(p, cx, feet - 2, s === 3);
   return p.outline().done();
 }
 

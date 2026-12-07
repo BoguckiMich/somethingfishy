@@ -2700,9 +2700,9 @@ export class LakeScene extends Phaser.Scene {
     return new Phaser.Geom.Rectangle(GLASS_BTN.x, GLASS_BTN.y, GLASS_BTN.w, GLASS_BTN.h);
   }
 
-  /** The glasshouse opens only while idle, with no panel, drive or fade (like the bottom bar's buttons). */
+  /** The glasshouse opens only while idle, with no panel, drive, fade or weather dance (like the bottom bar's buttons). */
   private glasshouseAllowed(): boolean {
-    return this.state.kind === 'idle' && !this.panel && !this.travel && !this.sleepFade;
+    return this.state.kind === 'idle' && !this.panel && !this.travel && !this.sleepFade && !this.dance;
   }
 
   /** The button in the top right corner: shown once she owns the glasshouse, shaded while it cannot open, with a gold dot when a bed is ripe or thirsty. */
