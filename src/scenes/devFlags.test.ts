@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { NEW_GAME_CLOCK } from '../core/clock';
 import { hasCamp } from '../core/camp';
+import { pageMastery } from '../core/fishLog';
 import { baitCount, newPlayer, type PlayerState } from '../core/inventory';
 import { isSandbox } from '../core/save';
 import { devPlayerSteps, devQuestSteps, devSeen, parseDevFlags, type DevEnv } from './devFlags';
@@ -158,6 +159,12 @@ describe('devPlayerSteps', () => {
     expect(Object.values(perfect.log).every((e) => e.bestTier === 'medal' && e.count === 7)).toBe(true);
     // ?perfect=1 with an empty log has nothing to do
     expect(apply('perfect=1').log).toEqual({});
+  });
+
+  it('?mastered=all puts every pool species in the log at 25 catches and gold (slice 45)', () => {
+    const p = apply('debug=log&mastered=all');
+    expect(Object.values(p.log).filter((e) => e.count === 25 && e.bestTier === 'gold').length).toBeGreaterThanOrEqual(25);
+    expect(pageMastery(p.log, 'quiet-lake').complete).toBe(true);
   });
 
   it('?trophies=all fills the board and the unique fish', () => {

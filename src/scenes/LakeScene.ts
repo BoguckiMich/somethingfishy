@@ -23,7 +23,7 @@ import { blinkIsNight, blinkLines, eyeLines, recordQuarryCatch, recordQuarryVisi
 import { boatNote, claimBoat, claimStar, inHourWindow, momentClockRunning, newScheduler, openBottle, pickMoment, tickScheduler, type Scheduler } from '../core/moments/moments';
 import { type MomentKind } from '../core/data/moments';
 import { MomentsView } from './MomentsView';
-import { applyCatchToPlayer, claimableCount, doneCount, questsOf, retargetQuests, rewardText, syncQuests } from '../core/quests/quests';
+import { applyCatchToPlayer, claimableCount, doneCount, questsOf, retargetQuests, rodReach, rewardText, syncQuests } from '../core/quests/quests';
 import { applyWeeklyCatch, syncWeekly, weeklyClaimable } from '../core/quests/weekly';
 import type { ZoneId } from '../core/location';
 import { sound } from '../audio/sound';
@@ -81,7 +81,7 @@ import { hasCamp } from '../core/camp';
 import { FERRYMAN, IRONJAW, NOON_WINDOW, PALE_ONE } from '../core/data/legendary';
 import { eerieLevel, eerieLook, ferryCreak, ferryWindowOpen, noonWindowOpen, type FerryCreak } from '../core/eerie';
 import { slipsAway } from '../core/legendary';
-import { LOCATIONS, OLD_QUARRY, QUIET_LAKE, RIVER_BEND } from '../core/data/locations';
+import { LOCATIONS, OLD_QUARRY, QUIET_LAKE, RIVER_BEND, locationById } from '../core/data/locations';
 import { zoneAt, type Location, type Spots } from '../core/location';
 import { TRAVEL_MINUTES, canTravel, locationOf, withPlace } from '../core/place';
 import { showRoadCard, type RoadCardHandle } from '../ui/roadCard';
@@ -121,7 +121,7 @@ import {
 import { FIGHT_TUNING, INITIAL_STATE, gearOfFight, step, type FishingInput, type FishingState, type SessionContext } from '../core/fishingSession';
 import type { SoundSettings } from '../core/soundSettings';
 import { clearProfile, DEFAULT_PROFILE, loadProfile, normalizeProfile, saveProfile, type Profile } from '../core/profile';
-import { fillText, language, setTextContext, tr } from '../i18n';
+import { fillText, language, setTextContext, tr, trList } from '../i18n';
 import { buildTextContext } from '../i18n/places';
 import { cheapestSwappable, swapForCheapestOrdinary } from '../core/keepers';
 import { showBagFullCard } from '../ui/bagFullCard';
@@ -131,7 +131,7 @@ import { showOffGuardMs } from '../core/showOffGuard';
 import { openBagPanel, openShopPanel } from '../ui/bagShop';
 import { openLogPanel } from '../ui/logPanel';
 import { openSoundBoard } from '../ui/soundBoard';
-import { recordCatch, speciesCaught, type CatchOutcome } from '../core/fishLog';
+import { masteryGain, recordCatch, speciesCaught, type CatchOutcome, type LogNow } from '../core/fishLog';
 import { backupSave, clearSave, loadSave, startOver, writeSave, type SaveData } from '../core/save';
 import { encodeSaveCode } from '../core/saveCode';
 import { showNameOverlay } from '../ui/nameOverlay';
@@ -1889,7 +1889,8 @@ export class LakeScene extends Phaser.Scene {
    * a new species or record makes the companions react bigger.
    */
   private noteCatch(hooked: HookedFish, zone: ZoneId, celebrate: boolean, perfect = false, distanceM?: number, lure = false): void {
-    const r = recordCatch(this.player.log, hooked, perfect);
+    const logBefore = this.player.log;
+    const r = recordCatch(logBefore, hooked, perfect);
     const species = speciesById(hooked.speciesId);
     this.catchPerfect = perfect;
     this.catchMinute = this.clock.minute;
@@ -1939,6 +1940,12 @@ export class LakeScene extends Phaser.Scene {
       const c = this.companions.state;
       if (c.mode !== 'bed') this.sayAfterShowOff(pickLine(medal ? MEDAL_LINES : gold ? GOLD_LINES : RECORD_LINES));
       else if (isInCar(c)) this.spawnZzz(true);
+    }
+    // The catch that masters a species (gold + 25 catches), or a whole page, gets a warm line; it wins over the record and gold lines.
+    const gain = masteryGain(logBefore, r.log, hooked.speciesId);
+    if (gain.species && species && this.pajCanSpeak()) {
+      const page = gain.pages[0];
+      this.sayAfterShowOff(page ? pickLine(trList('pajkel.masteredPage', { place: locationById(page).name })) : pickLine(trList('pajkel.masteredFish', { fish: species.name })));
     }
   }
 
@@ -2068,7 +2075,7 @@ export class LakeScene extends Phaser.Scene {
       : kind === 'shop' ? openShopPanel(store, onClose, shopTab, this.loc)
       : kind === 'bait' ? openRigPicker(store, onClose)
       : kind === 'settings' ? openSettingsPanel(this.settingsStore(), onClose)
-      : openLogPanel(() => this.player.log, onClose, startWith, { sticks: () => this.player.sticks ?? [], placeId: this.loc.id, startTab: tab, fossils: () => fossilsOf(this.player), fossilTab: () => fossilTabVisible(this.player, this.visitedQuarry()), recipes: () => recipesFound(this.player), recipeTab: () => hasCamp(this.player, 'grill') || hasCamp(this.player, 'smoker') || recipesFound(this.player).length > 0, facts: (id) => storyFactsFor(storyOf(this.player), id) }, () => hasSpinRod(this.player), { open: () => openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend')), current: this.loc.id, startPage: this.flags.logpage });
+      : openLogPanel(() => this.player.log, onClose, startWith, { sticks: () => this.player.sticks ?? [], placeId: this.loc.id, startTab: tab, fossils: () => fossilsOf(this.player), fossilTab: () => fossilTabVisible(this.player, this.visitedQuarry()), recipes: () => recipesFound(this.player), recipeTab: () => hasCamp(this.player, 'grill') || hasCamp(this.player, 'smoker') || recipesFound(this.player).length > 0, facts: (id) => storyFactsFor(storyOf(this.player), id) }, () => hasSpinRod(this.player), { open: () => openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend')), current: this.loc.id, startPage: this.flags.logpage, now: () => this.logNow() });
   }
 
   /** What the settings panel may ask of the scene. */
@@ -2431,6 +2438,11 @@ export class LakeScene extends Phaser.Scene {
   /** The fight style a hooked fish gets: the dev flag, else the Settings choice. Read when the fight starts (core/fishingSession). */
   private catchStyleNow(): CatchStyle {
     return this.catchStyleOverride ?? sound.current.catchStyle;
+  }
+
+  /** Where, when and with what she fishes, for the fish log's bites-now dot and rod line (slice 45). */
+  private logNow(): LogNow {
+    return { placeId: this.loc.id, minute: this.clock.minute, weather: this.weatherId(), fx: this.weatherNow(), reachM: rodReach(this.player) };
   }
 
   private weatherNow(): WeatherEffects | undefined {
