@@ -337,7 +337,7 @@ export interface LogPages {
 /** A filter chip (All / Missing / Now): the shop tab's look, smaller. */
 function filterChip(label: string, active: boolean, onPick: () => void): HTMLButtonElement {
   const b = shopTab(label, active, onPick);
-  b.style.height = '30px';
+  b.style.height = '36px';
   b.style.fontSize = `${FS.small}px`;
   b.style.padding = '0 2px';
   return b;
