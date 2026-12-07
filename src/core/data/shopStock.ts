@@ -9,6 +9,7 @@ import { RIVER_GEAR_ITEMS } from './riverGear';
 import { QUARRY_GEAR_ITEMS } from './quarryGear';
 import { LURES, SPIN_ROD_ID } from './spinning';
 import { SPICES } from './kitchen';
+import { DANCE_ITEM_IDS } from './dance';
 
 /** What one place's shop sells, as item ids by section (slice 29). Owned gear stays owned and usable everywhere; this only gates buying. */
 export interface ShopStock {
@@ -22,6 +23,8 @@ export interface ShopStock {
   bags: readonly string[];
   /** The spices of this place's shop (slice 40, Pajkel's kitchen). */
   spices: readonly string[];
+  /** The weather dance's ingredients (slice 46), sold at every place. */
+  dance: readonly string[];
   /** Shown in place of the Upgrades list when `gear` has nothing for sale here; omitted when the place sells gear. */
   gearEmpty?: string;
   /** The gear section's title when it is not the lake's "Upgrades" (the river's "River tackle"). */
@@ -41,6 +44,7 @@ export const QUIET_LAKE_STOCK: ShopStock = {
   camp: CAMP_ITEMS.map((c) => c.id),
   bags: SHOP_BAG_IDS,
   spices: spicesAt('quiet-lake'),
+  dance: DANCE_ITEM_IDS,
 };
 
 /** River bend: the basics and the "River tackle" section (the trotting float and heavy lead, slice 25g; the spinning rod and the three lures, slice 32). Camp items stay at the lake. */
@@ -50,6 +54,7 @@ export const RIVER_BEND_STOCK: ShopStock = {
   camp: [],
   bags: SHOP_BAG_IDS,
   spices: spicesAt('river-bend'),
+  dance: DANCE_ITEM_IDS,
   gearTitle: 'River tackle',
 };
 
@@ -60,8 +65,9 @@ export const OLD_QUARRY_STOCK: ShopStock = {
   camp: [],
   bags: SHOP_BAG_IDS,
   spices: spicesAt('old-quarry'),
+  dance: DANCE_ITEM_IDS,
   gearTitle: 'Quarry tackle',
 };
 
 /** Is this item id sold under this stock (any section)? */
-export const sold = (stock: ShopStock, id: string): boolean => stock.bait.includes(id) || stock.gear.includes(id) || stock.camp.includes(id) || stock.bags.includes(id) || stock.spices.includes(id);
+export const sold = (stock: ShopStock, id: string): boolean => stock.bait.includes(id) || stock.gear.includes(id) || stock.camp.includes(id) || stock.bags.includes(id) || stock.spices.includes(id) || stock.dance.includes(id);

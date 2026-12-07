@@ -62,6 +62,8 @@ import {
 import { COOK, SPICES, SPICE_JAR_USES, spiceById, type CookMethod, type SpiceId } from '../core/data/kitchen';
 import { buySpice, cooksLeft, cookCheck, cookable, dishName, dishesOf, dishesValue, jobLeft, jobsOf, jobsOn, methodsOwned, sellAllDishes, sellDish, slotsFree, spiceCount, startCooking, ownedSpices } from '../core/cooking';
 import { DAY_LENGTH_REAL_MS, MINUTES_PER_DAY } from '../core/clock';
+import { DANCE_ITEMS } from '../core/data/dance';
+import { buyDanceItem, danceCount } from '../core/dance';
 import { sound } from '../audio/sound';
 import { fishBoxCanvas } from './logPanel';
 import { COLORS, el, openPanel, woodButton, type PanelHandle } from './panel';
@@ -600,6 +602,28 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
               blocked: (() => { const t = buySpice(p, sp.id, stock); return !t.ok && t.error === 'jarFull' ? 'jar is full' : undefined; })(),
               buy: () => {
                 apply(buySpice(store.get(), sp.id, stock), sp.id);
+                panel.refresh();
+              },
+            }),
+          );
+        }
+      }
+
+      // The weather dance's ingredients (slice 46): sold at every place, one of each makes one dance.
+      if (stock.dance.length > 0) {
+        body.append(sectionTitle(tr('dance.shopHeading')), el('div', `font-size:${FS.small}px;color:${COLORS.cream};margin:-2px 0 2px`, tr('dance.shopNote')));
+        for (const item of DANCE_ITEMS.filter((x) => sold(stock, x.id))) {
+          const name = tr(`dance.${item.id}.name`);
+          body.append(
+            itemCard({
+              id: item.id,
+              name: danceCount(p, item.id) > 0 ? tr('dance.nameHave', { name, n: danceCount(p, item.id) }) : name,
+              price: item.price,
+              effect: tr(`dance.${item.id}.effect`),
+              coins: p.coins,
+              blocked: (() => { const t = buyDanceItem(p, item.id, stock); return !t.ok && t.error === 'full' ? 'enough' : undefined; })(),
+              buy: () => {
+                apply(buyDanceItem(store.get(), item.id, stock), item.id);
                 panel.refresh();
               },
             }),

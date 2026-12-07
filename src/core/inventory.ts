@@ -31,6 +31,8 @@ import { BAGS } from './data/bags';
 import { bagSlotsOf, nextBag } from './bags';
 import { addTreats } from './feeding';
 import type { CookJob, Dish } from './cooking';
+import type { DanceItemId } from './data/dance';
+import type { WeatherSpell } from './weatherSpell';
 
 /**
  * The player's belongings: coins, worms, the bag and the equipped rod. A plain serialisable
@@ -153,6 +155,9 @@ export interface PlayerState {
   cookMiss?: Record<string, number>;
   /** The dishes started today per method (the daily limit): the game day they count for and the counts; missing = none. Read with cooksLeft(). */
   cookDay?: { day: number; grill: number; smoker: number };
+  /** The weather dance (slice 46): the ingredients she holds by id (missing = none) and the weather spell the last dance cast (ignored once it ends). Read with core/dance.ts and core/weatherSpell.ts. */
+  danceKit?: Partial<Record<DanceItemId, number>>;
+  weatherSpell?: WeatherSpell;
 }
 
 export function newPlayer(): PlayerState {

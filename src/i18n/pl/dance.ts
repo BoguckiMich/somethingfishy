@@ -1,0 +1,36 @@
+import type { Value } from '../types';
+
+/** Polish, area "dance" (slice 46): the weather dance. B5: proofread. Names are never inflected: write the line so {dog} stands in the nominative. */
+export const dance = {
+  'dance.shopHeading': 'Taniec pogodowy',
+  'dance.shopNote': 'Po jednym z każdego na jeden taniec. Resztę robi {companion}.',
+  'dance.nameHave': '{name} (masz {n})',
+  'dance.herbs.name': 'Suszone zioła',
+  'dance.herbs.effect': 'Pachną niedzielnym obiadem. Pogoda nie umie się oprzeć.',
+  'dance.owlFeather.name': 'Sowie pióro',
+  'dance.owlFeather.effect': 'Znalezione, nie wyrwane. Sowa została uprzedzona.',
+  'dance.pineResin.name': 'Żywica sosnowa',
+  'dance.pineResin.effect': 'Lepka i poważna. Z dala od włosów.',
+  'dance.offerTitle': 'Taniec pogodowy?',
+  'dance.offerLine': 'Zioła, pióro, żywica. Mogę wytańczyć nam inną pogodę.',
+  'dance.offerDance': 'Taniec pogodowy',
+  'dance.offerChat': 'Tylko pogadamy',
+  'dance.pickTitle': 'Taniec pogodowy',
+  'dance.pickSub': 'Zużywa po jednym składniku',
+  'dance.pickNote': 'Wybrana pogoda trwa do końca następnej godziny.',
+  'dance.pickNow': 'teraz',
+  'dance.pickGo': 'Tańczymy!',
+  'dance.weather.sunny': 'Słońce',
+  'dance.weather.overcast': 'Zachmurzenie',
+  'dance.weather.rain': 'Deszcz',
+  'dance.weather.windy': 'Wiatr',
+  'dance.weather.fog': 'Mgła',
+  'dance.howl': 'Auuu!',
+  'dance.doneLines': [
+    'Mówiłem. Mam znajomości.',
+    'Pogoda zamówiona. Dostarczona.',
+    'Większość zrobił {dog}. Głównie wyciem.',
+    'Niebo było mi coś winne.',
+    'To przez biodra? To przez biodra.',
+  ],
+} satisfies Record<string, Value>;
