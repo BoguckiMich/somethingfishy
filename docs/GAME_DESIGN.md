@@ -1146,6 +1146,38 @@ The user's idea: Pajkel grills or smokes fish so they sell for more, and special
 - **Catch-screen guard.** Taps are ignored for 400 ms after a won fight, but 1200 ms for a new species, a new record, a gold star, a medal, a trophy or a legendary, so an excited thumb cannot skip the moment. Code: `src/core/showOffGuard.ts`.
 - **Bite cues without sound.** A nibble throws four small droplets and a dot ring from the bobber. The real bite (hook window) is brighter: a gold and white splash ring opens, spray jumps over the float, and the tip flashes white. At night the tip is drawn pale yellow with a faint halo. Same at the lake, the river (drifting bobber) and the quarry; the spinning rig keeps its own look. Code: `src/art/biteFx.ts`.
 
+### Slice 45: fish log depth (grilled with the user 2026-12-07)
+
+The fish log is the part Alex and the user enjoy most. This slice makes it answer "what can I go for now?" and gives each
+species a long goal, with no change to the economy or the catch rules.
+
+1. **Bites-now dot.** On the page of the place she stands at (not on other places' pages), a tile gets a small gold dot
+   in its top-right corner when that species can bite right now. That means: a pool fish of this place whose `times`
+   include the current time of day, that the weather does not rule out (use the same rule as `candidates`), and that bites
+   in a zone her current rod can reach here (`canBiteWithin` with the rod's `maxCastM`). A trophy gets the dot when its
+   `RARE_RULES` weather and time (or hours) match now; bait, distance and band are left for her to work out. Legendaries
+   never get one. Caught and missing tiles both get it. Pure rule in `src/core/fishLog.ts` (`bitesNow`), with tests.
+2. **Filter chips.** Under the place tabs (or under the tabs row when there is one place), three chips: **All · Missing ·
+   Now**. Missing shows the species not in the log yet; Now shows the dotted ones. Only the current place's page offers
+   Now (other pages show All · Missing). The choice is kept while the panel is open and resets to All when it is opened
+   again. An empty filtered page says so in one line ("Nothing bites here right now. Try another time of day." / "Every
+   fish here is in the log!").
+3. **What's in the way.** A locked card (missing species) adds one line when something she can fix is stopping her:
+   her rod does not reach any zone where it bites at this place ("Your rod doesn't reach that far yet."). Nothing else is
+   added when nothing blocks her. Trophies and legendaries keep their riddles.
+4. **Mastery crown.** A species is *mastered* when its best tier is gold or better AND it was caught 25 times (when every
+   knowledge line is learned). Trophies and legendaries cannot be mastered (they are one-off catches). A mastered tile gets
+   a small pixel crown (9x9 at 2x, gold) above the stars; the fish card says "Mastered" under the stars, or, until then,
+   what is left ("Mastery: gold ✓ · 12/25 caught", drawn without missing glyphs: use the star sprite and plain words). The
+   page header gets a third counter, "Crowns n/m" (m = pool species of that page). Medals are a separate bonus, not needed.
+5. **Pajkel notices.** The first time a species becomes mastered he says a warm line (a small pool, `{fish}` in it), and
+   when every pool species of a page is mastered, a bigger one naming the place. No coins, no perks. Mastery is computed
+   from the log (no new save field), so the "first time" is the catch that crosses the line.
+6. **Prev / Next on the fish card.** The card (caught or locked) gets two small wood buttons beside Back that move through
+   the page's species in log order, inside the active filter, wrapping at the ends.
+
+New strings go through `src/i18n` (EN, plus a PL draft to keep the key check green).
+
 ## 5. Retention: daily & weekly content (future)
 
 Goal: a gentle reason to open the game every day. It should feel cozy and never punishing.
