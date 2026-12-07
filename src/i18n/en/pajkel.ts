@@ -24,4 +24,7 @@ export const pajkel = {
   'pajkel.story.r5': 'Dreams? I dream about sandwiches.',
   /** After O6 ("It's lonely."). */
   'pajkel.story.o6': 'Lonely. Huh. Leave it a sandwich?',
+  /** Slice 45: the first time a species is mastered (gold + 25 catches), and when a whole page is. `{fish}` is the species name; `{place}` the page's place. */
+  'pajkel.masteredFish': ['{fish}: mastered. Look at you!', 'You know {fish} by heart now.', '{fish}? Mastered. Easy for you.', 'A crown for {fish}. Well earned.'],
+  'pajkel.masteredPage': ['Every fish at {place} mastered!', 'A crown on every fish at {place}.'],
 } satisfies Record<string, Value>;
