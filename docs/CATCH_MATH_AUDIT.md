@@ -213,3 +213,77 @@ Same gentler skew for pike (median 58 -> 65 cm), carp (49 -> 55 cm), eel (55 -> 
 Shallow: `shallowCap` 0.4 gives the biggest eel difficulty 0.4 (was 0.3) and the biggest perch 0.35; the sloppy bot still wins 99-100 % of eel and perch, so shallow stays unlosable, as the user decided.
 
 Tests added (`catchBar.test.ts`, "catch math fixes"; `fish.test.ts`, "big fish stay big"): never-press ceiling for catfish and for every deep species against the sloppy bot, sinker passive win falls with difficulty, catfish no easier than carp for the sloppy bot, bream stays friendly for a good player, a better reel never makes a fight harder (6 species, 2 bots, 2 reels, tolerance 8 points), the pro reel clearly helps pike and carp, shallow cap, catfish length/weight distribution. All use seeded RNG, about 1.5 s in total.
+
+## Slice 52 Line pass (2026-12-08)
+
+**Why.** Line is the default catch style and the developer found it too easy: the Ferryman fell in 3-5 s, trophies fell fast. Alex plays Classic, so Classic is **not touched** (its landing counts for the 100 reference seeds are pinned exactly in `src/core/lineTrophySim.test.ts`; the Classic columns below are identical before and after).
+
+**Goals** (carbon rod, no extra gear, the sim's two bots): commons and uncommons unchanged; trophies median fight 10-18 s and the decent bot lands 55-75 %; legendaries median 18-30 s and the decent bot lands 45-60 %; the best line + reel is noticeably easier; losing stays cozy (no penalty beyond the fish).
+
+**What changed** (per-species only, `SPECIES_LINE_TUNING` in `src/core/data/lineFight.ts`; no global knob, no signature knob moved):
+the main lever is `reelMul` (the reel gains line more slowly against that fish: a longer fight, so more surges to survive, without harder timing). `strengthMul`/`everyMul`/`flexMul` fine-tune the land rate.
+
+| species | before | after |
+|---|---|---|
+| pale, ferryman | flex 0.75 (slope 1) | `reelMul` 0.45, flex 0.62, `strengthMul` 1.08, `everyMul` 0.85 (more, longer-lasting surges) |
+| ironjaw | (already in range) | unchanged |
+| goldenTench | flex 0.75 | + `reelMul` 0.9 |
+| mossback | flex 0.93 | + `reelMul` 0.8, `strengthMul` 1.04 |
+| silverGhost | | + `reelMul` 0.92 |
+| lantern | `strengthMul` 1.03 | + `reelMul` 0.92 |
+| barbelKing | flex 1.3 | + `reelMul` 0.85 |
+| ferryPike | flex 0.6, `reelMul` 1 | flex 0.85, `reelMul` 1.03 (it was too hard on carbon, 47 %) |
+| oldCopper | `strengthMul` 1.1, flex 0.8 | `strengthMul` 1.03, flex 1, `reelMul` 0.85 (it was lost in 6 s) |
+| glassPike | | + `reelMul` 1.12 (a bit shorter, 53 % to 63 %) |
+| miner | (none) | `reelMul` 0.8, `strengthMul` 1.05 |
+
+**Before / after, carbon rod, 300 seeded fights per cell.** "land" = share landed; "med s" = median length of ALL fights (a lost fight counts at its own length). Classic is the same before and after.
+
+| fish | bot | Line before: land / med s | Line AFTER: land / med s | Classic (unchanged): land / med s |
+|---|---|---|---|---|
+| goldenTench | decent | 72 % / 12.8 | **67 % / 14.6** | 70 % / 12.0 |
+| goldenTench | skilled | 71 % / 13.8 | **62 % / 15.4** | 88 % / 10.7 |
+| mossback | decent | 85 % / 10.4 | **63 % / 11.9** | 86 % / 8.5 |
+| mossback | skilled | 86 % / 10.1 | **64 % / 11.6** | 94 % / 7.2 |
+| silverGhost | decent | 70 % / 11.4 | **62 % / 12.9** | 70 % / 11.9 |
+| silverGhost | skilled | 69 % / 11.8 | **56 % / 13.4** | 88 % / 10.8 |
+| lantern | decent | 76 % / 10.4 | **66 % / 11.4** | 70 % / 11.9 |
+| lantern | skilled | 72 % / 10.4 | **61 % / 11.9** | 88 % / 10.8 |
+| barbelKing | decent | 79 % / 11.0 | **68 % / 12.1** | 82 % / 8.5 |
+| barbelKing | skilled | 77 % / 10.8 | **66 % / 11.8** | 92 % / 7.2 |
+| ferryPike | decent | 47 % / 18.1 | **61 % / 21.0** (landed 16.9) | 44 % / 8.9 |
+| ferryPike | skilled | 45 % / 18.8 | **58 % / 21.1** (landed 16.6) | 71 % / 11.5 |
+| oldCopper | decent | 52 % / 6.4 | **63 % / 10.9** | 62 % / 13.5 |
+| oldCopper | skilled | 54 % / 6.4 | **64 % / 10.7** | 78 % / 12.8 |
+| glassPike | decent | 53 % / 20.7 | **63 % / 18.0** | 44 % / 8.9 |
+| glassPike | skilled | 50 % / 21.5 | **60 % / 19.1** | 71 % / 11.5 |
+| miner | decent | 85 % / 10.4 | **62 % / 12.0** | 86 % / 8.9 |
+| miner | skilled | 84 % / 10.1 | **60 % / 11.7** | 94 % / 7.2 |
+| pale | decent | 79 % / 11.1 | **51 % / 23.6** | 80 % / 29.4 |
+| pale | skilled | 81 % / 11.0 | **51 % / 23.9** | 90 % / 25.6 |
+| ferryman | decent | 80 % / 11.2 | **51 % / 23.6** | 80 % / 29.3 |
+| ferryman | skilled | 81 % / 10.9 | **52 % / 24.1** | 89 % / 25.5 |
+| ironjaw | decent | 54 % / 22.7 | 54 % / 22.7 (unchanged) | 80 % / 29.4 |
+| ironjaw | skilled | 54 % / 22.8 | 54 % / 22.8 (unchanged) | 90 % / 25.5 |
+
+**Best line + reel (the sim's "top gear": carbon rod + the best line + best reel), decent bot, Line land / med s:**
+
+| fish | before | after |
+|---|---|---|
+| goldenTench | 98 % / 6.0 | 98 % / 8.3 |
+| mossback | 100 % / 6.3 | 100 % / 7.7 |
+| silverGhost | 95 % / 5.2 | 90 % / 6.9 |
+| lantern | 99 % / 5.0 | 97 % / 6.8 |
+| barbelKing | 100 % / 6.5 | 100 % / 7.5 |
+| ferryPike | 93 % / 7.0 | 95 % / 6.3 |
+| oldCopper | 97 % / 6.1 | 98 % / 6.7 |
+| glassPike | 89 % / 10.2 | 95 % / 5.6 |
+| miner | 100 % / 6.3 | 100 % / 7.7 |
+| pale, ferryman | 100 % / 7.8 | 100 % / 21.5 |
+| ironjaw | 100 % / 18.0 | 100 % / 18.0 |
+
+**Reading it.** All nine trophies land 56-68 % (decent) with a median 11-18 s (ferryPike's all-fights median is 21 s because its losses are slow slips; landed 17 s). Pale and Ferryman: 51 %, 23.6 s (the Ironjaw stays 54 %, 22.7 s). The best gear keeps trophies very landable (90-100 %) but fights stay 5-8 s; the three legendaries last 18-22 s even then (the Ferryman's old 3-5 s is gone). The skilled bot is a little *below* the decent one on some trophies: the sim's bots are not a smooth skill ladder, and a human reacts to telegraphs far better than either, which is why the pass leans on fight length (slower reel, more surges) rather than on timing. The reproducible table is `SIM=1 npx vitest run src/sim/lineFight -t "slice 52" --silent=false` (`SIM_FIGHTS=300` is the default of the numbers above; it takes about 5 s).
+
+**Tests.** `src/core/lineTrophySim.test.ts`: the old "Line within 12 points of Classic on cheap rods" cells (silverGhost ... miner) are **removed on purpose**: Line trophies are now meant to be harder than Classic's, and Classic's own ferryPike/glassPike (35-44 %) are lower than Line's. They are replaced by one test per trophy and legendary (carbon, decent bot, 100 seeds) that checks a Line band (trophy 45-80 %, legendary 38-65 %) and pins Classic's exact landing count. No other test pinned the old numbers.
+
+**Weak spots.** The bots are not a human; on the phone a trophy on carbon may still feel easy or hard. The knobs to turn by hand are `reelMul` (length) and `strengthMul` (land rate) per species.
