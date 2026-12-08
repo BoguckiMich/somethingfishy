@@ -24,4 +24,6 @@ export const fossilById = (id: string): FossilDef | undefined => FOSSILS.find((f
 export const FOSSIL_TUNING = {
   /** Once all six are found, the glint still gives a few coins instead: uniform in [min, max]. */
   extraCoins: { min: 8, max: 20 },
+  /** A second way to find one (2026-12-08): a quarry catch brings a missing fossil up on the hook with this chance. */
+  catchChance: 0.1,
 } as const;

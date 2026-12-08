@@ -3,7 +3,7 @@ import { lerpColor, type DayLook } from '../art/dayCycle';
 import { W } from '../art/layout';
 import { PAL } from '../art/palette';
 import {
-  BEAM_PERIOD, beamAt, beamStrength, boardWaterY, BUOY, gullAt, LIGHTHOUSE, makeGulls, makeSwellBands, makeWhitecaps, ROCK_POOLS, S, SEA_ROCKS, seaWaterline, swellBob, TIDE_BOARD,
+  BEAM_PERIOD, beamAt, beamStrength, boardWaterY, BUOY, DIG_SPOT, gullAt, LIGHTHOUSE, makeGulls, makeSwellBands, makeWhitecaps, ROCK_POOLS, S, SEA_ROCKS, seaWaterline, swellBob, TIDE_BOARD,
   tideEdgeY, whitecapAlpha, type Gull, type SwellBand, type Whitecap,
 } from '../art/seaArt';
 import { seaRockKey, TEX } from '../art/textures';
@@ -22,6 +22,9 @@ export interface SeaFrame {
   windyVis: number;
   rainVis: number;
   fogVis: number;
+  /** The lugworm dig spot (slice 51e): shown (little coils of sand and a twinkle) while a dig is open; `dig` is 0..1 through the dig itself, absent when nobody is digging. */
+  digOpen?: boolean;
+  dig?: number;
 }
 
 /**
@@ -35,6 +38,7 @@ export class SeaView {
   private readonly postG: Phaser.GameObjects.Graphics;
   private readonly boardG: Phaser.GameObjects.Graphics;
   private readonly skyG: Phaser.GameObjects.Graphics;
+  private readonly digG: Phaser.GameObjects.Graphics;
   private readonly bands: SwellBand[] = makeSwellBands();
   private readonly caps: Whitecap[] = makeWhitecaps();
   private readonly gulls: Gull[] = makeGulls();
@@ -55,6 +59,7 @@ export class SeaView {
     this.boardG = scene.add.graphics().setDepth(Z.dock + 0.05);
     this.postG = scene.add.graphics().setDepth(Z.posts + 0.05);
     this.skyG = scene.add.graphics().setDepth(Z.waterDecor + 0.6);
+    this.digG = scene.add.graphics().setDepth(Z.nearShore + 0.5);
   }
 
   /**
@@ -91,6 +96,65 @@ export class SeaView {
     this.drawSwell(f, t, light);
     this.drawTide(f, t);
     this.drawSky(f, t);
+    this.drawDig(f, t);
+  }
+
+  /**
+   * The lugworm dig (slice 51e). While a dig is open: a patch of dark wet sand with a few worm-cast coils and a twinkle. During the dig (`f.dig` 0..1): the bait spade goes
+   * in three times, flecks of sand fly and a pale worm wriggles up at the end.
+   */
+  private drawDig(f: SeaFrame, t: number): void {
+    const g = this.digG;
+    g.clear();
+    const tint = f.look.worldTint;
+    const { x, y } = DIG_SPOT;
+    if (!f.digOpen && f.dig === undefined) return;
+    const dark = multiply(S.wet0, tint);
+    const wet = multiply(S.wet1, tint);
+    const coil = multiply(S.wet2, tint);
+    const lit = multiply(S.sand3, tint);
+    // A patch of dark wet sand (a ring and a fill), with worm casts on it: little curls of sand.
+    g.fillStyle(dark, 0.9).fillRect(x - 15, y - 3, 31, 10).fillRect(x - 12, y - 5, 25, 14).fillRect(x - 7, y + 9, 15, 1);
+    g.fillStyle(wet, 0.9).fillRect(x - 13, y - 2, 27, 8).fillRect(x - 10, y - 4, 21, 12);
+    for (const [dx, dy] of [[-9, 0], [-3, 3], [5, -1], [10, 3], [1, -3]]) {
+      g.fillStyle(coil).fillRect(x + dx, y + dy, 4, 2).fillRect(x + dx + 1, y + dy - 1, 2, 1);
+      g.fillStyle(lit).fillRect(x + dx + 1, y + dy, 2, 1);
+    }
+    if (f.dig === undefined) {
+      // A slow twinkle of four-point stars, so the spot reads from across the beach.
+      const a = 0.55 + 0.45 * Math.sin(t * 3.2);
+      g.fillStyle(PAL.gold, a).fillRect(x - 1, y - 12, 3, 1).fillRect(x, y - 13, 1, 3);
+      g.fillStyle(PAL.white, a).fillRect(x, y - 12, 1, 1);
+      if (Math.sin(t * 3.2 + 2.4) > 0) g.fillStyle(PAL.white, 0.9).fillRect(x + 11, y - 6, 1, 1).fillRect(x - 12, y - 8, 1, 1);
+      return;
+    }
+    // The dig: the spade plunges three times (0..0.8), then the worms show (0.8..1).
+    const k = Math.min(0.8, f.dig) / 0.8;
+    const stroke = (k * 3) % 1;
+    const down = Math.sin(stroke * Math.PI);
+    const tipY = y - 16 + Math.round(down * 14);
+    g.fillStyle(multiply(PAL.woodHi, tint)).fillRect(x + 3, tipY - 14, 2, 14);
+    g.fillStyle(multiply(PAL.wood, tint)).fillRect(x + 1, tipY - 15, 6, 2);
+    g.fillStyle(multiply(PAL.stoneLight, tint)).fillRect(x + 1, tipY, 6, 6).fillRect(x + 2, tipY + 6, 4, 2);
+    g.fillStyle(multiply(PAL.stone, tint)).fillRect(x + 5, tipY, 2, 6);
+    // Sand flecks fly up as the blade goes in and comes out.
+    if (stroke > 0.35 && stroke < 0.95) {
+      const u = (stroke - 0.35) / 0.6;
+      for (let i = 0; i < 6; i++) {
+        const fx = x - 4 + i * 3 + Math.round(Math.sin(i * 2.3) * 3) * (i % 2 === 0 ? -1 : 1);
+        const fy = y + 4 - Math.round(Math.sin(u * Math.PI) * (6 + (i % 3) * 4));
+        g.fillStyle(multiply(i % 2 === 0 ? PAL.sandDark : PAL.sand, tint)).fillRect(fx, fy, 2, 2);
+      }
+    }
+    if (f.dig > 0.8) {
+      const u = (f.dig - 0.8) / 0.2;
+      for (let i = 0; i < 4; i++) {
+        const wx = x - 9 + i * 6;
+        const wy = y - Math.round(Math.sin(u * Math.PI) * 3) + (i % 2);
+        g.fillStyle(multiply(0xb86a52, tint)).fillRect(wx, wy, 4, 2);
+        g.fillStyle(multiply(0x8c4a3a, tint)).fillRect(wx + 1, wy + 2, 3, 1);
+      }
+    }
   }
 
   private drawSwell(f: SeaFrame, t: number, light: number): void {

@@ -110,8 +110,10 @@ export interface DevFlags {
   readonly ferry: boolean;
   readonly noon: boolean;
   readonly flow: number | undefined;
-  /** `?gear=float,lead,glasses,sinker` */
-  readonly gear: { readonly float: boolean; readonly lead: boolean; readonly glasses: boolean; readonly sinker: boolean };
+  /** `?gear=float,lead,glasses,sinker,grip,spade` */
+  readonly gear: { readonly float: boolean; readonly lead: boolean; readonly glasses: boolean; readonly sinker: boolean; readonly grip: boolean; readonly spade: boolean };
+  /** `?dig=1`: the lugworm dig spot shows on the sand at the sea at once, at any tide, and may be dug again and again (slice 51e; also gives the bait spade; sandboxed). */
+  readonly dig: boolean;
   readonly kit: boolean;
   readonly trophiesAll: boolean;
   /** `?camp=all` or `?debug=bedrest` */
@@ -235,7 +237,8 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
     ferry: get('ferry') === '1',
     noon: get('noon') === '1',
     flow: flow > 0 ? flow : undefined,
-    gear: { float: gear.includes('float'), lead: gear.includes('lead'), glasses: gear.includes('glasses'), sinker: gear.includes('sinker') },
+    gear: { float: gear.includes('float'), lead: gear.includes('lead'), glasses: gear.includes('glasses'), sinker: gear.includes('sinker'), grip: gear.includes('grip'), spade: gear.includes('spade') || get('dig') === '1' },
+    dig: get('dig') === '1',
     kit: get('kit') === '1',
     trophiesAll: get('trophies') === 'all',
     campAll: get('camp') === 'all' || debug === 'bedrest',
@@ -342,6 +345,8 @@ export function devPlayerSteps(f: DevFlags, env: DevEnv): PlayerStep[] {
   add(f.gear.lead, (p) => ({ ...p, riverLead: true }));
   add(f.gear.glasses, (p) => ({ ...p, glasses: true }));
   add(f.gear.sinker, (p) => ({ ...p, sinker: true }));
+  add(f.gear.grip, (p) => ({ ...p, gripLead: true }));
+  add(f.gear.spade, (p) => ({ ...p, baitSpade: true }));
   add(f.adventAll || f.xmasDebug === 'advent' || f.xmasDebug === 'wardrobe', (p) => ownEverything(p, seasonYear(env.today) || yearOf(env.today)));
   add(f.debug === 'incar', (p) => ({ ...p, nightKit: true }));
   // Tackle and bait.

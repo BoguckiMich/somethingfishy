@@ -35,12 +35,13 @@ const share = (id: string, zone: 'shallow' | 'deep', time: 'dawn' | 'day' | 'dus
 };
 
 describe('bait data', () => {
-  it('has the five special baits with unique ids, effects and prices below the fish they attract', () => {
-    expect(BAITS.map((b) => b.id)).toEqual(['corn', 'maggots', 'strip', 'live', 'glow']);
+  it('has the six special baits with unique ids, effects and prices below the fish they attract', () => {
+    expect(BAITS.map((b) => b.id)).toEqual(['corn', 'maggots', 'strip', 'live', 'lugworm', 'glow']);
     expect(new Set(BAITS.map((b) => b.id)).size).toBe(BAITS.length);
     expect(SHOP_BAITS.map((b) => b.id)).toEqual(['corn', 'maggots', 'strip']);
     expect(baitById('glow')?.pack).toBeUndefined();
     expect(baitById('live')?.pack).toBeUndefined(); // only the tank gives it
+    expect(baitById('lugworm')?.pack).toBeUndefined(); // only the bait spade gives it
     expect(baitById(WORM_ID)).toBeUndefined(); // worms are not a special bait
     for (const b of BAITS) expect(b.effect[0]).toBe(b.effect[0].toUpperCase());
     for (const b of SHOP_BAITS) {

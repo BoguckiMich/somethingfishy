@@ -10,6 +10,7 @@ import { NIGHT_KIT } from '../core/data/nightKit';
 import { RODS } from '../core/data/rods';
 import { RIVER_GEAR_ITEMS } from '../core/data/riverGear';
 import { QUARRY_GEAR_ITEMS } from '../core/data/quarryGear';
+import { SEA_GEAR_ITEMS } from '../core/data/seaGear';
 import { LURES, SPIN_ROD_ID } from '../core/data/spinning';
 import { PAL } from './palette';
 import { TRANSPARENT, type Sprite } from './pixelGrid';
@@ -32,6 +33,7 @@ const GROUPS: Record<string, string[]> = {
   garden: GARDEN_ITEM_IDS.slice(),
   riverGear: RIVER_GEAR_ITEMS.map((g) => g.id),
   quarryGear: QUARRY_GEAR_ITEMS.map((g) => g.id),
+  seaGear: SEA_GEAR_ITEMS.map((g) => g.id),
   spinning: [SPIN_ROD_ID, ...LURES.map((l) => l.id)],
   bags: BAGS.filter((b) => b.price > 0).map((b) => b.id),
 };

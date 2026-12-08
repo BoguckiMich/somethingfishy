@@ -999,6 +999,14 @@ exports[`English output is pinned > gate texts: every gated item and an ungated 
     "Unlocks after 2 quarry checklist bundles (0/2)",
   ],
   [
+    "grip",
+    "Unlocks after 1 sea checklist bundle (0/1)",
+  ],
+  [
+    "spade",
+    "Unlocks after 2 sea checklist bundles (0/2)",
+  ],
+  [
     "bamboo",
     "",
   ],

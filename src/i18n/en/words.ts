@@ -35,6 +35,7 @@ export const words = {
   'gate.bundleFallback': 'a checklist bundle',
   'gate.finishBundle': 'Finish {bundle} ({where})',
   'gate.mainBundles': { one: 'Finish a main bundle {have}/{n} ({where})', other: 'Finish {n} main bundles {have}/{n} ({where})' },
+  'gate.seaBundles': { one: 'Unlocks after {n} sea checklist bundle ({have}/{n})', other: 'Unlocks after {n} sea checklist bundles ({have}/{n})' },
   'gate.quarryBundles': { one: 'Unlocks after {n} quarry checklist bundle ({have}/{n})', other: 'Unlocks after {n} quarry checklist bundles ({have}/{n})' },
   'gate.riverBundles': { one: 'Unlocks after {n} river checklist bundle ({have}/{n})', other: 'Unlocks after {n} river checklist bundles ({have}/{n})' },
   // Why a checklist slot's button is off

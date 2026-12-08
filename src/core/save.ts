@@ -238,6 +238,10 @@ function normalizePlayer(v: unknown): PlayerState {
     // The quarry gear (slice 35f): each key only when owned.
     ...(p.glasses === true ? { glasses: true } : {}),
     ...(p.sinker === true ? { sinker: true } : {}),
+    // The sea gear (slice 51e): each key only when owned or dug (the last dig is a whole tide-cycle number).
+    ...(p.gripLead === true ? { gripLead: true } : {}),
+    ...(p.baitSpade === true ? { baitSpade: true } : {}),
+    ...(typeof p.lastDig === 'number' && Number.isInteger(p.lastDig) && p.lastDig >= 0 && p.lastDig < 1e7 ? { lastDig: p.lastDig } : {}),
     // Spinning (slice 32): each key only when there is something to keep (older saves have none). The rig is stored only as 'spin'.
     ...(p.spinRod === true ? { spinRod: true } : {}),
     ...(Object.keys(normalizeLures(p.lures)).length > 0 ? { lures: normalizeLures(p.lures) } : {}),

@@ -18,6 +18,9 @@ const RIVER_MAIN_ONLY = ['ferry-fare'] as const;
 /** The quarry's coin-only bundle (Gate Key Fund, 1500 coins) never counts either (slice 35f). */
 const QUARRY_MAIN_ONLY = ['gate-key-fund'] as const;
 
+/** The sea's coin-only bundle (Lighthouse Oil, 2500 coins) never counts either (slice 51e, SEA_PIER.md section 8). */
+const SEA_MAIN_ONLY = ['lighthouse-oil'] as const;
+
 export const GEAR_GATES: Readonly<Record<string, GearGate>> = {
   braided: { count: 1, excluding: MAIN_ONLY },
   smooth: { count: 1, excluding: MAIN_ONLY },
@@ -37,4 +40,7 @@ export const GEAR_GATES: Readonly<Record<string, GearGate>> = {
   // Quarry gear (slice 35f): by finished quarry checklist bundles.
   glasses: { count: 1, excluding: QUARRY_MAIN_ONLY, place: 'old-quarry' },
   sinker: { count: 2, excluding: QUARRY_MAIN_ONLY, place: 'old-quarry' },
+  // Sea gear (slice 51e): by finished sea checklist bundles (0 until the sea has a checklist, slice 51c).
+  grip: { count: 1, excluding: SEA_MAIN_ONLY, place: 'sea-pier' },
+  spade: { count: 2, excluding: SEA_MAIN_ONLY, place: 'sea-pier' },
 };
