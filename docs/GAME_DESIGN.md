@@ -1146,6 +1146,19 @@ The user's idea: Pajkel grills or smokes fish so they sell for more, and special
 - **Catch-screen guard.** Taps are ignored for 400 ms after a won fight, but 1200 ms for a new species, a new record, a gold star, a medal, a trophy or a legendary, so an excited thumb cannot skip the moment. Code: `src/core/showOffGuard.ts`.
 - **Bite cues without sound.** A nibble throws four small droplets and a dot ring from the bobber. The real bite (hook window) is brighter: a gold and white splash ring opens, spray jumps over the float, and the tip flashes white. At night the tip is drawn pale yellow with a faint halo. Same at the lake, the river (drifting bobber) and the quarry; the spinning rig keeps its own look. Code: `src/art/biteFx.ts`.
 
+### Slice 48: Christmas
+
+Decided with the user 2026-12-07, details by the main session.
+
+- **Season** Dec 1 - Jan 6 by the device date. Light snow on the ground at the lake, river and quarry (made from each place's own shore pixels), frost on the sand, gentle snowflakes now and then; rain falls as snow in the season.
+- **Advent calendar** Dec 1-24: the crate on the dock (visible all of Dec 1-24) opens a 24-door card; doors up to today can be opened, missed ones too, each once per year. Most doors are cosmetics, some are coins, bait, treats or the lucky stone; a cosmetic already owned pays 50 coins. Door 24 is the camp's string lights. The bait box stays one button away inside the card.
+- **Cosmetics** (pixel overlays in every frame): Alex santa hat, sweater, scarf; Pajkel elf hat, ugly sweater; Bestia antlers, red bandana; the car wreath and string lights; the camp's tree, string lights and snowman. Lights glow from dusk.
+- **Wardrobe** in Settings: rows for the three characters, the car and the camp; owned items toggle on and off and are saved. Unowned advent items show as a dim "?"; party hats stay hidden until a birthday gives one.
+- **Christmas Eve** (Dec 24): the fish of the day is the carp (when the rod reaches it) and Pajkel has a Wigilia line; Christmas lines join his chat pool, a few bottle notes are Christmas notes.
+- **New Year**: fireworks if the game is open at the real midnight of Dec 31, else a small burst the first time it is opened on Jan 1, with a Pajkel line.
+- **Birthdays** Alex Dec 30, Pajkel Jan 1: the first open that day, the other one and Bestia bring a cake; tap to blow out the candles, confetti, party hats for everybody, Bestia gets a slice. Once per date per year; it waits for an idle moment (never interrupts a fight). The birthday person keeps a party hat in the wardrobe.
+- Strings are in `src/i18n` (English and a Polish draft).
+
 ## 5. Retention: daily & weekly content (future)
 
 Goal: a gentle reason to open the game every day. It should feel cozy and never punishing.

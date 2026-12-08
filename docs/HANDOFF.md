@@ -290,6 +290,8 @@ Slice 42 flags (story compass, bait box rounds): `?seen=Q1-Q7,R1-R3` marks those
 
 Slice 44 flags (i18n): `?lang=pl|en` sets the language for this session over the saved choice, never saved, and does NOT make the run a sandbox (like `?skipnames`); it also shows the Settings "Language" row (otherwise dev builds only until B5 flips `LANGUAGE_SWITCH_PUBLIC` in `src/ui/languageSwitch.ts`).
 
+Slice 48 flags (Christmas): `?date=YYYY-MM-DD` drives the season (Dec 1-Jan 6), the advent day, the birthdays (Dec 30 Alex, Jan 1 Pajkel), Dec 24's carp and the New Year burst (the moments also run in the sandbox whenever `?date=` is given) · `?advent=all` opens all 24 doors and owns and wears every Christmas thing (cosmetics on everybody, car, camp) · `?debug=advent` opens the advent card, `?debug=wardrobe` the wardrobe (both own everything) · `?debug=birthday=alex|pajkel` plays that birthday after ~3 calm seconds (tap the cake to blow the candles out) · `?debug=fireworks` plays the midnight show. Example: `?date=2026-12-20&advent=all&time=22`. Pure rules: `src/core/christmas/`; overlays: `src/art/xmasArt.ts` + `src/scenes/OutfitView.ts`; snow, tree and lights: `src/scenes/XmasWorld.ts`; cake and fireworks: `src/scenes/PartyView.ts`; strings: `src/i18n/*/christmas.ts`. Screenshots: `docs/shots/slice48/`.
+
 Any URL parameter except `?skipnames` / `?reset=` / `?lang=` runs the game as a sandbox: the save is neither loaded nor written and a "DEV · not saving" tag shows, so the flags above never touch the real save.
 
 Play-test harness (a tester agent plays headless Edge as a phone: tap/hold/swipe/step/shot/state; dev server + `?harness=1`): see `docs/PLAYTEST_HARNESS.md` and `node scripts/playtest.mjs help`.
