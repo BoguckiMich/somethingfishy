@@ -357,7 +357,7 @@ export function presetGarden(kind: 'ripe' | 'dry' | 'empty' | 'mixed', now: numb
   });
   if (kind === 'mixed') {
     const corn = (stage: number, watered: boolean, progress = 0, fed = false): Bed => ({ kind: 'corn', prep: 2, stage, progress, watered, fed });
-    return { at: now, beds: [corn(3, false), corn(1, true, 200, true), corn(2, false), corn(0, true, 100), { kind: 'worms', prep: 1, stage: 1, progress: 100, watered: true, fed: false }] };
+    return { at: now, beds: [corn(3, false), corn(1, true, 200, true), corn(2, false), freshBed('corn'), { kind: 'worms', prep: 1, stage: 1, progress: 100, watered: true, fed: false }] };
   }
   return { at: now, beds };
 }
