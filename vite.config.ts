@@ -42,5 +42,7 @@ export default defineConfig({
   ],
   test: {
     include: ['src/**/*.test.ts'],
+    // A few sim-style tests take ~2 s alone and passed 5 s under a full parallel run (2026-12-08).
+    testTimeout: 15_000,
   },
 });
