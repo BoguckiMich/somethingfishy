@@ -26,7 +26,7 @@ export const CHAT_TUNING = {
   awayDays: 3,
 };
 
-export type ChatBucket = 'lost' | 'praise' | 'lucky' | 'bag' | 'weather' | 'dog' | 'time' | 'place' | 'generic';
+export type ChatBucket = 'xmas' | 'lost' | 'praise' | 'lucky' | 'bag' | 'weather' | 'dog' | 'time' | 'place' | 'generic';
 
 /** What Bestia is up to (only the things worth a line). */
 export type DogMood = 'asleep' | 'fed' | 'fetching';
@@ -46,6 +46,8 @@ export interface ChatContext {
   dog: readonly DogMood[];
   tod: TimeOfDay;
   place: 'lake' | 'river' | 'quarry';
+  /** The season's lines (slice 48), only inside Dec 1 - Jan 6: they take a share of the time-of-day / place / generic turns. */
+  xmas?: readonly string[];
 }
 
 /** What `tapChat` remembers between taps: the last lines said and when (scene ms), so it can cool down and not repeat. */
@@ -76,6 +78,7 @@ function linesOf(bucket: ChatBucket, ctx: ChatContext, dogMood?: DogMood): reado
     case 'time': return CHAT_LINES.time[ctx.tod];
     case 'place': return CHAT_LINES.place[ctx.place];
     case 'generic': return CHAT_LINES.generic;
+    case 'xmas': return ctx.xmas ?? [];
   }
 }
 
@@ -102,7 +105,7 @@ export function chatBuckets(ctx: ChatContext, rng: Rng): { bucket: ChatBucket; d
   const mood = dogMoodOf(ctx, rng);
   if (mood) out.push({ bucket: 'dog', dogMood: mood });
   // The rest: the three kinds in a random order (each once), so each gets its turn and a bucket whose lines were all just used falls through to the next.
-  const rest: ChatBucket[] = ['time', 'place', 'generic'];
+  const rest: ChatBucket[] = ctx.xmas && ctx.xmas.length > 0 ? ['xmas', 'time', 'place', 'generic'] : ['time', 'place', 'generic'];
   for (let i = rest.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
     [rest[i], rest[j]] = [rest[j], rest[i]];

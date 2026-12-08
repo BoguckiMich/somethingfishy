@@ -1,4 +1,5 @@
 import type { TrophyState } from './rare';
+import type { ChristmasState } from './christmas/state';
 import { speciesById, type Species } from './data/fish';
 import { BAITS, WORM_ID, baitById, type Bait } from './data/baits';
 import { RODS } from './data/rods';
@@ -153,6 +154,8 @@ export interface PlayerState {
   cookMiss?: Record<string, number>;
   /** The dishes started today per method (the daily limit): the game day they count for and the counts; missing = none. Read with cooksLeft(). */
   cookDay?: { day: number; grill: number; smoker: number };
+  /** Christmas (slice 48): the cosmetics owned and worn, the advent doors opened per year, the birthday surprises and fireworks seen. Read with christmasOf() (core/christmas/state.ts). */
+  xmas?: ChristmasState;
 }
 
 export function newPlayer(): PlayerState {
