@@ -325,7 +325,7 @@ export function debugLog(which: 'half' | 'all'): FishLog {
 }
 
 /** The first-launch story chapters ?journal=all marks as seen. */
-const JOURNAL_IDS = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'O1', 'O2', 'O3', 'O4', 'O5', 'O6', 'O7'];
+const JOURNAL_IDS = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'O1', 'O2', 'O3', 'O4', 'O5', 'O6', 'O7', 'S1', 'S2', 'S3', 'S4'];
 
 /**
  * The flags that put things on the player, in the order they were applied in `create()` (each one a step the scene feeds through `setPlayer`).

@@ -1,4 +1,5 @@
 import type { TrophyState } from './rare';
+import type { TideState } from './tide';
 import type { ChristmasState } from './christmas/state';
 import { speciesById, type Species } from './data/fish';
 import { BAITS, WORM_ID, baitById, type Bait } from './data/baits';
@@ -60,6 +61,9 @@ export interface BagFish {
   day?: true;
   warm?: true;
   sight?: true;
+  /** Caught at the Sea pier, and the tide state at that moment (slice 51c, the sea checklist's Tide Table slots). Stored only for a sea fish. */
+  sea?: true;
+  tide?: TideState;
 }
 
 /** Where and how a fish was caught, for the river and quarry checklists (slices 25e, 35d). */
@@ -70,6 +74,8 @@ export interface CatchContext {
   fetch?: boolean;
   /** The cast showed the bait to a fish shadow (slice 35c). */
   sight?: boolean;
+  /** The sea's tide state at the moment of the catch (slice 51c; only read at the Sea pier). */
+  tide?: TideState;
 }
 
 export interface PlayerState {
@@ -132,6 +138,8 @@ export interface PlayerState {
   place?: string;
   /** The fossils found at the Old quarry (slice 35d), ids of core/data/fossils in the order found; missing = none. Read with fossilsOf(). */
   fossils?: string[];
+  /** Rock-pool finds tapped on the wet sand at low tide at the Sea pier (slice 51c): a counter, missing = none. The sea checklist's Rock Pools show them. Read with rockPoolsOf() (core/rockPools.ts). */
+  rockPools?: number;
   /** The Stick Museum (slice 26): ids of core/data/sticks in the order found, the fetch rounds finished, and how many sticks were found on which real date (the daily cap). Read with sticksOf() / fetchRoundsOf(). */
   sticks?: string[];
   fetchRounds?: number;
@@ -268,6 +276,7 @@ export function toBagFish(hooked: HookedFish, fotdId?: string, perfect = false, 
   // The river checklist's story slots (slice 25e): only a river catch carries the tags.
   const river = ctx?.place === 'river-bend';
   const quarry = ctx?.place === 'old-quarry';
+  const sea = ctx?.place === 'sea-pier';
   return {
     ...hooked,
     price: Math.round(priceFor(species, hooked.lengthCm) * mult),
@@ -280,6 +289,9 @@ export function toBagFish(hooked: HookedFish, fotdId?: string, perfect = false, 
     ...(quarry && minute !== undefined && timeOfDay(minute) === 'day' ? { day: true as const } : {}),
     ...(quarry && minute !== undefined && inWarmWindow(minute) ? { warm: true as const } : {}),
     ...(quarry && ctx?.sight ? { sight: true as const } : {}),
+    // The sea checklist's slots (slice 51c): a sea catch knows its tide state (the Tide Table) and that it came from the sea (the gold-star slot by place).
+    ...(sea ? { sea: true as const } : {}),
+    ...(sea && ctx?.tide ? { tide: ctx.tide } : {}),
   };
 }
 

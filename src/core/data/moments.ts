@@ -1,3 +1,4 @@
+import type { TideState } from '../tide';
 /**
  * Tunables and note texts of the lake moments (GAME_DESIGN section 3, slice 14). The rules live in
  * core/moments/; the pictures in art/momentArt.ts and scenes/MomentsView.ts.
@@ -8,11 +9,16 @@ export const LAKE_KINDS = ['duck', 'frog', 'jump', 'star', 'bottle', 'bubbles', 
 export const RIVER_KINDS = ['kingfisher', 'otter', 'lantern', 'paperBoat', 'heron'] as const;
 /** The Old quarry's moments (slice 35d, docs/STORY.md section 4): a falling pebble, a glint with a fossil in the wall, a bat swarm at dusk, warm steam, a glow far down. */
 export const QUARRY_KINDS = ['pebbleFall', 'fossilGlint', 'bats', 'steam', 'deepGlow'] as const;
-export const MOMENT_KINDS = [...LAKE_KINDS, ...RIVER_KINDS, ...QUARRY_KINDS] as const;
+/**
+ * The Sea pier's moments (slice 51c, docs/STORY.md section 4 and SEA_PIER.md section 8): a gull eyeing the bait tin, a seal that Bestia boofs at, the lighthouse beam that pauses a beat too long,
+ * a glowing wave, a polite tentacle far off, and the rock-pool finds on the wet sand (low tide only).
+ */
+export const SEA_KINDS = ['gullHeist', 'seal', 'lighthouseSkip', 'glowWave', 'tentacle', 'rockPool'] as const;
+export const MOMENT_KINDS = [...LAKE_KINDS, ...RIVER_KINDS, ...QUARRY_KINDS, ...SEA_KINDS] as const;
 export type MomentKind = (typeof MOMENT_KINDS)[number];
 
 /** Which moments a place plays (`Location.momentsId`). */
-export const MOMENT_POOLS: Record<string, readonly MomentKind[]> = { lake: LAKE_KINDS, river: RIVER_KINDS, quarry: QUARRY_KINDS };
+export const MOMENT_POOLS: Record<string, readonly MomentKind[]> = { lake: LAKE_KINDS, river: RIVER_KINDS, quarry: QUARRY_KINDS, sea: SEA_KINDS };
 
 export interface MomentDef {
   /** Game-clock window in hours: from (inclusive) to (exclusive); `to` < `from` wraps past midnight. */
@@ -27,6 +33,8 @@ export interface MomentDef {
   uncanny: boolean;
   /** How long it stays on screen if nobody taps it (real ms; the bottle lingers longer). */
   durationMs: number;
+  /** Only while the Sea pier's tide is in one of these states (slice 51c: the rock-pool finds come at low tide only). Missing = any tide. */
+  tide?: readonly TideState[];
 }
 
 export const MOMENTS: Record<MomentKind, MomentDef> = {
@@ -49,7 +57,26 @@ export const MOMENTS: Record<MomentKind, MomentDef> = {
   bats: { fromHour: 18, toHour: 21, weight: 4, uncanny: false, durationMs: 14_000 },
   steam: { fromHour: 1, toHour: 5, weight: 3, uncanny: true, durationMs: 20_000 },
   deepGlow: { fromHour: 22, toHour: 4, weight: 1.2, uncanny: true, durationMs: 22_000 },
+  // Sea pier (slice 51c). The polite tentacle is the sea's one uncanny moment and rare (03-05 is a short window with the lighthouse skip beside it). The rock pool only comes at low tide, when the sand is wet:
+  // its weight is high because the low state lasts only about 2.6 real minutes (see SEA_LOW_TIDE_NUDGE too).
+  gullHeist: { fromHour: 6, toHour: 20, weight: 4, uncanny: false, durationMs: 16_000 },
+  seal: { fromHour: 6, toHour: 20, weight: 3, uncanny: false, durationMs: 18_000 },
+  lighthouseSkip: { fromHour: 20, toHour: 6, weight: 3, uncanny: false, durationMs: 11_000 },
+  glowWave: { fromHour: 21, toHour: 3, weight: 3.5, uncanny: false, durationMs: 12_000 },
+  tentacle: { fromHour: 3, toHour: 5, weight: 0.8, uncanny: true, durationMs: 18_000 },
+  rockPool: { fromHour: 5, toHour: 22, weight: 7, uncanny: false, durationMs: 34_000, tide: ['low'] },
 };
+
+/** The rock-pool finds (slice 51c): what a low-tide moment puts on the wet sand, and what a tap gives. */
+export const ROCK_POOL_TUNING = {
+  /** The three finds of one moment, in the order they show. */
+  finds: ['crab', 'starfish', 'shell'] as const,
+  /** Coins a tapped find gives. */
+  coins: { min: 3, max: 8 },
+  /** When the tide turns to low, a moment is due within this long (real ms) at the latest: the low tide lasts only a couple of real minutes. */
+  lowTideNudgeMs: 18_000,
+} as const;
+export type RockFind = (typeof ROCK_POOL_TUNING.finds)[number];
 
 export const MOMENT_TUNING = {
   /** Real-time gap between moments: uniform in [minMs, maxMs] (mean 3 minutes). */

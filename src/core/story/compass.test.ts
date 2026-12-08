@@ -45,7 +45,7 @@ describe('storyCompass', () => {
     const rows = storyCompass(seen(ALL_IDS), {}, TODAY, 'old-quarry', false, ['quiet-lake', 'river-bend', 'old-quarry']);
     expect(rows.map((r) => r.status)).toEqual(['done', 'done', 'done']);
     expect(rows[0].place).toBe('old-quarry');
-    expect(compassLine(rows[0], name)).toBe('The road ends at the sea. W. is waiting there. (Coming in a later update.)');
+    expect(compassLine(rows[0], name)).toBe('The road ends at the sea. W. is waiting there.');
     expect(compassLine(rows[1], name)).toBe('Every page here is read.');
   });
   it('only reachable places show, the current one first, strict order picks the first unseen chapter', () => {

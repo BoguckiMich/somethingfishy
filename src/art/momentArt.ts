@@ -1,4 +1,5 @@
 import { PAL } from './palette';
+import { SEA_MOMENT_SPRITES } from './seaMomentArt';
 import { FOSSIL_WALL } from './fossilArt';
 import { sprite, type Sprite } from './pixelGrid';
 
@@ -499,4 +500,6 @@ export const MOMENT_SPRITES: Record<string, Sprite> = {
   stick: STICK,
   // Old quarry (slice 35d): the fossil fish in the wall (O3)
   fossilWall: FOSSIL_WALL,
+  // Sea pier (slice 51c)
+  ...SEA_MOMENT_SPRITES,
 };

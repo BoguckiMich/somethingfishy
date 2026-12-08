@@ -1,8 +1,9 @@
-import { EERIE_NOTE_WINDOW, MOMENTS, MOMENT_POOLS, MOMENT_TUNING, NOTES, type MomentKind, type NoteDef } from '../data/moments';
+import { EERIE_NOTE_WINDOW, MOMENTS, MOMENT_POOLS, MOMENT_TUNING, NOTES, ROCK_POOL_TUNING, type MomentKind, type NoteDef } from '../data/moments';
 import { BOAT_NOTE } from '../data/rare';
 import type { LayerMix } from '../eerie';
 import type { PlayerState } from '../inventory';
 import { randInt, randRange, type Rng } from '../random';
+import type { TideState } from '../tide';
 import { unknownHints } from '../rare';
 
 /**
@@ -45,14 +46,25 @@ export function tickScheduler(s: Scheduler, dtMs: number, active: boolean, rng: 
   return { scheduler: { remainingMs: rollGap(rng) }, due: true };
 }
 
+/**
+ * The sea's low tide lasts only a couple of real minutes (a quarter of a 12.4 game-hour cycle), shorter than the usual gap between moments: when the tide turns to low (`wasLow` false, `isLow` true)
+ * the gap is cut to at most `ROCK_POOL_TUNING.lowTideNudgeMs`, so the wet sand gets its finds. Nothing changes otherwise (the same scheduler comes back).
+ */
+export function nudgeForLowTide(s: Scheduler, wasLow: boolean, isLow: boolean): Scheduler {
+  if (!isLow || wasLow || s.remainingMs <= ROCK_POOL_TUNING.lowTideNudgeMs) return s;
+  return { remainingMs: ROCK_POOL_TUNING.lowTideNudgeMs };
+}
+
 // ---- Picking ----------------------------------------------------------------------------------
 
 /** The moments whose clock window is open at this game minute. */
-export function momentsAt(minute: number, momentsId = 'lake', exclude: readonly MomentKind[] = []): MomentKind[] {
+export function momentsAt(minute: number, momentsId = 'lake', exclude: readonly MomentKind[] = [], tide?: TideState): MomentKind[] {
   const pool = MOMENT_POOLS[momentsId] ?? MOMENT_POOLS.lake;
   return pool.filter((k) => {
     if (exclude.includes(k)) return false;
     const d = MOMENTS[k];
+    // A tide-gated moment (the sea's rock-pool finds) needs the tide to be in one of its states.
+    if (d.tide !== undefined && (tide === undefined || !d.tide.includes(tide))) return false;
     return inHourWindow(minute, d.fromHour, d.toHour) || (d.alsoFromHour !== undefined && d.alsoToHour !== undefined && inHourWindow(minute, d.alsoFromHour, d.alsoToHour));
   });
 }
@@ -69,8 +81,8 @@ export function momentsAt(minute: number, momentsId = 'lake', exclude: readonly 
  * bottle 2 = 8 (04-05 has no star: 6), i.e. 4.5 / 12.5 = 0.36 early and 4.5 / 10.5 = 0.43 in the
  * last hour, about 0.38 over the window. The test in moments.test.ts simulates whole nights.
  */
-export function pickMoment(minute: number, rng: Rng, last: MomentKind | null = null, momentsId = 'lake', exclude: readonly MomentKind[] = []): MomentKind {
-  let pool = momentsAt(minute, momentsId, exclude);
+export function pickMoment(minute: number, rng: Rng, last: MomentKind | null = null, momentsId = 'lake', exclude: readonly MomentKind[] = [], tide?: TideState): MomentKind {
+  let pool = momentsAt(minute, momentsId, exclude, tide);
   if (pool.length > 1 && last) pool = pool.filter((k) => k !== last);
   const total = pool.reduce((a, k) => a + MOMENTS[k].weight, 0);
   let x = rng() * total;

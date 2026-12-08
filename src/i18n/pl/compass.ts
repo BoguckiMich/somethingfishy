@@ -21,6 +21,10 @@ export const compass = {
   'compass.hint.O4': 'Bądź w kamieniołomie około południa (11:00-13:00). Albo po prostu łów dalej.',
   'compass.hint.O5': 'Wypełnij zestaw z kamieniołomu.',
   'compass.hint.O6': 'Wypełnij drugi zestaw z kamieniołomu.',
+  'compass.hint.S1': 'Jedź na molo.',
+  'compass.hint.S2': 'Wróć nad morze innego dnia. Albo po prostu łów dalej.', // B5: proofread
+  'compass.hint.S3': 'Jeszcze jeden dzień na molo. Albo po prostu łów dalej.', // B5: proofread
+  'compass.hint.S4': 'Skończ zestaw z listy morza.', // B5: proofread
   'compass.hint.O7': 'Skończ listę kamieniołomu.',
 
   'compass.title': 'Co dalej',
@@ -29,8 +33,10 @@ export const compass = {
   // {target} is the place name as it is shown (nominative), so the sentence is built around it.
   'compass.readyElsewhere': 'Coś na ciebie czeka. Miejsce: {target}.',
   'compass.tomorrow': 'Notatki W. przypływają powoli: {n} dziennie. Następna jutro.',
+  'compass.seaDone': 'Każda strona przeczytana. Morze chowa jeszcze jedną. Najpierw lista, potem świt.', // B5: proofread
+  'compass.seaDoneChecklist': 'Lista skończona. Teraz tylko świt.', // B5: proofread
   'compass.done': 'Wszystkie kartki tutaj są przeczytane.',
-  'compass.quarryDone': 'Droga kończy się nad morzem. Czeka tam W. (W kolejnej aktualizacji.)',
+  'compass.quarryDone': 'Droga kończy się nad morzem. Czeka tam W.',
   // Feminine, to agree with "notatki".
   'compass.numberWords': ['jedna', 'dwie', 'trzy', 'cztery', 'pięć'],
 

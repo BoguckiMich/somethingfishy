@@ -28,6 +28,10 @@ export const compass = {
   'compass.hint.O5': 'Fill a quarry bundle.',
   'compass.hint.O6': 'Fill a second quarry bundle.',
   'compass.hint.O7': 'Finish the quarry checklist.',
+  'compass.hint.S1': 'Drive to the Sea pier.',
+  'compass.hint.S2': 'Come back to the sea on another day. Or just keep fishing here.',
+  'compass.hint.S3': 'Another day at the pier. Or just keep fishing.',
+  'compass.hint.S4': 'Fill a sea checklist bundle.',
 
   'compass.title': "What's next",
   'compass.next': 'Next: ',
@@ -35,7 +39,10 @@ export const compass = {
   'compass.readyElsewhere': 'Something is waiting for you at {target}.',
   'compass.tomorrow': "W.'s notes drift in slowly: {n} a day. The next one comes tomorrow.",
   'compass.done': 'Every page here is read.',
-  'compass.quarryDone': 'The road ends at the sea. W. is waiting there. (Coming in a later update.)',
+  /** The sea after S4 (slice 51c): the finale is a later update (51f), the line says what is left. */
+  'compass.seaDone': 'Every page here is read. The sea is saving one more. The checklist, then the dawn.',
+  'compass.seaDoneChecklist': 'The checklist is done. Now only the dawn.',
+  'compass.quarryDone': 'The road ends at the sea. W. is waiting there.',
   /** The day's cap spelled out for the "tomorrow" line: index 0 = one. Beyond the list the digits are shown. */
   'compass.numberWords': ['one', 'two', 'three', 'four', 'five'],
 

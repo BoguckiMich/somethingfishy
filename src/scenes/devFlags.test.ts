@@ -208,7 +208,7 @@ describe('devPlayerSteps', () => {
     expect(Object.keys(seen.story?.done ?? {})).toEqual(['Q1', 'Q2', 'Q3']);
     expect(apply('q4day=1').story?.done?.Q4).toBe('2026-11-29');
     const j = apply('journal=all');
-    expect(Object.keys(j.story?.done ?? {})).toHaveLength(20);
+    expect(Object.keys(j.story?.done ?? {})).toHaveLength(24);
     expect(j.story?.pale).toBe(true);
   });
 

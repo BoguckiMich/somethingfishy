@@ -7,16 +7,16 @@ import { SEA_PIER, LOCATIONS, locationById } from './data/locations';
 import { speciesAtPlace } from './fishLog';
 
 describe('the Sea pier as data (slice 51a)', () => {
-  it('is a known place with three zones and no story yet', () => {
+  it('is a known place with three zones and the story, checklist and moments of 51c', () => {
     expect(locationById('sea-pier')).toBe(SEA_PIER);
     expect(normalizePlace('sea-pier')).toBe('sea-pier');
     expect(LOCATIONS).toContain(SEA_PIER);
     expect(SEA_PIER.background).toBe('sea');
     expect(SEA_PIER.zones.map((z) => z.id)).toEqual(['surf', 'posts', 'open']);
     expect(SEA_PIER.zones.map((z) => [z.fromM, z.toM])).toEqual([[0, 12], [12, 26], [26, 40]]);
-    expect(SEA_PIER.checklistId).toBeNull();
-    expect(SEA_PIER.storyPlaceId).toBeNull();
-    expect(SEA_PIER.momentsId).toBeNull();
+    expect(SEA_PIER.checklistId).toBe('sea-pier');
+    expect(SEA_PIER.storyPlaceId).toBe('sea-pier');
+    expect(SEA_PIER.momentsId).toBe('sea');
     expect(SEA_PIER.fishPool.specials).toBe(false);
   });
   it('sells no tackle yet', () => {

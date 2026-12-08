@@ -18,6 +18,8 @@ export interface CompassRow {
   here: boolean;
   /** The day's cap (2, or 3 in catch-up), for the "tomorrow" line. */
   cap: number;
+  /** This place's checklist is done (the sea's teaser after S4 changes from "the checklist, then the dawn" to "now only the dawn"). */
+  checklistDone?: boolean;
 }
 
 const has = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
@@ -33,6 +35,8 @@ export function storyCompass(
   current: string,
   catchUp: boolean,
   reachable: readonly string[],
+  /** The places whose checklist is done (slice 51c: the sea's teaser reads it). */
+  checklistDone: Readonly<Record<string, boolean>> = {},
 ): CompassRow[] {
   const cap = catchUp ? STORY_TUNING.catchUpPerDay : STORY_TUNING.perDay;
   const free = slotFree(story, today, catchUp);
@@ -42,7 +46,7 @@ export function storyCompass(
     if (chapters.length === 0) continue;
     const next = chapters.find((c) => !has(story.done, c.id)) ?? null;
     const status: CompassStatus = next === null ? 'done' : milestones[next.id] !== true ? 'locked' : free ? 'ready' : 'tomorrow';
-    rows.push({ place, status, chapterId: next?.id ?? null, here: place === current, cap });
+    rows.push({ place, status, chapterId: next?.id ?? null, here: place === current, cap, ...(checklistDone[place] === true ? { checklistDone: true } : {}) });
   }
   return [...rows.filter((r) => r.here), ...rows.filter((r) => !r.here)];
 }
@@ -63,7 +67,8 @@ export const markCapSaid = (s: StoryState, today: string): StoryState => (s.capS
 export function compassLine(row: CompassRow, placeNameOf: (id: string) => string): string {
   switch (row.status) {
     case 'done':
-      return tr(row.place === 'old-quarry' ? 'compass.quarryDone' : 'compass.done');
+      // After S4 the sea's story waits for the finale (slice 51f): the teaser says what is left (the checklist, then the dawn).
+      return tr(row.place === 'old-quarry' ? 'compass.quarryDone' : row.place === 'sea-pier' ? (row.checklistDone ? 'compass.seaDoneChecklist' : 'compass.seaDone') : 'compass.done');
     case 'locked': {
       const hintKey = `compass.hint.${row.chapterId}`;
       return tr('compass.next') + (row.chapterId !== null && hasKey(hintKey) ? tr(hintKey as LineKey) : '');

@@ -3,6 +3,7 @@ import { BLINK_OPEN, DUCK, FOOTPRINT, STICK, STORY_BOTTLE } from './momentArt';
 import { PAL } from './palette';
 import { sprite, type Sprite } from './pixelGrid';
 import { fossilIconSprite } from './fossilArt';
+import { GULL_STAND } from './seaMomentArt';
 
 /** 16 x 9: a little car seen from the side (the road is open, chapter 8). */
 const CAR_ICON = sprite(
@@ -119,6 +120,32 @@ const EYE_ICON = sprite(
   { o: PAL.outline, B: PAL.deep2 },
 );
 
+/** 14 x 11: a gull (S2), the same bird as the one on the rail. */
+const GULL_ICON = GULL_STAND;
+
+/** 9 x 16: the lighthouse, white and red bands, the lamp lit (S4). */
+const LIGHTHOUSE_ICON = sprite(
+  `
+  ....o....
+  ...ogo...
+  ..ooyoo..
+  ..oggyo..
+  ..ooooo..
+  ..oRRRo..
+  ..oWWWo..
+  ..oWWWo..
+  .oRRRRRo.
+  .oWWWWWo.
+  .oWWWWWo.
+  ooRRRRRoo
+  oWWWWWWWo
+  oWWWWWWWo
+  ooooooooo
+  .........
+`,
+  { o: PAL.outline, W: PAL.white, R: PAL.red, g: 0xb8d8e0, y: PAL.gold },
+);
+
 /** The picture a journal page starts with. */
 export function journalIconSprite(icon: JournalIcon): Sprite {
   switch (icon) {
@@ -148,5 +175,9 @@ export function journalIconSprite(icon: JournalIcon): Sprite {
       return RING_ICON;
     case 'eye':
       return EYE_ICON;
+    case 'gull':
+      return GULL_ICON;
+    case 'lighthouse':
+      return LIGHTHOUSE_ICON;
   }
 }

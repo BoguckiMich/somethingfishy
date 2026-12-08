@@ -5,10 +5,11 @@ import { BUBBLE_BIG, BUBBLE_BIG_HIGHLIGHT, BUBBLE_SMALL, ringPoints } from '../a
 import { PAL } from '../art/palette';
 import { CRACK, Q, WALL_TOP } from '../art/quarryArt';
 import { momentKey } from '../art/textures';
-import { MOMENTS, MOMENT_TUNING, type MomentKind } from '../core/data/moments';
+import { MOMENTS, MOMENT_TUNING, type MomentKind, type RockFind } from '../core/data/moments';
 import { easeMomentDim, isUncanny, tickMomentAge } from '../core/moments/moments';
 import { randInt, randRange, type Rng } from '../core/random';
 import { FONT, FS } from '../font';
+import { SeaMomentsView, isSeaKind } from './SeaMomentsView';
 
 /**
  * The picture and the taps of one lake moment at a time (GAME_DESIGN section 3, slice 14). Pure
@@ -26,6 +27,10 @@ export interface MomentHooks {
   claimBoat(): { worms: number; note: boolean };
   /** A fossil glint was tapped (the Old quarry): the scene gives the next fossil and opens its card; false when it could not (nothing happens). */
   claimFossil(): boolean;
+  /** A rock-pool find was tapped (the Sea pier, slice 51c): the scene counts it and pays a few coins; returns them. */
+  claimRockFind(find: RockFind): number;
+  /** The lighthouse skip (the Sea pier): the beam stops on the water for this long (ms). */
+  holdBeam(ms: number): void;
 }
 
 /** Layers (the scene's Z: waterFx 8, waterDecor 9, nearShore 10). */
@@ -156,6 +161,8 @@ export class MomentsView {
   /** A layer above the angler, for the one bat that loops round the dock (quarry). */
   private topFx: Phaser.GameObjects.Graphics;
   private rings: Ring[] = [];
+  /** The Sea pier's moments (slice 51c) live in their own view; the kinds below are handed to it. */
+  private sea: SeaMomentsView;
   /** A star sparkle after a tap (burst at x, y). */
   private burst: { x: number; y: number; age: number } | null = null;
 
@@ -175,24 +182,29 @@ export class MomentsView {
       .setDepth(DEPTH.text)
       .setVisible(false);
     this.floatIcon = scene.add.image(0, 0, momentKey('starHead')).setDepth(DEPTH.text).setVisible(false);
+    this.sea = new SeaMomentsView(scene, { sfx: (n) => hooks.sfx(n), claimRockFind: (f) => hooks.claimRockFind(f), holdBeam: (ms) => hooks.holdBeam(ms) }, rng);
   }
 
   /** The moment on screen, or null. */
   get kind(): MomentKind | null {
-    return this.active?.kind ?? null;
+    return this.active?.kind ?? this.sea.kind;
   }
 
   /** An uncanny moment is on screen (the crickets dip). */
   get uncanny(): boolean {
     const a = this.active;
     // The quarry's steam and glow stop being eerie the moment they are tapped (the crickets come back).
-    return a !== null && isUncanny(a.kind) && !((a.kind === 'steam' || a.kind === 'deepGlow') && a.tappedAge >= 0);
+    return this.sea.uncanny || (a !== null && isUncanny(a.kind) && !((a.kind === 'steam' || a.kind === 'deepGlow') && a.tappedAge >= 0));
   }
 
   // ---- Spawning ---------------------------------------------------------------------------
 
   spawn(kind: MomentKind): void {
     this.clear();
+    if (isSeaKind(kind)) {
+      this.sea.spawn(kind);
+      return;
+    }
     const r = this.rng;
     const life = MOMENTS[kind].durationMs;
     const a: Active = {
@@ -307,6 +319,7 @@ export class MomentsView {
 
   /** Ends whatever is on screen at once (the scene was reset, or a dev respawn). */
   clear(): void {
+    this.sea.clear();
     this.active = null;
     this.bubbles = [];
     this.wisps = [];
@@ -325,6 +338,7 @@ export class MomentsView {
    */
   setPaused(paused: boolean): void {
     this.paused = paused;
+    this.sea.setPaused(paused);
   }
 
   // ---- Taps -------------------------------------------------------------------------------
@@ -374,16 +388,20 @@ export class MomentsView {
         return a.age > 600 ? box(a.x, a.y - 14, 44, 56) : null;
       case 'deepGlow':
         return a.age > 1500 ? box(a.x, a.y, 70, 38) : null;
+      default:
+        return null; // the sea's kinds are the sea view's
     }
   }
 
   /** Is this point on the moment (so the press must not become a cast)? */
   hit(x: number, y: number, canOpenCard: boolean): boolean {
+    if (this.sea.kind !== null) return this.sea.hit(x, y);
     return this.hitRect(canOpenCard)?.contains(x, y) ?? false;
   }
 
   /** Handles a tap; true when it landed on the moment. The bottle opens a card, so it needs `canOpenCard` (idle). */
   tap(x: number, y: number, canOpenCard: boolean): boolean {
+    if (this.sea.kind !== null) return this.sea.tap(x, y);
     if (!this.hit(x, y, canOpenCard)) return false;
     const a = this.active!;
     a.tappedAge = 0;
@@ -482,6 +500,7 @@ export class MomentsView {
 
   /** `tint` is the day look's world tint (a 0xRRGGBB multiplier). */
   update(dtMs: number, tint: number): void {
+    this.sea.update(dtMs, tint);
     this.floatAge += dtMs;
     this.drawFloat();
     const g = this.fx;

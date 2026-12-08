@@ -9,6 +9,7 @@ import { momentKey } from '../art/textures';
 import { MOMENT_TUNING } from '../core/data/moments';
 import { STORY_TUNING, type ChapterKind } from '../core/data/story';
 import { FONT, FS } from '../font';
+import { drawGullFlying, wingAt } from './seaDraw';
 
 /**
  * The pictures of the story chapters that are not plain cards (GAME_DESIGN section 3, slice 21): the
@@ -50,6 +51,20 @@ export const EYE_AT = { x: 66, y: 392, rx: 44, ry: 17 };
 const FOSSIL_LIFE_MS = 45_000;
 const RING_LIFE_MS = 26_000;
 const EYE_LIFE_MS = 24_000;
+/** S1 (slice 51c): dozens of empty corked bottles bob along the pier posts, in two long rows either side of the pier and a few drifting further out. */
+const POSTS_MS = 15_000;
+const SEA_BOTTLES: readonly { x: number; y: number; phase: number }[] = Array.from({ length: 30 }, (_, i) => {
+  const h = (n: number) => (Math.sin((i + 1) * 12.9898 + n * 78.233) * 43758.5453) % 1;
+  const j = (n: number) => Math.abs(h(n));
+  if (i < 12) return { x: 92 + Math.round(j(1) * 20), y: 368 + i * 6 + Math.round(j(2) * 4), phase: j(3) * 6.28 };
+  if (i < 24) return { x: 254 + Math.round(j(1) * 20), y: 368 + (i - 12) * 6 + Math.round(j(2) * 4), phase: j(3) * 6.28 };
+  return { x: i % 2 ? 66 + Math.round(j(1) * 22) : 276 + Math.round(j(1) * 24), y: 380 + Math.round(j(2) * 60), phase: j(3) * 6.28 };
+});
+/** S2: where the three gulls perch on the right rail, where Pajkel's chips lie by his chair, and the middle gull's decoy hop. */
+const GULL_PERCHES = [{ x: 237, y: 392 }, { x: 237, y: 414 }, { x: 237, y: 436 }] as const;
+const CHIPS_AT = { x: 152, y: 432 };
+const GULL_DECOY = { x: 196, y: 408 };
+const GULLS_MS = 7600;
 /** The star that blinks. */
 export const BLINK_AT = { x: 150, y: 292 };
 /** The footprints walk down the dock to the car and back (screen px). */
@@ -71,6 +86,7 @@ const multiply = (a: number, b: number): number => {
   const ch = (s: number) => Math.round((((a >> s) & 255) * ((b >> s) & 255)) / 255);
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 };
+const S_W = 0x14506a;
 const ease = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 2;
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 /** Half way to white: things that should still read at night. */
@@ -135,6 +151,9 @@ export class StoryView {
   private fx: Phaser.GameObjects.Graphics;
   private main: Phaser.GameObjects.Image;
   private extra: Phaser.GameObjects.Image;
+  /** The three gulls of S2 standing on the rail (slice 51c) and a layer above the angler for gulls in flight. */
+  private gullImgs: Phaser.GameObjects.Image[] = [];
+  private topFx: Phaser.GameObjects.Graphics;
   private prints: Phaser.GameObjects.Image[] = [];
   private floatText: Phaser.GameObjects.Text;
   private floatAge = Infinity;
@@ -151,6 +170,8 @@ export class StoryView {
     this.fx = scene.add.graphics().setDepth(DEPTH.water + 0.05);
     this.main = scene.add.image(0, 0, momentKey('duck')).setOrigin(0.5, 0.5).setVisible(false);
     this.extra = scene.add.image(0, 0, momentKey('sandwich')).setOrigin(0.5, 0.5).setVisible(false);
+    this.topFx = scene.add.graphics().setDepth(14.45);
+    for (let i = 0; i < 3; i++) this.gullImgs.push(scene.add.image(0, 0, momentKey('gullStand')).setOrigin(0.5, 1).setDepth(14.4).setVisible(false));
     this.floatText = scene.add
       .text(0, 0, '', { fontFamily: FONT, fontSize: `${FS.heading}px`, color: '#ffd35a', stroke: '#241a2e', strokeThickness: 4, align: 'center' })
       .setOrigin(0.5)
@@ -228,6 +249,12 @@ export class StoryView {
         a.y = EYE_AT.y;
         a.sinkAt = EYE_LIFE_MS;
         break;
+      case 'posts':
+        a.sinkAt = POSTS_MS;
+        break;
+      case 'gulls':
+        a.sinkAt = GULLS_MS;
+        break;
       case 'prints':
       case 'card':
         break;
@@ -241,8 +268,10 @@ export class StoryView {
     this.rings = [];
     this.main.setVisible(false);
     this.extra.setVisible(false);
+    for (const g of this.gullImgs) g.setVisible(false);
     for (const p of this.prints) p.setVisible(false);
     this.fx.clear();
+    this.topFx.clear();
   }
 
   /** A fight (or anything that needs the lake to itself) started. The sealed bottle just waits; the rest fade and count as unseen. */
@@ -332,6 +361,7 @@ export class StoryView {
     this.floatAge += dtMs;
     this.drawFloat();
     this.fx.clear();
+    this.topFx.clear();
     for (const r of this.rings) r.age += dtMs;
     this.rings = this.rings.filter((r) => r.age < r.ms);
     const a = this.active;
@@ -345,6 +375,7 @@ export class StoryView {
     const fade = a.fadeLeft >= 0 ? a.fadeLeft / MOMENT_TUNING.fadeOutMs : 1;
     this.main.setVisible(false);
     this.extra.setVisible(false);
+    for (const g of this.gullImgs) g.setVisible(false);
     let seen = false;
     switch (a.kind) {
       case 'bottle':
@@ -373,6 +404,12 @@ export class StoryView {
         break;
       case 'eye':
         seen = this.updateEye(a, fade, tint);
+        break;
+      case 'posts':
+        seen = this.updatePosts(a, fade, tint);
+        break;
+      case 'gulls':
+        seen = this.updateGulls(a, fade, tint);
         break;
       case 'card':
         break;
@@ -413,6 +450,83 @@ export class StoryView {
   }
 
   // ---- The pictures -------------------------------------------------------------------------
+
+  /** S1: dozens of empty corked bottles bob along the pier posts, fading in a few at a time and out again. The chapter counts as seen when it is over. */
+  private updatePosts(a: Active, fade: number, tint: number): boolean {
+    const glass = multiply(0x8fd0b4, tint);
+    const lite = multiply(0xdff6ea, tint);
+    const cork = multiply(PAL.wood, tint);
+    SEA_BOTTLES.forEach((b, i) => {
+      const alpha = clamp01((a.age - i * 130) / 900) * clamp01((POSTS_MS - a.age) / 1500) * fade;
+      if (alpha <= 0) return;
+      const bob = Math.round(Math.sin(a.age / 750 + b.phase) * 1.6);
+      const lean = Math.sin(a.age / 1300 + b.phase) > 0.35 ? 1 : Math.sin(a.age / 1300 + b.phase) < -0.35 ? -1 : 0;
+      const x = b.x;
+      const y = b.y + bob;
+      // A 4 x 9 bottle lying a little tilted in the swell: cork, neck, body; a pale glint; a short shadow on the water.
+      this.fx.fillStyle(multiply(S_W, tint), alpha * 0.5).fillRect(x - 3, y + 5, 8, 1);
+      this.fx.fillStyle(cork, alpha).fillRect(x + lean, y - 5, 2, 1);
+      this.fx.fillStyle(glass, alpha).fillRect(x + lean, y - 4, 2, 2).fillRect(x - 1 + lean, y - 2, 4, 6);
+      this.fx.fillStyle(lite, alpha).fillRect(x + lean, y - 1, 1, 3);
+    });
+    return a.age >= POSTS_MS;
+  }
+
+  /**
+   * S2: three gulls land on the pier's right rail in a row. The middle one hops over to Pajkel and squawks (the decoy); while he looks, the other two sweep across the planks, take
+   * his chips and fly off out over the water; the decoy follows. Bestia boofs. Counts as seen when it is over.
+   */
+  private updateGulls(a: Active, fade: number, tint: number): boolean {
+    const t = a.age;
+    const FLY = 1500;
+    const wing = (extra = 0) => wingAt(t * 1.4 + extra);
+    const chipsGone = t > 4500;
+    if (!chipsGone) this.place(this.extra, 'chips', CHIPS_AT.x, CHIPS_AT.y, clamp01(t / 500) * fade, tint, 11.2);
+    if (a.stage === 0 && t > 2300) {
+      a.stage = 1;
+      this.hooks.sfx('quack');
+      this.showFloat('SQUAWK!', GULL_DECOY.x, GULL_DECOY.y - 26);
+    }
+    if (a.stage === 1 && t > 3300) {
+      a.stage = 2;
+      this.hooks.sfx('boof'); // Bestia sees it all
+    }
+    GULL_PERCHES.forEach((p, i) => {
+      const t0 = i * 260;
+      const land = clamp01((t - t0) / FLY);
+      const from = { x: W + 20 + i * 14, y: 300 + i * 18 };
+      if (land < 1) {
+        const e = ease(land);
+        drawGullFlying(this.topFx, from.x + (p.x - from.x) * e, from.y + (p.y - 10 - from.y) * e - Math.sin(e * Math.PI) * 10, wing(i * 90), 2, tint, fade);
+        return;
+      }
+      if (i === 1) {
+        // The decoy: it hops over to Pajkel at 2300 ms, flaps about squawking, and leaves to the right at 5200 ms.
+        if (t < 2300) return this.standGull(i, p.x, p.y, tint, fade);
+        if (t < 2300 + 700) {
+          const k = ease((t - 2300) / 700);
+          return drawGullFlying(this.topFx, p.x + (GULL_DECOY.x - p.x) * k, p.y + (GULL_DECOY.y - p.y) * k - Math.sin(k * Math.PI) * 8, wing(), 2, tint, fade);
+        }
+        if (t < 5200) return this.standGull(i, GULL_DECOY.x, GULL_DECOY.y + 6, tint, fade, Math.floor(t / 180) % 2);
+        const k = clamp01((t - 5200) / 1500);
+        return drawGullFlying(this.topFx, GULL_DECOY.x + 170 * k, GULL_DECOY.y - 70 * k, wing(), 2, tint, fade * (1 - clamp01((k - 0.7) / 0.3)));
+      }
+      // The thieves: stand until 3300, sweep across to the chips, grab them at 4500 and leave out over the water to the left.
+      if (t < 3300) return this.standGull(i, p.x, p.y, tint, fade);
+      if (t < 4500) {
+        const k = ease((t - 3300) / 1200);
+        return drawGullFlying(this.topFx, p.x + (CHIPS_AT.x - p.x + (i === 0 ? 4 : -6)) * k, p.y + (CHIPS_AT.y - 10 - p.y) * k - Math.sin(k * Math.PI) * 14, wing(i * 70), 2, tint, fade);
+      }
+      const k = clamp01((t - 4500) / 1700);
+      drawGullFlying(this.topFx, CHIPS_AT.x - 190 * k * k - 6 * k, CHIPS_AT.y - 10 - (i === 0 ? 60 : 28) * k, wing(i * 70), 2, tint, fade * (1 - clamp01((k - 0.75) / 0.25)));
+    });
+    return t >= GULLS_MS;
+  }
+
+  /** A gull standing on the rail at (x, y) (its feet), optionally bobbing up a pixel. */
+  private standGull(i: number, x: number, y: number, tint: number, alpha: number, bob = 0): void {
+    this.gullImgs[i].setPosition(Math.round(x), Math.round(y + 5 - bob)).setAlpha(alpha).setTint(tint).setVisible(true);
+  }
 
   /** R1: Bestia's stick floats upstream (up and to the right, against the current), slowly, then out of sight. */
   private updateStick(a: Active, fade: number, tint: number): boolean {
