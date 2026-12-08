@@ -25,12 +25,13 @@ import { allDone as checklistAllDone, bundleTotal, checklistRewardText, doneCoun
 import { showBottleCard, showChapterCard, showStoryCard } from '../ui/bottleCard';
 import { showFossilCard } from '../ui/fossilCard';
 import { FOSSIL_TOTAL, STORY_FOSSIL_ID, catchFindsFossil, findFossil, fossilTabVisible, fossilsOf } from '../core/fossils';
-import { FOSSIL_LINES } from '../core/data/pajkelLines';
+import { FOSSIL_LINES, ROCK_FIND_LINES } from '../core/data/pajkelLines';
 import { StoryView } from './StoryView';
 import { CHAPTERS, FERRYMAN_BEAT, IRONJAW_BEAT, PALE_BEAT, STORY_TUNING, type ChapterDef } from '../core/data/story';
-import { blinkIsNight, blinkLines, eyeLines, recordQuarryCatch, recordQuarryVisit, rollQuarryGlint, storyFactsFor, chapterById, chaptersOf, chapterWaits, q7Lines, lineText, ferrymanBeatDue, ironjawBeatDue, markFerrymanSeen, markIronjawSeen, markPaleSeen, markSecondBlink, markSeen, secondBlinkDue, nextLine, paleBeatDue, queueLines, recordMilestones, recordRiverCatch, recordRiverVisit, storyMilestones, storyOf, todaysChapter, isNightVisit, withFlag } from '../core/story/story';
-import { boatNote, claimBoat, claimStar, inHourWindow, momentClockRunning, newScheduler, openBottle, pickMoment, tickScheduler, type Scheduler } from '../core/moments/moments';
-import { type MomentKind } from '../core/data/moments';
+import { blinkIsNight, blinkLines, eyeLines, recordQuarryCatch, recordQuarryVisit, rollQuarryGlint, storyFactsFor, chapterById, chaptersOf, chapterWaits, q7Lines, lineText, ferrymanBeatDue, ironjawBeatDue, markFerrymanSeen, markIronjawSeen, markPaleSeen, markSecondBlink, markSeen, secondBlinkDue, nextLine, paleBeatDue, queueLines, recordMilestones, recordRiverCatch, recordRiverVisit, recordSeaCatch, recordSeaVisit, seaChecklistDone, storyMilestones, storyOf, todaysChapter, isNightVisit, withFlag } from '../core/story/story';
+import { boatNote, claimBoat, claimStar, inHourWindow, momentClockRunning, newScheduler, nudgeForLowTide, openBottle, pickMoment, tickScheduler, type Scheduler } from '../core/moments/moments';
+import { type MomentKind, type RockFind } from '../core/data/moments';
+import { findRockPool } from '../core/rockPools';
 import { MomentsView } from './MomentsView';
 import { applyCatchToPlayer, claimableCount, doneCount, questsOf, retargetQuests, rodReach, rewardText, syncQuests } from '../core/quests/quests';
 import { applyWeeklyCatch, syncWeekly, weeklyClaimable } from '../core/quests/weekly';
@@ -108,7 +109,7 @@ import { showRoadCard, type RoadCardHandle } from '../ui/roadCard';
 import { QuarryView } from './QuarryView';
 import { SeaView, type SeaFrame } from './SeaView';
 import { DIG_SPOT, onSeaWater } from '../art/seaArt';
-import { heldTide, tideAt, type Tide } from '../core/tide';
+import { heldTide, tideAt, type Tide, type TideState } from '../core/tide';
 import { onQuarryWater, WALL_TOP } from '../art/quarryArt';
 import { bandBendY, EDDY_X, onOpenWater, FERRY, FERRY_SIGN_FEET, HUT_FEET, JETTY, jettyBox, HUT_SIZE, RIGHT_BANK, RIVER_ROCKS, ROPE_POST_POS } from '../art/riverArt';
 import { STREAK_RAIN_BOOST } from '../art/riverFx';
@@ -447,6 +448,8 @@ export class LakeScene extends Phaser.Scene {
   private moments!: MomentsView;
   private momentGap: Scheduler = newScheduler(Math.random);
   private lastMoment: MomentKind | null = null;
+  /** The tide was low last frame (the sea's moment gap is cut when it turns low). */
+  private wasLowTide = false;
   private debugMoment: { kind: MomentKind; inMs: number } | null = null;
   /** Story chapters (slice 21): the pictures, the chapter being told, the delivery timer and the line queue clock. */
   private story!: StoryView;
@@ -1495,6 +1498,12 @@ export class LakeScene extends Phaser.Scene {
           this.debugMoment = null;
         }
       } else if (this.loc.momentsId !== null) {
+        // The sea's low tide is short: when it begins the next moment comes soon, so the wet sand gets its finds (slice 51c).
+        if (this.loc.id === SEA_PIER.id) {
+          const low = this.tideNow().state === 'low';
+          this.momentGap = nudgeForLowTide(this.momentGap, this.wasLowTide, low);
+          this.wasLowTide = low;
+        }
         const r = tickScheduler(this.momentGap, deltaMs, calm, Math.random);
         this.momentGap = r.scheduler;
         if (r.due) this.dueMoment();
@@ -1514,8 +1523,24 @@ export class LakeScene extends Phaser.Scene {
         return;
       }
     }
-    // The random glint is no longer held back until O3 (fix 2026-11-29): with two chapters a day, O1 + O2 filled the first quarry day and no fossil could be found.
-    this.startMoment(pickMoment(this.clock.minute, Math.random, this.lastMoment, this.loc.momentsId ?? undefined));
+    // At the sea (slice 51c) the tide gates the rock-pool finds, and the random gull waits until S2 (the three-gull heist) was told so the chapter is not spoiled.
+    const sea = this.loc.id === SEA_PIER.id;
+    const exclude: MomentKind[] = sea && storyOf(this.player).done.S2 === undefined && this.storyOn ? ['gullHeist'] : [];
+    this.startMoment(pickMoment(this.clock.minute, Math.random, this.lastMoment, this.loc.momentsId ?? undefined, exclude, sea ? this.tideNow().state : undefined));
+  }
+
+  /**
+   * A rock-pool find was tapped at the sea (slice 51c): it is counted for the sea checklist's Rock Pools and pays a few coins. Pajkel (or Bestia) says what it was, when he is up to say it.
+   * Returns the coins.
+   */
+  private claimRockFind(find: RockFind): number {
+    const r = findRockPool(this.player, Math.random);
+    this.setPlayer(r.player);
+    if (this.pajCanSpeak() && this.companions.state.bubble === null) {
+      this.companions.say(pickLine(ROCK_FIND_LINES[find]));
+      this.storyLineMs = Math.max(this.storyLineMs, 4000);
+    }
+    return r.coins;
   }
 
   /**
@@ -1610,7 +1635,7 @@ export class LakeScene extends Phaser.Scene {
   private compassRows(): CompassRow[] {
     const riverDone = this.travelAny || this.journalAll || checklistAllDone(this.player, 'river-bend');
     const open = openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, riverDone);
-    return storyCompass(storyOf(this.player), this.currentMilestones(), this.today, this.loc.storyPlaceId ?? this.loc.id, this.checklistCatchUp(), open);
+    return storyCompass(storyOf(this.player), this.currentMilestones(), this.today, this.loc.storyPlaceId ?? this.loc.id, this.checklistCatchUp(), open, { 'sea-pier': seaChecklistDone(this.player) });
   }
 
   /** A chapter is due or being told: random moments wait. */
@@ -1654,6 +1679,11 @@ export class LakeScene extends Phaser.Scene {
     // At the quarry, the visit (O1) and the noon hours (O4) are recorded the same way (slice 35d).
     if (this.loc.id === OLD_QUARRY.id) {
       const seenHere = recordQuarryVisit(this.player, this.clock.minute);
+      if (seenHere !== this.player) this.setPlayer(seenHere);
+    }
+    // At the sea, the visit (S1) and the real date of her latest visit (S2 and S3 want a later day than the chapter before) are recorded (slice 51c).
+    if (this.loc.id === SEA_PIER.id) {
+      const seenHere = recordSeaVisit(this.player, this.today);
       if (seenHere !== this.player) this.setPlayer(seenHere);
     }
     // The Ferryman's card (slice 25f), like the Pale One's.
@@ -1790,6 +1820,7 @@ export class LakeScene extends Phaser.Scene {
     this.storyRun = { chapter, night: false, preMs: 0 };
     switch (chapter.kind) {
       case 'card':
+      case 'posts':
       case 'stick': {
         // A card (River bend R1, R2, R6) opens only while she is idle; with the line out it waits a few seconds and tries again.
         if (this.state.kind !== 'idle' && this.cardShownFor !== chapter.id) {
@@ -1799,8 +1830,8 @@ export class LakeScene extends Phaser.Scene {
         }
         const play = () => {
           // R1 counts as seen when the stick starts to float (it plays out, or ends with a tap, on its own).
-          if (chapter.kind === 'stick') {
-            this.story.start('stick');
+          if (chapter.kind === 'stick' || chapter.kind === 'posts') {
+            this.story.start(chapter.kind);
             this.completeChapter();
           }
           else this.completeChapter();
@@ -1993,8 +2024,8 @@ export class LakeScene extends Phaser.Scene {
   }
 
   /** Where and how the fish in hand was caught, for the river checklist's story slots (slice 25e). */
-  private catchCtx(): { place: string; fetch: boolean; sight: boolean } {
-    return { place: this.loc.id, fetch: this.catchFetch, sight: this.catchSight };
+  private catchCtx(): { place: string; fetch: boolean; sight: boolean; tide?: TideState } {
+    return { place: this.loc.id, fetch: this.catchFetch, sight: this.catchSight, ...(this.loc.id === SEA_PIER.id ? { tide: this.tideNow().state } : {}) };
   }
 
   /**
@@ -2023,7 +2054,7 @@ export class LakeScene extends Phaser.Scene {
     const wk = applyWeeklyCatch(q.player, { speciesId: hooked.speciesId, timeOfDay: timeOfDay(this.clock.minute), isRecord: r.outcome.kind === 'newRecord', gold: isGoldOrBetter(this.catchStar), placeId: this.loc.id, lure });
     if (wk.completed) this.pendingToasts = enqueueToast(this.pendingToasts, 'Weekly quest done! Claim it on the board');
     q.player = wk.player;
-    this.setPlayer(zone === 'deep' && this.loc.id === QUIET_LAKE.id ? withFlag(q.player, 'deep') : this.loc.id === RIVER_BEND.id ? recordRiverCatch(q.player, distanceM === undefined ? 'riffle' : zoneAt(this.loc, distanceM).id) : this.loc.id === OLD_QUARRY.id ? recordQuarryCatch(q.player) : q.player);
+    this.setPlayer(zone === 'deep' && this.loc.id === QUIET_LAKE.id ? withFlag(q.player, 'deep') : this.loc.id === RIVER_BEND.id ? recordRiverCatch(q.player, distanceM === undefined ? 'riffle' : zoneAt(this.loc, distanceM).id) : this.loc.id === OLD_QUARRY.id ? recordQuarryCatch(q.player) : this.loc.id === SEA_PIER.id ? recordSeaCatch(q.player) : q.player);
     this.catchOutcome = r.outcome;
     // A rare trophy (slice 23d) goes on the board, not in the bag; its first catch gets the longest show-off and a special cheer.
     let trophyFirst = false;
@@ -2320,7 +2351,16 @@ export class LakeScene extends Phaser.Scene {
         const lengthCm = Math.round(sp.lengthCm[0] + (sp.lengthCm[1] - sp.lengthCm[0]) * share);
         return toBagFish({ speciesId: id, lengthCm, weightG: Math.round(sp.bodyFactor * lengthCm ** 3) }, undefined, false, minute, { place: OLD_QUARRY.id, sight });
       };
-      const bag = quarry
+      // At the sea the bag holds sea fish caught at four tide states, two herring, a cod and a conger, and a gold (perfect, big) fish from each of the four places.
+      const sea = this.loc.id === SEA_PIER.id;
+      const mkSea = (id: string, share: number, tide: TideState, perfect = false, place: string = SEA_PIER.id): BagFish => {
+        const sp = SPECIES.find((x) => x.id === id)!;
+        const lengthCm = Math.round(sp.lengthCm[0] + (sp.lengthCm[1] - sp.lengthCm[0]) * share);
+        return toBagFish({ speciesId: id, lengthCm, weightG: Math.round(sp.bodyFactor * lengthCm ** 3) }, undefined, perfect, 12 * 60, { place, tide });
+      };
+      const bag = sea
+        ? [mkSea('herring', 0.4, 'rising'), mkSea('herring', 0.4, 'high'), mkSea('mackerel', 0.4, 'falling'), mkSea('cod', 0.5, 'low'), mkSea('conger', 0.5, 'low'), mkSea('seabass', 0.99, 'high', true), mkSea('carp', 0.99, 'high', true, QUIET_LAKE.id), mkSea('trout', 0.99, 'high', true, RIVER_BEND.id), mkSea('whitefish', 0.99, 'high', true, OLD_QUARRY.id)]
+        : quarry
         ? [mkQuarry('orfe', 0.4, 12 * 60, true), mkQuarry('whitefish', 0.3, 13 * 60, false), mkQuarry('perch', 0.3, 9 * 60, false), mkQuarry('ruffe', 0.5, 2 * 60, false), mkQuarry('vendace', 0.4, 3 * 60, true), mkQuarry('burbot', 0.4, 23 * 60, false), mkQuarry('lamprey', 0.4, 22 * 60, false)]
         : river
         ? [mkRiver('trout', 0.4, false, 12 * 60, false), mkRiver('chub', 0.3, false, 18 * 60 + 30, false), mkRiver('nase', 0.3, false, 18 * 60 + 40, false), mkRiver('barbel', 0.5, true, 12 * 60, true), mkRiver('pike', 0.5, false, 12 * 60, false), mkRiver('grayling', 0.4, false, 12 * 60, false)]
@@ -3562,6 +3602,8 @@ export class LakeScene extends Phaser.Scene {
           return { worms: r.worms, note: !!text };
         },
         claimFossil: () => this.openFossilCard(false),
+        claimRockFind: (find) => this.claimRockFind(find),
+        holdBeam: (ms) => this.seaView?.holdBeam(ms),
       },
       Math.random,
     );

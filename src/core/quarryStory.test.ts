@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_BUNDLES, CHECKLIST, QUARRY_CHECKLIST, RIVER_CHECKLIST, checklistFor } from './data/checklist';
+import { ALL_BUNDLES, CHECKLIST, QUARRY_CHECKLIST, RIVER_CHECKLIST, SEA_CHECKLIST, checklistFor } from './data/checklist';
 import { speciesById } from './data/fish';
 import { FOSSILS, FOSSIL_TUNING, fossilById } from './data/fossils';
 import { FOSSIL_LINES } from './data/pajkelLines';
@@ -34,7 +34,7 @@ describe('the quarry checklist "Deep Time"', () => {
     expect(QUARRY_CHECKLIST.map((b) => b.id)).toEqual(['clear-water', 'living-fossils', 'warm-spring', 'gate-key-fund', 'sight-unseen', 'rock-collection']);
     expect(checklistFor(QUARRY).title).toBe('Deep Time');
     expect(totalOf(QUARRY)).toBe(6);
-    expect(new Set(ALL_BUNDLES.map((b) => b.id)).size).toBe(CHECKLIST.length + RIVER_CHECKLIST.length + QUARRY_CHECKLIST.length);
+    expect(new Set(ALL_BUNDLES.map((b) => b.id)).size).toBe(CHECKLIST.length + RIVER_CHECKLIST.length + QUARRY_CHECKLIST.length + SEA_CHECKLIST.length);
     expect(OLD_QUARRY.checklistId).toBe(QUARRY);
   });
   it('Living Fossils wants the two odd catches (burbot and lamprey are the `odd` species)', () => {

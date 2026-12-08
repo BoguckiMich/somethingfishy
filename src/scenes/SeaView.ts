@@ -3,7 +3,7 @@ import { lerpColor, type DayLook } from '../art/dayCycle';
 import { W } from '../art/layout';
 import { PAL } from '../art/palette';
 import {
-  beamAt, beamStrength, boardWaterY, BUOY, DIG_SPOT, gullAt, LIGHTHOUSE, makeGulls, makeSwellBands, makeWhitecaps, ROCK_POOLS, S, SEA_ROCKS, seaWaterline, swellBob, TIDE_BOARD,
+  BEAM_PERIOD, beamAt, beamStrength, boardWaterY, BUOY, DIG_SPOT, gullAt, LIGHTHOUSE, makeGulls, makeSwellBands, makeWhitecaps, ROCK_POOLS, S, SEA_ROCKS, seaWaterline, swellBob, TIDE_BOARD,
   tideEdgeY, whitecapAlpha, type Gull, type SwellBand, type Whitecap,
 } from '../art/seaArt';
 import { seaRockKey, TEX } from '../art/textures';
@@ -42,6 +42,12 @@ export class SeaView {
   private readonly bands: SwellBand[] = makeSwellBands();
   private readonly caps: Whitecap[] = makeWhitecaps();
   private readonly gulls: Gull[] = makeGulls();
+  /** The beam's own clock (seconds): it runs with the scene's clock except while the lighthouse skip holds it (slice 51c). */
+  private beamT = 0;
+  private lastT = -1;
+  /** A hold is waiting for the beam to point across the water, how long it then stops for (ms), and how much of it is left. */
+  private holdWait = 0;
+  private holdLeftMs = 0;
 
   constructor(scene: Phaser.Scene, addWorld: (img: Phaser.GameObjects.Image) => void) {
     for (const [x, base] of POST_BASES) addWorld(scene.add.image(x, base, TEX.seaPost).setOrigin(0.5, 1).setDepth(Z.posts));
@@ -56,8 +62,36 @@ export class SeaView {
     this.digG = scene.add.graphics().setDepth(Z.nearShore + 0.5);
   }
 
+  /**
+   * The lighthouse skip (slice 51c): the beam stops on the water for `ms`, a beat too long. It waits until the beam points across the sea (to the left, where it is longest), holds
+   * there, then goes on from the same spot.
+   */
+  holdBeam(ms: number): void {
+    this.holdWait = ms;
+  }
+
+  /** Advances the beam's clock by the frame's time, or holds it. */
+  private tickBeam(t: number): void {
+    const dt = this.lastT < 0 ? 0 : Math.max(0, t - this.lastT);
+    if (this.lastT < 0) this.beamT = t;
+    this.lastT = t;
+    if (this.holdLeftMs > 0) {
+      this.holdLeftMs -= dt * 1000;
+      return;
+    }
+    this.beamT += dt;
+    if (this.holdWait > 0) {
+      const phase = (this.beamT / BEAM_PERIOD) % 1;
+      if (Math.abs(phase - 0.5) < 0.02) {
+        this.holdLeftMs = this.holdWait;
+        this.holdWait = 0;
+      }
+    }
+  }
+
   draw(f: SeaFrame): void {
     const t = f.elapsed / 1000;
+    this.tickBeam(t);
     const light = Math.min(1, 0.35 + f.look.sunAlpha * 0.65 + f.look.moonAlpha * 0.25);
     this.drawSwell(f, t, light);
     this.drawTide(f, t);
@@ -236,7 +270,7 @@ export class SeaView {
     const lx = LIGHTHOUSE.x;
     const ly = LIGHTHOUSE.lampY;
     if (strength > 0.02) {
-      const b = beamAt(t);
+      const b = beamAt(this.beamT);
       const color = lerpColor(0xfff2c0, f.look.skyBottom, 0.15);
       if (b.length > 4) {
         for (let k = 0; k < 4; k++) {

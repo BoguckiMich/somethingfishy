@@ -111,10 +111,15 @@ export interface MilestoneFlags {
   /** Quarry catches made after O2 until O3 was told (O3's fallback), and after O3 until O4 was told (O4's fallback), each counted up to `STORY_TUNING.quarryFallbackCatches`. */
   glintCatches?: number;
   noonCatches?: number;
+  /** Sea pier (slice 51c): she has been there (S1), the real date of her latest visit (S2 wants a date after S1's, S3 one after S2's), and the sea catches made after S1 / after S2 (the two catch fallbacks, each counted up to `STORY_TUNING.seaFallbackCatches`). */
+  sea?: true;
+  seaLast?: string;
+  s2Catches?: number;
+  s3Catches?: number;
 }
 
-/** The flags that are plain yes/no (the others carry a count). */
-export type FlagName = Exclude<keyof MilestoneFlags, 'lateCatches' | 'glintCatches' | 'noonCatches'>;
+/** The flags that are plain yes/no (the others carry a count or a date). */
+export type FlagName = Exclude<keyof MilestoneFlags, 'lateCatches' | 'glintCatches' | 'noonCatches' | 's2Catches' | 's3Catches' | 'seaLast'>;
 
 export function normalizeMilestones(v: unknown): MilestoneFlags {
   const o = typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
@@ -135,6 +140,12 @@ export function normalizeMilestones(v: unknown): MilestoneFlags {
   for (const k of ['glintCatches', 'noonCatches'] as const) {
     const n = o[k];
     if (typeof n === 'number' && Number.isFinite(n) && n >= 1) out[k] = Math.min(Math.floor(n), STORY_TUNING.quarryFallbackCatches);
+  }
+  if (o.sea === true) out.sea = true;
+  if (isValidDate(o.seaLast)) out.seaLast = o.seaLast;
+  for (const k of ['s2Catches', 's3Catches'] as const) {
+    const n = o[k];
+    if (typeof n === 'number' && Number.isFinite(n) && n >= 1) out[k] = Math.min(Math.floor(n), STORY_TUNING.seaFallbackCatches);
   }
   return out;
 }
@@ -186,7 +197,37 @@ export function storyMilestones(p: PlayerState): Record<string, boolean> {
     O5: bundlesDone(p, 'old-quarry') >= 1,
     O6: bundlesDone(p, 'old-quarry') >= 2,
     O7: bundlesAllDone(p, 'old-quarry'),
+    // Sea pier (SEA_PIER.md section 8): S1 the first arrival, S2 a visit on a later real day than S1's (fallback: the third sea catch after S1), S3 a visit on a later day than S2's
+    // (fallback: the third catch after S2), S4 the first sea bundle. S5 and E1 are slice 51f.
+    S1: m.sea === true,
+    S2: dayAfter(m.seaLast, storyOf(p).done.S1) || (m.s2Catches ?? 0) >= STORY_TUNING.seaFallbackCatches,
+    S3: dayAfter(m.seaLast, storyOf(p).done.S2) || (m.s3Catches ?? 0) >= STORY_TUNING.seaFallbackCatches,
+    S4: bundlesDone(p, 'sea-pier') >= 1,
   };
+}
+
+/** Is the latest visit date strictly later than the date a chapter was seen on (false when either is missing)? */
+const dayAfter = (visit: string | undefined, seen: string | undefined): boolean => visit !== undefined && seen !== undefined && visit > seen;
+
+/** "In Waves" is done: every sea checklist bundle is finished. The hook for the finale (slice 51f: S5 comes at the next dawn after this). */
+export const seaChecklistDone = (p: PlayerState): boolean => bundlesAllDone(p, 'sea-pier');
+
+/** She is at the Sea pier on this real date: the arrival (S1) and the date of the latest visit (S2 and S3 want a later day than the chapter before). The same player comes back when nothing changes. */
+export function recordSeaVisit(p: PlayerState, today: string): PlayerState {
+  const here = withFlag(p, 'sea');
+  if (!isValidDate(today)) return here;
+  const m = normalizeMilestones(here.milestones);
+  return m.seaLast !== undefined && m.seaLast >= today ? here : { ...here, milestones: { ...m, seaLast: today } };
+}
+
+/** A fish was caught at the sea: the catches after S1 (S2's fallback) and after S2 (S3's fallback), each counted up to `STORY_TUNING.seaFallbackCatches`. */
+export function recordSeaCatch(p: PlayerState): PlayerState {
+  const s = storyOf(p);
+  const m = normalizeMilestones(p.milestones);
+  const cap = STORY_TUNING.seaFallbackCatches;
+  if (has(s.done, 'S1') && !has(s.done, 'S2') && (m.s2Catches ?? 0) < cap) return { ...p, milestones: { ...m, s2Catches: (m.s2Catches ?? 0) + 1 } };
+  if (has(s.done, 'S2') && !has(s.done, 'S3') && (m.s3Catches ?? 0) < cap) return { ...p, milestones: { ...m, s3Catches: (m.s3Catches ?? 0) + 1 } };
+  return p;
 }
 
 /** A fish was caught at the Old quarry: the first one (O2), and the catches after O2 (O3's fallback) and after O3 (O4's fallback). */

@@ -172,8 +172,7 @@ export const OLD_QUARRY: Location = {
  * The surf (0-12 m) breaks over sand: flounder and garfish (and sea bass while the tide rises, `SEA_TIDE.risingSurfPool`). The pier posts (12-26 m) stand in weedy water: mackerel by day, herring
  * at the edges of the day and at night, sea bass. The open sea (26-40 m) is deep and dark: cod, the conger eel (rare, so x1.2 gives it a share of the night), the lake's eel, and the herring and
  * mackerel that follow the shoals out. The weights are multipliers on the rarity weight (common 60, uncommon 30, rare 10). `times` widen a species' hours so every band bites at every hour (the
- * posts' herring also at night, the open sea's cod also at dawn). The tide adds to these pools while it is rising, high or low. No checklist, story, moments or trophies yet (51c, 51d), so those
- * ids are null and `specials` is off. The pier stands where the dock stands, so the companions' ground is the lake's and the bed, naps, bowl, stones and the pebble outing just work.
+ * posts' herring also at night, the open sea's cod also at dawn). The tide adds to these pools while it is rising, high or low. The checklist "In Waves", the story S1-S4 and the moments came with 51c; no trophies yet (51d), so `specials` is off. The pier stands where the dock stands, so the companions' ground is the lake's and the bed, naps, bowl, stones and the pebble outing just work.
  */
 export const SEA_PIER: Location = {
   id: 'sea-pier',
@@ -192,9 +191,9 @@ export const SEA_PIER: Location = {
   fishPool: { species: { herring: 1, mackerel: 1, flounder: 1, garfish: 1, seabass: 1, cod: 1, conger: 1, eel: 1 }, specials: false },
   background: 'sea',
   spots: { ...QUIET_LAKE.spots, companions: QUIET_COMPANIONS },
-  momentsId: null,
-  checklistId: null,
-  storyPlaceId: null,
+  momentsId: 'sea',
+  checklistId: 'sea-pier',
+  storyPlaceId: 'sea-pier',
   shop: SEA_PIER_STOCK,
 };
 

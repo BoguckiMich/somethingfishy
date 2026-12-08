@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ALL_BUNDLES, CHECKLIST, RIVER_CHECKLIST, checklistFor } from './data/checklist';
 import { speciesById } from './data/fish';
 import { CHAPTERS, JOURNAL, STORY_LINES, STORY_TUNING } from './data/story';
-import { LAKE_KINDS, MOMENTS, MOMENT_KINDS, MOMENT_POOLS, QUARRY_KINDS, RIVER_KINDS } from './data/moments';
+import { LAKE_KINDS, MOMENTS, MOMENT_KINDS, MOMENT_POOLS, QUARRY_KINDS, RIVER_KINDS, SEA_KINDS } from './data/moments';
 import { newPlayer, toBagFish, type BagFish, type PlayerState } from './inventory';
 import { allButPetrol, allDone, bundleDone, canFill, checklistOf, doneCount, fits, fittingSlots, giveFish, normalizeChecklist, payCoins, totalOf, withBundlesDone } from './checklist/checklist';
 import { claimBoat, isUncanny, momentsAt, pickMoment } from './moments/moments';
@@ -24,7 +24,7 @@ describe('the river checklist data', () => {
   it('has six bundles with unique ids, the lake checklist is untouched', () => {
     expect(RIVER_CHECKLIST.map((b) => b.id)).toEqual(['swift-water', 'the-hunter', 'ferry-fare', 'upstream-mail', 'stick-for-the-road', 'ferrymans-toll']);
     expect(CHECKLIST).toHaveLength(6);
-    expect(new Set(ALL_BUNDLES.map((b) => b.id)).size).toBe(18);
+    expect(new Set(ALL_BUNDLES.map((b) => b.id)).size).toBe(24);
     expect(checklistFor(RIVER).title).toBe('Against the Current');
     expect(checklistFor('nowhere').id).toBe('quiet-lake');
   });
@@ -122,7 +122,7 @@ describe('per-place state', () => {
     const c = checklistOf(loaded.player);
     expect(c['dawn-chorus']).toEqual([true, true, true]);
     expect(c['swift-water']).toEqual([false, false, false]);
-    expect(Object.keys(normalizeChecklist(undefined))).toHaveLength(18);
+    expect(Object.keys(normalizeChecklist(undefined))).toHaveLength(24);
   });
   it('river progress and the fish tags survive a save round trip', () => {
     const p = withBag([fish('trout', { river: true, dusk: true, fetch: true })], { checklist: { 'swift-water': [true, false, true] } });
@@ -247,7 +247,7 @@ describe('river chapters R1-R6', () => {
 describe('river moments', () => {
   it('the lake and the river never share a moment', () => {
     expect(LAKE_KINDS.filter((k) => (RIVER_KINDS as readonly string[]).includes(k))).toEqual([]);
-    expect([...LAKE_KINDS, ...RIVER_KINDS, ...QUARRY_KINDS]).toEqual([...MOMENT_KINDS]);
+    expect([...LAKE_KINDS, ...RIVER_KINDS, ...QUARRY_KINDS, ...SEA_KINDS]).toEqual([...MOMENT_KINDS]);
     for (let m = 0; m < 1440; m += 5) {
       for (const k of momentsAt(m, 'river')) expect(MOMENT_POOLS.river).toContain(k);
       for (const k of momentsAt(m, 'lake')) expect(MOMENT_POOLS.lake).toContain(k);

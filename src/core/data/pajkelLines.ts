@@ -130,3 +130,13 @@ export const FOSSIL_LINES: readonly string[] = [
   'Millions of years old. Like my jokes.',
   'I knew a dinosaur once. Briefly.',
 ];
+
+/**
+ * What Pajkel says when a rock-pool find is tapped at the Sea pier (slice 51c), by find. One bubble line each, plain ASCII, at most 40 characters; `{dog}` is the dog.
+ * The crab's line is STORY.md's checklist flavour for Rock Pools.
+ */
+export const ROCK_FIND_LINES: Record<'crab' | 'starfish' | 'shell', readonly string[]> = {
+  crab: ['{dog} found a crab. The crab found {dog}.'],
+  starfish: ['A starfish! Five arms, zero opinions.'],
+  shell: ['Put it to your ear. Low tide, it says.'],
+};

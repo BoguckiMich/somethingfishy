@@ -3,6 +3,7 @@ import { fillText, trList } from '../i18n';
 import { fishIconSprite } from '../art/fishArt';
 import { coinSprite } from '../art/iconArt';
 import { fossilIconSprite } from '../art/fossilArt';
+import { CRAB } from '../art/seaMomentArt';
 import { moonSprite, sunSprite } from '../art/clockIconArt';
 import { checklistFor, type ChecklistBundle, type ChecklistSlot } from '../core/data/checklist';
 import { STICK } from '../art/momentArt';
@@ -10,7 +11,7 @@ import { speciesById } from '../core/data/fish';
 import { bagTier } from '../core/data/stars';
 import {
   allDone, bundleDone, totalOf, canFill, checklistOrder, checklistOf, checklistRewardText, doneCount, firstOpenBundle, giveFish, giveWarning,
-  payCoins, showFossil, slotBlockReason, slotFilled, type HandIn,
+  payCoins, showFind, slotBlockReason, slotFilled, type HandIn,
 } from '../core/checklist/checklist';
 import type { PlayerStore } from './bagShop';
 import { fishCanvas } from './logPanel';
@@ -74,6 +75,24 @@ function slotLook(slot: ChecklistSlot): { pic: HTMLElement; text: string } {
     pic.append(spriteCanvas(fossilIconSprite('ammonite'), 32));
     return { pic, text: fillText(slot.label) };
   }
+  if (slot.kind === 'pool') {
+    pic.append(spriteCanvas(CRAB, 30));
+    return { pic, text: fillText(slot.label) };
+  }
+  if (slot.kind === 'tide') {
+    // The sea's level in a tide-board gauge: the water stands high for a rising or high tide, low for the others.
+    const high = slot.states.includes('high') || slot.states.includes('rising');
+    const gauge = el('div', `position:relative;width:9px;height:26px;box-sizing:border-box;border:2px solid ${COLORS.outline};background:${COLORS.cream};overflow:hidden`);
+    gauge.append(el('div', `position:absolute;left:0;right:0;bottom:0;height:${high ? 70 : 28}%;background:#2f8e98`));
+    pic.append(gauge);
+    return { pic, text: fillText(slot.label) };
+  }
+  if (slot.kind === 'starAt') {
+    const row = starRow(slot.min, 2);
+    if (row) pic.append(row);
+    pic.style.width = '58px';
+    return { pic, text: fillText(slot.label) };
+  }
   pic.append(spriteCanvas(coinSprite(), 32));
   return { pic, text: `${slot.amount} coins` };
 }
@@ -89,11 +108,11 @@ function slotRow(store: ChecklistStore, bundle: ChecklistBundle, i: number, act:
   row.append(tick(filled), look.pic, label);
   if (!filled) {
     const isCoins = slot.kind === 'coins';
-    const isFossil = slot.kind === 'fossil';
+    const isFossil = slot.kind === 'fossil' || slot.kind === 'pool';
     const ok = canFill(p, bundle.id, i);
     const btn = woodButton(
       isCoins ? 'Pay' : isFossil ? 'Show' : 'Give',
-      () => act(isCoins ? payCoins(store.get(), bundle.id, i) : isFossil ? showFossil(store.get(), bundle.id, i) : giveFish(store.get(), bundle.id, i)),
+      () => act(isCoins ? payCoins(store.get(), bundle.id, i) : isFossil ? showFind(store.get(), bundle.id, i) : giveFish(store.get(), bundle.id, i)),
       { small: true, sfx: isCoins ? 'coin' : 'tap', ...(ok ? {} : { disabledReason: '' }) },
     );
     btn.style.minWidth = '56px';

@@ -30,7 +30,11 @@ export type ChapterKind =
   /** The ring of carved stones on the bottom at noon (O4; a tap and a cloud covers the sun; plays on its own). */
   | 'ring'
   /** The closed eye under the shelf by night (O5); the day version is a sealed bottle. */
-  | 'eye';
+  | 'eye'
+  /** A story card, then dozens of corked empty bottles bob along the pier posts (S1; plays on its own after the card). */
+  | 'posts'
+  /** Three gulls land on the rail in a row; one distracts, two steal Pajkel's chips (S2; plays on its own). */
+  | 'gulls';
 
 /** A chapter's card: a title and 2-4 short lines; with `tagLast` the last line is drawn as a gate tag (R6); with `plate` the lines from `from` on are drawn as a rusty sign or a folded note (O2, O7). */
 export interface ChapterCard {
@@ -90,6 +94,10 @@ export const STORY_LINES: Record<string, string> = {
   /** O5 told by night: Pajkel says it at 05:00 when he wakes (the queue waits while he sleeps). The day bottle has no line. */
   o5: 'Why is {water}... warm?',
   o7: "Beach! I'm bringing two sandwiches.",
+  // Sea pier (slice 51c). S1 and S3 have no Pajkel line in STORY.md.
+  s2a: 'The gulls are organised. Unionised.',
+  s2b: 'Duck would never. Duck has honour.',
+  s4: "That's a final-boss line. 100%.",
 };
 
 export const CHAPTERS: Record<string, readonly ChapterDef[]> = {
@@ -172,6 +180,25 @@ export const CHAPTERS: Record<string, readonly ChapterDef[]> = {
       after: ['o7'],
     },
   ],
+  // Sea pier (slice 51c): texts from STORY.md section 3, triggers from SEA_PIER.md section 8 (see storyMilestones).
+  'sea-pier': [
+    {
+      id: 'S1',
+      place: 'sea-pier',
+      kind: 'posts',
+      card: { title: 'Arrival', lines: ['The Sea pier at Dunwater.', 'Every river ends here.', 'So does every bottle.'] },
+      after: [],
+    },
+    { id: 'S2', place: 'sea-pier', kind: 'gulls', after: ['s2a', 's2b'] },
+    { id: 'S3', place: 'sea-pier', kind: 'bottle', text: "To the angler from Quiet Lake: I moved somewhere warm. It's yours now. Say hi. — W.", after: [] },
+    {
+      id: 'S4',
+      place: 'sea-pier',
+      kind: 'card',
+      card: { title: 'The lighthouse', lines: ['The lighthouse keeper waves.', "'It's been restless,' she says.", "'Like it's waiting for someone.'"] },
+      after: ['s4'],
+    },
+  ],
 };
 
 /** O5's lines by version: the night eye makes Pajkel wonder (said when he is up, 05:00 at the latest); the day bottle says nothing. */
@@ -212,7 +239,7 @@ export const IRONJAW_BEAT = {
 } as const;
 
 /** The icons of the journal (slice 22d): a picture per way a chapter is told. */
-export type JournalIcon = 'bottle' | 'duck' | 'star' | 'prints' | 'car' | 'pale' | 'stick' | 'hut' | 'key' | 'sign' | 'fossil' | 'ring' | 'eye';
+export type JournalIcon = 'bottle' | 'duck' | 'star' | 'prints' | 'car' | 'pale' | 'stick' | 'hut' | 'key' | 'sign' | 'fossil' | 'ring' | 'eye' | 'gull' | 'lighthouse';
 
 /** Who thinks the thought: Alex is the player, Pajkel the companion. */
 export type Thinker = 'alex' | 'paj';
@@ -249,6 +276,11 @@ export const JOURNAL: Record<string, JournalDef> = {
   O4: { icon: 'ring', by: 'alex', text: 'At noon the light reached the bottom: a ring of carved stones, like a doorstep. Then a cloud came.', thought: 'Another doorstep. Who keeps leaving these?' },
   O6: { icon: 'bottle', by: 'alex', thought: 'Lonely. Not hungry, not angry. Lonely. I know that feeling.' },
   O7: { icon: 'bottle', by: 'paj', text: "W.'s last note, dry and folded small: Every water ends in the sea. So do I. Come and see.", thought: 'The sea. I am bringing two sandwiches.' },
+  // Sea pier (slice 51c)
+  S1: { icon: 'bottle', by: 'alex', text: 'The Sea pier at Dunwater. Dozens of corked bottles bobbed along the posts, all of them empty.', thought: 'So many bottles. All corked, all empty.' },
+  S2: { icon: 'gull', by: 'paj', text: "Three gulls landed on the rail in a row. One distracted me. Two took the chips.", thought: 'Organised crime. With wings. And a union.' },
+  S3: { icon: 'bottle', by: 'alex', thought: 'Somewhere warm. It is mine now. Hi, W.' },
+  S4: { icon: 'lighthouse', by: 'paj', text: "The lighthouse keeper waved. 'It's been restless,' she said. 'Like it's waiting for someone.'", thought: "Waiting for someone. I'm sure it's not me." },
 };
 export const JOURNAL_EYE_NIGHT: JournalDef = {
   icon: 'eye',
@@ -296,6 +328,8 @@ export const STORY_TUNING = {
   r4FallbackCatches: 3,
   /** O3 (the fossil glint) is forced on this many quarry catches made after O2, and O4 (the noon ring) on this many made after O3 (OLD_QUARRY.md section 8). */
   quarryFallbackCatches: 3,
+  /** The sea (slice 51c): S2 also comes on this many sea catches made after S1, and S3 on this many made after S2, so neither waits for a second or third real day (SEA_PIER.md section 8). */
+  seaFallbackCatches: 3,
   /** The quarry's noon: being there between these hours of the game clock opens O4. */
   quarryNoon: { fromHour: 11, toHour: 13 },
   /** While O3 is the next chapter, each quarry moment that would come by day is, with this chance, the glint instead (the flag that opens O3). */

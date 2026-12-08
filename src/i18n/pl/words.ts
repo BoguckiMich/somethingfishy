@@ -36,5 +36,6 @@ export const words = {
   'gate.riverBundles': fish('Odblokuje się po {n} zestawie z listy rzeki ({have}/{n})', 'Odblokuje się po {n} zestawach z listy rzeki ({have}/{n})', 'Odblokuje się po {n} zestawach z listy rzeki ({have}/{n})'),
   'checklist.needMore': 'brakuje {n}',
   'checklist.findFossil': 'najpierw znajdź skamieniałość',
+  'checklist.findPool': 'najpierw znajdź coś w kałuży przy skałach',  // B5: proofread
   'checklist.notInBag': 'nie ma w torbie',
 } satisfies Record<string, Value>;

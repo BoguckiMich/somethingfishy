@@ -1,4 +1,5 @@
 import type { QuestReward } from '../quests/quests';
+import type { TideState } from '../tide';
 
 /**
  * The Quiet Lake checklist "The Doorstep" (slice 20): bundles of slots Pajkel's road needs filled.
@@ -13,6 +14,12 @@ export type ChecklistSlot =
   | { kind: 'tag'; tag: CatchTag; label: string }
   /** A fossil found at the Old quarry (slice 35d): shown, not handed in (she keeps it). `label` is what the slot says. */
   | { kind: 'fossil'; label: string }
+  /** A rock-pool find tapped on the wet sand at the Sea pier (slice 51c): shown, not handed in, like a fossil. `label` is what the slot says. */
+  | { kind: 'pool'; label: string }
+  /** A sea catch made while the tide was in one of these states (slice 51c). `label` is what the slot says. */
+  | { kind: 'tide'; states: readonly TideState[]; label: string }
+  /** A fish of this star or better from one place (slice 51c: "Every Bottle Ends Here"). `place` is a Location id. `label` is what the slot says. */
+  | { kind: 'starAt'; place: string; min: 'gold'; label: string }
   | { kind: 'coins'; amount: number };
 
 /**
@@ -157,6 +164,56 @@ export const QUARRY_CHECKLIST: readonly ChecklistBundle[] = [
   },
 ];
 
+/**
+ * The Sea pier checklist "In Waves" (slice 51c): STORY.md section 5 plus SEA_PIER.md section 8 (Deep Water and Rock Pools). Bundle ids are saved: never rename.
+ * Tide Table is three slots, a rising-tide catch, a high-tide catch and a falling-or-low one, so the three are always three different states (deviation: the spec says "any 3 different").
+ * Lighthouse Oil never counts for the gear gates (those count their own place's bundles without it). Rock Pools shows the finds tapped at low tide (like the quarry's fossils).
+ * Every Bottle Ends Here wants one gold-star fish from each of the four places (a fish carries its place: `river`, `quarry`, `sea`, else the lake).
+ */
+export const SEA_CHECKLIST_TITLE = 'In Waves';
+
+export const SEA_CHECKLIST: readonly ChecklistBundle[] = [
+  {
+    id: 'tide-table', name: 'Tide Table', flavour: 'The sea keeps its own clock.',
+    slots: [
+      { kind: 'tide', states: ['rising'], label: 'a rising-tide catch' },
+      { kind: 'tide', states: ['high'], label: 'a high-tide catch' },
+      { kind: 'tide', states: ['falling', 'low'], label: 'a falling or low-tide catch' },
+    ],
+    reward: { coins: 200, worms: 0, bait: { id: 'strip', n: 10 } },
+  },
+  {
+    id: 'gull-tax', name: 'Gull Tax', flavour: 'Pay them, or they take the chips.',
+    slots: [sp('herring'), sp('herring')],
+    reward: { coins: 150, worms: 0, bait: { id: 'maggots', n: 10 } },
+  },
+  {
+    id: 'lighthouse-oil', name: 'Lighthouse Oil', flavour: "Keep the light on. Someone's watching it.",
+    slots: [{ kind: 'coins', amount: 2500 }],
+    reward: { coins: 0, worms: 0 },
+  },
+  {
+    id: 'every-bottle', name: 'Every Bottle Ends Here', flavour: 'Bring a little of everywhere.',
+    slots: [
+      { kind: 'starAt', place: 'quiet-lake', min: 'gold', label: 'a gold fish from the lake' },
+      { kind: 'starAt', place: 'river-bend', min: 'gold', label: 'a gold fish from the river' },
+      { kind: 'starAt', place: 'old-quarry', min: 'gold', label: 'a gold fish from the quarry' },
+      { kind: 'starAt', place: 'sea-pier', min: 'gold', label: 'a gold fish from the sea' },
+    ],
+    reward: { coins: 400, worms: 0, bait: { id: 'glow', n: 5 } },
+  },
+  {
+    id: 'deep-water', name: 'Deep Water', flavour: 'The ones under the pier.',
+    slots: [sp('cod'), sp('conger')],
+    reward: { coins: 300, worms: 0, bait: { id: 'glow', n: 3 } },
+  },
+  {
+    id: 'rock-pools', name: 'Rock Pools', flavour: '{dog} found a crab. The crab found {dog}.',
+    slots: [{ kind: 'pool', label: 'a rock-pool find' }, { kind: 'pool', label: 'a rock-pool find' }, { kind: 'pool', label: 'a rock-pool find' }],
+    reward: { coins: 0, worms: 10 },
+  },
+];
+
 /** A place's checklist: what the panel is called, what the map button says, and its bundles. */
 export interface PlaceChecklist {
   id: string;
@@ -172,6 +229,7 @@ export const CHECKLISTS: readonly PlaceChecklist[] = [
   { id: 'quiet-lake', title: CHECKLIST_TITLE, panelTitle: CHECKLIST_TITLE, label: 'Quiet Lake checklist', bundles: CHECKLIST },
   { id: 'river-bend', title: RIVER_CHECKLIST_TITLE, panelTitle: 'River checklist', label: 'River bend checklist', bundles: RIVER_CHECKLIST },
   { id: 'old-quarry', title: QUARRY_CHECKLIST_TITLE, panelTitle: 'Quarry checklist', label: 'Old quarry checklist', bundles: QUARRY_CHECKLIST },
+  { id: 'sea-pier', title: SEA_CHECKLIST_TITLE, panelTitle: 'Sea checklist', label: 'Sea pier checklist', bundles: SEA_CHECKLIST },
 ];
 
 /** The checklist of a place (Quiet Lake's for anything unknown). */

@@ -41,5 +41,6 @@ export const words = {
   // Why a checklist slot's button is off
   'checklist.needMore': 'need {n} more',
   'checklist.findFossil': 'find a fossil first',
+  'checklist.findPool': 'find something in a rock pool first',
   'checklist.notInBag': 'not in bag',
 } satisfies Record<string, Value>;
