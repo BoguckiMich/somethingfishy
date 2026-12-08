@@ -10,6 +10,7 @@ import { easeMomentDim, isUncanny, tickMomentAge } from '../core/moments/moments
 import { randInt, randRange, type Rng } from '../core/random';
 import { FONT, FS } from '../font';
 import { SeaMomentsView, isSeaKind } from './SeaMomentsView';
+import { BLINK_AT } from './StoryView';
 
 /**
  * The picture and the taps of one lake moment at a time (GAME_DESIGN section 3, slice 14). Pure
@@ -313,6 +314,11 @@ export class MomentsView {
         a.x = Math.round(randRange(r, GLOW_AREA.x[0], GLOW_AREA.x[1]));
         a.y = Math.round(randRange(r, GLOW_AREA.y[0], GLOW_AREA.y[1]));
         break;
+      case 'wink':
+        // The extra star in the lake (Q4's place): after the finale it winks (slice 51f).
+        a.x = BLINK_AT.x;
+        a.y = BLINK_AT.y;
+        break;
     }
     this.active = a;
   }
@@ -388,6 +394,8 @@ export class MomentsView {
         return a.age > 600 ? box(a.x, a.y - 14, 44, 56) : null;
       case 'deepGlow':
         return a.age > 1500 ? box(a.x, a.y, 70, 38) : null;
+      case 'wink':
+        return a.age > 1200 ? box(a.x, a.y, 36, 36) : null;
       default:
         return null; // the sea's kinds are the sea view's
     }
@@ -419,6 +427,15 @@ export class MomentsView {
         this.hooks.sfx('sparkle');
         this.burst = { x: a.x, y: a.y, age: 0 };
         this.showFloat(`Make a wish!\n+${coins} coins`, a.x, a.y + 44, true);
+        break;
+      }
+      case 'wink': {
+        // It winks back: a sparkle and a few coins, like a shooting star.
+        const coins = this.hooks.claimStar();
+        this.hooks.sfx('sparkle');
+        this.burst = { x: a.x, y: a.y, age: 0 };
+        this.showFloat(`It winked!
++${coins} coins`, a.x, a.y + 38, true);
         break;
       }
       case 'bottle':
@@ -541,6 +558,9 @@ export class MomentsView {
         break;
       case 'jump':
         this.updateJump(a, tint);
+        break;
+      case 'wink':
+        done = this.updateWink(a, alpha, tint) || done;
         break;
       case 'star':
         done = this.updateStar(a) || done;
@@ -749,6 +769,23 @@ export class MomentsView {
     }
     // After a tap the sparkle burst (drawn by drawBurst) plays out, then it is over.
     return a.tappedAge >= 900 || (a.tappedAge < 0 && a.age >= a.life);
+  }
+
+  /**
+   * The winking star (slice 51f): the glint in the lake's reflection with no star above it, where Q4's blink was. It fades in, glimmers, and winks quickly (a half, a shut, a half: not
+   * Q4's slow blink) at 5.2 s and again at 11.4 s; a tap winks back and pays like a shooting star.
+   */
+  private updateWink(a: Active, alpha: number, tint: number): boolean {
+    if (a.tappedAge >= 0) return a.tappedAge >= 900;
+    const out = Math.max(0, Math.min(1, (a.life - a.age) / 1500));
+    const al = alpha * out * Math.min(1, a.age / 1500);
+    const b = (a.age - 5200) % 6200;
+    let key = 'blinkOpen';
+    if (a.age >= 5200 && b < 760) key = b < 160 ? 'blinkHalf' : b < 480 ? 'blinkShut' : b < 620 ? 'blinkHalf' : 'blinkOpen';
+    this.place(this.main, key, a.x, a.y, al, 0xffffff, DEPTH.water);
+    const pulse = 0.35 + 0.15 * Math.sin(a.age / 700);
+    this.ring(a.x, a.y, 7 + Math.sin(a.age / 900) * 1.5, 2.2, pulse * al, tint);
+    return a.age >= a.life;
   }
 
   private updateBottle(a: Active, alpha: number, tint: number): boolean {

@@ -15,6 +15,7 @@ import {
   JOURNAL_BLINK_NIGHT,
   JOURNAL_EYE_DAY,
   JOURNAL_EYE_NIGHT,
+  JOURNAL_E1,
   JOURNAL_FERRYMAN,
   JOURNAL_IRONJAW,
   JOURNAL_OTHER_ANGLER,
@@ -22,6 +23,7 @@ import {
   JOURNAL_Q7_LATE,
   PALE_BEAT,
   STORY_FACTS,
+  STORY_FACT_REPLACES,
   STORY_LINES,
   STORY_TUNING,
   type ChapterDef,
@@ -59,6 +61,17 @@ export interface StoryState {
   /** The Other Angler bonus card was shown (slice 51d), and the date. */
   otherAngler?: true;
   otherAnglerOn?: string;
+  /**
+   * The finale (slice 51f): the game minute (day x 1440 + minute) at which the sea checklist was first seen done. The finale is due at the first dawn after it (`finaleMode`).
+   * Stored once; missing = not armed yet.
+   */
+  finaleArmed?: number;
+  /** The epilogue card (E1, slice 51f) was shown, the real date, and the game minute it was shown at (Pajkel's morning line comes at the first 06:00 after it). */
+  epilogue?: true;
+  epilogueOn?: string;
+  epilogueAt?: number;
+  /** Pajkel's morning line after the epilogue ("Old friend of yours?") was queued. */
+  morningSaid?: true;
   /** Q4 was told as the night blink (the journal's version); missing = the day bottle. */
   blinkNight?: boolean;
   /** The night blink was shown later, as a bonus, after Q4 was told by day (blinkNight is then true too). */
@@ -268,7 +281,73 @@ export const glintMomentLocked = (s: StoryState): boolean => !has(s.done, 'O3');
 
 /** Lines the log adds to a species' page, for the chapters she has been told (slice 35d). */
 export function storyFactsFor(s: StoryState, speciesId: string): string[] {
-  return (has(STORY_FACTS, speciesId) ? STORY_FACTS[speciesId] : []).filter((f) => has(s.done, f.chapter)).map((f) => f.text);
+  return (has(STORY_FACTS, speciesId) ? STORY_FACTS[speciesId] : []).filter((f) => factTold(s, f.chapter) && STORY_FACT_REPLACES[speciesId] !== f.chapter).map((f) => f.text);
+}
+
+/** A chapter's fact is unlocked: the chapter was told (E1 is the epilogue card, not a chapter of the list). */
+const factTold = (s: StoryState, chapter: string): boolean => (chapter === 'E1' ? s.epilogue === true : has(s.done, chapter));
+
+/** The fact that replaces a species' own fact on its log page for good (the Pale One after E1: "Alex caught it twice."), or undefined. */
+export function storyFactReplacement(s: StoryState, speciesId: string): string | undefined {
+  const chapter = has(STORY_FACT_REPLACES, speciesId) ? STORY_FACT_REPLACES[speciesId] : undefined;
+  if (chapter === undefined || !factTold(s, chapter)) return undefined;
+  return STORY_FACTS[speciesId]?.find((f) => f.chapter === chapter)?.text;
+}
+
+// ---- The finale and the epilogue (slice 51f) ----------------------------------------------------------
+
+/** The game's whole minutes since day 0 (the clock's day and the minute of the day): one number for "when". */
+export const absMinute = (day: number, minute: number): number => day * 1440 + minute;
+
+/** The dawn the finale waits for: 05:00 up to, not including, 07:00 on the game clock. */
+export const FINALE_DAWN = { from: 5 * 60, to: 7 * 60 } as const;
+export const inFinaleDawn = (minute: number): boolean => minute >= FINALE_DAWN.from && minute < FINALE_DAWN.to;
+
+/** The finale (S5) was told. */
+export const finaleSeen = (s: StoryState): boolean => has(s.done, 'S5');
+
+/** The sea checklist is done and the finale not told: remember when it was first seen done (stored once; the same state comes back when nothing changes). */
+export function armFinale(s: StoryState, p: PlayerState, nowAbs: number): StoryState {
+  if (s.finaleArmed !== undefined || finaleSeen(s) || !seaChecklistDone(p) || !Number.isFinite(nowAbs)) return s;
+  return { ...s, finaleArmed: Math.max(0, Math.floor(nowAbs)) };
+}
+
+/** The start (absolute minute) of the first dawn that begins strictly after `armed`. */
+export function firstDawnAfter(armed: number): number {
+  const day = Math.floor(armed / 1440);
+  const same = day * 1440 + FINALE_DAWN.from;
+  return same > armed ? same : same + 1440;
+}
+
+/**
+ * Is the finale due now, and how: 'dawn' while the clock is in the dawn window of a dawn after the checklist was done (the normal case), 'late' when that first dawn is past and she is
+ * at the sea at another hour (it plays at the start of her next visit, with a dawn tint). Null when not armed, already told, or the first dawn has not come yet.
+ */
+export function finaleMode(s: StoryState, nowAbs: number, minute: number): 'dawn' | 'late' | null {
+  if (s.finaleArmed === undefined || finaleSeen(s) || nowAbs < firstDawnAfter(s.finaleArmed)) return null;
+  return inFinaleDawn(minute) ? 'dawn' : 'late';
+}
+
+/** The epilogue card is due: the finale was told and the Pale One is caught again (the scene asks on a Pale One catch at the lake). */
+export const epilogueDue = (s: StoryState): boolean => finaleSeen(s) && s.epilogue !== true;
+
+/** The epilogue card was shown on this real date at this game minute (`nowAbs`); Pajkel's morning line is then waiting for 06:00. Twice changes nothing. */
+export function markEpilogueSeen(s: StoryState, today: string, nowAbs: number): StoryState {
+  if (s.epilogue) return s;
+  return { ...s, epilogue: true, ...(isValidDate(today) ? { epilogueOn: today } : {}), ...(Number.isFinite(nowAbs) ? { epilogueAt: Math.max(0, Math.floor(nowAbs)) } : {}) };
+}
+
+/** Pajkel's "Old friend of yours?" is due: the first 06:00 after the epilogue card has come, and it was not said yet. */
+export function morningLineDue(s: StoryState, nowAbs: number): boolean {
+  if (!s.epilogue || s.morningSaid || s.epilogueAt === undefined) return false;
+  const day = Math.floor(s.epilogueAt / 1440);
+  const same = day * 1440 + STORY_TUNING.e1MorningMinute;
+  return nowAbs >= (same > s.epilogueAt ? same : same + 1440);
+}
+
+/** The morning line is queued for Pajkel (he says it when he can speak); remembered, so it comes once. */
+export function markMorningSaid(s: StoryState): StoryState {
+  return s.morningSaid ? s : queueLines({ ...s, morningSaid: true }, ['e1']);
 }
 
 /** A fish was caught at the river (`band` is the id of the water band it bit in): the first catch (R2), the first in the seam (R3), and the catches after R3 (R4's fallback). */
@@ -308,9 +387,10 @@ export function slotFree(s: StoryState, today: string, catchUp = false): boolean
  * the day's cap to `STORY_TUNING.catchUpPerDay` (the road is fixed, so the rest of the story should not trail behind); order and milestones still apply.
  */
 export function todaysChapter(s: StoryState, today: string, place: string, milestones: Readonly<Record<string, boolean>>, catchUp = false): ChapterDef | null {
-  if (!slotFree(s, today, catchUp)) return null;
   const next = chaptersOf(place).find((c) => !has(s.done, c.id)) ?? null;
-  return next && milestones[next.id] === true ? next : null;
+  // The finale ignores the day's cap (slice 51f): it is the ending, not one more daily chapter.
+  if (!next || (next.ignoresCap !== true && !slotFree(s, today, catchUp)) || !isValidDate(today)) return null;
+  return milestones[next.id] === true ? next : null;
 }
 
 /** Appends lines to the queue (unknown ids dropped, the oldest dropped past the cap). */
@@ -433,6 +513,13 @@ export function normalizeStory(v: unknown): StoryState {
   if (o.blinkLater === true && has(done, 'Q4')) out.blinkLater = true;
   if (o.q7Late === true && has(done, 'Q7')) out.q7Late = true;
   if (o.eyeNight === true && has(done, 'O5')) out.eyeNight = true;
+  if (typeof o.finaleArmed === 'number' && Number.isFinite(o.finaleArmed) && o.finaleArmed >= 0) out.finaleArmed = Math.floor(o.finaleArmed);
+  if (o.epilogue === true && has(done, 'S5')) {
+    out.epilogue = true;
+    if (isValidDate(o.epilogueOn)) out.epilogueOn = o.epilogueOn;
+    if (typeof o.epilogueAt === 'number' && Number.isFinite(o.epilogueAt) && o.epilogueAt >= 0) out.epilogueAt = Math.floor(o.epilogueAt);
+    if (o.morningSaid === true) out.morningSaid = true;
+  }
   if (isValidDate(o.capSaid)) out.capSaid = o.capSaid;
   if (typeof o.looked === 'number' && Number.isFinite(o.looked) && o.looked >= 1) out.looked = Math.min(Math.floor(o.looked), maxJournalPages());
   return out;
@@ -442,7 +529,7 @@ export function normalizeStory(v: unknown): StoryState {
 export function maxJournalPages(): number {
   const done: Record<string, string> = {};
   for (const c of ALL) done[c.id] = '2000-01-01';
-  return journalEntries({ done, queue: [], pale: true, ferryman: true, ironjaw: true, otherAngler: true }, true).length;
+  return journalEntries({ done, queue: [], pale: true, ferryman: true, ironjaw: true, otherAngler: true, epilogue: true }, true).length;
 }
 
 /** One page of the story journal (slice 22d). */
@@ -474,6 +561,7 @@ export function journalEntries(s: StoryState, roadFixed = false): JournalEntry[]
   if (s.pale) rows.push({ entry: page('pale', JOURNAL_PALE, JOURNAL_PALE.text ?? ''), date: s.paleOn ?? null, rank: ALL.length });
   if (s.ferryman) rows.push({ entry: page('ferryman', JOURNAL_FERRYMAN, JOURNAL_FERRYMAN.text ?? '', 'river-bend'), date: s.ferrymanOn ?? null, rank: ALL.length + 1 });
   if (s.ironjaw) rows.push({ entry: page('ironjaw', JOURNAL_IRONJAW, JOURNAL_IRONJAW.text ?? '', 'old-quarry'), date: s.ironjawOn ?? null, rank: ALL.length + 2 });
+  if (s.epilogue) rows.push({ entry: page('E1', JOURNAL_E1, JOURNAL_E1.text ?? ''), date: s.epilogueOn ?? null, rank: ALL.length + 4 });
   if (s.otherAngler) rows.push({ entry: page('otherAngler', JOURNAL_OTHER_ANGLER, JOURNAL_OTHER_ANGLER.text ?? '', 'sea-pier'), date: s.otherAnglerOn ?? null, rank: ALL.length + 3 });
   rows.sort((a, b) => {
     if (a.date === null || b.date === null) return a.date === b.date ? a.rank - b.rank : a.date === null ? 1 : -1;
@@ -495,7 +583,7 @@ export function journalGroups(entries: readonly JournalEntry[], current: string)
 }
 
 /** "Chapter n of 7": the chapters seen (the Pale One and the road-fixed pages are bonuses and do not count). */
-export const journalChapterCount = (s: StoryState, roadFixed = false, place = QUIET_PLACE): number => journalEntries(s, roadFixed).filter((e) => e.id !== 'pale' && e.id !== 'ferryman' && e.id !== 'ironjaw' && e.id !== 'otherAngler' && e.id !== 'Q8' && e.place === place).length;
+export const journalChapterCount = (s: StoryState, roadFixed = false, place = QUIET_PLACE): number => journalEntries(s, roadFixed).filter((e) => e.id !== 'pale' && e.id !== 'ferryman' && e.id !== 'ironjaw' && e.id !== 'otherAngler' && e.id !== 'E1' && e.id !== 'Q8' && e.place === place).length;
 
 /** How many chapters a place tells (the "of 7" and "of 6" of the journal). */
 export const journalTotal = (place: string): number => chaptersOf(place).length;
@@ -510,4 +598,4 @@ export function markJournalLooked(s: StoryState, roadFixed = false): StoryState 
 }
 
 /** Nothing worth saving (a fresh game stores no key). */
-export const storyIsEmpty = (s: StoryState): boolean => Object.keys(s.done).length === 0 && s.queue.length === 0 && !s.pale && !s.ferryman && !s.ironjaw && !s.otherAngler;
+export const storyIsEmpty = (s: StoryState): boolean => Object.keys(s.done).length === 0 && s.queue.length === 0 && !s.pale && !s.ferryman && !s.ironjaw && !s.otherAngler && s.finaleArmed === undefined;

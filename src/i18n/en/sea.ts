@@ -21,6 +21,9 @@ export const sea = {
   'sea.digSpotLine': 'Little coils in the wet sand. Lugworms. Dig!',
   'sea.digDoneLine': 'Lugworms. The fish will go mad for them.',
   'sea.dug': { one: 'Dug up {n} lugworm', other: 'Dug up {n} lugworms' },
+  /** The finale (slice 51f): the toast when the Pale Scale goes round her neck, and the Pale One's page after the epilogue ({player} is her own name). */
+  'finale.worn': 'The Pale Scale is round your neck now.',
+  'story.fact.pale2': '{player} caught it twice. It remembers her.',
   /** The road map's line for the Sea pier before the Old quarry checklist is done. */
   'map.seaPier.locked': 'Past the Old quarry, where the road runs out. Finish the Old quarry checklist ({done}/{total}).',
 } satisfies Record<string, Value>;

@@ -35,7 +35,8 @@ import { questsOf } from '../core/quests/quests';
 import { firstSticks } from '../core/sticks';
 import { blinkLines, markSeen, storyOf, type StoryState } from '../core/story/story';
 import { seasonYear, yearOf } from '../core/christmas/season';
-import { ownEverything } from '../core/christmas/state';
+import { giveItem, ownEverything } from '../core/christmas/state';
+import { PENDANT_ID } from '../core/christmas/items';
 import { weeklyDevFlags } from './weeklyDev';
 import { luckyDevFlag } from './luckyStoneDev';
 import { spinDevFlags } from './RigChip';
@@ -109,6 +110,8 @@ export interface DevFlags {
   readonly rare: string | undefined;
   readonly ferry: boolean;
   readonly noon: boolean;
+  /** `?pendant=1` owns and wears the Pale Scale pendant (slice 51f). */
+  readonly pendant: boolean;
   /** `?lantern=1` holds the Other Angler's lantern window open at the sea (slice 51d). */
   readonly lantern: boolean;
   readonly flow: number | undefined;
@@ -182,6 +185,8 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
   const debug = get('debug') ?? '';
   const time = get('time');
   const startHour = Number(time);
+  // `?story=S5` plays the finale at the sea at dawn (slice 51f): the place and the hour default to that, whatever else is given wins.
+  const finaleDev = (get('story') ?? '').toUpperCase() === 'S5';
   const gear = (get('gear') ?? '').split(',');
   const diff = Number(get('diff') ?? 0.5);
   const flipSec = num(params, 'weatherflip');
@@ -207,8 +212,8 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
     skipNameCard: params.has('names') || params.has('skipnames') || params.has('debug') || params.has('story'),
     hints: debug === 'fresh' ? (get('casts') === '3' ? 'fresh3' : 'fresh') : 'all',
     weatherLine: params.has('weather') || debug === 'weatherline',
-    startHour: startHour >= 0 && startHour < 24 && !!time ? startHour : null,
-    timeGiven: !!time,
+    startHour: startHour >= 0 && startHour < 24 && !!time ? startHour : finaleDev ? 5.5 : null,
+    timeGiven: !!time || finaleDev,
     debug,
     adventAll: get('advent') === 'all',
     xmasDebug: debug === 'advent' || debug === 'wardrobe' || debug === 'fireworks' ? debug : debug === 'birthday=alex' ? 'birthday-alex' : debug === 'birthday=pajkel' ? 'birthday-pajkel' : null,
@@ -239,6 +244,7 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
     ferry: get('ferry') === '1',
     noon: get('noon') === '1',
     lantern: get('lantern') === '1',
+    pendant: get('pendant') === '1',
     flow: flow > 0 ? flow : undefined,
     gear: { float: gear.includes('float'), lead: gear.includes('lead'), glasses: gear.includes('glasses'), sinker: gear.includes('sinker'), grip: gear.includes('grip'), spade: gear.includes('spade') || get('dig') === '1' },
     dig: get('dig') === '1',
@@ -258,7 +264,7 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
     coins: params.has('coins') && Number.isFinite(coins) ? Math.max(0, Math.floor(coins)) : undefined,
     fossils: params.has('fossils') ? (get('fossils') === 'all' ? FOSSIL_TOTAL : Math.max(0, Math.min(FOSSIL_TOTAL, whole(params, 'fossils')))) : undefined,
     worms: params.has('worms') && Number.isFinite(worms) ? Math.max(0, Math.floor(worms)) : undefined,
-    place: place && LOCATIONS.some((l) => l.id === place) ? place : undefined,
+    place: place && LOCATIONS.some((l) => l.id === place) ? place : finaleDev ? 'sea-pier' : undefined,
     cl: get('cl') === 'done' ? 'done' : get('cl') === 'all' ? 'all' : null,
     bundles: params.has('bundles') ? Math.max(0, whole(params, 'bundles')) : undefined,
     story: get('story'),
@@ -429,6 +435,9 @@ export function devPlayerSteps(f: DevFlags, env: DevEnv): PlayerStep[] {
   // Story and the daily bait box.
   add(f.boxtier !== undefined, (p) => ({ ...p, daily: { lastBoxDate: addDays(env.today, -1), streakTier: f.boxtier! } }));
   add(f.seen !== null, (p) => ({ ...p, story: devSeen(storyOf(p), f.seen!, f.seentoday, env.today) }));
+  add(f.pendant, (p) => giveItem(p, PENDANT_ID));
+  // `?story=E1` shows the epilogue card; the finale counts as told, so the Pale One's page and the morning line follow.
+  add((f.story ?? '').toUpperCase() === 'E1', (p) => ({ ...p, story: markSeen(storyOf(p), 'S5', env.today) }));
   add(f.q4day, (p) => ({ ...p, story: markSeen(storyOf(p), 'Q4', env.today, blinkLines(false)) }));
   add(f.journalAll, (p) => {
     const done = Object.fromEntries(JOURNAL_IDS.map((id, i) => [id, `2026-11-${String(i + 1).padStart(2, '0')}`]));

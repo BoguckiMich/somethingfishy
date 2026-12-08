@@ -72,11 +72,17 @@ export function showChapterCard(card: ChapterCard, onClose: () => void): PanelHa
 }
 
 /** A small story card: a title and a few short lines (the Pale One bonus beat). Like the others it is only a view. */
-export function showStoryCard(title: string, lines: readonly string[], onClose: () => void): PanelHandle {
+export function showStoryCard(title: string, lines: readonly string[], onClose: () => void, picture?: HTMLElement): PanelHandle {
   sound.play('page'); // slice 52: paper rustling as the card opens
   const panel: PanelHandle = openPanel(
     title,
     (body) => {
+      // An optional small picture above the lines (the Pale Scale on the finale's gift card, slice 51f).
+      if (picture) {
+        const frame = el('div', 'display:flex;justify-content:center;padding:6px 0 8px');
+        frame.append(picture);
+        body.append(frame);
+      }
       for (const t of lines) body.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.text};padding:2px 0`, t));
       const col = el('div', 'display:flex;flex-direction:column;gap:8px;margin-top:12px');
       col.append(woodButton('Close', () => panel.close()));

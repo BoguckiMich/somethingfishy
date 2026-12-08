@@ -17,5 +17,7 @@ export const sea = {
   'sea.digSpotLine': 'Małe kopczyki w mokrym piasku. Pierścienice. Kop!',
   'sea.digDoneLine': 'Pierścienice. Ryby oszaleją.',
   'sea.dug': fish('Wykopano {n} pierścienicę', 'Wykopano {n} pierścienice', 'Wykopano {n} pierścienic'),
+  'finale.worn': 'Blada Łuska wisi Ci teraz na szyi.', // B5: proofread
+  'story.fact.pale2': '{player} złowiła ją dwa razy. Pamięta ją.', // B5: proofread (the verb agrees with the default name)
   'map.seaPier.locked': 'Za Starym Kamieniołomem, tam gdzie kończy się droga. Skończ jego listę ({done}/{total}).',
 } satisfies Record<string, Value>;
