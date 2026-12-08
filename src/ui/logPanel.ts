@@ -7,7 +7,8 @@ import { PAL } from '../art/palette';
 import { isLegendary, isTrophy, isUnique, POOL_SPECIES, SPECIES, type Species } from '../core/data/fish';
 import { formatCatchSize } from '../core/fish';
 import { ODD_TAG, bestStar, bitesNow, canMaster, filterSpecies, goldCount, isMastered, lockedHint, masteryProgress, missingBlocker, neighbourSpecies, pageMastery, pageProgress, speciesAtPlace, speciesCaught, wherePlaces, whereWhen, type FishLog, type LogFilter, type LogNow } from '../core/fishLog';
-import { locationById } from '../core/data/locations';
+import { LOCATIONS, locationById } from '../core/data/locations';
+import { likedFeatures } from '../core/features';
 import { weatherSprite } from '../art/weatherArt';
 import { knowledgeRows, type KnowledgeRow } from '../core/fishKnowledge';
 import { shopIconSprite } from '../art/shopIconArt';
@@ -190,6 +191,12 @@ function masteryLine(s: Species, log: FishLog): HTMLElement | undefined {
   return col;
 }
 
+/** "Likes: lily pads, reed bed" (slice 54): the water features that hold more of this species, from the places' data; nothing for a fish without a favourite. */
+function likesLine(s: Species): HTMLElement[] {
+  const names = [...new Set(likedFeatures(LOCATIONS, s.id).map((l) => tr(`feature.name.${l.feature.kind}` as 'feature.name.lilyPads')))];
+  return names.length > 0 ? [el('div', `font-size:${FS.small}px;color:${COLORS.cream}`, tr('feature.likes', { list: names.join(', ') }))] : [];
+}
+
 function detail(s: Species, log: FishLog, onBack: () => void, spinRod = false, storyFacts: readonly string[] = [], nav?: CardNav): HTMLElement {
   const entry = log[s.id]!;
   const col = el('div', 'display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center');
@@ -210,6 +217,7 @@ function detail(s: Species, log: FishLog, onBack: () => void, spinRod = false, s
     ...storyFacts.map((f) => el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.gold}`, f)),
     el('div', `font-size:${FS.small}px;color:${COLORS.cream}`, whereWhen(s)),
     el('div', `font-size:${FS.small}px;color:${COLORS.dim}`, wherePlaces(s)),
+    ...likesLine(s),
   );
   const rows = knowledgeRows(s, entry.count, spinRod);
   if (rows.length) {

@@ -1,3 +1,5 @@
+import type { AimRange } from '../casting';
+import type { WaterFeature } from '../features';
 import type { CompanionSpots, Location } from '../location';
 import { RIVER_CURRENT } from '../current';
 import { POOL_SPECIES } from './fish';
@@ -38,6 +40,29 @@ const QUIET_COMPANIONS: CompanionSpots = {
   },
 };
 
+/** The aim of the open water (slice 35c at the quarry; slice 54 at the lake and the river): the thumb's x clamped to 30-330, the home column 256 is where a plain cast lands. */
+const OPEN_AIM: AimRange = { minX: 30, maxX: 330, homeX: 256 };
+
+/**
+ * Quiet Lake's water features (slice 54). Screen x and metres; none touches the home column 256 +- 10, so a thumb straight ahead fishes the open water
+ * as ever. The lake's pool is not exact: `weights` also let the named species bite here whatever their depth class (the tench in the lily pads).
+ */
+const LAKE_FEATURES: readonly WaterFeature[] = [
+  { id: 'lilyPads', kind: 'lilyPads', shape: 'ellipse', x0: 12, x1: 116, fromM: 6, toM: 14, effect: { weights: { tench: 2, rudd: 2, crucian: 2 }, waitMul: 0.85 } },
+  { id: 'reedBed', kind: 'reedBed', shape: 'ellipse', x0: 288, x1: 332, fromM: 4, toM: 12, effect: { weights: { pike: 2, perch: 2 } } },
+  { id: 'sunkenLog', kind: 'sunkenLog', shape: 'box', x0: 128, x1: 214, fromM: 18, toM: 26, effect: { weights: { carp: 1.8, bream: 1.8, catfish: 1.8 }, snag: 0.05 } },
+];
+
+/**
+ * The River bend's water features (slice 54). Their y follows the band's bend (`art/riverArt.bandBendY`) on screen. The gravel run brings the riffle's grayling
+ * and trout up into the seam and the pool (`base`: their riffle weights), the boulder's eddy is slack water (the drift runs at half speed).
+ */
+const RIVER_FEATURES: readonly WaterFeature[] = [
+  { id: 'boulderEddy', kind: 'boulderEddy', shape: 'ellipse', x0: 276, x1: 334, fromM: 14, toM: 22, effect: { weights: { chub: 2, barbel: 2 }, driftMul: 0.5 } },
+  { id: 'willow', kind: 'willow', shape: 'ellipse', x0: 10, x1: 96, fromM: 6, toM: 12, effect: { weights: { chub: 1.8, trout: 1.8 } } },
+  { id: 'gravelRun', kind: 'gravelRun', shape: 'box', x0: 122, x1: 224, fromM: 20, toM: 30, effect: { weights: { grayling: 1.8, trout: 1.8 }, base: { grayling: 1, trout: 1.2 } } },
+];
+
 export const QUIET_LAKE: Location = {
   id: 'quiet-lake',
   name: 'Quiet Lake',
@@ -66,6 +91,9 @@ export const QUIET_LAKE: Location = {
   checklistId: 'quiet-lake',
   storyPlaceId: 'quiet-lake',
   shop: QUIET_LAKE_STOCK,
+  // Slice 54: the cast is aimed with the thumb, at the lily pads, the reeds and the sunken log.
+  aim: OPEN_AIM,
+  features: LAKE_FEATURES,
 };
 
 /**
@@ -97,6 +125,9 @@ export const RIVER_BEND: Location = {
   storyPlaceId: 'river-bend',
   shop: RIVER_BEND_STOCK,
   current: RIVER_CURRENT,
+  // Slice 54: aimed at the willow, the boulder's eddy and the gravel run; the drift starts from where the bobber landed.
+  aim: OPEN_AIM,
+  features: RIVER_FEATURES,
 };
 
 /**
@@ -130,7 +161,7 @@ export const OLD_QUARRY: Location = {
   storyPlaceId: 'old-quarry',
   shop: OLD_QUARRY_STOCK,
   // Clear water (slice 35c): the cast is aimed with the thumb, and shadows cruise over the ledge and the drop-off (never the pit).
-  aim: { minX: 30, maxX: 330, homeX: 256 },
+  aim: OPEN_AIM,
   shadowBands: ['ledge', 'dropoff'],
 };
 
