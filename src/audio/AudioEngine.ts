@@ -18,7 +18,7 @@ type AudioContextCtor = new () => AudioContext;
 
 const BUS_TIME_CONSTANT = 0.05;
 
-function makeNoise(ctx: AudioContext): AudioBuffer {
+export function makeNoise(ctx: AudioContext): AudioBuffer {
   const length = Math.floor(ctx.sampleRate * 2);
   const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
   const data = buffer.getChannelData(0);

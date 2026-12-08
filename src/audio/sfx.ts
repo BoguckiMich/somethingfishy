@@ -1,3 +1,5 @@
+import { SFX_TRIM_DB } from '../core/data/sfxMix';
+import { fromDb } from '../core/loudness';
 import type { Variation } from '../core/variation';
 import type { AudioGraph } from './AudioEngine';
 import { burst, tone } from './synth';
@@ -35,6 +37,15 @@ export const SFX_NAMES = [
   'harvest',
   'buzz',
   'bubble',
+  // Slice 52 (the sound pass): events that had no sound.
+  'drive',
+  'page',
+  'plant',
+  'snap',
+  'splash',
+  'gust',
+  'quest',
+  'dig',
 ] as const;
 export type SfxName = (typeof SFX_NAMES)[number];
 
@@ -215,6 +226,55 @@ const PLAYERS: Record<SfxName, Player> = {
     [0, 0.09, 0.2, 0.27].forEach((at, i) => tone(g, out, t, { type: 'sine', f0: (480 + i * 90) * v.pitch, f1: (900 + i * 120) * v.pitch, at, dur: 0.06, attack: 0.004, peak: 0.1 * v.volume }));
     burst(g, out, t, { filter: 'lowpass', f0: 900 * v.pitch, q: 0.6, dur: 0.3, attack: 0.04, peak: 0.03 * v.volume });
   },
+  // The car pulling away (slice 52): a low engine that climbs as it goes, a rumble of road under it and a thin patter of gravel.
+  drive: (g, out, t, v) => {
+    tone(g, out, t, { type: 'sawtooth', f0: 58 * v.pitch, f1: 98 * v.pitch, dur: 1.5, attack: 0.15, peak: 0.07 * v.volume });
+    tone(g, out, t, { type: 'triangle', f0: 116 * v.pitch, f1: 190 * v.pitch, at: 0.05, dur: 1.4, attack: 0.18, peak: 0.05 * v.volume });
+    burst(g, out, t, { filter: 'lowpass', f0: 520 * v.pitch, f1: 180, q: 0.7, dur: 1.5, attack: 0.2, peak: 0.1 * v.volume });
+    burst(g, out, t, { filter: 'bandpass', f0: 2300 * v.pitch, q: 1.2, at: 0.2, dur: 1.1, attack: 0.3, peak: 0.03 * v.volume });
+  },
+  // A card opening (a bottle note, a chapter, a story page): paper rustling, two soft dry brushes.
+  page: (g, out, t, v) => {
+    burst(g, out, t, { filter: 'highpass', f0: 2600 * v.pitch, q: 0.6, dur: 0.1, attack: 0.012, peak: 0.12 * v.volume });
+    burst(g, out, t, { filter: 'bandpass', f0: 1900 * v.pitch, q: 0.9, at: 0.08, dur: 0.16, attack: 0.02, peak: 0.12 * v.volume });
+    tone(g, out, t, { type: 'triangle', f0: 520 * v.pitch, f1: 380 * v.pitch, at: 0.02, dur: 0.05, attack: 0.004, peak: 0.07 * v.volume });
+  },
+  // Seeds into soil (the glasshouse): a soft pat of earth and a little patter of grains.
+  plant: (g, out, t, v) => {
+    tone(g, out, t, { type: 'sine', f0: 210 * v.pitch, f1: 105 * v.pitch, dur: 0.1, attack: 0.005, peak: 0.2 * v.volume });
+    [0.02, 0.06, 0.1, 0.15].forEach((at, i) => burst(g, out, t, { filter: 'bandpass', f0: (3000 + i * 400) * v.pitch, q: 2, at, dur: 0.025, attack: 0.002, peak: 0.07 * v.volume }));
+  },
+  // The line snapping: a sharp crack of noise and a twang that falls away.
+  snap: (g, out, t, v) => {
+    burst(g, out, t, { filter: 'highpass', f0: 2200 * v.pitch, q: 0.7, dur: 0.05, attack: 0.002, peak: 0.34 * v.volume });
+    tone(g, out, t, { type: 'triangle', f0: 1100 * v.pitch, f1: 260 * v.pitch, at: 0.01, dur: 0.3, attack: 0.004, peak: 0.2 * v.volume });
+    tone(g, out, t, { type: 'sine', f0: 2200 * v.pitch, f1: 520 * v.pitch, at: 0.01, dur: 0.18, attack: 0.004, peak: 0.06 * v.volume });
+  },
+  // A fish breaking the surface (the telegraph of a surge): a short wet splash, soft because it comes every few seconds.
+  splash: (g, out, t, v) => {
+    burst(g, out, t, { filter: 'lowpass', f0: 2400 * v.pitch, f1: 700, q: 0.7, dur: 0.3, attack: 0.01, peak: 0.16 * v.volume });
+    burst(g, out, t, { filter: 'highpass', f0: 4200 * v.pitch, q: 0.5, at: 0.02, dur: 0.14, attack: 0.008, peak: 0.05 * v.volume });
+    tone(g, out, t, { f0: 520 * v.pitch, f1: 200 * v.pitch, at: 0.03, dur: 0.12, attack: 0.005, peak: 0.16 * v.volume });
+  },
+  // The weather turning at the dance (slice 46): a swell of wind that rises and fades, with a few soft chimes above it.
+  gust: (g, out, t, v) => {
+    burst(g, out, t, { filter: 'bandpass', f0: 400 * v.pitch, f1: 1800, q: 0.8, dur: 1.5, attack: 0.55, peak: 0.1 * v.volume });
+    burst(g, out, t, { filter: 'highpass', f0: 3500 * v.pitch, q: 0.5, at: 0.3, dur: 1.0, attack: 0.4, peak: 0.03 * v.volume });
+    [note(22), note(26), note(29)].forEach((hz, i) => tone(g, out, t, { f0: hz * v.pitch, at: 0.55 + i * 0.15, dur: 0.5, attack: 0.01, peak: 0.07 * v.volume }));
+  },
+  // A quest is done: three bright bell notes climbing, the last one held.
+  quest: (g, out, t, v) => {
+    bell(g, out, t, 0, G5, 0.16, 0.22, v);
+    bell(g, out, t, 0.11, C6, 0.16, 0.22, v);
+    bell(g, out, t, 0.22, E6, 0.5, 0.24, v);
+  },
+  // A fossil chipped out of the rock: two scrapes of stone, two dry taps, and a small glimmer when it comes free.
+  dig: (g, out, t, v) => {
+    burst(g, out, t, { filter: 'bandpass', f0: 1400 * v.pitch, f1: 900, q: 1.1, dur: 0.14, attack: 0.01, peak: 0.1 * v.volume });
+    burst(g, out, t, { filter: 'bandpass', f0: 1200 * v.pitch, f1: 800, q: 1.1, at: 0.18, dur: 0.14, attack: 0.01, peak: 0.1 * v.volume });
+    [0.1, 0.3].forEach((at) => tone(g, out, t, { type: 'triangle', f0: 1800 * v.pitch, f1: 1300 * v.pitch, at, dur: 0.04, attack: 0.003, peak: 0.12 * v.volume }));
+    tone(g, out, t, { f0: note(34) * v.pitch, at: 0.42, dur: 0.4, attack: 0.004, peak: 0.07 * v.volume });
+  },
   // A dog's boof in her sleep: lower, softer and slower than the awake one, with a sigh of breath.
   sleepyBoof: (g, out, t, v) => {
     tone(g, out, t, { type: 'triangle', f0: 170 * v.pitch, f1: 85 * v.pitch, dur: 0.26, attack: 0.04, peak: 0.16 * v.volume });
@@ -276,7 +336,20 @@ const PLAYERS: Record<SfxName, Player> = {
   },
 };
 
-/** Plays one effect now on the given output node. */
-export function playSfx(g: AudioGraph, name: SfxName, v: Variation, o: SfxOptions = {}): void {
-  PLAYERS[name](g, g.sfxBus, g.ctx.currentTime + 0.005, v, o);
+/**
+ * Plays one effect now. Its measured loudness trim (core/data/sfxMix.ts, docs/SOUND_PASS.md) is a gain in front of the sfx bus, so the volume
+ * setting and the mute apply on top of it; `trim = false` is the dev loudness meter, which measures what the trim corrects.
+ */
+export function playSfx(g: AudioGraph, name: SfxName, v: Variation, o: SfxOptions = {}, trim = true): void {
+  const db = trim ? (SFX_TRIM_DB[name] ?? 0) : 0;
+  if (db === 0) {
+    PLAYERS[name](g, g.sfxBus, g.ctx.currentTime + 0.005, v, o);
+    return;
+  }
+  const gain = g.ctx.createGain();
+  gain.gain.value = fromDb(db);
+  gain.connect(g.sfxBus);
+  PLAYERS[name](g, gain, g.ctx.currentTime + 0.005, v, o);
+  // Free the node once the longest effect is over (nothing is sent through it after that).
+  setTimeout(() => gain.disconnect(), 4000);
 }

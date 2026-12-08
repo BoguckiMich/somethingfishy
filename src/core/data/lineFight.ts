@@ -237,17 +237,18 @@ export interface SpeciesLineTune {
 }
 
 export const SPECIES_LINE_TUNING: Record<string, SpeciesLineTune> = {
-  ferryPike: { flexMul: 0.6, flexSlope: 2.2, slackMul: 2, releasedMul: 2.5, strengthMul: 1.1 },
-  goldenTench: { flexMul: 0.75, flexSlope: 0.3 },
-  barbelKing: { flexMul: 1.3 },
-  pale: { flexMul: 0.75, flexSlope: 1 },
-  ferryman: { flexMul: 0.75, flexSlope: 1 },
+  ferryPike: { reelMul: 1.03, flexMul: 0.85, flexSlope: 2.2, slackMul: 2, releasedMul: 2.5, strengthMul: 1.1 },
+  goldenTench: { flexMul: 0.75, flexSlope: 0.3, reelMul: 0.9 },
+  barbelKing: { flexMul: 1.3, reelMul: 0.85 },
+  pale: { flexMul: 0.62, flexSlope: 1, reelMul: 0.45, strengthMul: 1.08, everyMul: 0.85 },
+  ferryman: { flexMul: 0.62, flexSlope: 1, reelMul: 0.45, strengthMul: 1.08, everyMul: 0.85 },
   ironjaw: { oneIn: 1, noCuts: true, everyMul: 1.2, reelMul: 0.3, flexMul: 0.12, flexSlope: 1.5, strengthMul: 1.1 },
-  glassPike: { flexMul: 1, flexSlope: 1.2, slackMul: 2.2, releasedMul: 2.5, strengthMul: 1 },
-  oldCopper: { strengthMul: 1.1, flexMul: 0.8 },
-  mossback: { flexMul: 0.93 },
+  glassPike: { reelMul: 1.12, flexMul: 1, flexSlope: 1.2, slackMul: 2.2, releasedMul: 2.5, strengthMul: 1 },
+  oldCopper: { strengthMul: 1.03, flexMul: 1, reelMul: 0.85 },
+  mossback: { flexMul: 0.93, reelMul: 0.8, strengthMul: 1.04 },
+  miner: { reelMul: 0.8, strengthMul: 1.05 },
   eel: { releasedMul: 1.35, slackMul: 1.4 },
   pike: { strengthMul: 1.03 },
-  lantern: { strengthMul: 1.03, flexMul: 0.33, flexSlope: 0.9 },
-  silverGhost: { flexMul: 0.55, flexSlope: 0.9, slackMul: 1.3, strengthMul: 1.1 },
+  lantern: { reelMul: 0.92, strengthMul: 1.03, flexMul: 0.33, flexSlope: 0.9 },
+  silverGhost: { reelMul: 0.92, flexMul: 0.55, flexSlope: 0.9, slackMul: 1.3, strengthMul: 1.1 },
 };

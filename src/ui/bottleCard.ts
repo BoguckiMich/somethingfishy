@@ -1,3 +1,4 @@
+import { sound } from '../audio/sound';
 import { FS, LINE } from '../font';
 import type { BottleContents } from '../core/moments/moments';
 import type { ChapterCard } from '../core/data/story';
@@ -9,6 +10,7 @@ import { COLORS, el, openPanel, woodButton, type PanelHandle } from './panel';
  * inside. Like the bait-box card it is only a view; the scene already granted the worms.
  */
 export function showBottleCard(contents: BottleContents, onClose: () => void, title = 'Bottle note'): PanelHandle {
+  sound.play('page'); // slice 52: paper rustling as the card opens
   const panel: PanelHandle = openPanel(
     title,
     (body) => {
@@ -30,6 +32,7 @@ export const keepSignature = (text: string): string => text.replace(/\s(—)\s(\
 
 /** A chapter card (River bend R1, R2, R6): like the story card, but with `tagLast` the last line is a small wooden gate tag on a string. */
 export function showChapterCard(card: ChapterCard, onClose: () => void): PanelHandle {
+  sound.play('page'); // slice 52: paper rustling as the card opens
   const panel: PanelHandle = openPanel(
     fillText(card.title),
     (body) => {
@@ -70,6 +73,7 @@ export function showChapterCard(card: ChapterCard, onClose: () => void): PanelHa
 
 /** A small story card: a title and a few short lines (the Pale One bonus beat). Like the others it is only a view. */
 export function showStoryCard(title: string, lines: readonly string[], onClose: () => void): PanelHandle {
+  sound.play('page'); // slice 52: paper rustling as the card opens
   const panel: PanelHandle = openPanel(
     title,
     (body) => {

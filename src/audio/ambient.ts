@@ -1,3 +1,4 @@
+import { AMBIENT_LAYERS, AMBIENT_LEVEL, type AmbientLayer, type LayerGains } from '../core/ambientBed';
 import { layersToRun, TEARDOWN_TC_MULT } from '../core/ambientLayers';
 import { nextCallDelayMs, type CallKind } from '../core/callSchedule';
 import type { Rng } from '../core/random';
@@ -5,12 +6,8 @@ import { vary } from '../core/variation';
 import type { AudioGraph } from './AudioEngine';
 import { burst, tone } from './synth';
 
-export const AMBIENT_LAYERS = ['water', 'birds', 'frogs', 'crickets', 'drone', 'rain', 'wind', 'fire', 'current', 'drip', 'hum'] as const;
-export type AmbientLayer = (typeof AMBIENT_LAYERS)[number];
-export type LayerGains = Record<AmbientLayer, number>;
-
-/** Loudness of each layer at gain 1: the ambience sits well under the effects. */
-const LEVEL: LayerGains = { water: 0.28, birds: 0.5, frogs: 0.42, crickets: 0.05, drone: 0.5, rain: 0.4, wind: 0.36, fire: 0.42, current: 0.4, drip: 0.55, hum: 0.34 };
+export { AMBIENT_LAYERS, type AmbientLayer, type LayerGains };
+const LEVEL = AMBIENT_LEVEL;
 /** Seconds the layer gains take to follow the time of day (a smooth crossfade). */
 const FADE_TC = 1.2;
 /** The drone swells in and out more slowly than the rest (seconds). */
