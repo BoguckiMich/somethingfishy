@@ -43,9 +43,9 @@ export const MOMENTS: Record<MomentKind, MomentDef> = {
   lantern: { fromHour: 22, toHour: 4, weight: 3, uncanny: true, durationMs: 24_000 },
   paperBoat: { fromHour: 0, toHour: 24, weight: 3, uncanny: false, durationMs: 26_000 },
   heron: { fromHour: 5, toHour: 9, weight: 3, uncanny: false, durationMs: 26_000 },
-  // Old quarry (slice 35d). The steam and the deep glow are the quarry's uncanny pair (01-05 and 22-04); the glint comes about once per in-game quarry day (raised 0.8 -> 2.5 on 2026-11-29: the user played an hour without one).
+  // Old quarry (slice 35d). The steam and the deep glow are the quarry's uncanny pair (01-05 and 22-04); the glint was raised 0.8 -> 2.5 on 2026-11-29 and again on 2026-12-08 (the user had played a lot and found one fossil): weight 6, 06-20, on screen 40 s.
   pebbleFall: { fromHour: 0, toHour: 24, weight: 4, uncanny: false, durationMs: 9_000 },
-  fossilGlint: { fromHour: 7, toHour: 19, weight: 2.5, uncanny: false, durationMs: 18_000 },
+  fossilGlint: { fromHour: 6, toHour: 20, weight: 6, uncanny: false, durationMs: 40_000 },
   bats: { fromHour: 18, toHour: 21, weight: 4, uncanny: false, durationMs: 14_000 },
   steam: { fromHour: 1, toHour: 5, weight: 3, uncanny: true, durationMs: 20_000 },
   deepGlow: { fromHour: 22, toHour: 4, weight: 1.2, uncanny: true, durationMs: 22_000 },
