@@ -5,6 +5,7 @@ import { isUnique, speciesById } from './data/fish';
 import type { GameEvent } from './events';
 import { beginFight, holdFight, tickFight, type CatchStyle } from './fight';
 import { QUARRY_GEAR, sinkerBiteMul, type QuarryGearOwned } from './quarryGear';
+import { SEA_GEAR, leadBiteMul, lugwormBiteMul, type SeaGearOwned } from './seaGear';
 import { advanceDrift, biteRate, driftGearMul, fightEveryMul, type RiverGearOwned } from './current';
 import type { LineFightState } from './lineFight';
 import { baitById } from './data/baits';
@@ -77,6 +78,8 @@ export interface SessionContext {
   riverGear?: () => RiverGearOwned;
   /** The quarry gear she owns (slice 35f: polarised glasses, deep sinker). Absent = none. Only the Old quarry reads it (the sinker here; the glasses act in the shadows). */
   quarryGear?: () => QuarryGearOwned;
+  /** The sea gear she owns (slice 51e: grip lead, bait spade). Absent = none. Only the Sea pier reads it (the lead here; the spade acts in the scene). */
+  seaGear?: () => SeaGearOwned;
   /** The sea's tide as the player sees it (slice 51b; the scene passes its own, which `?tide=` holds). Absent = none. Only the Sea pier reads it (see core/seaTide.ts). */
   tide?: () => TideState | undefined;
   /** Which rig she fishes with (slice 32): 'spin' casts a lure with the spinning rod (30 m, its own flex) and plays the retrieve; absent or 'float' = the float rig as ever. */
@@ -291,7 +294,9 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
       // The deep sinker (slice 35f): the quarry's pit bites x1.3 sooner; 1 (no change at all) anywhere else.
       const sinker = ctx.location.id === QUARRY_GEAR.placeId ? sinkerBiteMul(ctx.quarryGear?.(), ctx.location.id, zoneAt(ctx.location, state.distanceM).id) : 1;
       // The tide (slice 51b): the sea's bites come sooner while it rises and slower in the surf at low water; 1 anywhere else.
-      const rate = (cur ? biteRate(cur, bandId, state.drift, gear) : 1) * sinker * tideBiteMul(ctx.location, state.distanceM, ctx.tide?.());
+      // The sea gear (slice 51e): the grip lead (open sea x1.3) and a lugworm on the hook (x1.4 anywhere at the sea); 1 (no change at all) anywhere else.
+      const sea = ctx.location.id === SEA_GEAR.placeId ? leadBiteMul(ctx.seaGear?.(), ctx.location.id, zoneAt(ctx.location, state.distanceM).id) * lugwormBiteMul(ctx.baitId?.(), ctx.location.id) : 1;
+      const rate = (cur ? biteRate(cur, bandId, state.drift, gear) : 1) * sinker * sea * tideBiteMul(ctx.location, state.distanceM, ctx.tide?.());
       const untilMs = state.untilMs - input.dtMs * rate;
       const settled = drift === 1 && state.drift !== undefined && state.drift < 1;
       const drifted = drift !== undefined ? { drift } : {};

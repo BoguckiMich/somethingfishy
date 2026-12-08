@@ -20,6 +20,7 @@ import { NIGHT_KIT } from '../core/data/nightKit';
 import { CAMP_ITEMS } from '../core/data/camp';
 import { RIVER_GEAR_ITEMS, riverGearItem } from '../core/data/riverGear';
 import { QUARRY_GEAR_ITEMS, quarryGearItem } from '../core/data/quarryGear';
+import { SEA_GEAR_ITEMS, seaGearItem } from '../core/data/seaGear';
 import { LURES, SPIN_ROD } from '../core/data/spinning';
 import { fillText, tr } from '../i18n';
 import { buyCampItem, hasCamp } from '../core/camp';
@@ -40,6 +41,7 @@ import {
   buyLure,
   buyRiverGear,
   buyQuarryGear,
+  buySeaGear,
   buySpinRod,
   buyRod,
   buyTreats,
@@ -49,10 +51,12 @@ import {
   freeWormsIfStuck,
   hasRiverGear,
   hasQuarryGear,
+  hasSeaGear,
   hasSpinRod,
   lureCount,
   ownedRiverGear,
   ownedQuarryGear,
+  ownedSeaGear,
   nextLine,
   nextReel,
   nextRod,
@@ -665,11 +669,12 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
         ...(hasNightKit(p) ? [tackleEntry(NIGHT_KIT, '')] : []),
         ...ownedRiverGear(p).map((g) => tackleEntry(g, '')),
         ...ownedQuarryGear(p).map((g) => tackleEntry(g, '')),
+        ...ownedSeaGear(p).map((g) => tackleEntry(g, '')),
         ...(hasSpinRod(p) ? [tackleEntry(SPIN_ROD, '')] : []),
       );
 
       // Rods, lines and reels are the lake's section ("Upgrades"); the river sells its own items under `stock.gearTitle` ("River tackle", slice 25g).
-      const lakeGear = stock.gear.some((id) => !riverGearItem(id) && !quarryGearItem(id));
+      const lakeGear = stock.gear.some((id) => !riverGearItem(id) && !quarryGearItem(id) && !seaGearItem(id));
       body.append(sectionTitle(lakeGear ? 'Upgrades' : stock.gearTitle ?? 'River gear'));
       if (stock.gear.length === 0) body.append(emptyNote(stock.gearEmpty ?? 'Nothing for sale here yet.'));
       const rod = nextRod(p);
@@ -743,6 +748,26 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
                 coins: p.coins,
                 buy: () => {
                   apply(buyQuarryGear(store.get(), item.id, stock), item.id);
+                  panel.refresh();
+                },
+              }),
+        );
+      }
+
+      // Sea tackle (slice 51e): the grip lead and the bait spade, bought once each, behind sea checklist bundles.
+      for (const item of SEA_GEAR_ITEMS.filter((g) => sold(stock, g.id))) {
+        body.append(
+          hasSeaGear(p, item.id)
+            ? itemCard({ id: item.id, name: item.name, note: 'Owned', effect: item.effect, coins: p.coins })
+            : itemCard({
+                gate: gateOf(item.id),
+                id: item.id,
+                name: item.name,
+                price: item.price,
+                effect: item.effect,
+                coins: p.coins,
+                buy: () => {
+                  apply(buySeaGear(store.get(), item.id, stock), item.id);
                   panel.refresh();
                 },
               }),

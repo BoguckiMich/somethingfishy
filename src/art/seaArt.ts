@@ -135,6 +135,9 @@ export const TIDE_BOARD = { x: PIER.x + 8, y: PIER.y + 38, w: 7, h: 48 };
 /** Where the tide's water stands inside the board's face for a level 0..1 (world y of the top of the water). */
 export const boardWaterY = (level: number): number => TIDE_BOARD.y + TIDE_BOARD.h - Math.round(Math.min(1, Math.max(0, level)) * (TIDE_BOARD.h - 2)) - 1;
 
+/** The lugworm dig spot (slice 51e): the middle of a patch of wet sand just below the pier, and the radius of the tap box around it. */
+export const DIG_SPOT = { x: 168, y: 498, r: 18 };
+
 /** The rock pools in the intertidal band (world boxes): water at LOW tide shows them, the high sea covers them. */
 export const ROCK_POOLS: readonly { x: number; y: number; w: number; h: number }[] = [
   { x: 14, y: 458, w: 13, h: 4 },

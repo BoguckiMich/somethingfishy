@@ -170,6 +170,15 @@ describe('devPlayerSteps', () => {
     expect([p.riverFloat, p.riverLead, p.glasses, p.sinker]).toEqual([true, true, true, true]);
   });
 
+  it('sea gear: ?gear=grip,spade and ?dig=1 (which also gives the spade); ?bait=lugworm gives 10', () => {
+    const p = apply('gear=grip,spade');
+    expect([p.gripLead, p.baitSpade]).toEqual([true, true]);
+    expect(apply('dig=1').baitSpade).toBe(true);
+    expect(apply('gear=grip').baitSpade).toBeUndefined();
+    const l = apply('bait=lugworm');
+    expect([l.baitId, l.baits?.lugworm]).toEqual(['lugworm', 10]);
+  });
+
   it('?bait= chooses that bait and gives 10; ?baits=all gives 10 of every special bait', () => {
     const p = apply('bait=corn');
     expect(p.baitId).toBe('corn');

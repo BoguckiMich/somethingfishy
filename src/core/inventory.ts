@@ -9,6 +9,8 @@ import { RIVER_GEAR_ITEMS, riverGearItem } from './data/riverGear';
 import type { RiverGearOwned } from './current';
 import { QUARRY_GEAR_ITEMS, quarryGearItem } from './data/quarryGear';
 import type { QuarryGearOwned } from './quarryGear';
+import { SEA_GEAR_ITEMS, seaGearItem } from './data/seaGear';
+import { SEA_GEAR, digCount, type SeaGearOwned } from './seaGear';
 import { LURES, SPIN_ROD, SPIN_ROD_ID, lureById, type Lure } from './data/spinning';
 import { DEEP_NIGHT_PRICE_MULT, RARITY_PRICE_MULT, SHOP } from './data/shop';
 import { inSleepWindow } from './bedtime';
@@ -100,6 +102,11 @@ export interface PlayerState {
   /** Owns the quarry gear (slice 35f): the polarised glasses and the deep sinker; missing = no. Read with quarryGearOf(). */
   glasses?: boolean;
   sinker?: boolean;
+  /** Owns the sea gear (slice 51e): the grip lead and the bait spade; missing = no. Read with seaGearOf(). */
+  gripLead?: boolean;
+  baitSpade?: boolean;
+  /** The tide cycle's number (`lowTideCycle`) of the low tide she last dug lugworms at (slice 51e); missing = never. */
+  lastDig?: number;
   /** The spinning rod (slice 32), bought at the River bend; missing = no. Read with hasSpinRod(). */
   spinRod?: boolean;
   /** Lures owned, by lure id (slice 32); missing = none. Read with lureCount(). */
@@ -458,6 +465,35 @@ export function buyQuarryGear(state: PlayerState, id: string, stock: ShopStock =
 
 /** The quarry gear she owns, as the items (for "Your tackle"). */
 export const ownedQuarryGear = (p: PlayerState) => QUARRY_GEAR_ITEMS.filter((g) => p[g.flag] === true);
+
+// ---- Sea gear (slice 51e) ----------------------------------------------------------------------
+
+/** Which sea gear she owns (both passive; they act only at the Sea pier). */
+export const seaGearOf = (p: PlayerState): SeaGearOwned => ({ lead: p.gripLead === true, spade: p.baitSpade === true });
+
+export const hasSeaGear = (p: PlayerState, id: string): boolean => {
+  const item = seaGearItem(id);
+  return item !== undefined && p[item.flag] === true;
+};
+
+/** Buys the grip lead or the bait spade (once each): sold at the sea only, behind sea checklist bundles. */
+export function buySeaGear(state: PlayerState, id: string, stock: ShopStock = QUIET_LAKE_STOCK): Outcome {
+  const item = seaGearItem(id);
+  if (!item || !sold(stock, item.id)) return fail(state, 'notSoldHere');
+  if (hasSeaGear(state, id)) return fail(state, 'owned');
+  if (!gearUnlocked(item.id, state)) return fail(state, 'locked');
+  if (state.coins < item.price) return fail(state, 'needCoins', item.price - state.coins);
+  return { ok: true, state: { ...state, coins: state.coins - item.price, [item.flag]: true } };
+}
+
+/** The sea gear she owns, as the items (for "Your tackle"). */
+export const ownedSeaGear = (p: PlayerState) => SEA_GEAR_ITEMS.filter((g) => p[g.flag] === true);
+
+/** A dig at low tide (slice 51e): 3-5 lugworms into the bag, and this low tide (its cycle number) marked dug. The caller has checked `canDig`. */
+export function digLugworms(p: PlayerState, cycle: number, rng: Rng): { state: PlayerState; n: number } {
+  const n = digCount(rng);
+  return { state: { ...addBait(p, SEA_GEAR.lugwormId, n), lastDig: cycle }, n };
+}
 
 // ---- Spinning (slice 32) ---------------------------------------------------------------------------
 
