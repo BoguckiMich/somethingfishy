@@ -24,6 +24,8 @@ This overrides the public-release framing below (2026-11-29). From now on:
   (story compass), fish log depth, Line/Classic balance, sound pass, LakeScene moves (strangler fig), M4.5 looks,
   M5 Sea Pier and the finale, personal "— P." bottles.
 
+**2026-12-08 progress:** slices 45 fish log depth (bites-now dot, filters, mastery crowns), 46 weather dance, 47 glasshouse, 48 Christmas (advent, wardrobe, snow, birthdays Dec 30 / Jan 1, fireworks) and 49 maggots + live bait are merged and pushed. Next: slice 50 glasshouse upgrades and decorations, then the §0 list (sound pass, Line balance, M4.5 looks, M5 Sea Pier and the finale, "— P." bottles).
+
 ---
 
 ## 1. Where we are (2026-11-29)
