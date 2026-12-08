@@ -55,6 +55,40 @@ export const IRONJAW = {
 };
 
 /**
+ * The legendary "The Other Angler" of the Sea pier (slice 51d, docs/SEA_PIER.md section 5): a deep-sea anglerfish with a small lantern. It bites from midnight to 03:00, only
+ * at high tide, on a cast into the open sea 34 m or more out (the carbon rod only; fiberglass reaches 26 m, and the open sea runs from 26 to 40 m). Logic in core/legendary.ts;
+ * the lantern window (a faint light bobbing far out, quiet gulls, a flatter swell, a hollow tone) in core/eerie.ts.
+ */
+export const OTHER_ANGLER = {
+  speciesId: 'otherAngler',
+  placeId: 'sea-pier',
+  /** The band it lives in (a Zone.id of the Sea pier). */
+  bandId: 'open',
+  minDistanceM: 34,
+  fromHour: 0,
+  toHour: 3,
+  /** The tide state it needs (the one the player sees). */
+  tide: 'high' as const,
+  chance: 0.25,
+  showOffMs: 10_000,
+};
+
+/**
+ * The lantern window (slice 51d): at the sea, 00:00 to 03:00 at high tide, a faint lantern light bobs far out under the water, the gulls fall silent, the swell flattens a step
+ * and a low hollow tone plays. `ease` is how many real ms it takes to come or go.
+ */
+export const LANTERN_WINDOW = {
+  /** The light's strength on the water (alpha of its glow) and how much the swell's bobbing is scaled down (1 = unchanged). */
+  glow: 0.8,
+  swell: 0.5,
+  /** Gull gain factor inside the window (0 = silent). */
+  gulls: 0,
+  /** The hollow tone's gain 0..1. */
+  tone: 1,
+  ease: 2500,
+};
+
+/**
  * The noon window (slice 35e): at the quarry, while the clock is 11:00 to 13:00 and the day is sunny or overcast, the water brightens a step, a faint ring
  * of carved stones shows on the bottom of the pit, the crickets hush and a low ringing hum plays. `ease` is how many real ms it takes to come or go.
  */

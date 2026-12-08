@@ -26,7 +26,7 @@ const AUDIBLE = 0.03;
  */
 export class AmbientBed {
   private layers = {} as Record<AmbientLayer, GainNode>;
-  private targets: LayerGains = { water: 0, birds: 0, frogs: 0, crickets: 0, drone: 0, rain: 0, wind: 0, fire: 0, current: 0, drip: 0, hum: 0, surf: 0, gulls: 0, bell: 0, horn: 0 };
+  private targets: LayerGains = { water: 0, birds: 0, frogs: 0, crickets: 0, drone: 0, rain: 0, wind: 0, fire: 0, current: 0, drip: 0, hum: 0, surf: 0, gulls: 0, bell: 0, horn: 0, tone: 0 };
   private frogFilter: BiquadFilterNode;
   /** The sound sources each layer owns while it runs (none while it is parked). */
   private sources = {} as Record<AmbientLayer, AudioScheduledSourceNode[]>;
@@ -105,6 +105,7 @@ export class AmbientBed {
       case 'current': this.buildCurrent(); break;
       case 'hum': this.buildHum(); break;
       case 'surf': this.buildSurf(); break;
+      case 'tone': this.buildTone(); break;
       default: break; // birds, frogs, drip, gulls, bell and horn are scheduled calls with no continuous source
     }
   }
@@ -413,6 +414,33 @@ export class AmbientBed {
     voice(147, 0.22, 0.31, 0.12);
     voice(196.8, 0.14, 0.23, 0.08);
     voice(392.4, 0.05, 0.4, 0.04);
+  }
+
+  /**
+   * The lantern window's low hollow tone (slice 51d): a breath of sound like wind across the mouth of a bottle. A low sine pair a hair apart (about 62 Hz, beating slowly),
+   * a hollow fifth that comes and goes, and a trace of lowpassed noise, swelling on a long cycle. Not heard by its author: levels are a guess.
+   */
+  private buildTone(): void {
+    const { ctx } = this.g;
+    const swell = ctx.createGain();
+    swell.gain.value = 0.7;
+    this.wobble(0.07, 0.3, swell.gain);
+    swell.connect(this.layers.tone);
+    const voice = (hz: number, level: number, tremHz = 0, trem = 0): void => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = hz;
+      const gain = ctx.createGain();
+      gain.gain.value = level;
+      if (trem > 0) this.wobble(tremHz, trem, gain.gain);
+      osc.connect(gain).connect(swell);
+      osc.start();
+      this.track(osc);
+    };
+    voice(62, 0.6);
+    voice(62.9, 0.5);
+    voice(93.5, 0.2, 0.17, 0.14);
+    voice(124.6, 0.08, 0.11, 0.06);
   }
 
   /**

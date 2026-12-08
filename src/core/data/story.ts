@@ -87,6 +87,8 @@ export const STORY_LINES: Record<string, string> = {
   ferryman: 'It nodded. At you. A fish nodded at you.',
   // The Ironjaw bonus beat (slice 35e); STORY.md has no Pajkel line for it, this one is the build's.
   ironjaw: 'Armour. On a FISH. I am fine. I am fine.',
+  // The Other Angler bonus beat (slice 51d); STORY.md has only the card, this line is the build's.
+  otherAngler: 'A LANTERN. Of course. Why not.',
   // Old quarry (slice 35d)
   o1: '{dog}, no swimming. Stick only.',
   o2: 'Who digs a lake by accident?',
@@ -238,6 +240,13 @@ export const IRONJAW_BEAT = {
   after: ['ironjaw'],
 } as const;
 
+/** The Other Angler bonus beat (slice 51d, docs/SEA_PIER.md section 5): the card shown the first time it is let go, and Pajkel's line. */
+export const OTHER_ANGLER_BEAT = {
+  title: 'The Other Angler',
+  lines: ['Its lantern goes dim, politely.', "It has fished longer than you've lived.", 'It nods, one angler to another.'],
+  after: ['otherAngler'],
+} as const;
+
 /** The icons of the journal (slice 22d): a picture per way a chapter is told. */
 export type JournalIcon = 'bottle' | 'duck' | 'star' | 'prints' | 'car' | 'pale' | 'stick' | 'hut' | 'key' | 'sign' | 'fossil' | 'ring' | 'eye' | 'gull' | 'lighthouse';
 
@@ -315,6 +324,13 @@ export const JOURNAL_IRONJAW: JournalDef = {
   by: 'alex',
   text: "It has armour instead of scales. It looked at me like I'm the odd one. Fair.",
   thought: 'Three hundred and sixty million years, and it still has opinions.',
+};
+
+export const JOURNAL_OTHER_ANGLER: JournalDef = {
+  icon: 'lighthouse',
+  by: 'alex',
+  text: "Its lantern went dim, politely. It has fished longer than I've lived. It nodded, one angler to another.",
+  thought: 'I think we were both fishing. I think I was the one who got caught.',
 };
 
 export const STORY_TUNING = {

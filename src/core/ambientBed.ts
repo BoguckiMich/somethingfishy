@@ -1,7 +1,7 @@
 import { capSum } from './loudness';
 import { ambientMix, NO_QUARRY_MIX, NO_RIVER_MIX, NO_SEA_MIX, NO_WEATHER_MIX, quarryMix, riverMix, seaMix, weatherMix } from './ambientMix';
 import type { WeatherId } from './data/weather';
-import { eerieMix, noonLook, type EerieLevel } from './eerie';
+import { eerieMix, lanternLook, noonLook, type EerieLevel } from './eerie';
 import { dipCrickets } from './moments/moments';
 
 /**
@@ -9,12 +9,12 @@ import { dipCrickets } from './moments/moments';
  * clock, the weather and camp, the river, the quarry, the Pale One's eerie levels and the Ironjaw's noon window all say how loud each layer is, and
  * several layers play at once. The sum of `gain x level` is capped (`AMBIENT_SUM_CAP`) and a drive ducks the whole bed.
  */
-export const AMBIENT_LAYERS = ['water', 'birds', 'frogs', 'crickets', 'drone', 'rain', 'wind', 'fire', 'current', 'drip', 'hum', 'surf', 'gulls', 'bell', 'horn'] as const;
+export const AMBIENT_LAYERS = ['water', 'birds', 'frogs', 'crickets', 'drone', 'rain', 'wind', 'fire', 'current', 'drip', 'hum', 'surf', 'gulls', 'bell', 'horn', 'tone'] as const;
 export type AmbientLayer = (typeof AMBIENT_LAYERS)[number];
 export type LayerGains = Record<AmbientLayer, number>;
 
 /** Loudness of each layer at gain 1: the ambience sits well under the effects. */
-export const AMBIENT_LEVEL: LayerGains = { water: 0.28, birds: 0.5, frogs: 0.42, crickets: 0.05, drone: 0.5, rain: 0.4, wind: 0.36, fire: 0.42, current: 0.4, drip: 0.55, hum: 0.14, surf: 0.3, gulls: 0.35, bell: 0.4, horn: 0.5 };
+export const AMBIENT_LEVEL: LayerGains = { water: 0.28, birds: 0.5, frogs: 0.42, crickets: 0.05, drone: 0.5, rain: 0.4, wind: 0.36, fire: 0.42, current: 0.4, drip: 0.55, hum: 0.14, surf: 0.3, gulls: 0.35, bell: 0.4, horn: 0.5, tone: 0.12 };
 
 /**
  * The most the layers' nominal levels may add up to. The worst real mix (rain at 20:30 at the river with the fire) sums to 1.65 uncapped
@@ -40,6 +40,8 @@ export interface BedInput {
   sea: boolean;
   /** The Ironjaw's noon window, 0..1. */
   noon: number;
+  /** The Other Angler's lantern window (slice 51d), 0..1; missing = closed. */
+  lantern?: number;
 }
 
 /** The target gain of every layer, 0..1, as the clock, weather and place say it: before the cap, the drive duck and the Ambience volume gate (`finishBed`). */
@@ -53,6 +55,7 @@ export function bedGains(i: BedInput): LayerGains {
   const qm = fight ? NO_QUARRY_MIX : quarryMix(i.quarry, i.weather);
   const sm = fight ? NO_SEA_MIX : seaMix(i.sea, i.weather, i.minute);
   const look = noonLook(i.noon);
+  const lan = lanternLook(i.lantern ?? 0);
   const gains = {
     ...clock,
     crickets: clock.crickets * look.crickets * sm.cricketDuck,
@@ -66,9 +69,10 @@ export function bedGains(i: BedInput): LayerGains {
     current: rv.current,
     drip: qm.drip,
     surf: sm.surf,
-    gulls: sm.gulls,
+    gulls: sm.gulls * lan.gulls,
     bell: sm.bell,
     horn: sm.horn,
+    tone: fight ? 0 : lan.tone,
   } as LayerGains;
   return gains;
 }

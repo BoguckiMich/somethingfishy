@@ -136,6 +136,8 @@ export const TIDE_BOARD = { x: PIER.x + 8, y: PIER.y + 38, w: 7, h: 48 };
 export const boardWaterY = (level: number): number => TIDE_BOARD.y + TIDE_BOARD.h - Math.round(Math.min(1, Math.max(0, level)) * (TIDE_BOARD.h - 2)) - 1;
 
 /** The lugworm dig spot (slice 51e): the middle of a patch of wet sand just below the pier, and the radius of the tap box around it. */
+/** Where the Other Angler's lantern bobs far out (slice 51d): the centre of its slow drift, in the open sea below the horizon. */
+export const LANTERN_SPOT = { x: 128, y: 236 };
 export const DIG_SPOT = { x: 168, y: 498, r: 18 };
 
 /** The rock pools in the intertidal band (world boxes): water at LOW tide shows them, the high sea covers them. */

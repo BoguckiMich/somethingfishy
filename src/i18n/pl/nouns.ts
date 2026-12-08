@@ -66,6 +66,11 @@ export const PL_SPECIES: Record<string, Noun> = {
   pale: m('Blady', 'Bladego', 'Bladzi', 'Bladych'),
   ferryman: m('Przewoźnik', 'Przewoźnika', 'Przewoźnicy', 'Przewoźników'),
   ironjaw: f('Żelazna Szczęka', 'Żelazną Szczękę', 'Żelazne Szczęki', 'Żelaznych Szczęk'),
+  // The sea's (slice 51d): the three trophies and the legendary.
+  harbourmaster: m('Kapitan Portu', 'Kapitana Portu', 'Kapitanowie Portu', 'Kapitanów Portu'),
+  silverKing: m('Srebrny Król', 'Srebrnego Króla', 'Srebrni Królowie', 'Srebrnych Królów'),
+  oldFlat: f('Stara Flądra', 'Starą Flądrę', 'Stare Flądry', 'Starych Flądr'),
+  otherAngler: m('Inny Wędkarz', 'Innego Wędkarza', 'Inni Wędkarze', 'Innych Wędkarzy'),
 };
 
 /** Baits as they read after a number in a reward line ("+4 kukurydzy"): the form for 1, 2-4 and 5+ (a mass noun repeats one form). */

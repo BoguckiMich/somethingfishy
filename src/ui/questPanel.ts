@@ -220,7 +220,7 @@ export function showQuestPanel(store: QuestStore, onClose: () => void, startTab:
       }
       // Rumours (slice 23d): the half-hints of the rare fish she has not caught yet, pinned as one more note.
       // At the river (slice 25f) they are the river trophies' rumours; a place without trophies has none.
-      const rumours = unknownHints(p.log, here.id);
+      const rumours = unknownHints(p.log, here.id, p.baitSpade === true);
       if (rumours.length > 0) {
         const note = el('div', `margin-top:12px;padding:8px;border:2px solid ${COLORS.woodLight};background:${COLORS.outline}`);
         note.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.gold};margin-bottom:4px`, 'Rumours'));

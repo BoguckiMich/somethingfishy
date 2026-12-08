@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LAKE_ID, QUARRY_ID, RARE_RULES, RARE_TUNING, RIVER_ID, TROPHY_IDS, trophyIdsAt } from './data/rare';
+import { LAKE_ID, QUARRY_ID, RARE_RULES, RARE_TUNING, RIVER_ID, SEA_ID, TROPHY_IDS, trophyIdsAt } from './data/rare';
 import { speciesById } from './data/fish';
 import { rollHookedFish } from './fish';
 import { addTrophy, boardIds, fullBoard, normalizeTrophies, rareCanSpawn, rollRare, ruleMet, unknownHints, type RareCast } from './rare';
@@ -24,6 +24,10 @@ const GOOD: Record<string, RareCast> = {
   oldCopper: { placeId: QUARRY_ID, bandId: 'ledge', zone: 'shallow', distanceM: 6, minute: hm(6), weather: 'overcast', baitId: 'corn' },
   glassPike: { placeId: QUARRY_ID, bandId: 'dropoff', zone: 'deep', distanceM: 18, minute: hm(12), weather: 'sunny', baitId: 'worm', sight: true },
   miner: { placeId: QUARRY_ID, bandId: 'pit', zone: 'deep', distanceM: 32, minute: hm(23), weather: 'rain', baitId: 'strip' },
+  // The sea's (slice 51d); the full rules are tested in seaTrophies.test.ts
+  harbourmaster: { placeId: SEA_ID, bandId: 'open', zone: 'deep', distanceM: 33, minute: hm(23), weather: 'fog', baitId: 'strip', tide: 'high' },
+  silverKing: { placeId: SEA_ID, bandId: 'surf', zone: 'shallow', distanceM: 6, minute: hm(10), weather: 'windy', tide: 'rising', lure: true },
+  oldFlat: { placeId: SEA_ID, bandId: 'surf', zone: 'shallow', distanceM: 6, minute: hm(12), weather: 'sunny', baitId: 'lugworm', tide: 'low' },
 };
 
 describe('the three rare fish: every condition is needed', () => {
@@ -164,7 +168,7 @@ describe('the trophy board state', () => {
     expect(normalizeTrophies({ mossback: { lengthCm: 0, weightG: 1, date: '' } })).toEqual({});
     const full = fullBoard('2026-11-24');
     expect(Object.keys(full)).toEqual([...TROPHY_IDS]);
-    expect(TROPHY_IDS).toHaveLength(9);
+    expect(TROPHY_IDS).toHaveLength(12);
     expect(normalizeTrophies(full)).toEqual(full);
   });
 

@@ -3,10 +3,11 @@ import { lerpColor, type DayLook } from '../art/dayCycle';
 import { W } from '../art/layout';
 import { PAL } from '../art/palette';
 import {
-  BEAM_PERIOD, beamAt, beamStrength, boardWaterY, BUOY, DIG_SPOT, gullAt, LIGHTHOUSE, makeGulls, makeSwellBands, makeWhitecaps, ROCK_POOLS, S, SEA_ROCKS, seaWaterline, swellBob, TIDE_BOARD,
+  BEAM_PERIOD, beamAt, beamStrength, boardWaterY, BUOY, DIG_SPOT, gullAt, LANTERN_SPOT, LIGHTHOUSE, makeGulls, makeSwellBands, makeWhitecaps, ROCK_POOLS, S, SEA_ROCKS, seaWaterline, swellBob, TIDE_BOARD,
   tideEdgeY, whitecapAlpha, type Gull, type SwellBand, type Whitecap,
 } from '../art/seaArt';
 import { seaRockKey, TEX } from '../art/textures';
+import { lanternLook } from '../core/eerie';
 import { tideIsIncoming, type TideState } from '../core/tide';
 import { POST_BASES } from './CampView';
 import { multiply } from './fxMath';
@@ -25,6 +26,8 @@ export interface SeaFrame {
   /** The lugworm dig spot (slice 51e): shown (little coils of sand and a twinkle) while a dig is open; `dig` is 0..1 through the dig itself, absent when nobody is digging. */
   digOpen?: boolean;
   dig?: number;
+  /** The Other Angler's lantern window (slice 51d), 0..1 eased: a faint light far out, a flatter swell, silent gulls. */
+  lantern?: number;
 }
 
 /**
@@ -39,6 +42,7 @@ export class SeaView {
   private readonly boardG: Phaser.GameObjects.Graphics;
   private readonly skyG: Phaser.GameObjects.Graphics;
   private readonly digG: Phaser.GameObjects.Graphics;
+  private readonly lanternG: Phaser.GameObjects.Graphics;
   private readonly bands: SwellBand[] = makeSwellBands();
   private readonly caps: Whitecap[] = makeWhitecaps();
   private readonly gulls: Gull[] = makeGulls();
@@ -60,6 +64,7 @@ export class SeaView {
     this.postG = scene.add.graphics().setDepth(Z.posts + 0.05);
     this.skyG = scene.add.graphics().setDepth(Z.waterDecor + 0.6);
     this.digG = scene.add.graphics().setDepth(Z.nearShore + 0.5);
+    this.lanternG = scene.add.graphics().setDepth(Z.waterFx + 0.2);
   }
 
   /**
@@ -97,6 +102,28 @@ export class SeaView {
     this.drawTide(f, t);
     this.drawSky(f, t);
     this.drawDig(f, t);
+    this.drawLantern(f, t);
+  }
+
+  /**
+   * The lantern window (slice 51d): far out, a faint warm light bobs under the surface (a soft glow, a hard little core that dims and brightens on a slow breath, a thin reflection
+   * streak that wavers on the swell) and drifts slowly sideways. It sits well out past the posts, under the horizon, so it reads as deep and far.
+   */
+  private drawLantern(f: SeaFrame, t: number): void {
+    const g = this.lanternG;
+    g.clear();
+    const k = lanternLook(f.lantern ?? 0).glow;
+    if (k <= 0.004) return;
+    const x = Math.round(LANTERN_SPOT.x + Math.sin(t * 0.21) * 22);
+    const y = Math.round(LANTERN_SPOT.y + Math.sin(t * 0.8) * 2 * lanternLook(f.lantern ?? 0).swell);
+    const breath = 0.65 + 0.35 * Math.sin(t * 0.9);
+    const a = k * breath;
+    for (let i = 0; i < 5; i++) g.fillStyle(0xf2d070, a * (0.05 + 0.05 * (4 - i))).fillEllipse(x + 0.5, y + 0.5, 22 - i * 4, 16 - i * 3);
+    g.fillStyle(0xfff1b0, Math.min(1, a * 1.1)).fillRect(x - 1, y - 1, 3, 3);
+    for (let j = 1; j <= 7; j++) {
+      const wob = Math.round(Math.sin(t * 1.7 + j) * 1.2);
+      g.fillStyle(0xf2d070, a * 0.32 * (1 - j / 8)).fillRect(x - 2 + wob, y + 3 + j * 2, 5 - Math.min(3, j >> 1), 1);
+    }
   }
 
   /**
@@ -160,7 +187,8 @@ export class SeaView {
   private drawSwell(f: SeaFrame, t: number, light: number): void {
     const g = this.swellG;
     g.clear();
-    const amp = 1 + 0.9 * f.windyVis + 0.4 * f.rainVis;
+    // The lantern window flattens the swell a step (slice 51d).
+    const amp = (1 + 0.9 * f.windyVis + 0.4 * f.rainVis) * lanternLook(f.lantern ?? 0).swell;
     const lit = lerpColor(S.w9, f.look.skyBottom, 0.3);
     for (const b of this.bands) {
       const y = b.y + swellBob(b, t, amp);
@@ -285,7 +313,7 @@ export class SeaView {
       }
     }
     // Gulls drift by day (fewer in the fog, none in the rain).
-    const vis = Math.min(1, f.look.sunAlpha * 1.4) * (1 - f.rainVis) * (1 - 0.6 * f.fogVis);
+    const vis = Math.min(1, f.look.sunAlpha * 1.4) * (1 - f.rainVis) * (1 - 0.6 * f.fogVis) * lanternLook(f.lantern ?? 0).gulls;
     if (vis > 0.05) {
       for (const gu of this.gulls) {
         const p = gullAt(gu, t);

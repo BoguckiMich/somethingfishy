@@ -112,8 +112,8 @@ describe('log pages per place (slice 34)', () => {
   it('the sea page is incomplete until all eight are found', () => {
     const full: FishLog = {};
     for (const s of speciesAtPlace('sea-pier')) full[s.id] = { count: 1, bestLengthCm: 10, bestWeightG: 10 };
-    expect(pageProgress({}, 'sea-pier')).toEqual({ found: 0, total: 8, complete: false });
-    expect(pageProgress(full, 'sea-pier')).toEqual({ found: 8, total: 8, complete: true });
+    expect(pageProgress({}, 'sea-pier')).toEqual({ found: 0, total: 12, complete: false });
+    expect(pageProgress(full, 'sea-pier')).toEqual({ found: 12, total: 12, complete: true });
   });
   it('page progress counts found species and flags a complete page', () => {
     const full: FishLog = {};

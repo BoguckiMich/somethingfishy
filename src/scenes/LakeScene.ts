@@ -27,8 +27,8 @@ import { showFossilCard } from '../ui/fossilCard';
 import { FOSSIL_TOTAL, STORY_FOSSIL_ID, catchFindsFossil, findFossil, fossilTabVisible, fossilsOf } from '../core/fossils';
 import { FOSSIL_LINES, ROCK_FIND_LINES } from '../core/data/pajkelLines';
 import { StoryView } from './StoryView';
-import { CHAPTERS, FERRYMAN_BEAT, IRONJAW_BEAT, PALE_BEAT, STORY_TUNING, type ChapterDef } from '../core/data/story';
-import { blinkIsNight, blinkLines, eyeLines, recordQuarryCatch, recordQuarryVisit, rollQuarryGlint, storyFactsFor, chapterById, chaptersOf, chapterWaits, q7Lines, lineText, ferrymanBeatDue, ironjawBeatDue, markFerrymanSeen, markIronjawSeen, markPaleSeen, markSecondBlink, markSeen, secondBlinkDue, nextLine, paleBeatDue, queueLines, recordMilestones, recordRiverCatch, recordRiverVisit, recordSeaCatch, recordSeaVisit, seaChecklistDone, storyMilestones, storyOf, todaysChapter, isNightVisit, withFlag } from '../core/story/story';
+import { CHAPTERS, FERRYMAN_BEAT, IRONJAW_BEAT, OTHER_ANGLER_BEAT, PALE_BEAT, STORY_TUNING, type ChapterDef } from '../core/data/story';
+import { blinkIsNight, blinkLines, eyeLines, recordQuarryCatch, recordQuarryVisit, rollQuarryGlint, storyFactsFor, chapterById, chaptersOf, chapterWaits, q7Lines, lineText, ferrymanBeatDue, ironjawBeatDue, otherAnglerBeatDue, markFerrymanSeen, markIronjawSeen, markOtherAnglerSeen, markPaleSeen, markSecondBlink, markSeen, secondBlinkDue, nextLine, paleBeatDue, queueLines, recordMilestones, recordRiverCatch, recordRiverVisit, recordSeaCatch, recordSeaVisit, seaChecklistDone, storyMilestones, storyOf, todaysChapter, isNightVisit, withFlag } from '../core/story/story';
 import { boatNote, claimBoat, claimStar, inHourWindow, momentClockRunning, newScheduler, nudgeForLowTide, openBottle, pickMoment, tickScheduler, type Scheduler } from '../core/moments/moments';
 import { type MomentKind, type RockFind } from '../core/data/moments';
 import { findRockPool } from '../core/rockPools';
@@ -99,8 +99,8 @@ import { gardenCalls } from '../core/garden';
 import { GH_TEX, createGlasshouseHudTexture } from '../art/glasshouseTextures';
 import { HUD_BUTTON } from '../art/glasshouseLayout';
 import { GLASSHOUSE_SCENE, type GlasshouseLink } from './GlasshouseScene';
-import { FERRYMAN, IRONJAW, NOON_WINDOW, PALE_ONE } from '../core/data/legendary';
-import { eerieLevel, eerieLook, ferryCreak, ferryWindowOpen, noonWindowOpen, type FerryCreak } from '../core/eerie';
+import { FERRYMAN, IRONJAW, LANTERN_WINDOW, NOON_WINDOW, OTHER_ANGLER, PALE_ONE } from '../core/data/legendary';
+import { eerieLevel, eerieLook, ferryCreak, ferryWindowOpen, lanternWindowOpen, noonWindowOpen, type FerryCreak } from '../core/eerie';
 import { slipsAway } from '../core/legendary';
 import { LOCATIONS, OLD_QUARRY, QUIET_LAKE, RIVER_BEND, SEA_PIER, locationById } from '../core/data/locations';
 import { zoneAt, type Location, type Spots } from '../core/location';
@@ -580,6 +580,11 @@ export class LakeScene extends Phaser.Scene {
   private noonToasted = false;
   private noonDev = false;
   private ironjawCardPending = false;
+  /** The Other Angler's lantern window (slice 51d): how open it is now, 0..1 (eased), whether the toast was shown, the dev flag ?lantern=1, and the bonus card waiting. */
+  private lanternK = 0;
+  private lanternToasted = false;
+  private lanternDev = false;
+  private anglerCardPending = false;
   /** Drift clock of the water dashes: runs slower while the lake is still. */
   private driftT = 0;
 
@@ -774,6 +779,7 @@ export class LakeScene extends Phaser.Scene {
     this.ferryDev = flags.ferry;
     // Dev-only (slice 35e): ?noon=1 holds the Ironjaw's noon window open at the quarry (brighter water, the ring of stones, the hum) whatever the clock says.
     this.noonDev = flags.noon;
+    this.lanternDev = flags.lantern;
     // Dev-only (slice 25c): ?flow=N runs the river's drift N times faster (?debug=waiting&place=river-bend&flow=5; &dist=N casts the dev line N metres out).
     if (flags.flow !== undefined) this.devFlow = flags.flow;
     // Dev-only: ?story=Q1..Q7 makes that chapter today's and starts it in ~3 s; ?story=pale shows the Pale One card.
@@ -781,6 +787,7 @@ export class LakeScene extends Phaser.Scene {
     if (storyParam === 'pale') this.paleCardPending = true;
     else if (storyParam === 'ferryman') this.ferrymanCardPending = true;
     else if (storyParam === 'ironjaw') this.ironjawCardPending = true;
+    else if (storyParam === 'otherAngler') this.anglerCardPending = true;
     else if (storyParam) {
       const ch = chapterById(storyParam.toUpperCase());
       if (ch) {
@@ -1706,6 +1713,16 @@ export class LakeScene extends Phaser.Scene {
         this.storyLineMs = Math.max(this.storyLineMs, 1000);
       });
     }
+    // The Other Angler's card (slice 51d), like the Ironjaw's.
+    if (this.anglerCardPending && this.state.kind === 'idle' && !this.panel && !this.sleepFade) {
+      this.anglerCardPending = false;
+      this.swallowUp = false;
+      this.setPlayer({ ...this.player, story: markOtherAnglerSeen(storyOf(this.player), this.today) });
+      this.panel = showStoryCard(OTHER_ANGLER_BEAT.title, OTHER_ANGLER_BEAT.lines, () => {
+        this.panel = null;
+        this.storyLineMs = Math.max(this.storyLineMs, 1000);
+      });
+    }
     // The chest's card (slice 53), after the catch screen and any bag-full card.
     if (this.chestLoot && this.state.kind === 'idle' && !this.panel && !this.sleepFade) {
       const loot = this.chestLoot;
@@ -1735,7 +1752,8 @@ export class LakeScene extends Phaser.Scene {
     }
     // A trophy's weather and time are right now (2026-11-29, nobody found the Barbel King): Pajkel says plainly what to do, once per window.
     if (wid && this.elapsed > 6000 && calmKind && !this.panel && !this.nameCardOpen && !this.sleepFade && this.companions.state.bubble === null && this.pajCanSpeak() && this.storyLineMs <= 0) {
-      const id = trophyWindowNow(this.loc.id, wid, this.clock.minute, (sp) => !!this.player.log[sp]);
+      // Old Flat needs lugworms, which only the bait spade digs: no nudge before it (its notice-board hint says so softly).
+      const id = trophyWindowNow(this.loc.id, wid, this.clock.minute, (sp) => !!this.player.log[sp] || (sp === 'oldFlat' && !seaGearOf(this.player).spade), this.loc.id === SEA_PIER.id ? this.tideNow().state : undefined);
       const key = id ? `${this.clock.day}:${timeOfDay(this.clock.minute)}:${this.weatherKey}:${id}` : '';
       const bait = chosenBait(this.player);
       const miss = id ? trophyBaitMiss(id, bait) : undefined;
@@ -1951,6 +1969,15 @@ export class LakeScene extends Phaser.Scene {
       this.noonToasted = true;
       this.showToast(tr('common.noonToast'));
     }
+    // The Other Angler's lantern window (slice 51d): a faint light bobs far out, the gulls fall silent, the swell flattens a step and a hollow tone plays.
+    const lanternOpen = lanternWindowOpen(this.loc.id, this.clock.minute, this.loc.id === SEA_PIER.id ? this.tideNow().state : undefined, this.lanternDev);
+    this.lanternK += ((lanternOpen ? 1 : 0) - this.lanternK) * (snap ? 1 : 1 - Math.exp(-deltaMs / (LANTERN_WINDOW.ease / 2.2)));
+    if (!lanternOpen && this.lanternK < 0.003) this.lanternK = 0;
+    sound.setLantern(this.lanternK);
+    if (lanternOpen && this.lanternK > 0.5 && !this.lanternToasted) {
+      this.lanternToasted = true;
+      this.showToast(tr('common.lanternToast'));
+    }
     // The Ferryman's window (slice 25f): at dusk at the river the rope creaks by itself now and then and the current slows for a moment.
     const ferryOpen = this.ferryDev || ferryWindowOpen(this.loc.id, this.clock.minute);
     this.ferryMs = ferryOpen ? this.ferryMs + deltaMs : 0;
@@ -2069,7 +2096,7 @@ export class LakeScene extends Phaser.Scene {
     this.ctx = { ...this.ctx, showOffMs, showOffGuardMs: showOffGuardMs({ outcome: r.outcome.kind, tier: this.catchStar, unique: isUnique(species) }) };
     if (celebrate && r.outcome.kind !== 'normal') companionEvent(this.companions.state, 'fishCaught', true);
     // The Ironjaw is too heavy for Alex alone: Pajkel cheers and Bestia spins on the first one (slice 35e).
-    if (hooked.speciesId === IRONJAW.speciesId && r.outcome.kind === 'newSpecies') trophyCheer(this.companions.state);
+    if ((hooked.speciesId === IRONJAW.speciesId || hooked.speciesId === OTHER_ANGLER.speciesId) && r.outcome.kind === 'newSpecies') trophyCheer(this.companions.state);
     if (trophyFirst) {
       trophyCheer(this.companions.state);
       const line = TROPHY_TEXT.pajkelFirst[hooked.speciesId];
@@ -2128,6 +2155,8 @@ export class LakeScene extends Phaser.Scene {
         if (ferrymanBeatDue(storyOf(this.player))) this.ferrymanCardPending = true;
       } else if (hooked.speciesId === IRONJAW.speciesId) {
         if (ironjawBeatDue(storyOf(this.player))) this.ironjawCardPending = true;
+      } else if (hooked.speciesId === OTHER_ANGLER.speciesId) {
+        if (otherAnglerBeatDue(storyOf(this.player))) this.anglerCardPending = true;
       } else if (paleBeatDue(storyOf(this.player))) this.paleCardPending = true;
       return;
     }
@@ -4123,6 +4152,15 @@ export class LakeScene extends Phaser.Scene {
       g.fillStyle(0xfff2b0, 0.1 * pulse).fillEllipse(lx, ly, 15 * k, 9 * k);
       g.fillStyle(0xfff2b0, 0.16 * pulse).fillEllipse(lx, ly, 9 * k, 5 * k);
     }
+    // The Other Angler's lantern (slice 51d): a warm glow breathes round the bulb on its stalk.
+    if (speciesId === OTHER_ANGLER.speciesId) {
+      const lx = Math.round(W / 2 + (38.5 - w / 2) * k * Math.min(1, popScale));
+      const ly = Math.round(cy + (8 - h / 2) * k * Math.min(1, popScale));
+      const pulse = 0.75 + 0.25 * Math.sin(this.elapsed / 420);
+      g.fillStyle(0xffd860, 0.1 * pulse).fillEllipse(lx, ly, 26 * k, 18 * k);
+      g.fillStyle(0xffe890, 0.16 * pulse).fillEllipse(lx, ly, 14 * k, 10 * k);
+      g.fillStyle(0xfff6c8, 0.3 * pulse).fillEllipse(lx, ly, 6 * k, 5 * k);
+    }
     // Gold glints: small four-point stars that blink in turn round the picture.
     const spots = [[-0.55, -0.5], [0.5, -0.6], [0.62, 0.35], [-0.62, 0.45], [0.05, -0.75], [-0.2, 0.7]];
     spots.forEach(([fx, fy], i) => {
@@ -4479,7 +4517,7 @@ export class LakeScene extends Phaser.Scene {
   /** The numbers the sea's view draws from this frame (slice 51a). */
   private seaFrame(look: DayLook): SeaFrame {
     const tide = this.tideNow();
-    return { elapsed: this.elapsed, minute: this.clock.minute, look, level: tide.level, tide: tide.state, digOpen: this.digOpen() || this.digMs !== null, ...(this.digMs !== null ? { dig: this.digMs / DIG_MS } : {}), windyVis: this.weatherVis('windy'), rainVis: this.weatherVis('rain'), fogVis: this.weatherVis('fog') };
+    return { elapsed: this.elapsed, minute: this.clock.minute, look, level: tide.level, tide: tide.state, lantern: this.lanternK, digOpen: this.digOpen() || this.digMs !== null, ...(this.digMs !== null ? { dig: this.digMs / DIG_MS } : {}), windyVis: this.weatherVis('windy'), rainVis: this.weatherVis('rain'), fogVis: this.weatherVis('fog') };
   }
 
   /** "Tide: rising" under the coins, at the sea only; Pajkel explains the tide once on her first arrival (slice 51a). */

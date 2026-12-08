@@ -4,6 +4,7 @@ import type { Value } from '../types';
 export const common = {
   'common.releasedBack': 'Wpuszczono z powrotem do {water:gen}',
   'common.noonToast': 'Coś szumi w głębi...',
+  'common.lanternToast': 'Słabe światełko, daleko pod wodą...',
   'common.noPagesYet': 'Jeszcze żadnych kartek. Wypatruj butelek i dziwnych rzeczy na {water:loc}.',
   'common.roadFixedLines': ['Droga do rzeki jest naprawiona.', '{companion} pakuje auto.', '{dog} pakuje patyk.'],
   'common.newRecord': 'Nowy rekord!',

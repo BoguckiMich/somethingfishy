@@ -2,13 +2,15 @@ import type { TimeOfDay } from './clock';
 import { advanceDrift, biteRate } from './current';
 import type { WeatherEffects } from './daily/weather';
 import { speciesById } from './data/fish';
-import { RARE_TUNING } from './data/rare';
+import { RARE_RULES, RARE_TUNING } from './data/rare';
 import { lureById, PREDATORS, SPIN_SPECIES, SPIN_TUNING as T, type Lure } from './data/spinning';
 import type { GameEvent } from './events';
 import { candidates, rollHookedFish, spawnWeight, type HookedFish } from './fish';
-import { poolAt, zoneAt, type Location } from './location';
+import { zoneAt, type Location } from './location';
 import type { Rng } from './random';
 import { rareCanSpawn } from './rare';
+import { tidePoolAt } from './seaTide';
+import type { TideState } from './tide';
 
 /**
  * The spinning retrieve (slice 32, GAME_DESIGN "Spinning rod"), pure: the state of a cast lure after it landed, seeded `Rng`, no clock.
@@ -71,6 +73,8 @@ export interface SpinEnv {
   fotdId?: string;
   /** The river's flow (1 = normal); only a place with a `current` reads it. */
   flow: number;
+  /** The sea's tide as the player sees it (slice 51d): it reweighs the pool the predators come from and is the Silver King's condition; absent elsewhere. */
+  tide?: TideState;
 }
 
 export type SpinOutcome =
@@ -152,7 +156,7 @@ export function snagChance(location: Location, distanceM: number): number {
  */
 export function followCandidates(lure: Lure, depth: number, distanceM: number, env: SpinEnv): { id: string; w: number }[] {
   const band = zoneAt(env.location, distanceM);
-  const pool = poolAt(env.location, distanceM);
+  const pool = tidePoolAt(env.location, distanceM, env.tide);
   return candidates(band.fishZone, env.time, env.fx, pool)
     .filter((s) => PREDATORS.includes(s.id))
     .map((s) => ({ id: s.id, w: spawnWeight({ ...s, rarity: 'uncommon' }, undefined, env.fotdId, env.fx, pool) * lureAffinity(lure, s.id, band.fishZone) * (0.3 + 0.7 * depthFit(depth, s.id)) }));
@@ -183,7 +187,18 @@ export function rollFollower(s: SpinState, lure: Lure, env: SpinEnv, rng: Rng): 
   ) {
     speciesId = 'ferryPike';
   }
-  const hooked = rollHookedFish(band.fishZone, env.time, rng, speciesId, undefined, undefined, env.fotdId, env.fx, poolAt(env.location, s.distanceM), T.sizeSkewMul);
+  // The lure trophies (slice 51d, the Silver King): when all of a rule's conditions hold (weather, tide, band), it may be the one that follows, as for the Ferry pike.
+  if (env.minute !== undefined) {
+    for (const rule of RARE_RULES) {
+      if (!rule.lure) continue;
+      const cast = { placeId: env.location.id, bandId: band.id, zone: band.fishZone, distanceM: s.distanceM, minute: env.minute, weather: env.fx?.id, tide: env.tide, lure: true };
+      if (rareCanSpawn(rule.speciesId, cast) && rng() < RARE_TUNING.chance) {
+        speciesId = rule.speciesId;
+        break;
+      }
+    }
+  }
+  const hooked = rollHookedFish(band.fishZone, env.time, rng, speciesId, undefined, undefined, env.fotdId, env.fx, tidePoolAt(env.location, s.distanceM, env.tide), T.sizeSkewMul);
   return { speciesId, lengthCm: hooked.lengthCm, weightG: hooked.weightG, interest: T.startInterest, followMs: 0 };
 }
 

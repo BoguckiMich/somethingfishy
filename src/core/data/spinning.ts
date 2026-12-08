@@ -48,25 +48,28 @@ export const LURES: readonly Lure[] = [
   {
     id: 'spinner', name: 'Spinner', price: 300, bundles: 0, effect: 'Flashy and shallow: trout, perch and asp',
     reelDepth: 0.12, reelDepthPerS: 2, sinkPerS: 0.35, pauseMax: 1, hop: 0,
-    likes: { trout: 3, perch: 3, asp: 3, chub: 0.8, pike: 0.8 },
+    likes: { trout: 3, perch: 3, asp: 3, chub: 0.8, pike: 0.8, mackerel: 3, garfish: 3, seabass: 2, silverKing: 3 },
   },
   {
     id: 'wobbler', name: 'Wobbler', price: 600, bundles: 2, effect: 'Swims at mid depth: chub, asp and trout',
     reelDepth: 0.45, reelDepthPerS: 1.2, sinkPerS: 0.1, pauseMax: 0.55, hop: 0,
-    likes: { chub: 2, asp: 3, trout: 3, pike: 1.2, perch: 1 },
+    likes: { chub: 2, asp: 3, trout: 3, pike: 1.2, perch: 1, seabass: 3, mackerel: 1.5, garfish: 1, cod: 1.2, silverKing: 2 },
   },
   {
     id: 'jig', name: 'Soft jig', price: 450, bundles: 3, effect: 'Hops along the bottom: pike, and perch in the pool',
     reelDepth: 0.85, reelDepthPerS: 1, sinkPerS: 0.6, pauseMax: 1, hop: 0.3,
-    likes: { pike: 3, perch: 1, chub: 0.5, trout: 0.4, asp: 0.4 },
+    likes: { pike: 3, perch: 1, chub: 0.5, trout: 0.4, asp: 0.4, cod: 3, seabass: 1, mackerel: 0.5, garfish: 0.3, silverKing: 1 },
     deepLikes: { perch: 2 },
   },
 ];
 
 export const lureById = (id: string | undefined): Lure | undefined => LURES.find((l) => l.id === id);
 
-/** The predators a lure can bring up (the fish in the pool by id): never a peaceful fish. */
-export const PREDATORS: readonly string[] = ['pike', 'perch', 'asp', 'chub', 'trout'];
+/**
+ * The predators a lure can bring up (the fish in the pool by id): never a peaceful fish. Slice 51d: the sea's lure-takers (sea bass, mackerel, garfish, cod; the Silver King
+ * is a trophy, so it comes by its own rule and is not in this list).
+ */
+export const PREDATORS: readonly string[] = ['pike', 'perch', 'asp', 'chub', 'trout', 'seabass', 'mackerel', 'garfish', 'cod'];
 
 /** What one predator wants from the retrieve (the "rhythm preference" of the spec). */
 export interface SpinSpecies {
@@ -87,6 +90,13 @@ export const SPIN_SPECIES: Readonly<Record<string, SpinSpecies>> = {
   chub: { depth: 0.4, tol: 0.6, burstMs: [0, 2800], pauseMs: [400, 2500] },
   // The Ferry pike is a pike.
   ferryPike: { depth: 0.7, tol: 0.6, burstMs: [0, 1600], pauseMs: [1200, 5000] },
+  // The sea's (slice 51d). Mackerel and garfish are fast surface fish (like the asp), the bass runs mid-water with a pause now and then, the cod wants it low and slow (like the pike).
+  mackerel: { depth: 0.25, tol: 0.55, burstMs: [0, 4000], pauseMs: [0, 1200] },
+  garfish: { depth: 0.1, tol: 0.5, burstMs: [0, 4000], pauseMs: [0, 1200] },
+  seabass: { depth: 0.4, tol: 0.6, burstMs: [0, 2500], pauseMs: [300, 2200] },
+  cod: { depth: 0.85, tol: 0.55, burstMs: [0, 1800], pauseMs: [1000, 4500] },
+  // The Silver King is a big sea bass.
+  silverKing: { depth: 0.4, tol: 0.6, burstMs: [0, 2500], pauseMs: [300, 2200] },
 };
 
 export const SPIN_TUNING = {

@@ -249,6 +249,10 @@ function startSurge(s: LineFightState, fish: FishProfile, cfg: LinePattern, gear
     } else if (s.signature === 'feint') {
       s.feint = true;
       strength = Math.min(Math.max(strength * 1.25, 0.7), SIGNATURE_TUNING.feintMaxStrength);
+    } else if (s.signature === 'lantern') {
+      strength = Math.min(Math.max(strength, SIGNATURE_TUNING.lanternStrength), SIGNATURE_TUNING.lanternMaxStrength);
+      warn = SIGNATURE_TUNING.lanternWarnS;
+      run = SIGNATURE_TUNING.lanternRunS;
     } else if (s.signature === 'plated') {
       const weak = s.surgeCount % SIGNATURE_TUNING.platedWave === 0 ? SIGNATURE_TUNING.platedWeakMul : 1;
       strength = Math.min(Math.max(strength, SIGNATURE_TUNING.platedStrength), SIGNATURE_TUNING.platedMaxStrength) * weak;
@@ -351,7 +355,7 @@ export function tickLineFight(
 
     // ---- Pull and tension.
     const wobble = 1 + 0.15 * Math.sin(s.elapsedMs / 1000 * 1.3 + s.wobble);
-    const base = s.phase === 'hush' ? 0.02 : lerp(cfg.pull, d) * wobble;
+    const base = s.phase === 'hush' ? 0.02 : lerp(cfg.pull, d) * wobble * (s.signature === 'lantern' && s.phase === 'calm' ? SIGNATURE_TUNING.lanternCalmPull : 1);
     const pull = base + surge;
     const tensionBefore = s.tension;
     if (holding) {

@@ -9,6 +9,7 @@ import {
   EYE_NIGHT_LINES,
   FERRYMAN_BEAT,
   IRONJAW_BEAT,
+  OTHER_ANGLER_BEAT,
   JOURNAL,
   JOURNAL_BLINK_DAY,
   JOURNAL_BLINK_NIGHT,
@@ -16,6 +17,7 @@ import {
   JOURNAL_EYE_NIGHT,
   JOURNAL_FERRYMAN,
   JOURNAL_IRONJAW,
+  JOURNAL_OTHER_ANGLER,
   JOURNAL_PALE,
   JOURNAL_Q7_LATE,
   PALE_BEAT,
@@ -54,6 +56,9 @@ export interface StoryState {
   /** The Ironjaw bonus card was shown (slice 35e), and the date. */
   ironjaw?: true;
   ironjawOn?: string;
+  /** The Other Angler bonus card was shown (slice 51d), and the date. */
+  otherAngler?: true;
+  otherAnglerOn?: string;
   /** Q4 was told as the night blink (the journal's version); missing = the day bottle. */
   blinkNight?: boolean;
   /** The night blink was shown later, as a bonus, after Q4 was told by day (blinkNight is then true too). */
@@ -392,6 +397,15 @@ export function markIronjawSeen(s: StoryState, today?: string): StoryState {
   return queueLines({ ...s, ironjaw: true, ...(today !== undefined && isValidDate(today) ? { ironjawOn: today } : {}) }, IRONJAW_BEAT.after);
 }
 
+/** The Other Angler bonus beat has not been shown yet. */
+export const otherAnglerBeatDue = (s: StoryState): boolean => s.otherAngler !== true;
+
+/** The card was shown: remembered once, and Pajkel's line queued. */
+export function markOtherAnglerSeen(s: StoryState, today?: string): StoryState {
+  if (s.otherAngler) return s;
+  return queueLines({ ...s, otherAngler: true, ...(today !== undefined && isValidDate(today) ? { otherAnglerOn: today } : {}) }, OTHER_ANGLER_BEAT.after);
+}
+
 /** Anything saved -> a valid StoryState (never throws): unknown chapters, bad dates and unknown lines are dropped. */
 export function normalizeStory(v: unknown): StoryState {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return newStory();
@@ -411,6 +425,10 @@ export function normalizeStory(v: unknown): StoryState {
     out.ironjaw = true;
     if (isValidDate(o.ironjawOn)) out.ironjawOn = o.ironjawOn;
   }
+  if (o.otherAngler === true) {
+    out.otherAngler = true;
+    if (isValidDate(o.otherAnglerOn)) out.otherAnglerOn = o.otherAnglerOn;
+  }
   if (o.blinkNight === true && has(done, 'Q4')) out.blinkNight = true;
   if (o.blinkLater === true && has(done, 'Q4')) out.blinkLater = true;
   if (o.q7Late === true && has(done, 'Q7')) out.q7Late = true;
@@ -424,7 +442,7 @@ export function normalizeStory(v: unknown): StoryState {
 export function maxJournalPages(): number {
   const done: Record<string, string> = {};
   for (const c of ALL) done[c.id] = '2000-01-01';
-  return journalEntries({ done, queue: [], pale: true, ferryman: true, ironjaw: true }, true).length;
+  return journalEntries({ done, queue: [], pale: true, ferryman: true, ironjaw: true, otherAngler: true }, true).length;
 }
 
 /** One page of the story journal (slice 22d). */
@@ -456,6 +474,7 @@ export function journalEntries(s: StoryState, roadFixed = false): JournalEntry[]
   if (s.pale) rows.push({ entry: page('pale', JOURNAL_PALE, JOURNAL_PALE.text ?? ''), date: s.paleOn ?? null, rank: ALL.length });
   if (s.ferryman) rows.push({ entry: page('ferryman', JOURNAL_FERRYMAN, JOURNAL_FERRYMAN.text ?? '', 'river-bend'), date: s.ferrymanOn ?? null, rank: ALL.length + 1 });
   if (s.ironjaw) rows.push({ entry: page('ironjaw', JOURNAL_IRONJAW, JOURNAL_IRONJAW.text ?? '', 'old-quarry'), date: s.ironjawOn ?? null, rank: ALL.length + 2 });
+  if (s.otherAngler) rows.push({ entry: page('otherAngler', JOURNAL_OTHER_ANGLER, JOURNAL_OTHER_ANGLER.text ?? '', 'sea-pier'), date: s.otherAnglerOn ?? null, rank: ALL.length + 3 });
   rows.sort((a, b) => {
     if (a.date === null || b.date === null) return a.date === b.date ? a.rank - b.rank : a.date === null ? 1 : -1;
     return a.date < b.date ? -1 : a.date > b.date ? 1 : a.rank - b.rank;
@@ -476,7 +495,7 @@ export function journalGroups(entries: readonly JournalEntry[], current: string)
 }
 
 /** "Chapter n of 7": the chapters seen (the Pale One and the road-fixed pages are bonuses and do not count). */
-export const journalChapterCount = (s: StoryState, roadFixed = false, place = QUIET_PLACE): number => journalEntries(s, roadFixed).filter((e) => e.id !== 'pale' && e.id !== 'ferryman' && e.id !== 'ironjaw' && e.id !== 'Q8' && e.place === place).length;
+export const journalChapterCount = (s: StoryState, roadFixed = false, place = QUIET_PLACE): number => journalEntries(s, roadFixed).filter((e) => e.id !== 'pale' && e.id !== 'ferryman' && e.id !== 'ironjaw' && e.id !== 'otherAngler' && e.id !== 'Q8' && e.place === place).length;
 
 /** How many chapters a place tells (the "of 7" and "of 6" of the journal). */
 export const journalTotal = (place: string): number => chaptersOf(place).length;
@@ -491,4 +510,4 @@ export function markJournalLooked(s: StoryState, roadFixed = false): StoryState 
 }
 
 /** Nothing worth saving (a fresh game stores no key). */
-export const storyIsEmpty = (s: StoryState): boolean => Object.keys(s.done).length === 0 && s.queue.length === 0 && !s.pale && !s.ferryman && !s.ironjaw;
+export const storyIsEmpty = (s: StoryState): boolean => Object.keys(s.done).length === 0 && s.queue.length === 0 && !s.pale && !s.ferryman && !s.ironjaw && !s.otherAngler;

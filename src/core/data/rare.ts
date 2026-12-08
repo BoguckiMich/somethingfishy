@@ -1,5 +1,6 @@
 import type { TimeOfDay } from '../clock';
 import type { ZoneId } from '../location';
+import type { TideState } from '../tide';
 import type { WeatherId } from './weather';
 
 /**
@@ -14,8 +15,12 @@ export interface RareRule {
   placeId: string;
   /** The place's own band it must land in (a Zone.id: the river's 'riffle', 'seam', 'pool'); missing = any band (the lake's rules use `zone`). */
   bandId?: string;
-  /** The day's weather that must be on (fog counts for the whole day here, not only until 10:00). */
-  weather: WeatherId;
+  /** The day's weather that must be on (fog counts for the whole day here, not only until 10:00); missing = any weather (Old Flat). */
+  weather?: WeatherId;
+  /** The sea's tide as the player sees it (slice 51d): the state it must be in; missing = any. Only the Sea pier has one. */
+  tide?: TideState;
+  /** The cast must be a spinning lure (slice 51d, the Silver King): it is rolled when a predator follows the lure, never on a float cast. */
+  lure?: true;
   /** The time-of-day buckets (core/clock) the cast may happen in; missing = any. */
   times?: TimeOfDay[];
   /** A clock window in whole hours instead: from (inclusive) to (exclusive). Missing = any. */
@@ -48,6 +53,9 @@ export const TROPHY_NOW_LINES: Record<string, string> = {
   oldCopper: 'Grey dawn. Corn on the ledge, close in.',
   glassPike: 'Sunny day. Cast near a shadow at the drop-off.',
   miner: 'Rain at night. Fish strip in the pit. The Miner works now.',
+  harbourmaster: 'Fog on the water, night in the open sea. Fish strip. Listen for the horn.',
+  silverKing: 'Wind up and the tide coming in! Spinning rod, the surf, any lure.',
+  oldFlat: 'Low tide, daylight, the surf. Lugworm on the hook!',
 };
 
 /** Pajkel's bait line when a trophy's window is open and her bait is wrong for it (`{bait}` = the bait's name, `{fish}` = a short name of the trophy). */
@@ -55,6 +63,7 @@ export const TROPHY_BAIT_LINE = "{bait}! {fish} won't touch anything else.";
 export const TROPHY_SHORT: Record<string, string> = {
   goldenTench: 'The gold one', mossback: 'The old carp', silverGhost: 'The ghost', lantern: 'The Lantern', barbelKing: 'The king',
   ferryPike: 'The rope pike', oldCopper: 'Old Copper', glassPike: 'The glass pike', miner: 'The Miner',
+  harbourmaster: 'The Harbourmaster', silverKing: 'The Silver King', oldFlat: 'Old Flat',
 };
 
 export const RARE_TUNING = {
@@ -70,6 +79,7 @@ export const RARE_TUNING = {
 export const LAKE_ID = 'quiet-lake';
 export const RIVER_ID = 'river-bend';
 export const QUARRY_ID = 'old-quarry';
+export const SEA_ID = 'sea-pier';
 
 /** The Ferry pike must land in the seam under the rope: the whole seam, 18 to 26 m (decided 2026-11-26, docs/RIVER_BEND.md section 5). */
 export const FERRY_PIKE_BAND = { fromM: 18, toM: 26 } as const;
@@ -104,9 +114,19 @@ export const RARE_RULES: readonly RareRule[] = [
   {
     speciesId: 'miner', placeId: QUARRY_ID, weather: 'rain', times: ['night'], bandId: 'pit', baitId: 'strip', where: 'The pit · rain · night · fish strip',
   },
+  // Sea pier (slice 51d, docs/SEA_PIER.md section 5). Bands are the sea's own; the tide is the one the player sees (core/tide.ts).
+  {
+    speciesId: 'harbourmaster', placeId: SEA_ID, weather: 'fog', times: ['night'], bandId: 'open', baitId: 'strip', where: 'Open sea · fog · night · fish strip',
+  },
+  {
+    speciesId: 'silverKing', placeId: SEA_ID, weather: 'windy', tide: 'rising', bandId: 'surf', lure: true, where: 'The surf · windy · rising tide · a spinning lure',
+  },
+  {
+    speciesId: 'oldFlat', placeId: SEA_ID, times: ['day'], tide: 'low', bandId: 'surf', baitId: 'lugworm', where: 'The surf · low tide · day · lugworm',
+  },
 ];
 
-/** The ids of all the trophies, in board order (the lake's three, then the river's three). */
+/** The ids of all the trophies, in board order (the lake's three, then the river's, the quarry's and the sea's). */
 export const TROPHY_IDS: readonly string[] = RARE_RULES.map((r) => r.speciesId);
 
 /** The trophies that live at a place, in board order. */
@@ -142,10 +162,19 @@ export const PAJKEL_HINT_LINES: Record<string, readonly string[]> = {
     'See a big shadow? Not every one is small.',
     'Bright day, the drop-off. Cast near the biggest shadow you can see.',
   ],
+  // The sea's (slice 51d): Pajkel hints at Old Flat and the Silver King; the Harbourmaster's hint is on the sea board's notice and in the fog.
+  oldFlat: [
+    'Low tide, the wet sand, daylight. Something flat and the size of a door.',
+    'Old flounder, low tide, day. They like a worm that was dug, not bought.',
+  ],
+  silverKing: [
+    'Windy, and the water coming in? Something silver rides in with it.',
+    'The surf, a rising tide, a gusty day. Bring the spinning rod.',
+  ],
 };
 
 /** Which place Pajkel's idle hints belong to: each place hints at the one trophy he has a line for (until it is caught). */
-export const PAJKEL_HINT_FISH: Record<string, readonly string[]> = { [LAKE_ID]: ['mossback'], [RIVER_ID]: ['barbelKing', 'ferryPike'], [QUARRY_ID]: ['oldCopper', 'glassPike'] };
+export const PAJKEL_HINT_FISH: Record<string, readonly string[]> = { [LAKE_ID]: ['mossback'], [RIVER_ID]: ['barbelKing', 'ferryPike'], [QUARRY_ID]: ['oldCopper', 'glassPike'], [SEA_ID]: ['oldFlat', 'silverKing'] };
 
 /**
  * The river's bottle note (slice 25f): the River bend has no bottle moment, so a paper boat that holds no worms may carry a folded hint
@@ -169,6 +198,9 @@ export const TROPHY_TEXT = {
     oldCopper: 'Old Copper! A coin with fins!',
     glassPike: 'The glass pike! I can see its ribs!',
     miner: 'The Miner! Its little lamp!',
+    harbourmaster: 'The Harbourmaster! Look at that scar!',
+    silverKing: 'The Silver King! It rode the tide!',
+    oldFlat: 'Old Flat! It is a DOOR, {player}!',
   } as Record<string, string>,
   /** Said when a later catch of the same trophy is not bigger than the one on the board. */
   backInLake: 'Back into {water} it goes',
@@ -176,5 +208,7 @@ export const TROPHY_TEXT = {
   riverBoardTitle: 'River trophies',
   /** The quarry board's title (slice 35e). */
   quarryBoardTitle: 'Quarry trophies',
+  /** The sea board's title (slice 51d). */
+  seaBoardTitle: 'Sea trophies',
   board: { title: 'Trophy board', empty: 'Nothing mounted yet.' },
 };

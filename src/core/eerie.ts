@@ -1,8 +1,9 @@
 import type { AmbientMix } from './ambientMix';
 import { EERIE_TUNING } from './data/legendary';
-import { FERRY_WINDOW, FERRYMAN, IRONJAW, NOON_WINDOW } from './data/legendary';
+import { FERRY_WINDOW, FERRYMAN, IRONJAW, LANTERN_WINDOW, NOON_WINDOW, OTHER_ANGLER } from './data/legendary';
 import type { WeatherId } from './data/weather';
-import { inFerrymanWindow, inIronjawWindow, inPaleWindow, noonLightReaches } from './legendary';
+import type { TideState } from './tide';
+import { inAnglerWindow, inFerrymanWindow, inIronjawWindow, inPaleWindow, noonLightReaches } from './legendary';
 
 /**
  * How eerie the lake is (pure): 0 normal, 1 the Pale One's window (02:00-04:00: still water, a slight
@@ -67,6 +68,21 @@ export const noonLook = (k: number): { brighten: number; ring: number; crickets:
   ring: NOON_WINDOW.ring * k,
   crickets: 1 + (NOON_WINDOW.crickets - 1) * k,
   hum: NOON_WINDOW.hum * k,
+});
+
+/**
+ * The Other Angler's lantern window (slice 51d, pure): at the Sea pier, 00:00 to 03:00 while the tide is high (`devOpen` holds it open). The scene eases it in and out over
+ * `LANTERN_WINDOW.ease`. `tide` is the state the player sees.
+ */
+export const lanternWindowOpen = (placeId: string, minute: number, tide: TideState | undefined, devOpen = false): boolean =>
+  placeId === OTHER_ANGLER.placeId && (devOpen || (inAnglerWindow(minute) && tide === OTHER_ANGLER.tide));
+
+/** The lantern window at `k` (0 closed .. 1 open): the light's alpha, the swell's scale, the gulls' factor and the hollow tone's gain. */
+export const lanternLook = (k: number): { glow: number; swell: number; gulls: number; tone: number } => ({
+  glow: LANTERN_WINDOW.glow * k,
+  swell: 1 + (LANTERN_WINDOW.swell - 1) * k,
+  gulls: 1 + (LANTERN_WINDOW.gulls - 1) * k,
+  tone: LANTERN_WINDOW.tone * k,
 });
 
 /** What the picture does at a level: green overlay alpha and how still the water is (0..1). */

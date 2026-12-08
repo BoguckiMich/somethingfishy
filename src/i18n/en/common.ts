@@ -8,6 +8,8 @@ export const common = {
   'common.releasedBack': 'Released it back into {water}',
   /** The Ironjaw's noon window opens (slice 35e), once per session. */
   'common.noonToast': 'Something hums below...',
+  /** The Other Angler's lantern window opens (slice 51d), once per session. */
+  'common.lanternToast': 'A faint light, far out under the water...',
   'common.noPagesYet': 'No pages yet. Watch {water} for bottles and odd things.',
   'common.roadFixedLines': ['The road to the river is fixed.', '{companion} packs the car.', '{dog} packs a stick.'],
   'common.newRecord': 'New record!',

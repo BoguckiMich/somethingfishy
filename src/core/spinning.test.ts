@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHARGE_HALF_CYCLE_MS } from './casting';
 import { STARTER_BAR_GEAR } from './data/barGear';
 import { speciesById, SPECIES } from './data/fish';
-import { QUIET_LAKE, RIVER_BEND } from './data/locations';
+import { QUIET_LAKE, RIVER_BEND, SEA_PIER } from './data/locations';
 import { RODS } from './data/rods';
 import { LURES, PREDATORS, SPIN_ROD, SPIN_SPECIES, SPIN_TUNING as T, lureById } from './data/spinning';
 import { weatherEffects } from './daily/weather';
@@ -146,11 +146,13 @@ describe('the follower', () => {
   it('only predators follow: never a peaceful fish, at any band, hour, weather or lure', () => {
     const seen = new Set<string>();
     const weathers = [undefined, ...(['sunny', 'overcast', 'rain', 'windy', 'fog'] as const).map((w) => weatherEffects(w))];
-    for (const loc of [QUIET_LAKE, RIVER_BEND]) {
+    for (const loc of [QUIET_LAKE, RIVER_BEND, SEA_PIER]) {
       for (const time of ['dawn', 'day', 'dusk', 'night'] as const) {
         for (const fx of weathers) {
           for (const lure of LURES) {
-            for (let m = 1; m < 40; m += 3) for (const depth of [0, 0.5, 1]) for (const c of followCandidates(lure, depth, m, { location: loc, time, fx, flow: 1 })) seen.add(c.id);
+            // The sea's pools move with the tide (slice 51d): every state, so the rising tide's sea bass in the surf is seen too.
+            for (const tide of loc === SEA_PIER ? (['rising', 'high', 'falling', 'low'] as const) : [undefined])
+              for (let m = 1; m < 40; m += 3) for (const depth of [0, 0.5, 1]) for (const c of followCandidates(lure, depth, m, { location: loc, time, fx, flow: 1, tide })) seen.add(c.id);
           }
         }
       }
