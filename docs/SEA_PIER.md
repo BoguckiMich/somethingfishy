@@ -1,0 +1,180 @@
+# Sea pier: design (M5)
+
+_Draft 2026-12-08 by the main session after the user picked "M5 Sea Pier + finale" ("lets go with other
+ideas"). **Every ➡️ below is the main session's decision; the user may veto any of them.** Story beats,
+moments and the checklist come from `docs/STORY.md` (§2 arc, §3 Sea pier S1-S5 + E1, §4 sea moments,
+§5 "In Waves"); this doc fits them to the systems built for the River bend and the Old quarry (location as
+data, per-band pools, checklist + milestones, trophy board, legendary window, place gear, shop per place,
+log pages). [OLD_QUARRY.md](OLD_QUARRY.md) is the precedent for every slice below._
+
+## 1. The feel in one line
+
+Quiet Lake is still water you wait on, the River bend is moving water you read, the Old quarry is clear
+water you look into. **The Sea pier is breathing water: the tide.** The sea comes in and goes out on the
+game clock; the rising tide brings the fish in, low tide opens the beach. Wide sky, a lighthouse on the
+headland, gulls, salt, a long wooden pier. Cozy, a little vast, and at the end, the Sleeper.
+
+## 2. The place (360x640 portrait, same frame as the lake)
+
+- **Top:** sky and a real horizon line (the first place without a far shore). Right: a rocky headland with a
+  white-and-red **lighthouse** (the beam sweeps at night, 20:00-06:00). Left: far cliffs, faint. Gulls.
+- **Middle:** the sea: deep blue-green with long slow **swell bands** that roll toward the pier (a gentle
+  2-3 px vertical bob of the bands; the bobber bobs with the swell too, visual only). Whitecaps in wind.
+- **The pier** instead of the dock: weathered planks on posts with green weed and barnacles on the posts;
+  a rail, a lifebuoy, a bait bucket. Alex stands at its end, Pajkel's chair and Bestia's bed on the planks
+  (the lake's spot data, so the bed, naps, bowl just work).
+- **Near shore (bottom):** a sand beach with a few rocks (left), the promenade where the car parks, the camp
+  on the sand (as at the river). The **tide line** moves: at high tide the water covers most of the sand,
+  at low tide wet sand, rock pools and a strip of weed show. A **tide board** (painted post with marks)
+  on the pier shows the level.
+- **Pebbles:** flat stones on the beach; skipping works but the swell makes it harder (thresholds 10 %
+  stricter). At low tide there are more stones.
+- **Sea board** (trophies): a weathered board by the pier steps.
+
+## 3. Water zones
+
+| Zone | Distance | Water | Fish |
+|---|---|---|---|
+| **The surf** | 0-12 m | sandy bottom, breaking water | flounder, garfish (day), sea bass (rising tide) |
+| **Pier posts** | 12-26 m | weedy posts, shoals | mackerel (day), herring (dawn/dusk), sea bass |
+| **Open sea** | 26-40 m | deep, dark, the swell | cod (night, cold), conger eel (night), herring, mackerel |
+
+➡️ Same three-rod reach as the other places (bamboo 14, fiberglass 26, carbon 40 m).
+
+## 4. The new mechanic: the tide
+
+❓1. **What is new to do here?**
+➡️ **The tide.** A pure `core/tide.ts`: the sea level follows a smooth cycle of **12 game hours** (two highs
+per game day), offset by the in-game day so high water comes **~50 game minutes later each day**, as in
+life (so the player meets every tide at every hour over a week). Four named states, 3 h each:
+**rising → high → falling → low** (`tideAt(day, minute) -> { level 0..1, state }`).
+- **Rising tide:** "the fish come in with the tide": bite countdown x1.3 in the surf and at the posts;
+  sea bass appear in the surf.
+- **High tide:** the open sea's fish come closer: the posts band also rolls from the open-sea pool
+  (weight 0.5) and sizes skew up (x1.15).
+- **Falling tide:** normal.
+- **Low tide:** the surf is thin: surf bites x0.8, but the beach opens (rock pools; the bait spade digs
+  lugworms, §7) and flounder like it (x1.5).
+- The tide is shown three ways: the water line on the beach and the posts (art), the **tide board** marks,
+  and a small line in the HUD clock area or the forecast ("Tide: rising"). Pajkel explains it once on
+  arrival ("Tide's coming in. Fish ride it in like a bus.").
+- No fail state, no stranding: the tide only shifts odds and the look.
+
+❓2. **Does the fight change?** ➡️ No new fight rule. The swell is visual. (The legendary has its signature.)
+
+## 5. Fish (7 new + shared eel + 3 trophies + the legendary)
+
+| Species | Band | Time | Rarity | Pattern | Likes | Note / fact idea |
+|---|---|---|---|---|---|---|
+| Herring | posts, open sea | dawn, dusk | common | floater | overcast | "Gull Tax" fish; "Herring talk by farting. Scientists checked. Twice." |
+| Mackerel | posts, open sea | day | common | darting | sunny | stripes like tiger silk; fast, fights above its weight |
+| Flounder | surf | any | common | sinker | any (low tide x1.5) | both eyes on one side: "One eye moved house when it was young." |
+| Garfish | surf | day | uncommon | darting | sunny | "Its bones are green. Bright green. It's fine." |
+| Sea bass | surf, posts | dawn, dusk, day | uncommon | smooth | windy | likes rough water and the rising tide |
+| Cod | open sea | dusk, night | uncommon | sinker | rain, fog | cold water, big head |
+| Conger eel | open sea | night | rare (odd) | erratic | any | lives in the pier's wreck; "It has more teeth than opinions. Barely." |
+| Eel (shared) | open sea | night | as at the lake | | | the eel is born at sea; ties the places together |
+
+➡️ "Odd" for the conger (log tag, like the burbot and lamprey). Numbers (length, price, difficulty) are the
+builder's to tune against the existing sims (sea prices a step above the quarry's, as the quarry's sit above
+the river's).
+
+**Trophies (sea board):**
+- **The Harbourmaster**: a huge grey cod with a scarred lip; **night + fog + open sea + fish strip**.
+  Hint: "When the foghorn sounds, the Harbourmaster makes his rounds."
+- **Silver King**: a giant sea bass; **windy + rising tide + the surf + spinning lure**. Hint: "Something
+  silver rides the rising tide when the wind is up. It wants a lure, not a worm."
+- **Old Flat**: an enormous flounder (a halibut-sized one), **low tide + day + the surf + lugworm**. Hint:
+  "At low tide, something as big as a door lies in the sand."
+
+**Legendary: The Other Angler** (STORY's bonus beat): a deep-sea anglerfish with a small lantern. Bites
+**00:00-03:00, high tide, open sea ≥ 34 m, carbon rod**, 25 % per cast in the window. **Lantern window**
+(like the Pale One's eerie window and the Ironjaw's noon): far out a faint lantern light bobs under the
+water, the gulls are silent, the swell flattens a step, a low hollow tone. Line signature **"lantern"**:
+long calm spells where the line goes almost slack (the lantern dims), then a sudden hard pull with a short
+telegraph (the lantern flares 0.5 s before); no sideways cuts. Show-off: Alex holds it out at arm's length,
+its lantern glowing. Fact: *"It has fished longer than you've lived."* Bonus card from STORY on the first
+catch.
+
+## 6. Weather at the sea
+
+| Weather | Sea effect |
+|---|---|
+| Sunny | mackerel and garfish more, sparkle on the water |
+| Overcast | herring more |
+| Rain | cod more, swell a step higher |
+| Windy | whitecaps, big swell, sea bass more, Silver King's weather |
+| Fog | foghorn from the lighthouse every ~40 s, lighthouse beam visible by day, rare x2, the Harbourmaster's weather |
+
+## 7. Systems carried over
+
+- **Camp travels** (as at the river and quarry); the sea board holds the sea trophies.
+- **Shop per place:** basics everywhere; the sea sells **"Sea tackle"** and **sea salt** (the kitchen's
+  spice promised in GAME_DESIGN Ideas: a new spice, the sea's fish have it as their favourite).
+  - **Grip lead** (1200 after 1 sea bundle): in the open sea the bite countdown runs x1.3 (like the
+    quarry's deep sinker).
+  - **Bait spade** (1500 after 2 sea bundles): at **low tide** tap the wet sand to dig **3-5 lugworms**
+    (once per low tide; Bestia "helps" dig). Lugworm is a new bait: sea fish bite x1.4 on it, it is Old
+    Flat's bait, and it is only dug, never sold. Before the spade, Old Flat cannot be caught (the hint
+    says so softly: "...if only you had a spade").
+- **Kitchen:** sea salt (sea shop, cheap jar), recipes for the sea fish (smoked mackerel with sea salt,
+  grilled sea bass, etc.: 4-6 recipes, data like the existing ones).
+- **Quests / fish of the day** pick from the place she is at. The weekly quest gets a sea twin.
+- **Log page** "Sea pier" (data only).
+- **Glasshouse:** the HUD button works at the sea as everywhere.
+
+## 8. Story, checklist and the finale
+
+- **Unlock:** the Sea pier pin opens when the Quarry checklist is done (O7). The "Pajkel is checking the
+  tide tables." wall becomes the trip.
+- **Milestones** (like the quarry): S1 first arrival · S2 the second real day at the sea (fallback: the
+  third sea catch after S1) · S3 the third real day (fallback: third catch after S2) · S4 first sea bundle ·
+  S5 the finale (Sea checklist done, then the next dawn 05:00-07:00 at the sea; if she is not there at dawn,
+  it plays at the start of her next sea visit with a dawn tint) · E1 the next Pale One catch at Quiet Lake
+  after S5. Cap 2 per real day, strict order (S5 and E1 ignore the cap: they are the ending).
+- **S1** card + moment (dozens of corked empty bottles bobbing along the posts). **S2** the gull heist
+  (three gulls, Pajkel's chips) + both bubbles. **S3** sealed bottle addressed to her. **S4** card (the
+  lighthouse keeper) + bubble.
+- **S5 "In Waves"** (the finale): the sea goes flat (the swell stops, the gulls go silent, the Pale One's
+  green-still look), far out a **huge pale eye opens** on the water, looks at her for a long time (a slow
+  blink), one slow wave rolls in and leaves **something shining on the planks**; Pajkel's "...okay. I saw
+  that one."; the two cards; the **Pale Scale** pendant goes to the wardrobe (slice 48's wardrobe) and can be
+  worn by Alex (a small pale-blue scale on a cord, visible at her neck, glints now and then).
+- **E1**: the next Pale One catch at Quiet Lake shows "It came back." / "So did you."; the Pale One's fact
+  becomes *"Alex caught it twice. It remembers her."* (uses the player's name); next morning Pajkel's "Old
+  friend of yours?".
+- **After the story:** the **winking star** moment at Quiet Lake (21-04, tap = sparkle + 5-15 coins) and a
+  handful of post-story random bottles (STORY ❓8: 6-8 short warm notes in W.'s voice, now from the warm
+  place she moved to). Nothing ends: she keeps fishing. The Story tab's last line says so.
+- **Checklist "In Waves"** (STORY's four + two):
+  - Tide Table: 3 sea catches made at 3 different tide states. *"The sea keeps its own clock."*
+  - Gull Tax: 2 herring. *"Pay them, or they take the chips."*
+  - Lighthouse Oil: 2500 coins. *"Keep the light on. Someone's watching it."* (never counts for gear gates)
+  - Every Bottle Ends Here: one gold-star fish from each of the four places (lake, river, quarry, sea; hand-in
+    slots by place). *"Bring a little of everywhere."*
+  - Deep Water: cod + conger eel. *"The ones under the pier."*
+  - Rock Pools: tap 3 rock-pool finds at low tide (a small low-tide moment: a crab, a starfish, a shell;
+    tap = a few coins). *"Bestia found a crab. The crab found Bestia."* (Not "dig lugworms": the spade only
+    comes after 2 bundles.)
+- **Moments** (STORY §4): gull heist, seal (Bestia boofs), lighthouse skip (night), glowing wave (21-03),
+  a polite tentacle (03-05, uncanny, rare), plus the low-tide **rock pool** finds (crab, starfish, shell).
+
+## 9. Build order (slices 51a-51f)
+
+1. **51a Place + travel + art + tide**: `SEA_PIER` location data (zones, spots, companions, camp, stones),
+   pin opens when the Quarry checklist is done (`?travel=1` dev opens it too), sea background art (sky +
+   horizon, lighthouse with the night beam, swell bands, pier with posts, beach, promenade, tide board),
+   ambience (surf wash, gulls by day, a buoy bell now and then, the foghorn in fog), the pure tide
+   (`core/tide.ts`) with the moving water line and the "Tide: rising" line, placeholder pools from shared
+   species. Dev: `?place=sea-pier`, `?tide=rising|high|falling|low`.
+2. **51b Sea fish**: the 7 species (data, art, facts, Line tuning), per-band pools with the tide's effects,
+   weather likes, log page data, sea salt + sea recipes. Dev: `?log=sea`.
+3. **51c Story S1-S4 + checklist + moments**: chapters S1-S4 and their milestones, "In Waves", the sea
+   moments incl. rock pools, the Story tab and compass rows for the sea.
+4. **51d Trophies + sea board + the Other Angler** with its lantern window and "lantern" signature.
+5. **51e Sea tackle**: grip lead, bait spade + lugworms (dig at low tide, new bait).
+6. **51f The finale**: S5 "In Waves", the Pale Scale pendant in the wardrobe, E1 epilogue, winking star,
+   post-story bottles, the Story tab's ending line.
+
+**Done when (M5):** she can drive to the sea; the tide changes how and when she fishes; it has ~2 weeks of
+its own goals; the eye at dawn is the warmest moment in the game.

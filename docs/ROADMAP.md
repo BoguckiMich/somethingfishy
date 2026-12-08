@@ -26,6 +26,8 @@ This overrides the public-release framing below (2026-11-29). From now on:
 
 **2026-12-08 progress:** slices 45 fish log depth (bites-now dot, filters, mastery crowns), 46 weather dance, 47 glasshouse, 48 Christmas (advent, wardrobe, snow, birthdays Dec 30 / Jan 1, fireworks) and 49 maggots + live bait are merged and pushed. Next: slice 50 glasshouse upgrades and decorations, then the §0 list (sound pass, Line balance, M4.5 looks, M5 Sea Pier and the finale, "— P." bottles).
 
+**2026-12-08 (later):** the user picked the next batch: **M5 Sea Pier + finale** (design in [SEA_PIER.md](SEA_PIER.md), slices 51a-51f), **52 Line balance + sound pass**, **53 treasure chests in the catch bar**, **54 aimed casting with lake and river features**. "— P." bottles and M4.5 looks not picked this round.
+
 ---
 
 ## 1. Where we are (2026-11-29)
