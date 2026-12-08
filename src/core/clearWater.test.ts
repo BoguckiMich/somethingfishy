@@ -51,9 +51,9 @@ describe('aimCastX', () => {
   it('is open water at every distance across the whole aim range', () => {
     for (let m = 1; m <= OLD_QUARRY.maxDistanceM; m += 0.5) for (let x = aim.minX; x <= aim.maxX; x += 5) expect(onQuarryWater(x, distanceToY(m), 0), `${x},${m}`).toBe(true);
   });
-  it('only the quarry has it', () => {
-    expect(QUIET_LAKE.aim).toBeUndefined();
-    expect(RIVER_BEND.aim).toBeUndefined();
+  it('only the quarry has shadows (the lake and the river are aimed since slice 54, but see none)', () => {
+    expect(QUIET_LAKE.aim).toBeDefined();
+    expect(RIVER_BEND.aim).toBeDefined();
     expect(QUIET_LAKE.shadowBands).toBeUndefined();
     expect(RIVER_BEND.shadowBands).toBeUndefined();
   });
@@ -97,9 +97,11 @@ describe('the aimed cast', () => {
   });
 });
 
-describe('Quiet Lake and the River bend are unchanged by clear water', () => {
-  const play = (loc: typeof QUIET_LAKE, withX: boolean, seed: number) => {
-    const ctx = ctxFor(loc, seed, { sight: () => ({ id: 1, speciesId: 'perch', lengthCm: 20, spook: false }), flow: () => 1 });
+describe('Quiet Lake and the River bend play as before when the press is at the home column (slice 54 pin; slice 35c pinned "no aim" here)', () => {
+  /** The same cast on the same seed; `before` is the place as it was before slice 54 (no aim, no features). */
+  const play = (loc: typeof QUIET_LAKE, pressX: number | undefined, seed: number, before = false) => {
+    const place = before ? { ...loc, aim: undefined, features: undefined } : loc;
+    const ctx = ctxFor(place, seed, { sight: () => ({ id: 1, speciesId: 'perch', lengthCm: 20, spook: false }), flow: () => 1 });
     const out: unknown[] = [];
     let s: FishingState = INITIAL_STATE;
     const feed = (i: FishingInput) => {
@@ -107,7 +109,7 @@ describe('Quiet Lake and the River bend are unchanged by clear water', () => {
       s = r.state;
       out.push(s, r.events);
     };
-    feed({ type: 'press', ...(withX ? { x: 40 } : {}) });
+    feed({ type: 'press', ...(pressX !== undefined ? { x: pressX } : {}) });
     feed({ type: 'tick', dtMs: 700 });
     feed({ type: 'release' });
     feed({ type: 'landed' });
@@ -115,17 +117,24 @@ describe('Quiet Lake and the River bend are unchanged by clear water', () => {
     feed({ type: 'press' });
     return out;
   };
+  /** The states with the new `aimX` (the home column, 256) and the 'pressX' bookkeeping left out. */
+  const plain = (out: unknown[]): unknown => JSON.parse(JSON.stringify(out, (k, v) => (k === 'aimX' || k === 'pressX' ? undefined : v)));
+  const home = QUIET_LAKE.aim!.homeX;
   for (const loc of [QUIET_LAKE, RIVER_BEND]) {
-    it(`${loc.name}: a press position and a sight hook change nothing, and no state carries aimX or sight`, () => {
-      for (const seed of [1, 2, 3]) {
-        const a = play(loc, false, seed);
-        const b = play(loc, true, seed);
-        expect(b).toEqual(a);
-        const text = JSON.stringify(a);
-        expect(text).not.toContain('aimX');
-        expect(text).not.toContain('sight');
-        expect(text).not.toContain('shadow');
+    it(`${loc.name}: a press at the home column (or none) is exactly the old cast, and nothing carries sight or shadows`, () => {
+      for (const seed of [1, 2, 3, 4, 5]) {
+        const old = plain(play(loc, undefined, seed, true));
+        for (const x of [undefined, home, home - 9, home + 10]) {
+          const now = play(loc, x, seed);
+          expect(plain(now), `seed ${seed} x ${x}`).toEqual(old);
+          const text = JSON.stringify(now);
+          expect(text).not.toContain('sight');
+          expect(text).not.toContain('shadow');
+        }
       }
+    });
+    it(`${loc.name}: a press away from home now lands there (aimed)`, () => {
+      expect(JSON.stringify(play(loc, 40, 1))).toContain('"aimX":40');
     });
   }
 });

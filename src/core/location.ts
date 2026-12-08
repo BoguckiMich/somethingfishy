@@ -1,6 +1,7 @@
 import type { TimeOfDay } from './clock';
 import type { RiverCurrent } from './current';
 import type { AimRange } from './casting';
+import { poolWithFeature, type WaterFeature } from './features';
 import type { ShopStock } from './data/shopStock';
 
 /** The depth class of a zone that species and rare-fish rules are written against: a lake's shallow/deep, a river's riffle/seam count as shallow, its pool as deep. */
@@ -55,6 +56,8 @@ export interface FishPool {
   sizeSkew?: Readonly<Record<string, number>>;
   /** The band's own hours per species (see `Zone.times`). */
   times?: Readonly<Record<string, readonly TimeOfDay[]>>;
+  /** Species that may bite whatever their depth class (slice 54: inside a water feature the lake's tench may bite in the lily pads). */
+  extra?: readonly string[];
   /** The rare trophy fish and the legendary of this place (rules in core/rare.ts and core/legendary.ts). */
   specials: boolean;
 }
@@ -143,8 +146,10 @@ export interface Location {
   shop: ShopStock;
   /** Moving water (slice 25c): the bobber drifts to the eddy and the fights surge more. Absent = still water (Quiet Lake). */
   current?: RiverCurrent;
-  /** Clear water (slice 35c): the cast lands toward the x where the thumb pressed. Absent = the fixed line (Quiet Lake, the River bend). */
+  /** The cast lands toward the x where the thumb pressed (slice 35c at the quarry; slice 54 brought it to the lake and the river). Absent = the fixed line. */
   aim?: AimRange;
+  /** Water features (slice 54): what the water holds that fish like (lily pads, a log, a boulder...), checked where the bobber lands. Absent = open water only. */
+  features?: readonly WaterFeature[];
   /** Clear water (slice 35c): the band ids fish shadows cruise over by day (never the pit). Absent = no shadows. */
   shadowBands?: readonly string[];
 }
@@ -162,12 +167,15 @@ function poolOfZone(location: Location, zone: Zone): FishPool {
     : location.fishPool;
 }
 
-/** The fish pool for a cast landing at `distanceM`. */
-export const poolAt = (location: Location, distanceM: number): FishPool => poolOfZone(location, zoneAt(location, distanceM));
+/** The fish pool for a cast landing at `distanceM`; with the water feature the bobber landed in (slice 54), its weights on top. */
+export const poolAt = (location: Location, distanceM: number, feature?: WaterFeature): FishPool => {
+  const pool = poolOfZone(location, zoneAt(location, distanceM));
+  return feature ? poolWithFeature(pool, feature) : pool;
+};
 
 /** May this species (with this depth class) bite in a band whose depth class is `zone` and whose pool is `pool`? */
 export const biteableIn = (pool: FishPool, speciesId: string, speciesZone: ZoneId, zone: ZoneId): boolean =>
-  pool.species[speciesId] !== undefined && (pool.exact === true || speciesZone === zone);
+  pool.species[speciesId] !== undefined && (pool.exact === true || speciesZone === zone || pool.extra?.includes(speciesId) === true);
 
 /** Can this species bite anywhere a cast of `reachM` meters lands at the location (daily quests and the fish of the day only ask for what she can catch)? */
 export const canBiteWithin = (location: Location, species: { id: string; zone: ZoneId }, reachM: number): boolean =>
