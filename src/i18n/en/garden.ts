@@ -54,7 +54,7 @@ export const garden = {
   'garden.upCard.decor': 'Decorations',
   'garden.upCard.owned': 'Owned',
   'garden.upCard.buy': 'Buy: {price}',
-  'garden.upCard.needs': 'Needs the {name} first',
+  'garden.upCard.needs': 'Needs {name} first',
   'garden.upCard.close': 'Close',
   'garden.upCard.on': 'On',
   'garden.upCard.off': 'Off',
