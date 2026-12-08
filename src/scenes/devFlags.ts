@@ -15,6 +15,8 @@ import { WEATHER_IDS, type WeatherId } from '../core/data/weather';
 import { allButPetrol, withBundlesDone } from '../core/checklist/checklist';
 import type { GameClock } from '../core/clock';
 import { allCamp } from '../core/camp';
+import { DECORATIONS, GARDEN_UPGRADES } from '../core/data/gardenUpgrades';
+import { grantDecor, grantUpgrade } from '../core/gardenUpgrades';
 import { addGardenItem, buyBed, gardenOf, gardenStockOf, presetGarden, withGarden } from '../core/garden';
 import { EXTRA_BEDS, type BedKindId } from '../core/data/garden';
 import { allRecipes, allSpices, devDishes, gameMinute, startCooking } from '../core/cooking';
@@ -118,6 +120,8 @@ export interface DevFlags {
   readonly garden: 'ripe' | 'dry' | 'empty' | 'mixed' | null;
   /** `?bed=flybox,tank`: she owns those extra beds (slice 49; implies the glasshouse; `?garden=` presets them too). */
   readonly extraBeds: BedKindId[];
+  /** `?gupgrades=all` (slice 50): every glasshouse upgrade and decoration, or a list of their ids (`bigCan,soil,gnome`); implies the glasshouse. */
+  readonly gupgrades: 'all' | readonly string[] | null;
   readonly spicesAll: boolean;
   readonly cooking: 'grill' | 'smoker' | 'both' | null;
   readonly dishes: number | undefined;
@@ -231,7 +235,8 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
     campAll: get('camp') === 'all' || debug === 'bedrest',
     kitchen: get('kitchen') === '1',
     extraBeds: EXTRA_BEDS.map((k) => k.id).filter((id) => (get('bed') ?? '').split(',').includes(id)),
-    glasshouse: get('glasshouse') === '1' || (get('bed') ?? '') !== '' || ['ripe', 'dry', 'empty', 'mixed'].includes(get('garden') ?? '') || debug === 'glasshouse',
+    gupgrades: get('gupgrades') === 'all' ? 'all' : (get('gupgrades') ?? '') !== '' ? (get('gupgrades') ?? '').split(',') : null,
+    glasshouse: get('glasshouse') === '1' || (get('bed') ?? '') !== '' || (get('gupgrades') ?? '') !== '' || debug === 'gupgrades' || ['ripe', 'dry', 'empty', 'mixed'].includes(get('garden') ?? '') || debug === 'glasshouse',
     garden: (['ripe', 'dry', 'empty', 'mixed'] as const).find((g) => g === get('garden')) ?? null,
     spicesAll: get('spices') === 'all',
     cooking: cooking === 'grill' || cooking === 'smoker' || cooking === 'both' ? cooking : null,
@@ -370,6 +375,15 @@ export function devPlayerSteps(f: DevFlags, env: DevEnv): PlayerStep[] {
       const bought = buyBed({ ...q, coins: q.coins + 10_000 }, now, id);
       q = { ...bought.state, coins: q.coins };
     }
+    return q;
+  });
+  // Glasshouse upgrades and decorations (slice 50), after the garden preset so the extra plots are not wiped; no coins spent.
+  add(f.gupgrades, (p) => {
+    const now = gameMinute(env.clock);
+    const only = f.gupgrades === 'all' ? null : f.gupgrades;
+    let q = p;
+    for (const u of GARDEN_UPGRADES) if (!only || only.includes(u.id)) q = grantUpgrade(q, now, u.id);
+    for (const d of DECORATIONS) if (!only || only.includes(d.id)) q = grantDecor(q, d.id);
     return q;
   });
   add(f.spicesAll, (p) => allSpices(p));

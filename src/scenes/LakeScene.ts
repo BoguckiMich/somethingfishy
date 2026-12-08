@@ -2216,6 +2216,10 @@ export class LakeScene extends Phaser.Scene {
       this.openGlasshouse();
       return;
     }
+    if (dbg === 'gupgrades') {
+      this.openGlasshouse(true);
+      return;
+    }
     if (dbg === 'map') {
       this.openMap();
       return;
@@ -2805,7 +2809,7 @@ export class LakeScene extends Phaser.Scene {
   }
 
   /** Opens the glasshouse over the lake. The lake keeps running underneath (the game clock too: the crops grow); its input waits behind `this.panel`. */
-  private openGlasshouse(): void {
+  private openGlasshouse(upgrades = false): void {
     if (!this.glasshouseAllowed()) return;
     this.swallowUp = false;
     const link: GlasshouseLink = {
@@ -2816,6 +2820,7 @@ export class LakeScene extends Phaser.Scene {
       onClose: () => {
         this.panel = null;
       },
+      openUpgrades: upgrades,
     };
     this.panel = { close: () => this.scene.stop(GLASSHOUSE_SCENE), refresh: () => undefined };
     this.scene.launch(GLASSHOUSE_SCENE, link);

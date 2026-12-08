@@ -2,14 +2,17 @@ import Phaser from 'phaser';
 import { GH_TEX, createGlasshouseTextures, ensureBackdrop } from '../art/glasshouseTextures';
 import { GLASS_BOX } from '../art/glasshouseArt';
 import { TANK_GLASS, TANK_STONE, TANK_WATER_FULL, TANK_WATER_LOW } from '../art/baitFarmArt';
-import { BACK_BOX, BAY_BOX, CHIP_BOXES, INFO_BOX, PLANT_FEET, TOOL_ORDER, chipItems, glasshouseSlots, slotAt, toolAt, toolRect, type BedSlot } from '../art/glasshouseLayout';
+import { BACK_BOX, BAY_BOX, CHIP_BOXES, INFO_BOX, PLANT_FEET, TOOL_ORDER, UPGRADE_BOX, chipItems, glasshouseSlots, slotAt, toolAt, toolRect, type BedSlot } from '../art/glasshouseLayout';
+import { DECOR_SPOTS, FAIRY_BULBS, SPOT_DECOR, SPRINKLER_NOZZLE, SPRINKLER_SIZE, SPRINKLER_SPOTS } from '../art/glasshouseDecorArt';
 import { lerpColor, dayLook } from '../art/dayCycle';
 import { PAL } from '../art/palette';
 import { sound } from '../audio/sound';
 import { bedKindById, type BedKindId, type GardenItemId, type GardenTool } from '../core/data/garden';
+import type { DecorId, GardenUpgradeId } from '../core/data/gardenUpgrades';
 import {
   bedNeed,
   bedProgress,
+  gardenMods,
   buyBed,
   gardenOf,
   gardenStockOf,
@@ -27,6 +30,7 @@ import {
   type GardenError,
   type Harvest,
 } from '../core/garden';
+import { bestiaNaps, buyDecor, buyUpgrade, decorOn, hasUpgrade, setDecor } from '../core/gardenUpgrades';
 import type { PlayerState } from '../core/inventory';
 import { isSeen, markSeen } from '../core/tips';
 import { FONT, FS, textPad } from '../font';
@@ -34,6 +38,7 @@ import { tr } from '../i18n';
 import { applyCameraZoom, renderScale } from '../renderScale';
 import type { PanelHandle } from '../ui/panel';
 import { openTankPicker } from '../ui/tankPicker';
+import { openUpgradesCard } from '../ui/upgradesCard';
 import { drawFrame } from './frameDraw';
 
 /** The scene key; LakeScene starts it over itself with a `GlasshouseLink`. */
@@ -48,6 +53,8 @@ export interface GlasshouseLink {
   minute(): number;
   /** Called once when the scene has shut down (the lake clears its panel handle). */
   onClose(): void;
+  /** `?debug=gupgrades` (dev): open the upgrades card at once. */
+  openUpgrades?: boolean;
 }
 
 const TEXT = '#fff6e4';
@@ -60,6 +67,10 @@ const rnd = Math.random;
 const FLIES = 5;
 const FRY = 6;
 const BUBBLES = 5;
+/** The sprinkler's mist: how long a run lasts, how often it runs and how many drops fall from each head. */
+const MIST_MS = 3600;
+const MIST_EVERY_MS = 30_000;
+const MIST_DROPS = 30;
 
 /** The picture a bed shows (the wide boxes: the soil and how many worms or maggots), as a texture key and a short key to tell changes. */
 function lookOf(bed: Bed): { tex: string; key: string } {
@@ -135,7 +146,19 @@ export class GlasshouseScene extends Phaser.Scene {
   private stars: { x: number; y: number }[] = [];
   private buy: { kind: BedKindId; leftMs: number } | null = null;
   private picker: PanelHandle | null = null;
+  private upCard: PanelHandle | null = null;
+  /** Pajkel's line for the first upgrade bought, said once the card is closed (the card hides the info line). */
+  private afterCard: { text: string; pajkel: boolean } | null = null;
   private ambientMs = 6000;
+  /** The pictures that are not beds (the backdrop, the decorations, the sprinkler heads): always tinted with the evening light. */
+  private fixed: Phaser.GameObjects.Image[] = [];
+  private decorImgs = new Map<DecorId, Phaser.GameObjects.Image>();
+  private fairy!: Phaser.GameObjects.Image;
+  private glow!: Phaser.GameObjects.Graphics;
+  private mist!: Phaser.GameObjects.Graphics;
+  private heads: Phaser.GameObjects.Image[] = [];
+  private mistLeftMs = 0;
+  private mistInMs = 1200;
 
   constructor() {
     super(GLASSHOUSE_SCENE);
@@ -157,6 +180,13 @@ export class GlasshouseScene extends Phaser.Scene {
     this.bay = 0;
     this.buy = null;
     this.picker = null;
+    this.upCard = null;
+    this.afterCard = null;
+    this.decorImgs = new Map();
+    this.heads = [];
+    this.fixed = [];
+    this.mistLeftMs = 0;
+    this.mistInMs = 1200;
     this.ambientMs = 6000;
   }
 
@@ -174,6 +204,7 @@ export class GlasshouseScene extends Phaser.Scene {
     this.overlay = this.add.graphics().setDepth(DEPTH.fx);
     this.ui = this.add.graphics().setDepth(DEPTH.ui);
     this.build();
+    this.buildDecor();
 
     // The tool bar: an icon on each button (the stock count or the beds waiting sit in its corner).
     TOOL_ORDER.forEach((tool, i) => {
@@ -183,6 +214,7 @@ export class GlasshouseScene extends Phaser.Scene {
     });
     // The back button and the stock chips (the garden items the beds on this bay use: up to three).
     this.label(BACK_BOX.x + BACK_BOX.w / 2, BACK_BOX.y + BACK_BOX.h / 2 - 2, tr('garden.back'), 0.5, 0.5, FS.body);
+    this.add.image(UPGRADE_BOX.x + UPGRADE_BOX.w / 2, UPGRADE_BOX.y + UPGRADE_BOX.h / 2 - 2, GH_TEX.upgrade).setScale(2).setDepth(DEPTH.text);
     CHIP_BOXES.forEach((b) => {
       this.chipIcons.push(this.add.image(b.x + 6, b.y + b.h / 2, GH_TEX.tool('seeds')).setOrigin(0, 0.5).setScale(2).setDepth(DEPTH.text));
       this.chipTexts.push(this.label(b.x + b.w - 8, b.y + b.h / 2 - 1, '', 1, 0.5, FS.body));
@@ -194,6 +226,7 @@ export class GlasshouseScene extends Phaser.Scene {
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.tap(pointer.worldX, pointer.worldY));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.picker?.close();
+      this.upCard?.close();
       this.link.onClose();
     });
 
@@ -204,6 +237,135 @@ export class GlasshouseScene extends Phaser.Scene {
     }
     sound.play('tap');
     this.refresh(0, 0);
+    if (this.link.openUpgrades) this.openUpgrades();
+  }
+
+  /** The decorations, the fairy lights and the sprinkler heads: made once, shown or hidden by what she owns and has switched on (see `refreshDecor`). */
+  private buildDecor(): void {
+    const d = DEPTH.back + 0.7;
+    for (const id of SPOT_DECOR) {
+      const spot = DECOR_SPOTS[id];
+      const im = this.add.image(spot.x, spot.y, GH_TEX.decor(id)).setOrigin(0.5, 1).setDepth(d).setVisible(false);
+      this.decorImgs.set(id, im);
+      this.fixed.push(im);
+      this.tinted.push(im);
+    }
+    this.fairy = this.add.image(0, 0, GH_TEX.fairy).setOrigin(0, 0).setDepth(d + 0.1).setVisible(false);
+    this.fixed.push(this.fairy);
+    this.tinted.push(this.fairy);
+    this.glow = this.add.graphics().setDepth(d + 0.2).setBlendMode(Phaser.BlendModes.ADD);
+    this.mist = this.add.graphics().setDepth(DEPTH.fx - 1);
+    for (const spot of SPRINKLER_SPOTS) {
+      const head = this.add.image(spot.x - SPRINKLER_SIZE.w / 2, spot.y, GH_TEX.sprinkler).setOrigin(0, 0).setDepth(d + 0.1).setVisible(false);
+      this.heads.push(head);
+      this.fixed.push(head);
+      this.tinted.push(head);
+    }
+  }
+
+  /** Shows what she owns: each decoration that is switched on, Bestia on her cushion at some hours, the sprinkler heads. */
+  private refreshDecor(p: PlayerState, now: number): void {
+    for (const [id, im] of this.decorImgs) {
+      const on = decorOn(p, id);
+      im.setVisible(on);
+      if (id === 'cushion' && on) {
+        const dog = bestiaNaps(now);
+        im.setTexture(dog ? GH_TEX.cushionDog : GH_TEX.decor('cushion'));
+      }
+    }
+    this.fairy.setVisible(decorOn(p, 'fairyLights'));
+    const sprinkler = hasUpgrade(p, 'sprinkler');
+    for (const h of this.heads) h.setVisible(sprinkler);
+  }
+
+  /** Warm bulbs that glow and twinkle once the sky is dark. */
+  private drawGlow(look: ReturnType<typeof dayLook>, time: number, on: boolean): void {
+    const g = this.glow;
+    g.clear();
+    const night = Math.max(look.starAlpha, look.moonAlpha * 0.6);
+    if (!on || night < 0.05) return;
+    FAIRY_BULBS.forEach((b, i) => {
+      const tw = 0.8 + 0.2 * Math.sin(time / 420 + i * 1.7);
+      g.fillStyle(b.color, 0.16 * night * tw).fillCircle(b.x, b.y + 2, 12);
+      g.fillStyle(b.color, 0.3 * night * tw).fillCircle(b.x, b.y + 2, 6);
+      g.fillStyle(0xffffff, 0.55 * night * tw).fillRect(b.x - 1, b.y + 1, 3, 3);
+    });
+  }
+
+  /** The sprinkler's mist: a fan of fine drops from each head's nozzle, now and then, with the sound of water. */
+  private drawMist(delta: number, running: boolean): void {
+    const g = this.mist;
+    g.clear();
+    if (!running) {
+      this.mistLeftMs = 0;
+      return;
+    }
+    if (this.mistLeftMs <= 0) {
+      this.mistInMs -= delta;
+      if (this.mistInMs > 0) return;
+      this.mistLeftMs = MIST_MS;
+      this.mistInMs = MIST_EVERY_MS;
+      sound.play('water');
+    }
+    this.mistLeftMs = Math.max(0, this.mistLeftMs - delta);
+    const run = 1 - this.mistLeftMs / MIST_MS;
+    const env = Math.min(1, run * 6, (1 - run) * 4);
+    for (const spot of SPRINKLER_SPOTS) {
+      const nx = spot.x - SPRINKLER_SIZE.w / 2 + SPRINKLER_NOZZLE.x;
+      const ny = spot.y + SPRINKLER_NOZZLE.y;
+      for (let k = 0; k < MIST_DROPS; k++) {
+        const t = (run * 3.2 + k / MIST_DROPS) % 1;
+        const side = (k % 9) / 4 - 1; // -1..1 across the fan
+        const x = nx + side * (4 + t * 46) + Math.sin(k * 12.9) * 3;
+        const y = ny + t * t * 96 + t * 20;
+        g.fillStyle(k % 3 === 0 ? PAL.white : k % 3 === 1 ? PAL.shallow1 : PAL.shallow3, 0.95 * env * (1 - t * 0.5)).fillRect(Math.round(x), Math.round(y), 2, k % 2 ? 4 : 3);
+      }
+      g.fillStyle(PAL.shallow2, 0.16 * env).fillEllipse(nx, ny + 46, 34, 74);
+    }
+  }
+
+  // ---- The upgrades card ---------------------------------------------------------------------------
+
+  private openUpgrades(): void {
+    if (this.upCard || this.picker) return;
+    sound.play('tap');
+    this.upCard = openUpgradesCard(
+      {
+        player: () => this.link.get(),
+        buyUpgrade: (id) => this.buyUp(id),
+        buyDecor: (id) => this.buyDec(id),
+        setDecor: (id, on) => {
+          this.link.set(setDecor(this.link.get(), id, on));
+          sound.play('tap');
+        },
+      },
+      () => {
+        this.upCard = null;
+        if (this.afterCard) this.say(this.afterCard.text, this.afterCard.pajkel);
+        this.afterCard = null;
+      },
+    );
+  }
+
+  private buyUp(id: GardenUpgradeId): boolean {
+    const p = this.link.get();
+    const r = buyUpgrade(p, this.link.now(), id);
+    if (!r.ok) return false;
+    const first = !isSeen(p.seen, 'gardenUpgrade');
+    this.link.set(first ? { ...r.state, seen: markSeen(r.state.seen, 'gardenUpgrade') } : r.state);
+    sound.play('coin');
+    this.build();
+    this.afterCard = first ? { text: tr('garden.firstUpgrade'), pajkel: true } : { text: tr('garden.upBought', { name: tr(`garden.up.${id}.name` as 'garden.up.soil.name') }), pajkel: false };
+    return true;
+  }
+
+  private buyDec(id: DecorId): boolean {
+    const r = buyDecor(this.link.get(), id);
+    if (!r.ok) return false;
+    this.link.set(r.state);
+    sound.play('coin');
+    this.afterCard = { text: tr('garden.decorBought', { name: tr(`garden.decor.${id}.name` as 'garden.decor.gnome.name') }), pajkel: false };
+    return true;
   }
 
   /** (Re)builds the beds, the places for sale and the pictures for them: at the start, and after she buys a bed. */
@@ -212,7 +374,7 @@ export class GlasshouseScene extends Phaser.Scene {
     this.built = [];
     this.views = [];
     this.sales = [];
-    this.tinted = this.tinted.filter((im) => im === this.back);
+    this.tinted = [this.back, ...this.fixed];
     const g = gardenOf(this.link.get(), this.link.now());
     this.slots = glasshouseSlots(g.beds.map((b) => b.kind), unownedExtraBeds(g));
     this.bays = Math.max(...this.slots.map((s) => s.bay)) + 1;
@@ -319,6 +481,10 @@ export class GlasshouseScene extends Phaser.Scene {
     if (x >= BACK_BOX.x && x < BACK_BOX.x + BACK_BOX.w && y >= BACK_BOX.y && y < BACK_BOX.y + BACK_BOX.h) {
       sound.play('tap');
       this.scene.stop();
+      return;
+    }
+    if (x >= UPGRADE_BOX.x && x < UPGRADE_BOX.x + UPGRADE_BOX.w && y >= UPGRADE_BOX.y && y < UPGRADE_BOX.y + UPGRADE_BOX.h) {
+      this.openUpgrades();
       return;
     }
     if (this.bays > 1 && x >= BAY_BOX.x && x < BAY_BOX.x + BAY_BOX.w && y >= BAY_BOX.y && y < BAY_BOX.y + BAY_BOX.h) {
@@ -504,6 +670,9 @@ export class GlasshouseScene extends Phaser.Scene {
       for (const im of this.tinted) im.setTint(tint);
     }
     this.back.setTexture(GH_TEX.back(this.bayKinds(this.bay)));
+    this.refreshDecor(p, now);
+    this.drawGlow(look, time, decorOn(p, 'fairyLights'));
+    this.drawMist(delta, hasUpgrade(p, 'sprinkler') && !this.upCard);
     // The bed pictures.
     g.beds.forEach((bed, i) => {
       const v = this.views[i];
@@ -617,7 +786,7 @@ export class GlasshouseScene extends Phaser.Scene {
       const y = rect.y + rect.h - 8;
       o.fillStyle(PAL.outline, 1).fillRect(x - 1, y - 1, w + 2, 5);
       o.fillStyle(PAL.woodDeep, 1).fillRect(x, y, w, 3);
-      o.fillStyle(bed.watered ? PAL.leafLight : PAL.shallow2, 1).fillRect(x, y, Math.round(w * bedProgress(bed)), 3);
+      o.fillStyle(bed.watered ? PAL.leafLight : PAL.shallow2, 1).fillRect(x, y, Math.round(w * bedProgress(bed, gardenMods(this.link.get()).speed)), 3);
     });
     for (const sv of this.sales) {
       const slot = this.slots[sv.slot];
@@ -650,6 +819,7 @@ export class GlasshouseScene extends Phaser.Scene {
       this.toolBadges[i].setText(badge > 0 ? String(badge) : '');
     });
     drawFrame(u, BACK_BOX.x, BACK_BOX.y + 4, BACK_BOX.w, BACK_BOX.h - 8, 'buttonWood');
+    drawFrame(u, UPGRADE_BOX.x, UPGRADE_BOX.y + 4, UPGRADE_BOX.w, UPGRADE_BOX.h - 8, 'buttonWood');
     // The stock chips of this bay.
     const items = chipItems(this.bayKinds(this.bay));
     CHIP_BOXES.forEach((b, i) => {
