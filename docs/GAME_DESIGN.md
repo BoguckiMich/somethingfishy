@@ -1230,6 +1230,26 @@ Decided with the user 2026-12-07, details by the main session.
 - **Birthdays** Alex Dec 30, Pajkel Jan 1: the first open that day, the other one and Bestia bring a cake; tap to blow out the candles, confetti, party hats for everybody, Bestia gets a slice. Once per date per year; it waits for an idle moment (never interrupts a fight). The birthday person keeps a party hat in the wardrobe.
 - Strings are in `src/i18n` (English and a Polish draft).
 
+### Slice 50: glasshouse upgrades
+
+Agreed with the user 2026-12-07 ("more plots, a watering-can upgrade then a sprinkler, better soil for faster growth, and decorations"), details by the main session.
+
+A small gold arrow button ("Upgrades", 46 x 44) at the right end of the glasshouse's top bar opens a DOM card: coins at the top, the five upgrades (icon, name, effect, a Buy button with the price, or "Owned"; a locked one is greyed with "Needs the X first"), then the six decorations (Buy, then an On / Off toggle). Buying is one tap, no confirm (the price is on the button). Everything is saved in the player (`gardenUpgrades`, `gardenDecor`, optional keys; older saves read as none). Rules in `src/core/gardenUpgrades.ts`, growth effects in `src/core/garden.ts` (`gardenMods`), data in `src/core/data/gardenUpgrades.ts`.
+
+| Upgrade | Price | Needs | Effect |
+|---|---|---|---|
+| Corn plot 5 | 600 | | One more corn plot (a real corn bed, bare) |
+| Corn plot 6 | 900 | plot 5 | And one more |
+| Big watering can | 500 | | A watering also covers the NEXT stage (3 stages of a crop need 2 waterings, not 3); the time left over in a finished stage carries on into the wet one |
+| Sprinkler | 2,000 | big can | Waters every sown bed by itself, at once and every stage; no more thirsty beds (the Water tool says "No bed needs water"); a crop is sown and left to grow. Two brass heads on the glass frame, a mist of drops falls from them for about 3.6 s every 30 s with the sound of water |
+| Better soil | 1,200 | | Every stage takes 0.75 of its game minutes (a corn crop 18 h instead of 24 h; with the sprinkler too, a sown plot is ripe 18 game hours later with no tending) |
+
+- The new plots go after the five starter beds, so bay 1 stays as it was and the plots share the next bay with the fly box and the tank (bays are laid out as before, a third bay when the floor is full).
+- An upgrade never reaches back in time: the garden is brought up to the purchase minute first, then the new speed or sprinkler counts from there.
+- **Decorations** (cosmetic, switch on and off once bought, they start on): gnome 100, cat-shaped watering can 150 (on the sill), Bestia's cushion 200 (floor in front of the bench; she lies curled on it at some hours, about two blocks of 90 game minutes in five, pure art, no AI), little radio 250 (on the sill), fairy lights 300 (three swags across the glass under the buttons; the bulbs glow and twinkle once it is dark), rocking chair 500 (left corner, in front of the bench). They stand on the bench top or the floor strip above the first bed row (feet at y <= 262, beds start at 270) and never cover a bed, a tool or a button (a test checks the boxes).
+- Pajkel, once, after the first upgrade is bought and the card is closed: "Now it's a proper garden. Bestia wants a cushion." Later buys show a plain "X is yours." line. Sounds reuse `coin`, `tap`, `water`.
+- Numbers are tuning knobs in `src/core/data/gardenUpgrades.ts` (prices, `SOIL_STAGE_MULT`).
+
 ## 5. Retention: daily & weekly content (future)
 
 Goal: a gentle reason to open the game every day. It should feel cozy and never punishing.
