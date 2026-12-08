@@ -246,6 +246,52 @@ export function stripSprite(): Sprite {
   );
 }
 
+/** Live bait (slice 49): a little silver fish, bright belly and a pale tail, eye to the left. */
+export function liveBaitSprite(): Sprite {
+  return fromGrid(
+    `
+    ..............
+    ..............
+    ......dd......
+    ....ddSSdd..rr
+    ..ddSSSSSSddrr
+    .dSSeSSSSSSSdr
+    .dwwwwwwwwwwdr
+    ..ddwwwwwwddrr
+    ....ddddddd.rr
+    ..............
+    ..............
+    ..............
+    ..............
+    ..............
+    `,
+    { S: PAL.stoneLight, d: PAL.stone, w: PAL.white, e: PAL.outline, r: PAL.whiteShade },
+  );
+}
+
+/** A tin of fish food (slice 49): a red lid, a cream label with a blue fish, a few flakes spilled in front. */
+export function fishFoodIconSprite(): Sprite {
+  return fromGrid(
+    `
+    ..............
+    ...RRRRRRRR...
+    ..RRrrrrrrRR..
+    ..dddddddddd..
+    ..cccccccccc..
+    ..ccbbbbcccc..
+    ..cbbbbbbbcc..
+    ..ccbbbbcccc..
+    ..cccccccccc..
+    ..dddddddddd..
+    ...dddddddd...
+    .oO.Ro.gO.oR..
+    ..............
+    ..............
+    `,
+    { R: PAL.red, r: PAL.redLight, d: PAL.redDark, c: PAL.cream, b: PAL.shallow1, o: PAL.gold, O: PAL.redLight, g: PAL.leafLight },
+  );
+}
+
 /** A glowing green-yellow ball with a few light pixels around it. */
 export function glowSprite(): Sprite {
   const p = painter();
@@ -963,6 +1009,7 @@ const BUILDERS: Record<string, () => Sprite> = {
   corn: cornSprite,
   maggots: maggotsSprite,
   strip: stripSprite,
+  live: liveBaitSprite,
   glow: glowSprite,
   // The night kit (slice 16), id as in core/data/nightKit.ts.
   lantern: lanternIconSprite,
@@ -983,6 +1030,7 @@ const BUILDERS: Record<string, () => Sprite> = {
   glasshouse: glasshouseIconSprite,
   seeds: seedsIconSprite,
   fertiliser: fertiliserIconSprite,
+  fishfood: fishFoodIconSprite,
   compost: compostIconSprite,
   // The spice jars (slice 40), ids as in core/data/kitchen.ts.
   ...Object.fromEntries(Object.entries(SPICE_ICON_COLOURS).map(([id, c]) => [id, () => spiceJarSprite(c[0], c[1], c[2])])),
