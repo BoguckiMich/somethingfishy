@@ -15,6 +15,7 @@ import {
   type GardenItemId,
   type GardenTool,
 } from './data/garden';
+import { SOIL_STAGE_MULT, type GardenUpgradeId } from './data/gardenUpgrades';
 import { addBait, type Outcome, type PlayerState } from './inventory';
 import { randInt, type Rng } from './random';
 
@@ -37,6 +38,8 @@ export interface Bed {
   watered: boolean;
   /** Fertilised this crop. */
   fed: boolean;
+  /** Watered with the big can (slice 50): the watering also covers the next stage. Absent otherwise. */
+  soak?: boolean;
   /** The tank's fish (species ids, `TANK_START_FISH` of them); they stay for good. Absent on every other bed. */
   fish?: string[];
 }
@@ -69,6 +72,20 @@ const restartBed = (bed: Bed): Bed => {
 
 const kindOf = (bed: Bed): BedKind => bedKindById(bed.kind) ?? BED_KINDS[0];
 
+/** What the upgrades change about growing (slice 50): the share of a stage's minutes it takes, the sprinkler, the big can. */
+export interface GardenMods {
+  speed: number;
+  auto: boolean;
+  bigCan: boolean;
+}
+export const NO_MODS: GardenMods = { speed: 1, auto: false, bigCan: false };
+
+export const upgradesOf = (p: PlayerState): readonly GardenUpgradeId[] => p.gardenUpgrades ?? [];
+export function gardenMods(p: PlayerState): GardenMods {
+  const has = (id: GardenUpgradeId) => upgradesOf(p).includes(id);
+  return { speed: has('soil') ? SOIL_STAGE_MULT : 1, auto: has('sprinkler'), bigCan: has('bigCan') };
+}
+
 export const newGarden = (now: number): GardenState => ({ at: Math.max(0, now), beds: STARTER_BEDS.map(freshBed) });
 
 // ---- Bed rules ------------------------------------------------------------------------------------
@@ -90,45 +107,58 @@ export function bedNeed(bed: Bed): GardenTool | null {
   return bed.watered ? null : 'can';
 }
 
-/** How far the crop is, 0..1 over all its growing stages (0 before the prep is done, 1 when ripe). */
-export function bedProgress(bed: Bed): number {
+/** How far the crop is, 0..1 over all its growing stages (0 before the prep is done, 1 when ripe). `speed` is the soil's share of a stage's minutes. */
+export function bedProgress(bed: Bed, speed = 1): number {
   const kind = kindOf(bed);
   if (!prepDone(bed)) return 0;
-  const total = kind.stages.reduce((s, st) => s + st.minutes, 0);
-  const done = kind.stages.slice(0, Math.min(bed.stage, kind.stages.length)).reduce((s, st) => s + st.minutes, 0) + (isRipe(bed) ? 0 : bed.progress);
+  const total = kind.stages.reduce((s, st) => s + st.minutes * speed, 0);
+  const done = kind.stages.slice(0, Math.min(bed.stage, kind.stages.length)).reduce((s, st) => s + st.minutes * speed, 0) + (isRipe(bed) ? 0 : bed.progress);
   return Math.min(1, done / total);
 }
 
 /** Game minutes of growing a bed still needs (it only counts while watered; a dry bed also waits for its watering). */
-export function bedMinutesLeft(bed: Bed): number {
+export function bedMinutesLeft(bed: Bed, speed = 1): number {
   const kind = kindOf(bed);
-  if (!prepDone(bed)) return kind.stages.reduce((s, st) => s + st.minutes, 0);
+  if (!prepDone(bed)) return kind.stages.reduce((s, st) => s + st.minutes * speed, 0);
   if (isRipe(bed)) return 0;
-  return kind.stages.slice(bed.stage).reduce((s, st) => s + st.minutes, 0) - bed.progress;
+  return kind.stages.slice(bed.stage).reduce((s, st) => s + st.minutes * speed, 0) - bed.progress;
 }
 
-function growBed(bed: Bed, dt: number): Bed {
+/**
+ * Grows one bed by `dt` game minutes. A watered bed grows; a finished stage is dry again and needs its next watering, and the time left over is
+ * not kept. Unless the next stage is already wet (the big can's soak, or the sprinkler): then the leftover carries on into it. The sprinkler also
+ * waters a dry bed at once.
+ */
+function growBed(bed: Bed, dt: number, m: GardenMods): Bed {
   const kind = kindOf(bed);
-  if (dt <= 0 || !prepDone(bed) || isRipe(bed) || !bed.watered) return bed;
-  const progress = bed.progress + dt;
-  const need = kind.stages[bed.stage].minutes;
-  // A finished stage is dry again (it needs its next watering); the time left over is not kept.
-  if (progress >= need) return { ...bed, stage: bed.stage + 1, progress: 0, watered: false };
-  return { ...bed, progress };
+  let b = bed;
+  if (m.auto && prepDone(b) && !isRipe(b) && !b.watered) b = { ...b, watered: true };
+  let left = dt;
+  while (left > 0 && prepDone(b) && !isRipe(b) && b.watered) {
+    const room = kind.stages[b.stage].minutes * m.speed - b.progress;
+    if (left < room) return { ...b, progress: b.progress + left };
+    left -= room;
+    const { soak, ...rest } = b;
+    const stage = b.stage + 1;
+    b = { ...rest, stage, progress: 0, watered: stage < kind.stages.length && (soak === true || m.auto) };
+  }
+  return b;
 }
 
 /** Brings the garden up to the game minute `now`. A clock that went back (a dev flag) only moves the stamp. */
-export function advanceGarden(g: GardenState, now: number): GardenState {
-  if (now === g.at) return g;
+export function advanceGarden(g: GardenState, now: number, m: GardenMods = NO_MODS): GardenState {
+  if (now === g.at && !m.auto) return g;
   if (now < g.at) return { ...g, at: now };
   const dt = now - g.at;
-  return { at: now, beds: g.beds.map((b) => growBed(b, dt)) };
+  const beds = g.beds.map((b) => growBed(b, dt, m));
+  if (dt === 0 && beds.every((b, i) => b === g.beds[i])) return g;
+  return { at: now, beds };
 }
 
 // ---- The player's garden ---------------------------------------------------------------------------
 
 /** The garden brought up to date (the player's own, or a fresh one before the first visit). Does not store anything. */
-export const gardenOf = (p: PlayerState, now: number): GardenState => advanceGarden(p.garden ?? newGarden(now), now);
+export const gardenOf = (p: PlayerState, now: number): GardenState => advanceGarden(p.garden ?? newGarden(now), now, gardenMods(p));
 
 export const withGarden = (p: PlayerState, g: GardenState): PlayerState => ({ ...p, garden: g });
 
@@ -196,7 +226,8 @@ export function tendBed(p: PlayerState, now: number, index: number, tool: Garden
       const n = bed.fed && kind.fertiliser ? Math.round(base * kind.fertiliser.yieldMult) : base;
       return { ok: true, state: put(restartBed(bed), addBait(p, kind.yield.bait, n)), harvest: { index, bait: kind.yield.bait, n } };
     }
-    if (tool === 'can') return { ok: true, state: put({ ...bed, watered: true }) };
+    // The big can's watering also covers the next stage (nothing to carry over after the last one).
+    if (tool === 'can') return { ok: true, state: put({ ...bed, watered: true, ...(gardenMods(p).bigCan && bed.stage < kind.stages.length - 1 ? { soak: true } : {}) }) };
     const step = kind.prep[bed.prep];
     let from = p;
     if (step.use) {
@@ -396,6 +427,7 @@ function normalizeBed(v: unknown): Bed | null {
   const watered = !ripe && prep >= kind.prep.length && v.watered === true;
   const progress = watered ? num(v.progress, 0, kind.stages[stage].minutes - 0.001, 0) : 0;
   const bed: Bed = { kind: kind.id, prep, stage, progress, watered, fed: prep >= kind.prep.length && !!kind.fertiliser && v.fed === true };
+  if (watered && v.soak === true && stage < kind.stages.length - 1) bed.soak = true;
   // The tank's fish: known small species only; a tank past its fish step without them starts over.
   const fishStep = kind.prep.findIndex((st) => st.tool === 'fish');
   if (fishStep < 0) return bed;

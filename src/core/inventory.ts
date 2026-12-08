@@ -36,6 +36,7 @@ import type { DanceItemId } from './data/dance';
 import type { WeatherSpell } from './weatherSpell';
 import type { GardenState } from './garden';
 import type { GardenItemId } from './data/garden';
+import type { DecorId, GardenUpgradeId } from './data/gardenUpgrades';
 
 /**
  * The player's belongings: coins, worms, the bag and the equipped rod. A plain serialisable
@@ -164,6 +165,9 @@ export interface PlayerState {
   /** The glasshouse (slice 47): the beds and what grows in them, and the seeds, fertiliser and compost (the fish scraps of Pajkel's dishes) she has. Read with gardenOf() / gardenStockOf() (core/garden.ts). */
   garden?: GardenState;
   gardenStock?: Partial<Record<GardenItemId, number>>;
+  /** Glasshouse upgrades she owns (slice 50: two plots, the big can, the sprinkler, better soil) and the decorations she owns and has switched on. Read with core/gardenUpgrades.ts. */
+  gardenUpgrades?: GardenUpgradeId[];
+  gardenDecor?: { owned: DecorId[]; on: DecorId[] };
   /** Christmas (slice 48): the cosmetics owned and worn, the advent doors opened per year, the birthday surprises and fireworks seen. Read with christmasOf() (core/christmas/state.ts). */
   xmas?: ChristmasState;
 }
