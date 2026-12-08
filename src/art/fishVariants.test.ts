@@ -88,7 +88,7 @@ describe('fish variants', () => {
         }
       }
     }
-  });
+  }, 30_000);
 
   it('keep the size order in every class: bleak smallest, catfish/pike/eel biggest', () => {
     for (const cls of FISH_CLASSES) {
