@@ -9,6 +9,7 @@ import {
   bedMinutesLeft,
   bedNeed,
   bedProgress,
+  bayReport,
   bedStatus,
   buyBed,
   buyGardenItem,
@@ -422,5 +423,25 @@ describe('the bait farm (slice 49)', () => {
     const g = presetGarden('ripe', 0, ['flybox', 'tank']);
     expect(g.beds.slice(-2).map(bedStatus)).toEqual(['ripe', 'ripe']);
     expect(g.beds.at(-1)?.fish).toHaveLength(2);
+  });
+
+  it('reports what a bay wants and which other bays call (slice 49 polish)', () => {
+    const p = farm();
+    const beds = gardenOf(p, 0).beds;
+    const bayOf = beds.map((b) => (b.kind === 'flybox' || b.kind === 'tank' ? 1 : 0));
+    // Bay 0 (the corn and worms): nothing ripe or dry, but the tank on bay 1 wants fish and the fly box wants scraps.
+    const here = bayReport(beds, bayOf, 0);
+    expect(here).toMatchObject({ ripe: 0, dry: 0, needsFish: false, callingBays: [1] });
+    // Bay 1: the tank's call is its own, not another bay's (the worm bed on bay 0 wants compost).
+    const there = bayReport(beds, bayOf, 1);
+    expect(there.needsFish).toBe(true);
+    expect(there.callingBays).toEqual([0]);
+    // All ripe: counted on the bay on screen, and the other bay still calls.
+    const ripe = presetGarden('ripe', 0, ['flybox', 'tank']).beds;
+    const ripeBays = ripe.map((b) => (b.kind === 'flybox' || b.kind === 'tank' ? 1 : 0));
+    expect(bayReport(ripe, ripeBays, 0).ripe).toBe(ripe.filter((b) => ripeBays[ripe.indexOf(b)] === 0).length);
+    expect(bayReport(ripe, ripeBays, 0).callingBays).toEqual([1]);
+    // A single bay never has another one calling.
+    expect(bayReport(ripe, ripe.map(() => 0), 0).callingBays).toEqual([]);
   });
 });

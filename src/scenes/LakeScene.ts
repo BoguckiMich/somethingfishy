@@ -1578,9 +1578,9 @@ export class LakeScene extends Phaser.Scene {
     return this.storyBusy();
   }
 
-  /** Pajkel can say something: not in bed (asleep, going to bed, waking). */
+  /** Pajkel can say something: not in bed (asleep, going to bed, waking), and not while the birthday or the fireworks play (their lines are the party's). */
   private pajCanSpeak(): boolean {
-    return this.companions.state.mode !== 'bed' && !this.dance;
+    return this.companions.state.mode !== 'bed' && !this.dance && !this.party?.birthdayOn && !this.party?.fireworksOn;
   }
 
   /** Real ms until Pajkel's next rare-fish hint: sooner on a foggy day (the weather Old Mossback needs). */

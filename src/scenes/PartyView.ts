@@ -37,6 +37,8 @@ const DEPTH = 20;
 const CAKE_AT = { x: 180, y: 506 };
 const CAKE_SCALE = 2;
 const BUBBLE_MS = 3600;
+/** The "tap to blow out the candles" hint wraps to two lines this wide under the cake, so it stays clear of the car (left) and the sign (right). */
+const HINT_W = 150;
 const CONFETTI = [0xff5a4a, 0xffd35a, 0x6adc9a, 0x6aa8ff, 0xf08aa8, 0xffffff];
 
 interface Piece {
@@ -79,7 +81,7 @@ export class PartyView {
     this.cake = scene.add.image(CAKE_AT.x, CAKE_AT.y, 'xmas:cake').setOrigin(0.5, 1).setScale(CAKE_SCALE).setDepth(DEPTH + 0.1).setVisible(false);
     this.slice = scene.add.image(0, 0, 'xmas:slice').setOrigin(0.5, 1).setScale(CAKE_SCALE).setDepth(DEPTH + 0.2).setVisible(false);
     this.hint = scene.add
-      .text(CAKE_AT.x, CAKE_AT.y + 8, '', { fontFamily: FONT, fontSize: `${FS.small}px`, color: '#fff6e0', stroke: '#241a2e', strokeThickness: 4, padding: textPad(2, 1) })
+      .text(CAKE_AT.x, CAKE_AT.y + 8, '', { fontFamily: FONT, fontSize: `${FS.small}px`, color: '#fff6e0', stroke: '#241a2e', strokeThickness: 4, padding: textPad(2, 1), align: 'center', wordWrap: { width: HINT_W } })
       .setOrigin(0.5, 0)
       .setDepth(DEPTH + 0.3)
       .setResolution(renderScale())
@@ -234,7 +236,16 @@ export class PartyView {
         g.fillStyle(0xffffff, 0.9).fillRect(fx, fy - 2, 1, 2);
       });
     }
-    if (run.phase === 'wait') this.hint.setVisible(true).setAlpha(0.65 + 0.35 * Math.sin(this.scene.time.now / 260));
+    if (run.phase === 'wait') {
+      const pulse = 0.85 + 0.15 * Math.sin(this.scene.time.now / 260);
+      this.hint.setVisible(true).setAlpha(pulse);
+      // A dark backing pill so it reads over the grass.
+      const w = Math.round(this.hint.width) + 8;
+      const h = Math.round(this.hint.height) + 4;
+      const px = Math.round(CAKE_AT.x - w / 2);
+      const py = CAKE_AT.y + 6;
+      g.fillStyle(PAL.outline, 0.88).fillRect(px, py, w, h).fillRect(px + 2, py - 1, w - 4, 1).fillRect(px + 2, py + h, w - 4, 1);
+    }
     // The slice flies to Bestia, then she eats it in three bites.
     if (run.phase === 'cake' || run.phase === 'leave') {
       const dog = this.hooks.dogAt();

@@ -43,6 +43,7 @@ export const christmas = {
   'xmas.advent.close': 'Close',
   'xmas.advent.gotItem': 'You got: {item}',
   'xmas.advent.wornNow': 'Put on. Change it in Settings, Wardrobe.',
+  'xmas.advent.wornShort': 'Put on. See Wardrobe.',
   'xmas.advent.coins': { one: '+{n} coin', other: '+{n} coins' },
   'xmas.advent.worms': '+{n} worms',
   'xmas.advent.bait': '+{n} {bait}',
