@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_BUNDLES, CHECKLIST, QUARRY_CHECKLIST, RIVER_CHECKLIST, checklistFor } from './data/checklist';
 import { speciesById } from './data/fish';
-import { FOSSILS, fossilById } from './data/fossils';
+import { FOSSILS, FOSSIL_TUNING, fossilById } from './data/fossils';
 import { FOSSIL_LINES } from './data/pajkelLines';
 import { CHAPTERS, JOURNAL, JOURNAL_EYE_DAY, JOURNAL_EYE_NIGHT, STORY_FACTS, STORY_LINES, STORY_TUNING } from './data/story';
 import { MOMENTS, MOMENT_POOLS, QUARRY_KINDS } from './data/moments';
 import { OLD_QUARRY } from './data/locations';
 import { newPlayer, toBagFish, type BagFish, type PlayerState } from './inventory';
 import { allButPetrol, allDone, bundleDone, canFill, checklistOf, doneCount, fits, fittingSlots, giveFish, payCoins, showFossil, slotBlockReason, totalOf, withBundlesDone } from './checklist/checklist';
-import { STORY_FOSSIL_ID, findFossil, fossilCount, fossilTabVisible, fossilsOf, nextFossil, normalizeFossils } from './fossils';
+import { STORY_FOSSIL_ID, catchFindsFossil, findFossil, fossilCount, fossilTabVisible, fossilsOf, nextFossil, normalizeFossils } from './fossils';
 import { isUncanny, momentsAt, pickMoment } from './moments/moments';
 import { seededRng } from './random';
 import { normalizeSave } from './save';
@@ -384,7 +384,9 @@ describe('the quarry moments', () => {
     const has = (h: number, k: string) => (momentsAt(at(h), 'quarry') as string[]).includes(k);
     expect(has(12, 'fossilGlint')).toBe(true);
     expect(has(7, 'fossilGlint')).toBe(true);
-    expect(has(19, 'fossilGlint')).toBe(false);
+    expect(has(19, 'fossilGlint')).toBe(true);
+    expect(has(20, 'fossilGlint')).toBe(false);
+    expect(has(5, 'fossilGlint')).toBe(false);
     expect(has(2, 'fossilGlint')).toBe(false);
     expect(has(19, 'bats')).toBe(true);
     expect(has(12, 'bats')).toBe(false);
@@ -437,5 +439,19 @@ describe('the lake and the river are untouched', () => {
     const lakeFull = allButPetrol(newPlayer(), true);
     expect(doneCount(lakeFull, QUARRY)).toBe(0);
     expect(roundTrip(newPlayer()).player).toEqual(newPlayer());
+  });
+});
+
+describe('a fossil on the hook (2026-12-08)', () => {
+  const none = { fossils: [] } as unknown as Parameters<typeof catchFindsFossil>[0];
+  const full = { fossils: FOSSILS.map((f) => f.id) } as unknown as Parameters<typeof catchFindsFossil>[0];
+  it('comes with the catch chance while a fossil is missing', () => {
+    expect(catchFindsFossil(none, () => FOSSIL_TUNING.catchChance - 0.001)).toBe(true);
+    expect(catchFindsFossil(none, () => FOSSIL_TUNING.catchChance)).toBe(false);
+  });
+  it('never comes once all six are found, and draws no rng then', () => {
+    let draws = 0;
+    expect(catchFindsFossil(full, () => { draws++; return 0; })).toBe(false);
+    expect(draws).toBe(0);
   });
 });

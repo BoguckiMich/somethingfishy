@@ -47,3 +47,9 @@ export function findFossil(p: PlayerState, rng: Rng, preferId?: string): FossilF
 
 /** The Log's Fossils tab shows once she has been to the quarry or found a fossil. */
 export const fossilTabVisible = (p: PlayerState, visitedQuarry: boolean): boolean => visitedQuarry || fossilCount(p) > 0;
+
+/** A quarry catch brings a fossil up on the hook (2026-12-08): only while one is still missing; draws the rng once. */
+export function catchFindsFossil(p: PlayerState, rng: Rng): boolean {
+  if (nextFossil(p) === null) return false;
+  return rng() < FOSSIL_TUNING.catchChance;
+}
