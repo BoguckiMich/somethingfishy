@@ -5,6 +5,7 @@
 import { registerSW } from 'virtual:pwa-register';
 import { FONT, FS, LINE } from '../font';
 import { H } from '../art/layout';
+import { HUD_BUTTON } from '../art/glasshouseLayout';
 import { installFrameStyles } from './frames';
 
 export const UPDATE_TOAST_TEXT = 'New version — tap to reload';
@@ -12,17 +13,20 @@ export const UPDATE_TOAST_TEXT = 'New version — tap to reload';
 /** If the service worker hand-over has not reloaded the page by then, reload it ourselves. */
 const RELOAD_FALLBACK_MS = 1500;
 
+/** Game y of the toast's top edge: below the glasshouse button (y 38-82, art/glasshouseLayout.ts HUD_BUTTON). */
+const TOAST_TOP_Y = HUD_BUTTON.y + HUD_BUTTON.h + 8;
+
 /**
- * Sits the toast in the top right corner of the game (slice 22c: the pencil and board buttons are gone, so the
- * corner is free; the clock and coins are on the left), measured from the canvas's own on-screen rect so it
- * follows the letterbox on tall phones. Safe-area insets keep it clear of notches.
+ * Sits the toast on the right of the game, just under the glasshouse button (fix 2026-12-08: it used to sit in the
+ * very corner, on top of that button, so with an update waiting the glasshouse could not be opened). Measured from
+ * the canvas's own on-screen rect so it follows the letterbox on tall phones. Safe-area insets keep it clear of notches.
  */
 function placeTopRight(btn: HTMLButtonElement): void {
   const canvas = document.querySelector('#game canvas');
   if (!canvas) return;
   const r = canvas.getBoundingClientRect();
   const scale = r.height / H;
-  const fromTop = r.top + 8 * scale;
+  const fromTop = r.top + TOAST_TOP_Y * scale;
   const fromRight = window.innerWidth - r.right + 8 * scale;
   btn.style.top = `max(${Math.round(fromTop)}px, calc(8px + env(safe-area-inset-top, 0px)))`;
   btn.style.right = `max(${Math.round(fromRight)}px, calc(8px + env(safe-area-inset-right, 0px)))`;
