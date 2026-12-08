@@ -14,11 +14,15 @@ export const QUARRY_KINDS = ['pebbleFall', 'fossilGlint', 'bats', 'steam', 'deep
  * a glowing wave, a polite tentacle far off, and the rock-pool finds on the wet sand (low tide only).
  */
 export const SEA_KINDS = ['gullHeist', 'seal', 'lighthouseSkip', 'glowWave', 'tentacle', 'rockPool'] as const;
-export const MOMENT_KINDS = [...LAKE_KINDS, ...RIVER_KINDS, ...QUARRY_KINDS, ...SEA_KINDS] as const;
+/** The moments that only come once the story is told (slice 51f): the winking star at Quiet Lake. They are not in the pools above: `momentsAt` adds them when asked. */
+export const POST_STORY_KINDS = ['wink'] as const;
+export const MOMENT_KINDS = [...LAKE_KINDS, ...RIVER_KINDS, ...QUARRY_KINDS, ...SEA_KINDS, ...POST_STORY_KINDS] as const;
 export type MomentKind = (typeof MOMENT_KINDS)[number];
 
 /** Which moments a place plays (`Location.momentsId`). */
 export const MOMENT_POOLS: Record<string, readonly MomentKind[]> = { lake: LAKE_KINDS, river: RIVER_KINDS, quarry: QUARRY_KINDS, sea: SEA_KINDS };
+/** The post-story moments each pool gains after the finale (slice 51f). */
+export const POST_STORY_POOLS: Record<string, readonly MomentKind[]> = { lake: POST_STORY_KINDS };
 
 export interface MomentDef {
   /** Game-clock window in hours: from (inclusive) to (exclusive); `to` < `from` wraps past midnight. */
@@ -65,6 +69,8 @@ export const MOMENTS: Record<MomentKind, MomentDef> = {
   glowWave: { fromHour: 21, toHour: 3, weight: 3.5, uncanny: false, durationMs: 12_000 },
   tentacle: { fromHour: 3, toHour: 5, weight: 0.8, uncanny: true, durationMs: 18_000 },
   rockPool: { fromHour: 5, toHour: 22, weight: 7, uncanny: false, durationMs: 34_000, tide: ['low'] },
+  // After the finale (slice 51f): the extra star in the lake winks, 21-04, as often as a shooting star. A tap: a sparkle and 5-15 coins.
+  wink: { fromHour: 21, toHour: 4, weight: 2, uncanny: false, durationMs: 15_000 },
 };
 
 /** The rock-pool finds (slice 51c): what a low-tide moment puts on the wet sand, and what a tap gives. */
@@ -123,6 +129,21 @@ export const NOTES: readonly NoteDef[] = [
   { id: 'golden-tench', text: 'They say a golden tench rises in the rain, when the light is low.' },
   { id: 'warm-water', text: 'The water was warm tonight. It shouldn\'t be.', eerie: true },
   { id: 'extra-star', text: 'I counted the stars in the lake. There was one more than in the sky.', eerie: true },
+];
+
+/**
+ * The post-story bottle notes (slice 51f, STORY.md question 8): W. writes from the warm place she moved to, and the lake says thank you. They join the random pool only once the
+ * finale (S5) is told. Short, warm, a little funny, never sad. `{dog}` and `{companion}` are filled with the player's own names when the card opens. Ids are saved: never rename.
+ */
+export const POST_STORY_NOTES: readonly NoteDef[] = [
+  { id: 'w-weather', text: "Weather's lovely here. The fish are purple. I'm told that's normal. — W." },
+  { id: 'w-duck', text: 'Tell the duck I said hello. Tell the duck I know about the worms. — W.' },
+  { id: 'w-dog', text: 'Please give {dog} an extra belly rub from me. She will know why. — W.' },
+  { id: 'w-eye', text: 'The sea has a very large friend. It remembers you fondly. Good taste, honestly. — W.' },
+  { id: 'w-hammock', text: "I fish from a hammock now. Highly recommended. The fish don't mind. Neither do I. — W." },
+  { id: 'w-lake', text: 'Thank you for visiting. Come again when the stars are out. — The Lake' },
+  { id: 'w-lantern', text: "A lantern bobs out there some nights. Don't worry, it's only somebody else fishing. — W." },
+  { id: 'w-post', text: 'I still throw bottles in. Somebody has to keep the postal service going. — W.' },
 ];
 
 /** Eerie notes come only inside this window of the game clock (hours, wraps past midnight). */

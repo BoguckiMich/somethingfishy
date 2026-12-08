@@ -40,6 +40,8 @@ class Sound {
   private noon = 0;
   /** The Other Angler's lantern window (slice 51d), 0 closed .. 1 open: the hollow tone comes in and the gulls fall silent. */
   private lantern = 0;
+  /** The finale (slice 51f): how flat the sea is and how open the eye's glow (both 0..1). */
+  private finale = { flat: 0, glow: 0 };
   /** The car is driving away (slice 52): the whole bed ducks, and comes back when the new place's scene says so. */
   private travelling = false;
 
@@ -176,6 +178,15 @@ class Sound {
     this.applyMix();
   }
 
+  /** The finale's silence (slice 51f), 0..1 each; quantised so the bed is only retargeted a few times while it eases. Cheap to call every frame. */
+  setFinale(flat: number, glow: number): void {
+    const q = (k: number) => Math.round(Math.min(1, Math.max(0, k)) * 20) / 20;
+    const next = { flat: q(flat), glow: q(glow) };
+    if (next.flat === this.finale.flat && next.glow === this.finale.glow) return;
+    this.finale = next;
+    this.applyMix();
+  }
+
   /** The car drives off (true) or the new place has arrived (false): the ambience ducks to a third while the screen goes dark. Cheap to call every frame. */
   setTravel(on: boolean): void {
     if (on === this.travelling) return;
@@ -202,6 +213,7 @@ class Sound {
       sea: this.sea,
       noon: this.noon,
       lantern: this.lantern,
+      finale: this.finale,
     });
     if (this.solo) for (const l of AMBIENT_LAYERS) gains[l] = this.solo.has(l) ? 1 : 0;
     // Ambience at 0: every layer parks (its sources stop after the fade) and wakes again when the volume comes back.

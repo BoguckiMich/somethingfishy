@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ALL_BUNDLES, CHECKLIST, RIVER_CHECKLIST, checklistFor } from './data/checklist';
 import { speciesById } from './data/fish';
 import { CHAPTERS, JOURNAL, STORY_LINES, STORY_TUNING } from './data/story';
-import { LAKE_KINDS, MOMENTS, MOMENT_KINDS, MOMENT_POOLS, QUARRY_KINDS, RIVER_KINDS, SEA_KINDS } from './data/moments';
+import { LAKE_KINDS, MOMENTS, MOMENT_KINDS, MOMENT_POOLS, POST_STORY_KINDS, QUARRY_KINDS, RIVER_KINDS, SEA_KINDS } from './data/moments';
 import { newPlayer, toBagFish, type BagFish, type PlayerState } from './inventory';
 import { allButPetrol, allDone, bundleDone, canFill, checklistOf, doneCount, fits, fittingSlots, giveFish, normalizeChecklist, payCoins, totalOf, withBundlesDone } from './checklist/checklist';
 import { claimBoat, isUncanny, momentsAt, pickMoment } from './moments/moments';
@@ -247,7 +247,7 @@ describe('river chapters R1-R6', () => {
 describe('river moments', () => {
   it('the lake and the river never share a moment', () => {
     expect(LAKE_KINDS.filter((k) => (RIVER_KINDS as readonly string[]).includes(k))).toEqual([]);
-    expect([...LAKE_KINDS, ...RIVER_KINDS, ...QUARRY_KINDS, ...SEA_KINDS]).toEqual([...MOMENT_KINDS]);
+    expect([...LAKE_KINDS, ...RIVER_KINDS, ...QUARRY_KINDS, ...SEA_KINDS, ...POST_STORY_KINDS]).toEqual([...MOMENT_KINDS]);
     for (let m = 0; m < 1440; m += 5) {
       for (const k of momentsAt(m, 'river')) expect(MOMENT_POOLS.river).toContain(k);
       for (const k of momentsAt(m, 'lake')) expect(MOMENT_POOLS.lake).toContain(k);

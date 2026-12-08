@@ -1,4 +1,4 @@
-import { EERIE_NOTE_WINDOW, MOMENTS, MOMENT_POOLS, MOMENT_TUNING, NOTES, ROCK_POOL_TUNING, type MomentKind, type NoteDef } from '../data/moments';
+import { EERIE_NOTE_WINDOW, MOMENTS, MOMENT_POOLS, MOMENT_TUNING, NOTES, POST_STORY_NOTES, POST_STORY_POOLS, ROCK_POOL_TUNING, type MomentKind, type NoteDef } from '../data/moments';
 import { BOAT_NOTE } from '../data/rare';
 import type { LayerMix } from '../eerie';
 import type { PlayerState } from '../inventory';
@@ -58,8 +58,10 @@ export function nudgeForLowTide(s: Scheduler, wasLow: boolean, isLow: boolean): 
 // ---- Picking ----------------------------------------------------------------------------------
 
 /** The moments whose clock window is open at this game minute. */
-export function momentsAt(minute: number, momentsId = 'lake', exclude: readonly MomentKind[] = [], tide?: TideState): MomentKind[] {
-  const pool = MOMENT_POOLS[momentsId] ?? MOMENT_POOLS.lake;
+export function momentsAt(minute: number, momentsId = 'lake', exclude: readonly MomentKind[] = [], tide?: TideState, postStory = false): MomentKind[] {
+  const base = MOMENT_POOLS[momentsId] ?? MOMENT_POOLS.lake;
+  // After the finale (slice 51f) the lake also has the winking star.
+  const pool = postStory ? [...base, ...(POST_STORY_POOLS[momentsId] ?? [])] : base;
   return pool.filter((k) => {
     if (exclude.includes(k)) return false;
     const d = MOMENTS[k];
@@ -81,8 +83,8 @@ export function momentsAt(minute: number, momentsId = 'lake', exclude: readonly 
  * bottle 2 = 8 (04-05 has no star: 6), i.e. 4.5 / 12.5 = 0.36 early and 4.5 / 10.5 = 0.43 in the
  * last hour, about 0.38 over the window. The test in moments.test.ts simulates whole nights.
  */
-export function pickMoment(minute: number, rng: Rng, last: MomentKind | null = null, momentsId = 'lake', exclude: readonly MomentKind[] = [], tide?: TideState): MomentKind {
-  let pool = momentsAt(minute, momentsId, exclude, tide);
+export function pickMoment(minute: number, rng: Rng, last: MomentKind | null = null, momentsId = 'lake', exclude: readonly MomentKind[] = [], tide?: TideState, postStory = false): MomentKind {
+  let pool = momentsAt(minute, momentsId, exclude, tide, postStory);
   if (pool.length > 1 && last) pool = pool.filter((k) => k !== last);
   const total = pool.reduce((a, k) => a + MOMENTS[k].weight, 0);
   let x = rng() * total;
@@ -132,22 +134,24 @@ export interface NotesState {
 export const newNotes = (): NotesState => ({ read: [] });
 export const notesOf = (p: PlayerState): NotesState => p.notes ?? newNotes();
 
-/** Notes that may come now: the eerie ones only between 22:00 and 05:00. */
-export function notesAt(minute: number): NoteDef[] {
+/** Notes that may come now: the eerie ones only between 22:00 and 05:00, and the post-story ones (slice 51f) only once the finale is told (`postStory`). */
+export function notesAt(minute: number, postStory = false): NoteDef[] {
   const night = inHourWindow(minute, EERIE_NOTE_WINDOW.fromHour, EERIE_NOTE_WINDOW.toHour);
-  return NOTES.filter((n) => night || !n.eerie);
+  return [...NOTES, ...(postStory ? POST_STORY_NOTES : [])].filter((n) => night || !n.eerie);
 }
 
-export const noteById = (id: string): NoteDef | undefined => NOTES.find((n) => n.id === id);
+/** Every note there is (the saved list of read ids may name a post-story one before the story is told again, e.g. after an import). */
+const ALL_NOTES: readonly NoteDef[] = [...NOTES, ...POST_STORY_NOTES];
+export const noteById = (id: string): NoteDef | undefined => ALL_NOTES.find((n) => n.id === id);
 
 /**
  * A random unread note that is allowed now. When every allowed note has been read, a new round
  * starts for them (their read marks are forgotten; read eerie notes stay marked by day, so the
  * next night still prefers the ones not yet seen).
  */
-export function pickNote(notes: NotesState, minute: number, rng: Rng): { note: NoteDef; notes: NotesState } {
-  const allowed = notesAt(minute);
-  const known = new Set(NOTES.map((n) => n.id));
+export function pickNote(notes: NotesState, minute: number, rng: Rng, postStory = false): { note: NoteDef; notes: NotesState } {
+  const allowed = notesAt(minute, postStory);
+  const known = new Set(ALL_NOTES.map((n) => n.id));
   let read = notes.read.filter((id) => known.has(id));
   let pool = allowed.filter((n) => !read.includes(n.id));
   if (pool.length === 0) {
@@ -162,7 +166,7 @@ export function pickNote(notes: NotesState, minute: number, rng: Rng): { note: N
 /** Anything saved → a valid NotesState (unknown ids and duplicates dropped; never throws). */
 export function normalizeNotes(v: unknown): NotesState {
   if (typeof v !== 'object' || v === null || !Array.isArray((v as { read?: unknown }).read)) return newNotes();
-  const known = new Set(NOTES.map((n) => n.id));
+  const known = new Set(ALL_NOTES.map((n) => n.id));
   const seen = new Set<string>();
   for (const id of (v as { read: unknown[] }).read) {
     if (typeof id === 'string' && known.has(id)) seen.add(id);
@@ -203,8 +207,8 @@ export interface BottleContents {
 }
 
 /** A tapped bottle: the next note, and about 1 time in 4 a few worms. The worms are added at once. */
-export function openBottle(player: PlayerState, minute: number, rng: Rng): { player: PlayerState; contents: BottleContents } {
-  const picked = pickNote(notesOf(player), minute, rng);
+export function openBottle(player: PlayerState, minute: number, rng: Rng, postStory = false): { player: PlayerState; contents: BottleContents } {
+  const picked = pickNote(notesOf(player), minute, rng, postStory);
   const worms = rng() < MOMENT_TUNING.bottleWormChance ? randInt(rng, MOMENT_TUNING.bottleWorms.min, MOMENT_TUNING.bottleWorms.max) : 0;
   return {
     player: { ...player, worms: player.worms + worms, notes: picked.notes },

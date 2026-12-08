@@ -18,6 +18,7 @@ export const christmas = {
   'xmas.item.tree': 'Little tree',
   'xmas.item.campLights': 'Camp lights',
   'xmas.item.snowman': 'Snowman',
+  'xmas.item.paleScale': 'Pale Scale pendant',
   'xmas.item.partyAlex': 'Party hat',
   'xmas.item.partyPajkel': 'Party hat',
 
@@ -55,7 +56,7 @@ export const christmas = {
   // The wardrobe card.
   'xmas.wardrobe.row': 'Wardrobe',
   'xmas.wardrobe.title': 'Wardrobe',
-  'xmas.wardrobe.intro': 'Switch your Christmas things on and off. What you own stays yours.',
+  'xmas.wardrobe.intro': 'Switch your things on and off. What you own stays yours.',
   'xmas.wardrobe.empty': 'Nothing here yet. The advent calendar opens on December 1.',
   'xmas.wardrobe.on': 'On',
   'xmas.wardrobe.off': 'Off',

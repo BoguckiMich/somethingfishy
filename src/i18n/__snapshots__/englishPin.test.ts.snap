@@ -122,6 +122,7 @@ exports[`English output is pinned > compass lines 1`] = `
   "Next: Come back to the sea on another day. Or just keep fishing here.",
   "Next: Another day at the pier. Or just keep fishing.",
   "Next: Fill a sea checklist bundle.",
+  "Next: Finish the sea checklist, then be at the pier at dawn (05:00-07:00).",
 ]
 `;
 

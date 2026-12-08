@@ -28,10 +28,15 @@ export const XMAS_ITEMS: readonly XmasItem[] = [
   // The birthday party hats (kept in the wardrobe by the birthday person): they take the hat slot.
   { id: 'partyAlex', target: 'alex', slot: 'hat' },
   { id: 'partyPajkel', target: 'paj', slot: 'hat' },
+  // The finale's gift (slice 51f): given by the story, worn all year. Its own slot, so it hangs under a scarf.
+  { id: 'paleScale', target: 'alex', slot: 'pendant' },
 ];
+
+/** The Pale Scale pendant (slice 51f): not a Christmas thing, so the advent calendar never gives it. */
+export const PENDANT_ID = 'paleScale';
 
 export const ITEM_IDS: readonly string[] = XMAS_ITEMS.map((i) => i.id);
 export const itemById = (id: string): XmasItem | undefined => XMAS_ITEMS.find((i) => i.id === id);
 export const itemsOf = (target: XmasTarget): XmasItem[] => XMAS_ITEMS.filter((i) => i.target === target);
 /** The cosmetics the advent calendar can give (everything but the party hats). */
-export const ADVENT_ITEM_IDS: readonly string[] = XMAS_ITEMS.filter((i) => !i.id.startsWith('party')).map((i) => i.id);
+export const ADVENT_ITEM_IDS: readonly string[] = XMAS_ITEMS.filter((i) => !i.id.startsWith('party') && i.id !== PENDANT_ID).map((i) => i.id);

@@ -17,6 +17,8 @@ export class OutfitView {
   private kinds: Record<Actor, string[]> = { alex: [], paj: [], dog: [], car: [] };
   /** The overlay keys that turned out to be empty (the frame has nothing of this outfit to show). */
   private readonly empty = new Set<string>();
+  /** The Pale Scale's 1-pixel glint is on this frame (slice 51f; the scene decides when, `pendantGlinting`). */
+  private glint = false;
   /** Party hats put on by a birthday for the rest of the visit (not saved). */
   private party = new Set<Actor>();
 
@@ -46,6 +48,11 @@ export class OutfitView {
     if (this.party.has('dog')) this.kinds.dog = swap(this.kinds.dog, ['antlers'], 'partyDog');
   }
 
+  /** The pendant twinkles (true) or not: the overlay of Alex's frame is swapped for its glint twin. Cheap to call every frame. */
+  setGlint(on: boolean): void {
+    this.glint = on;
+  }
+
   /** Does anyone wear anything now (the scene skips the work when not)? */
   get any(): boolean {
     return Object.values(this.kinds).some((l) => l.length > 0);
@@ -53,7 +60,8 @@ export class OutfitView {
 
   /** Copies `base` (the picture of `actor`) onto its overlay: call once per frame, after the base image was updated. */
   sync(actor: Actor, base: Phaser.GameObjects.Image): void {
-    const kinds = this.kinds[actor];
+    const worn = this.kinds[actor];
+    const kinds = actor === 'alex' && this.glint && worn.includes('paleScale') ? worn.map((k) => (k === 'paleScale' ? 'paleScaleGlint' : k)) : worn;
     let img = this.images.get(actor);
     const key = kinds.length > 0 ? this.ensure(kinds, base.texture.key) : null;
     if (!key) {

@@ -32,6 +32,7 @@ export const compass = {
   'compass.hint.S2': 'Come back to the sea on another day. Or just keep fishing here.',
   'compass.hint.S3': 'Another day at the pier. Or just keep fishing.',
   'compass.hint.S4': 'Fill a sea checklist bundle.',
+  'compass.hint.S5': 'Finish the sea checklist, then be at the pier at dawn (05:00-07:00).',
 
   'compass.title': "What's next",
   'compass.next': 'Next: ',
@@ -39,9 +40,11 @@ export const compass = {
   'compass.readyElsewhere': 'Something is waiting for you at {target}.',
   'compass.tomorrow': "W.'s notes drift in slowly: {n} a day. The next one comes tomorrow.",
   'compass.done': 'Every page here is read.',
-  /** The sea after S4 (slice 51c): the finale is a later update (51f), the line says what is left. */
-  'compass.seaDone': 'Every page here is read. The sea is saving one more. The checklist, then the dawn.',
+  /** The sea once its checklist is done and the finale waits for the dawn (slice 51c, 51f). */
   'compass.seaDoneChecklist': 'The checklist is done. Now only the dawn.',
+  /** The finale (slice 51f): the sea's last line once it is told (nothing ends: she keeps fishing), and the line while the dawn is here. */
+  'compass.seaTold': 'The story is told. Nothing ends, though: the tide still comes in, the bottles still drift, the fish still bite. Keep fishing.',
+  'compass.seaReady': 'The sea is awake. Watch the water.',
   'compass.quarryDone': 'The road ends at the sea. W. is waiting there.',
   /** The day's cap spelled out for the "tomorrow" line: index 0 = one. Beyond the list the digits are shown. */
   'compass.numberWords': ['one', 'two', 'three', 'four', 'five'],

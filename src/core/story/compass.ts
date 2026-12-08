@@ -45,7 +45,8 @@ export function storyCompass(
     const chapters = chaptersOf(place);
     if (chapters.length === 0) continue;
     const next = chapters.find((c) => !has(story.done, c.id)) ?? null;
-    const status: CompassStatus = next === null ? 'done' : milestones[next.id] !== true ? 'locked' : free ? 'ready' : 'tomorrow';
+    // The finale ignores the day's cap (slice 51f).
+    const status: CompassStatus = next === null ? 'done' : milestones[next.id] !== true ? 'locked' : free || next.ignoresCap === true ? 'ready' : 'tomorrow';
     rows.push({ place, status, chapterId: next?.id ?? null, here: place === current, cap, ...(checklistDone[place] === true ? { checklistDone: true } : {}) });
   }
   return [...rows.filter((r) => r.here), ...rows.filter((r) => !r.here)];
@@ -67,14 +68,16 @@ export const markCapSaid = (s: StoryState, today: string): StoryState => (s.capS
 export function compassLine(row: CompassRow, placeNameOf: (id: string) => string): string {
   switch (row.status) {
     case 'done':
-      // After S4 the sea's story waits for the finale (slice 51f): the teaser says what is left (the checklist, then the dawn).
-      return tr(row.place === 'old-quarry' ? 'compass.quarryDone' : row.place === 'sea-pier' ? (row.checklistDone ? 'compass.seaDoneChecklist' : 'compass.seaDone') : 'compass.done');
+      // The sea's story is told with the finale (slice 51f): the last line says nothing ends.
+      return tr(row.place === 'old-quarry' ? 'compass.quarryDone' : row.place === 'sea-pier' ? 'compass.seaTold' : 'compass.done');
     case 'locked': {
+      // Before the finale the sea says what is left (the checklist, then the dawn).
+      if (row.chapterId === 'S5' && row.checklistDone) return tr('compass.seaDoneChecklist');
       const hintKey = `compass.hint.${row.chapterId}`;
       return tr('compass.next') + (row.chapterId !== null && hasKey(hintKey) ? tr(hintKey as LineKey) : '');
     }
     case 'ready':
-      return row.here ? tr('compass.readyHere') : tr('compass.readyElsewhere', { target: placeNameOf(row.place) });
+      return row.chapterId === 'S5' ? tr('compass.seaReady') : row.here ? tr('compass.readyHere') : tr('compass.readyElsewhere', { target: placeNameOf(row.place) });
     case 'tomorrow':
       return tr('compass.tomorrow', { n: trList('compass.numberWords')[row.cap - 1] ?? String(row.cap) });
   }

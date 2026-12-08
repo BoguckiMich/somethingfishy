@@ -1,6 +1,7 @@
 import { capSum } from './loudness';
 import { ambientMix, NO_QUARRY_MIX, NO_RIVER_MIX, NO_SEA_MIX, NO_WEATHER_MIX, quarryMix, riverMix, seaMix, weatherMix } from './ambientMix';
 import type { WeatherId } from './data/weather';
+import { finaleBed } from './finale';
 import { eerieMix, lanternLook, noonLook, type EerieLevel } from './eerie';
 import { dipCrickets } from './moments/moments';
 
@@ -42,6 +43,8 @@ export interface BedInput {
   noon: number;
   /** The Other Angler's lantern window (slice 51d), 0..1; missing = closed. */
   lantern?: number;
+  /** The finale (slice 51f): how flat the sea is (0..1) and how open the eye's glow; the surf, gulls, birds and bell fall silent. Missing = no finale. */
+  finale?: { flat: number; glow: number };
 }
 
 /** The target gain of every layer, 0..1, as the clock, weather and place say it: before the cap, the drive duck and the Ambience volume gate (`finishBed`). */
@@ -56,23 +59,24 @@ export function bedGains(i: BedInput): LayerGains {
   const sm = fight ? NO_SEA_MIX : seaMix(i.sea, i.weather, i.minute);
   const look = noonLook(i.noon);
   const lan = lanternLook(i.lantern ?? 0);
+  const fin = finaleBed(i.finale?.flat ?? 0, i.finale?.glow ?? 0);
   const gains = {
     ...clock,
-    crickets: clock.crickets * look.crickets * sm.cricketDuck,
+    crickets: clock.crickets * look.crickets * sm.cricketDuck * fin.crickets,
     hum: fight ? 0 : look.hum,
-    water: clock.water * rv.waterDuck * qm.waterDuck * sm.waterDuck,
+    water: clock.water * rv.waterDuck * qm.waterDuck * sm.waterDuck * fin.water,
     frogs: clock.frogs * qm.frogDuck * sm.frogDuck,
-    birds: clock.birds * wx.birdDuck * sm.birdDuck,
+    birds: clock.birds * wx.birdDuck * sm.birdDuck * fin.birds,
     rain: wx.rain,
     wind: wx.wind,
     fire: wx.fire,
     current: rv.current,
     drip: qm.drip,
-    surf: sm.surf,
-    gulls: sm.gulls * lan.gulls,
-    bell: sm.bell,
-    horn: sm.horn,
-    tone: fight ? 0 : lan.tone,
+    surf: sm.surf * fin.surf,
+    gulls: sm.gulls * lan.gulls * fin.gulls,
+    bell: sm.bell * fin.bell,
+    horn: sm.horn * fin.horn,
+    tone: fight ? 0 : Math.max(lan.tone, fin.tone),
   } as LayerGains;
   return gains;
 }

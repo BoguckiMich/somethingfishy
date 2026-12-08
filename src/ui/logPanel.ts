@@ -197,7 +197,7 @@ function likesLine(s: Species): HTMLElement[] {
   return names.length > 0 ? [el('div', `font-size:${FS.small}px;color:${COLORS.cream}`, tr('feature.likes', { list: names.join(', ') }))] : [];
 }
 
-function detail(s: Species, log: FishLog, onBack: () => void, spinRod = false, storyFacts: readonly string[] = [], nav?: CardNav): HTMLElement {
+function detail(s: Species, log: FishLog, onBack: () => void, spinRod = false, storyFacts: readonly string[] = [], nav?: CardNav, factText?: string): HTMLElement {
   const entry = log[s.id]!;
   const col = el('div', 'display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center');
   const art = el('div', `box-sizing:border-box;width:100%;height:96px;display:flex;align-items:center;justify-content:center;background:${COLORS.woodLight}`);
@@ -212,7 +212,7 @@ function detail(s: Species, log: FishLog, onBack: () => void, spinRod = false, s
     ...[masteryLine(s, log)].filter((x): x is HTMLElement => !!x),
     // "Caught xN" only where the mastery line does not already say "n/25 caught".
     ...(canMaster(s) && !masteryProgress(log, s).mastered && entry.count < masteryProgress(log, s).need ? [] : [el('div', `font-size:${FS.body}px;color:${COLORS.cream}`, `Caught x${entry.count}`)]),
-    el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.text}`, s.fact),
+    el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.text}`, factText ?? s.fact),
     // A line a chapter added (slice 35d: the Pale One's page after O3).
     ...storyFacts.map((f) => el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.gold}`, f)),
     el('div', `font-size:${FS.small}px;color:${COLORS.cream}`, whereWhen(s)),
@@ -330,6 +330,8 @@ export interface LogSticks {
   fossilTab?: () => boolean;
   /** Story lines added to a species' page, by species id. */
   facts?: (speciesId: string) => readonly string[];
+  /** A fact that replaces the species' own on its page (the Pale One after the epilogue, slice 51f). */
+  factReplace?: (speciesId: string) => string | undefined;
 }
 
 /** The places the Fish tab has a page for (slice 34): the open ones in map order, and the one she stands at. */
@@ -446,7 +448,7 @@ export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWi
         if (!log[open.id]) {
           body.append(lockedCard(open, () => { selected = null; panel.refresh(true); }, nav, now ? missingBlocker(open, page, now.reachM) : undefined));
         } else {
-          body.append(detail(open, log, () => { selected = null; panel.refresh(); }, spinRod(), museum?.facts?.(open.id) ?? [], nav));
+          body.append(detail(open, log, () => { selected = null; panel.refresh(); }, spinRod(), museum?.facts?.(open.id) ?? [], nav, museum?.factReplace?.(open.id)));
         }
         return;
       }

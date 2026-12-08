@@ -28,6 +28,8 @@ export interface SeaFrame {
   dig?: number;
   /** The Other Angler's lantern window (slice 51d), 0..1 eased: a faint light far out, a flatter swell, silent gulls. */
   lantern?: number;
+  /** The finale (slice 51f), 0..1: the swell stops, the whitecaps and the surf's fronts go, the gulls are gone. */
+  finale?: number;
 }
 
 /**
@@ -188,7 +190,7 @@ export class SeaView {
     const g = this.swellG;
     g.clear();
     // The lantern window flattens the swell a step (slice 51d).
-    const amp = (1 + 0.9 * f.windyVis + 0.4 * f.rainVis) * lanternLook(f.lantern ?? 0).swell;
+    const amp = (1 + 0.9 * f.windyVis + 0.4 * f.rainVis) * lanternLook(f.lantern ?? 0).swell * (1 - 0.97 * (f.finale ?? 0));
     const lit = lerpColor(S.w9, f.look.skyBottom, 0.3);
     for (const b of this.bands) {
       const y = b.y + swellBob(b, t, amp);
@@ -198,7 +200,7 @@ export class SeaView {
         if (b.near > 0.35) g.fillStyle(S.w1, a * 0.9).fillRect(p.x + 2, y + 1, p.w - 4, 1);
       }
     }
-    const caps = Math.round(this.caps.length * Math.min(1, f.windyVis + 0.3 * f.rainVis));
+    const caps = Math.round(this.caps.length * Math.min(1, f.windyVis + 0.3 * f.rainVis) * (1 - (f.finale ?? 0)));
     for (let i = 0; i < caps; i++) {
       const c = this.caps[i];
       const a = whitecapAlpha(c, t);
@@ -243,7 +245,7 @@ export class SeaView {
     const calm = 1 - 0.5 * f.windyVis;
     for (let k = 0; k < 3; k++) {
       const u = (t / (8.5 * calm) + k / 3) % 1;
-      const a = Math.min(1, u / 0.2) * (1 - Math.min(1, Math.max(0, (u - 0.75) / 0.25))) * 0.75;
+      const a = Math.min(1, u / 0.2) * (1 - Math.min(1, Math.max(0, (u - 0.75) / 0.25))) * 0.75 * (1 - 0.92 * (f.finale ?? 0));
       if (a <= 0.02) continue;
       const th = 1 + (u > 0.55 ? 1 : 0);
       for (let x = 0; x < W; x += 7) {
@@ -313,7 +315,7 @@ export class SeaView {
       }
     }
     // Gulls drift by day (fewer in the fog, none in the rain).
-    const vis = Math.min(1, f.look.sunAlpha * 1.4) * (1 - f.rainVis) * (1 - 0.6 * f.fogVis) * lanternLook(f.lantern ?? 0).gulls;
+    const vis = Math.min(1, f.look.sunAlpha * 1.4) * (1 - f.rainVis) * (1 - 0.6 * f.fogVis) * lanternLook(f.lantern ?? 0).gulls * (1 - (f.finale ?? 0));
     if (vis > 0.05) {
       for (const gu of this.gulls) {
         const p = gullAt(gu, t);

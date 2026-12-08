@@ -173,10 +173,10 @@ describe('checklist odds and ends at the sea', () => {
   });
 });
 
-describe('chapters S1-S4', () => {
-  it('are the four of STORY.md section 3, in order, with their journal pages', () => {
-    expect(CHAPTERS[SEA].map((c) => c.id)).toEqual(['S1', 'S2', 'S3', 'S4']);
-    expect(CHAPTERS[SEA].map((c) => c.kind)).toEqual(['posts', 'gulls', 'bottle', 'card']);
+describe('chapters S1-S5', () => {
+  it('are the five of STORY.md section 3, in order, with their journal pages', () => {
+    expect(CHAPTERS[SEA].map((c) => c.id)).toEqual(['S1', 'S2', 'S3', 'S4', 'S5']);
+    expect(CHAPTERS[SEA].map((c) => c.kind)).toEqual(['posts', 'gulls', 'bottle', 'card', 'finale']);
     expect(CHAPTERS[SEA][0].card?.lines).toEqual(['The Sea pier at Dunwater.', 'Every river ends here.', 'So does every bottle.']);
     expect(CHAPTERS[SEA][2].text).toBe("To the angler from Quiet Lake: I moved somewhere warm. It's yours now. Say hi. — W.");
     expect(CHAPTERS[SEA][3].card?.lines).toEqual(['The lighthouse keeper waves.', "'It's been restless,' she says.", "'Like it's waiting for someone.'"]);
@@ -240,21 +240,21 @@ describe('chapters S1-S4', () => {
     expect(todaysChapter(s, D2, SEA, { S4: true })).toBeNull(); // S3 first, whatever S4's milestone says
     expect(todaysChapter(s, D2, "quiet-lake", { ...all, Q1: true })?.id).toBe("Q1"); // a place's own list
   });
-  it('the journal lists the pages and counts "of 4" for the sea', () => {
-    const s = ['S1', 'S2', 'S3', 'S4'].reduce((st, id, i) => markSeen(st, id, `2026-12-1${i}`), newStory());
-    expect(journalEntries(s).filter((e) => e.place === SEA).map((e) => e.id)).toEqual(['S1', 'S2', 'S3', 'S4']);
-    expect(journalChapterCount(s, false, SEA)).toBe(4);
-    expect(journalTotal(SEA)).toBe(4);
+  it('the journal lists the pages and counts "of 5" for the sea', () => {
+    const s = ['S1', 'S2', 'S3', 'S4', 'S5'].reduce((st, id, i) => markSeen(st, id, `2026-12-1${i}`), newStory());
+    expect(journalEntries(s).filter((e) => e.place === SEA).map((e) => e.id)).toEqual(['S1', 'S2', 'S3', 'S4', 'S5']);
+    expect(journalChapterCount(s, false, SEA)).toBe(5);
+    expect(journalTotal(SEA)).toBe(5);
     expect(journalEntries(s).find((e) => e.id === 'S3')?.text).toContain('I moved somewhere warm');
   });
-  it('the compass names the next hint and, after S4, teases the finale', () => {
+  it('the compass names the next hint and, after S4, says what the finale waits for', () => {
     const name = (id: string) => id;
     const locked = storyCompass(newStory(), {}, D1, SEA, false, [SEA]);
     expect(compassLine(locked[0], name)).toBe('Next: Drive to the Sea pier.');
     const done = ['S1', 'S2', 'S3', 'S4'].reduce((st, id, i) => markSeen(st, id, `2026-12-1${i}`), newStory());
     const row = storyCompass(done, {}, '2026-12-20', SEA, false, [SEA])[0];
-    expect(row.status).toBe('done');
-    expect(compassLine(row, name)).toContain('The checklist, then the dawn.');
+    expect(row).toMatchObject({ status: 'locked', chapterId: 'S5' });
+    expect(compassLine(row, name)).toContain('Finish the sea checklist, then be at the pier at dawn');
     const finished = storyCompass(done, {}, '2026-12-20', SEA, false, [SEA], { [SEA]: true })[0];
     expect(compassLine(finished, name)).toContain('Now only the dawn.');
   });

@@ -16,7 +16,8 @@ import { XmasWorld } from './XmasWorld';
 import { adventDay, crossedNewYear, inSeason, isChristmasEve, isNewYearsEve } from '../core/christmas/season';
 import { openDoor } from '../core/christmas/advent';
 import { birthdayDue, fireworksDue, markBirthday, markFireworks, type FireworksKind } from '../core/christmas/moments';
-import { setWorn } from '../core/christmas/state';
+import { giveItem, setWorn } from '../core/christmas/state';
+import { PENDANT_ID } from '../core/christmas/items';
 import { openRigPicker } from '../ui/baitPicker';
 import { showQuestPanel, type NoticeTab } from '../ui/questPanel';
 import { capLineDue, markCapSaid, storyCompass, type CompassRow } from '../core/story/compass';
@@ -27,8 +28,12 @@ import { showFossilCard } from '../ui/fossilCard';
 import { FOSSIL_TOTAL, STORY_FOSSIL_ID, catchFindsFossil, findFossil, fossilTabVisible, fossilsOf } from '../core/fossils';
 import { FOSSIL_LINES, ROCK_FIND_LINES } from '../core/data/pajkelLines';
 import { StoryView } from './StoryView';
-import { CHAPTERS, FERRYMAN_BEAT, IRONJAW_BEAT, OTHER_ANGLER_BEAT, PALE_BEAT, STORY_TUNING, type ChapterDef } from '../core/data/story';
-import { blinkIsNight, blinkLines, eyeLines, recordQuarryCatch, recordQuarryVisit, rollQuarryGlint, storyFactsFor, chapterById, chaptersOf, chapterWaits, q7Lines, lineText, ferrymanBeatDue, ironjawBeatDue, otherAnglerBeatDue, markFerrymanSeen, markIronjawSeen, markOtherAnglerSeen, markPaleSeen, markSecondBlink, markSeen, secondBlinkDue, nextLine, paleBeatDue, queueLines, recordMilestones, recordRiverCatch, recordRiverVisit, recordSeaCatch, recordSeaVisit, seaChecklistDone, storyMilestones, storyOf, todaysChapter, isNightVisit, withFlag } from '../core/story/story';
+import { CHAPTERS, E1_BEAT, FINALE_CARD, FINALE_GIFT, FERRYMAN_BEAT, IRONJAW_BEAT, OTHER_ANGLER_BEAT, PALE_BEAT, STORY_TUNING, type ChapterDef } from '../core/data/story';
+import { absMinute, armFinale, epilogueDue, finaleMode, finaleSeen, inFinaleDawn, markEpilogueSeen, markMorningSaid, morningLineDue, storyFactReplacement, blinkIsNight, blinkLines, eyeLines, recordQuarryCatch, recordQuarryVisit, rollQuarryGlint, storyFactsFor, chapterById, chaptersOf, chapterWaits, q7Lines, lineText, ferrymanBeatDue, ironjawBeatDue, otherAnglerBeatDue, markFerrymanSeen, markIronjawSeen, markOtherAnglerSeen, markPaleSeen, markSecondBlink, markSeen, secondBlinkDue, nextLine, paleBeatDue, queueLines, recordMilestones, recordRiverCatch, recordRiverVisit, recordSeaCatch, recordSeaVisit, seaChecklistDone, storyMilestones, storyOf, todaysChapter, isNightVisit, withFlag } from '../core/story/story';
+import { FINALE, pendantGlinting } from '../core/finale';
+import { FinaleView } from './FinaleView';
+import { scaleSprite } from '../art/finaleArt';
+import { spriteCanvas } from '../ui/spriteCanvas';
 import { boatNote, claimBoat, claimStar, inHourWindow, momentClockRunning, newScheduler, nudgeForLowTide, openBottle, pickMoment, tickScheduler, type Scheduler } from '../core/moments/moments';
 import { type MomentKind, type RockFind } from '../core/data/moments';
 import { findRockPool } from '../core/rockPools';
@@ -473,6 +478,10 @@ export class LakeScene extends Phaser.Scene {
   private storyDev: ChapterDef | null = null;
   /** The Pale One slipped back and its card waits for a calm moment. */
   private paleCardPending = false;
+  /** The finale (slice 51f, S5): the sea, the eye, the wave and the shine; the epilogue card (E1) after the next Pale One catch waits for a calm moment; the arming check's timer. */
+  private finale!: FinaleView;
+  private epiloguePending = false;
+  private finaleArmMs = 0;
   /** A chest grabbed in the fight was opened (the loot is already in the pocket); its card waits for the catch screen to be over (slice 53). */
   private chestLoot: Loot | null = null;
   private get spots(): Spots {
@@ -788,11 +797,13 @@ export class LakeScene extends Phaser.Scene {
     else if (storyParam === 'ferryman') this.ferrymanCardPending = true;
     else if (storyParam === 'ironjaw') this.ironjawCardPending = true;
     else if (storyParam === 'otherAngler') this.anglerCardPending = true;
+    else if (storyParam?.toLowerCase() === 'e1') this.epiloguePending = true;
     else if (storyParam) {
       const ch = chapterById(storyParam.toUpperCase());
       if (ch) {
         this.storyDev = ch;
-        this.storyTimerMs = 3000;
+        // The finale plays about 2 s after load (STORY.md S5; the flags put her at the sea at dawn).
+        this.storyTimerMs = ch.kind === 'finale' ? 2000 : 3000;
       }
     }
     this.milestonesAll = flags.milestonesAll;
@@ -1143,7 +1154,7 @@ export class LakeScene extends Phaser.Scene {
     this.updateDance(deltaMs);
     this.companions.update(
       deltaMs,
-      { fishing: this.state.kind, night: timeOfDay(this.clock.minute) === 'night', bed: hasCamp(this.player, 'dogbed'), fire: hasCamp(this.player, 'campfire'), grill: hasCamp(this.player, 'grill') && isCooking(this.player, 'grill') },
+      { fishing: this.finale.active ? 'casting' : this.state.kind, night: timeOfDay(this.clock.minute) === 'night', bed: hasCamp(this.player, 'dogbed'), fire: hasCamp(this.player, 'campfire'), grill: hasCamp(this.player, 'grill') && isCooking(this.player, 'grill') },
       this.elapsed,
       this.look2().worldTint,
       steamShows(timeOfDay(this.clock.minute)),
@@ -1533,7 +1544,7 @@ export class LakeScene extends Phaser.Scene {
     // At the sea (slice 51c) the tide gates the rock-pool finds, and the random gull waits until S2 (the three-gull heist) was told so the chapter is not spoiled.
     const sea = this.loc.id === SEA_PIER.id;
     const exclude: MomentKind[] = sea && storyOf(this.player).done.S2 === undefined && this.storyOn ? ['gullHeist'] : [];
-    this.startMoment(pickMoment(this.clock.minute, Math.random, this.lastMoment, this.loc.momentsId ?? undefined, exclude, sea ? this.tideNow().state : undefined));
+    this.startMoment(pickMoment(this.clock.minute, Math.random, this.lastMoment, this.loc.momentsId ?? undefined, exclude, sea ? this.tideNow().state : undefined, finaleSeen(storyOf(this.player))));
   }
 
   /**
@@ -1609,11 +1620,12 @@ export class LakeScene extends Phaser.Scene {
   private openBottleCard(): void {
     if (this.state.kind !== 'idle' || this.panel) return;
     this.swallowUp = false;
-    const r = openBottle(this.player, this.clock.minute, Math.random);
+    const r = openBottle(this.player, this.clock.minute, Math.random, finaleSeen(storyOf(this.player)));
     this.setPlayer(r.player);
     // In the season some notes are Christmas notes (slice 48).
     const xmasNote = inSeason(this.today) && Math.random() < 0.4 ? pickLine(trList('xmas.notes')) : null;
-    this.panel = showBottleCard(xmasNote ? { ...r.contents, text: xmasNote } : r.contents, () => (this.panel = null));
+    // The post-story notes (slice 51f) may name the dog or the companion.
+    this.panel = showBottleCard({ ...r.contents, text: fillText(xmasNote ?? r.contents.text) }, () => (this.panel = null));
   }
 
   // ---- Story chapters (slice 21) ----------------------------------------------------------------
@@ -1635,7 +1647,14 @@ export class LakeScene extends Phaser.Scene {
 
   /** Which chapter milestones are met (all of them with the dev flag ?milestones=all). */
   private currentMilestones(): Record<string, boolean> {
-    return this.milestonesAll ? ALL_MILESTONES : storyMilestones(this.player);
+    const base = this.milestonesAll ? ALL_MILESTONES : storyMilestones(this.player);
+    // The finale (S5, slice 51f) is due by the clock, not by a flag of the save: the sea checklist done, then the next dawn (or, if it was missed, her next visit).
+    return this.loc.id === SEA_PIER.id ? { ...base, S5: base.S5 === true || this.finaleModeNow() !== null } : base;
+  }
+
+  /** Is the finale due now, and how (`dawn` or `late`)? Null away from the sea. */
+  private finaleModeNow(): 'dawn' | 'late' | null {
+    return this.loc.id === SEA_PIER.id ? finaleMode(storyOf(this.player), absMinute(this.clock.day, this.clock.minute), this.clock.minute) : null;
   }
 
   /** The story compass for the notice board's Story tab (slice 42): the places she can reach, where she stands first. */
@@ -1692,6 +1711,21 @@ export class LakeScene extends Phaser.Scene {
     if (this.loc.id === SEA_PIER.id) {
       const seenHere = recordSeaVisit(this.player, this.today);
       if (seenHere !== this.player) this.setPlayer(seenHere);
+      // The sea checklist is done: remember when, so the finale waits for the next dawn after it (slice 51f). Looked at once a second.
+      this.finaleArmMs -= deltaMs;
+      if (this.finaleArmMs <= 0) {
+        this.finaleArmMs = 1000;
+        const st = storyOf(this.player);
+        if (st.finaleArmed === undefined && !finaleSeen(st)) {
+          const armed = armFinale(st, this.player, absMinute(this.clock.day, this.clock.minute));
+          if (armed.finaleArmed !== undefined) this.setPlayer({ ...this.player, story: armed });
+        }
+      }
+    }
+    // The epilogue's line: the first 06:00 after the Pale One came back, Pajkel asks about the old friend (queued; he says it when he can speak).
+    {
+      const st = storyOf(this.player);
+      if (st.epilogue && !st.morningSaid && morningLineDue(st, absMinute(this.clock.day, this.clock.minute))) this.setPlayer({ ...this.player, story: markMorningSaid(st) });
     }
     // The Ferryman's card (slice 25f), like the Pale One's.
     if (this.ferrymanCardPending && this.state.kind === 'idle' && !this.panel && !this.sleepFade) {
@@ -1736,6 +1770,16 @@ export class LakeScene extends Phaser.Scene {
       this.swallowUp = false;
       this.setPlayer({ ...this.player, story: markPaleSeen(storyOf(this.player), this.today) });
       this.panel = showStoryCard(PALE_BEAT.title, PALE_BEAT.lines, () => {
+        this.panel = null;
+        this.storyLineMs = Math.max(this.storyLineMs, 1000);
+      });
+    }
+    // The epilogue (E1, slice 51f): the Pale One came back, and so did she.
+    if (this.epiloguePending && !this.paleCardPending && this.state.kind === 'idle' && !this.panel && !this.sleepFade) {
+      this.epiloguePending = false;
+      this.swallowUp = false;
+      this.setPlayer({ ...this.player, story: markEpilogueSeen(storyOf(this.player), this.today, absMinute(this.clock.day, this.clock.minute)) });
+      this.panel = showStoryCard(E1_BEAT.title, E1_BEAT.lines, () => {
         this.panel = null;
         this.storyLineMs = Math.max(this.storyLineMs, 1000);
       });
@@ -1811,6 +1855,8 @@ export class LakeScene extends Phaser.Scene {
     }
     if (!chapter && this.nextChapter() === null) this.updateSecondBlink(deltaMs);
     if (!chapter || !this.storyCalm()) return;
+    // The finale does not wait the usual minute: the dawn is short.
+    if (chapter.kind === 'finale') this.storyTimerMs = Math.min(this.storyTimerMs, STORY_TUNING.finaleDelayMs);
     this.storyTimerMs -= deltaMs;
     if (this.storyTimerMs <= 0) this.beginChapter(chapter);
   }
@@ -1876,6 +1922,17 @@ export class LakeScene extends Phaser.Scene {
         this.story.start(night ? 'blink' : 'bottle');
         break;
       }
+      case 'finale': {
+        // S5 (slice 51f): only with the line in, Pajkel awake and nothing else on screen; else it tries again in a moment. Both are called back to the pier first.
+        companionPress(this.companions.state, 'idle');
+        if (this.state.kind !== 'idle' || !this.pajCanSpeak() || this.moments.kind !== null || this.panel) {
+          this.storyRun = null;
+          this.storyTimerMs = STORY_TUNING.finaleDelayMs / 2;
+          return;
+        }
+        this.finale.start(inFinaleDawn(this.clock.minute) ? 'dawn' : 'late');
+        break;
+      }
       case 'eye': {
         // O5 (slice 35d): the eye under the shelf by night (21:00-05:00), the sealed bottle by day.
         const night = isNightVisit(this.clock.minute);
@@ -1900,6 +1957,27 @@ export class LakeScene extends Phaser.Scene {
       this.panel = null;
       this.storyLineMs = Math.max(this.storyLineMs, 1000);
       then();
+    });
+  }
+
+  /** The shine was tapped (slice 51f): what it did, then the gift; the Pale Scale goes round her neck and the sea comes back to life. */
+  private openFinaleCards(): void {
+    this.swallowUp = false;
+    this.panel = showStoryCard(FINALE_CARD.title, FINALE_CARD.lines, () => {
+      this.panel = null;
+      this.panel = showStoryCard(
+        FINALE_GIFT.title,
+        FINALE_GIFT.lines,
+        () => {
+          this.panel = null;
+          this.storyLineMs = Math.max(this.storyLineMs, 1500);
+          this.completeChapter();
+          this.setPlayer(giveItem(this.player, PENDANT_ID));
+          this.finale.cardsDone();
+          this.showToast(tr('finale.worn'));
+        },
+        spriteCanvas(scaleSprite(), 36),
+      );
     });
   }
 
@@ -1956,8 +2034,11 @@ export class LakeScene extends Phaser.Scene {
     // The Ironjaw is a noon fight: the drone and the quiet, but not the Pale One's green wash.
     const look = ironjawFight ? { ...eerieLook(level), tint: 0 } : eerieLook(level);
     const k = snap ? 1 : 1 - Math.exp(-deltaMs / EERIE_EASE_MS);
-    this.eerieTint += (look.tint - this.eerieTint) * k;
-    this.eerieCalm += (Math.max(look.calm, this.story.calm) - this.eerieCalm) * k;
+    // The finale (slice 51f): the sea goes flat and takes the Pale One's green stillness.
+    const fin = this.finale?.flat ?? 0;
+    this.eerieTint += (Math.max(look.tint, FINALE.tint * fin) - this.eerieTint) * k;
+    this.eerieCalm += (Math.max(look.calm, this.story.calm, fin) - this.eerieCalm) * k;
+    sound.setFinale(fin, this.finale?.glow ?? 0);
     this.driftT += (deltaMs / 1000) * (1 - 0.9 * this.eerieCalm);
     sound.setEerie(level);
     // The Ironjaw's noon window (slice 35e): the water brightens a step, the ring of stones shows, the crickets hush and a low hum rings.
@@ -2157,7 +2238,11 @@ export class LakeScene extends Phaser.Scene {
         if (ironjawBeatDue(storyOf(this.player))) this.ironjawCardPending = true;
       } else if (hooked.speciesId === OTHER_ANGLER.speciesId) {
         if (otherAnglerBeatDue(storyOf(this.player))) this.anglerCardPending = true;
-      } else if (paleBeatDue(storyOf(this.player))) this.paleCardPending = true;
+      } else {
+        if (paleBeatDue(storyOf(this.player))) this.paleCardPending = true;
+        // After the finale the next Pale One catch also shows E1's card (slice 51f).
+        if (epilogueDue(storyOf(this.player))) this.epiloguePending = true;
+      }
       return;
     }
     // A trophy goes straight to the board (it was put there when it was caught): no bag slot, no coins.
@@ -2250,7 +2335,7 @@ export class LakeScene extends Phaser.Scene {
       : kind === 'shop' ? openShopPanel(store, onClose, shopTab, this.loc)
       : kind === 'bait' ? openRigPicker(store, onClose)
       : kind === 'settings' ? openSettingsPanel(this.settingsStore(), onClose)
-      : openLogPanel(() => this.player.log, onClose, startWith, { sticks: () => this.player.sticks ?? [], placeId: this.loc.id, startTab: tab, fossils: () => fossilsOf(this.player), fossilTab: () => fossilTabVisible(this.player, this.visitedQuarry()), recipes: () => recipesFound(this.player), recipeTab: () => hasCamp(this.player, 'grill') || hasCamp(this.player, 'smoker') || recipesFound(this.player).length > 0, facts: (id) => storyFactsFor(storyOf(this.player), id) }, () => hasSpinRod(this.player), { open: () => openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend'), isSeen(this.player.seen, 'seaTide') || this.player.place === SEA_PIER.id), current: this.loc.id, startPage: this.flags.logpage, now: () => this.logNow() });
+      : openLogPanel(() => this.player.log, onClose, startWith, { sticks: () => this.player.sticks ?? [], placeId: this.loc.id, startTab: tab, fossils: () => fossilsOf(this.player), fossilTab: () => fossilTabVisible(this.player, this.visitedQuarry()), recipes: () => recipesFound(this.player), recipeTab: () => hasCamp(this.player, 'grill') || hasCamp(this.player, 'smoker') || recipesFound(this.player).length > 0, facts: (id) => storyFactsFor(storyOf(this.player), id), factReplace: (id) => storyFactReplacement(storyOf(this.player), id) }, () => hasSpinRod(this.player), { open: () => openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend'), isSeen(this.player.seen, 'seaTide') || this.player.place === SEA_PIER.id), current: this.loc.id, startPage: this.flags.logpage, now: () => this.logNow() });
   }
 
   /** What the settings panel may ask of the scene. */
@@ -3096,6 +3181,11 @@ export class LakeScene extends Phaser.Scene {
     }
     // A moment on the lake: a tap on it never starts a cast. The bottle opens a card, so only while idle.
     const momentOk = (this.state.kind === 'idle' || this.state.kind === 'waiting') && !this.panel;
+    // The finale (slice 51f) holds the whole screen while it plays: a tap on the shine is hers, every other tap is swallowed (no cast).
+    if (this.finale.active && !this.panel) {
+      this.finale.tap(x, y);
+      return true;
+    }
     if (momentOk && this.story.tap(x, y, this.state.kind === 'idle')) return true;
     if (momentOk && this.moments.tap(x, y, this.state.kind === 'idle')) return true;
     // The notice-board sign: a tap never casts while idle or waiting; it acts only while idle. It wins over petting
@@ -3644,6 +3734,13 @@ export class LakeScene extends Phaser.Scene {
       tapFossil: () => this.openStoryFossil(),
     });
 
+    this.finale = new FinaleView(this, {
+      sfx: (name) => sound.play(name),
+      say: () => this.companions.say(lineText('s5') ?? ''),
+      tapped: () => this.openFinaleCards(),
+      finished: () => undefined,
+    });
+
     // Fixed random layouts for stars, sparkles and fireflies.
     const rnd = mulberry32(77);
     for (let i = 0; i < 46; i++) {
@@ -3809,6 +3906,7 @@ export class LakeScene extends Phaser.Scene {
     this.camp.drawFireflies();
     this.moments.update(_deltaMs, look.worldTint);
     this.story.update(_deltaMs, look.worldTint);
+    this.finale.update(_deltaMs, this.elapsed);
 
     // Angler: 2-frame breathing, and the head turns when she glances around.
     const breath = (Math.floor(this.elapsed / 900) % 2) as 0 | 1;
@@ -4308,6 +4406,7 @@ export class LakeScene extends Phaser.Scene {
   /** The crate shows while today's box is unopened, with a small twinkle to catch the eye. */
   /** The Christmas layers of this frame (slice 48): the clothes copy their actors, then the world's snow and lights, then the party. */
   private drawXmas(look: DayLook, deltaMs: number): void {
+    this.outfit.setGlint(pendantGlinting(this.elapsed));
     this.outfit.sync('alex', this.alexImg);
     this.outfit.sync('car', this.carImg);
     this.outfit.sync('paj', this.companions.pajImage);
@@ -4517,7 +4616,7 @@ export class LakeScene extends Phaser.Scene {
   /** The numbers the sea's view draws from this frame (slice 51a). */
   private seaFrame(look: DayLook): SeaFrame {
     const tide = this.tideNow();
-    return { elapsed: this.elapsed, minute: this.clock.minute, look, level: tide.level, tide: tide.state, lantern: this.lanternK, digOpen: this.digOpen() || this.digMs !== null, ...(this.digMs !== null ? { dig: this.digMs / DIG_MS } : {}), windyVis: this.weatherVis('windy'), rainVis: this.weatherVis('rain'), fogVis: this.weatherVis('fog') };
+    return { elapsed: this.elapsed, minute: this.clock.minute, look, level: tide.level, tide: tide.state, lantern: this.lanternK, finale: this.finale?.flat ?? 0, digOpen: this.digOpen() || this.digMs !== null, ...(this.digMs !== null ? { dig: this.digMs / DIG_MS } : {}), windyVis: this.weatherVis('windy'), rainVis: this.weatherVis('rain'), fogVis: this.weatherVis('fog') };
   }
 
   /** "Tide: rising" under the coins, at the sea only; Pajkel explains the tide once on her first arrival (slice 51a). */

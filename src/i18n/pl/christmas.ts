@@ -14,6 +14,7 @@ export const christmas = {
   'xmas.item.tree': 'Mała choinka',
   'xmas.item.campLights': 'Lampki w obozie',
   'xmas.item.snowman': 'Bałwan',
+  'xmas.item.paleScale': 'Wisiorek z Bladą Łuską', // B5: proofread
   'xmas.item.partyAlex': 'Czapeczka urodzinowa',
   'xmas.item.partyPajkel': 'Czapeczka urodzinowa',
 
@@ -48,7 +49,7 @@ export const christmas = {
 
   'xmas.wardrobe.row': 'Garderoba',
   'xmas.wardrobe.title': 'Garderoba',
-  'xmas.wardrobe.intro': 'Włączaj i wyłączaj świąteczne rzeczy. To, co masz, zostaje Twoje.',
+  'xmas.wardrobe.intro': 'Zakładaj i zdejmuj swoje rzeczy. To, co masz, zostaje Twoje.',
   'xmas.wardrobe.empty': 'Na razie pusto. Kalendarz adwentowy otwiera się 1 grudnia.',
   'xmas.wardrobe.on': 'Włączone',
   'xmas.wardrobe.off': 'Wyłączone',

@@ -25,6 +25,7 @@ export const compass = {
   'compass.hint.S2': 'Wróć nad morze innego dnia. Albo po prostu łów dalej.', // B5: proofread
   'compass.hint.S3': 'Jeszcze jeden dzień na molo. Albo po prostu łów dalej.', // B5: proofread
   'compass.hint.S4': 'Skończ zestaw z listy morza.', // B5: proofread
+  'compass.hint.S5': 'Skończ listę morza i bądź na molo o świcie (5:00-7:00).', // B5: proofread
   'compass.hint.O7': 'Skończ listę kamieniołomu.',
 
   'compass.title': 'Co dalej',
@@ -33,8 +34,9 @@ export const compass = {
   // {target} is the place name as it is shown (nominative), so the sentence is built around it.
   'compass.readyElsewhere': 'Coś na ciebie czeka. Miejsce: {target}.',
   'compass.tomorrow': 'Notatki W. przypływają powoli: {n} dziennie. Następna jutro.',
-  'compass.seaDone': 'Każda strona przeczytana. Morze chowa jeszcze jedną. Najpierw lista, potem świt.', // B5: proofread
   'compass.seaDoneChecklist': 'Lista skończona. Teraz tylko świt.', // B5: proofread
+  'compass.seaTold': 'Historia opowiedziana. Nic się jednak nie kończy: przypływ wciąż wraca, butelki wciąż płyną, ryby wciąż biorą. Łów dalej.', // B5: proofread
+  'compass.seaReady': 'Morze nie śpi. Patrz na wodę.', // B5: proofread
   'compass.done': 'Wszystkie kartki tutaj są przeczytane.',
   'compass.quarryDone': 'Droga kończy się nad morzem. Czeka tam W.',
   // Feminine, to agree with "notatki".

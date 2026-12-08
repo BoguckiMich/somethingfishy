@@ -1,3 +1,4 @@
+import { pendantIcon, pendantOverlay } from './finaleArt';
 import { ALEX_HEADS, Pix, alexShowOffSprite, alexSprite, dogSprite, pajkelSittingSprite, pajkelWalkSprite, type DogFrame, type DogShape, type PajPose, type PajWalkPose } from './characters';
 import { carSprite, type CarVariant } from './carArt';
 import { PAL } from './palette';
@@ -51,6 +52,8 @@ export interface Frame {
   base: Sprite;
   /** Alex seen from the front, holding a catch (the scarf has tails there). */
   front: boolean;
+  /** Alex's head: forward (seen from behind), turned left or right (the Pale Scale peeks out on that side). */
+  alexHead?: 'forward' | 'left' | 'right';
   /** Which way her hat's cone leans (away from the side she looks to). */
   side: 1 | -1;
   /** The dog's head centre in the frame and her shape, when she is the actor. */
@@ -75,7 +78,7 @@ function build(key: string): Frame | null {
       if (parts[1] === 'showoff') {
         const g = parts[2] === 'g';
         const breath = Number(parts[g ? 3 : 2]) as 0 | 1;
-        return { actor: 'alex', base: alexShowOffSprite(breath, g), front: true, side: 1 };
+        return { actor: 'alex', base: alexShowOffSprite(breath, g), front: true, side: 1, alexHead: 'forward' };
       }
       const g = parts[1] === 'g';
       const at = g ? 2 : 1;
@@ -83,7 +86,7 @@ function build(key: string): Frame | null {
       const last = parts[at + 1] ?? '';
       if (!ALEX_HEADS.includes(head)) return null;
       const crank = last.startsWith('crank') ? (Number(last.slice(5)) as 0 | 1) : undefined;
-      return { actor: 'alex', base: alexSprite(head, crank === undefined ? (Number(last) as 0 | 1) : 0, crank, g), front: false, side: head === 'left' ? 1 : -1 };
+      return { actor: 'alex', base: alexSprite(head, crank === undefined ? (Number(last) as 0 | 1) : 0, crank, g), front: false, side: head === 'left' ? 1 : -1, alexHead: head };
     }
     if (parts[0] === 'paj') {
       const deck = parts[1] === 'deck';
@@ -386,6 +389,8 @@ export function outfitOverlay(frame: Frame, kinds: readonly string[]): Sprite | 
   const mark = () => (used = true);
   if (frame.actor === 'alex') {
     if (has('sweater')) { alexSweater(base, p); mark(); }
+    // The Pale Scale (slice 51f), under a scarf: a cord and the little scale; `paleScaleGlint` is the same with its 1-pixel twinkle.
+    if (has('paleScale') || has('paleScaleGlint')) { pendantOverlay(p, OVERLAY_PAD.x, OVERLAY_PAD.top, frame.front, frame.alexHead === 'right' ? -1 : 1, has('paleScaleGlint')); mark(); }
     if (has('scarf')) { alexScarf(p, frame.front); mark(); }
     const top = headTop(base);
     if (has('partyAlex')) { partyCone(p, top.x + OVERLAY_PAD.x, top.y + OVERLAY_PAD.top + 4, 9, 11, 1); mark(); }
@@ -620,6 +625,9 @@ export function iconSprite(id: string): Sprite {
       p.rect(5, 7, 5, 1, XM.red);
       p.rect(5, 0, 5, 1, XM.coal);
       p.rect(6, 1, 3, 1, XM.coal);
+      break;
+    case 'paleScale':
+      p.blit(pendantIcon(ICON_SIZE), 0, 0);
       break;
     case 'coins':
       p.ell(7, 7, 5, 5, XM.gold);

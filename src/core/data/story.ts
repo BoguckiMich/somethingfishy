@@ -34,7 +34,9 @@ export type ChapterKind =
   /** A story card, then dozens of corked empty bottles bob along the pier posts (S1; plays on its own after the card). */
   | 'posts'
   /** Three gulls land on the rail in a row; one distracts, two steal Pajkel's chips (S2; plays on its own). */
-  | 'gulls';
+  | 'gulls'
+  /** The finale (S5, slice 51f): the sea goes flat, a huge pale eye opens far out, a slow wave leaves a shining scale on the planks; plays on its own, then a tap and two cards. */
+  | 'finale';
 
 /** A chapter's card: a title and 2-4 short lines; with `tagLast` the last line is drawn as a gate tag (R6); with `plate` the lines from `from` on are drawn as a rusty sign or a folded note (O2, O7). */
 export interface ChapterCard {
@@ -55,6 +57,8 @@ export interface ChapterDef {
   card?: ChapterCard;
   /** A sealed bottle that drifts slowly upstream instead of floating still (the river's R3). */
   drift?: true;
+  /** The chapter is the ending: it ignores the day's cap (the finale, S5; STORY.md section 3). */
+  ignoresCap?: true;
   /** Pajkel lines (ids of STORY_LINES) said before the picture appears (queued if he sleeps). */
   before?: readonly string[];
   /** Pajkel lines said after she has seen the chapter (queued; they wait while he sleeps). */
@@ -100,6 +104,9 @@ export const STORY_LINES: Record<string, string> = {
   s2a: 'The gulls are organised. Unionised.',
   s2b: 'Duck would never. Duck has honour.',
   s4: "That's a final-boss line. 100%.",
+  // The finale (slice 51f): said live while the shine lies on the planks (never queued), and the epilogue's line the morning after the Pale One came back.
+  s5: '...okay. I saw that one.',
+  e1: 'Old friend of yours?',
 };
 
 export const CHAPTERS: Record<string, readonly ChapterDef[]> = {
@@ -200,6 +207,8 @@ export const CHAPTERS: Record<string, readonly ChapterDef[]> = {
       card: { title: 'The lighthouse', lines: ['The lighthouse keeper waves.', "'It's been restless,' she says.", "'Like it's waiting for someone.'"] },
       after: ['s4'],
     },
+    // The finale (slice 51f): the trigger is not a milestone of the save but the clock (see core/story/finale rules in story.ts): the sea checklist done, then the next dawn.
+    { id: 'S5', place: 'sea-pier', kind: 'finale', ignoresCap: true, after: [] },
   ],
 };
 
@@ -212,8 +221,15 @@ export const EYE_DAY_LINES: readonly string[] = [];
  * Said once the chapter is in the story state; plain text, one sentence.
  */
 export const STORY_FACTS: Record<string, readonly { chapter: string; text: string }[]> = {
-  pale: [{ chapter: 'O3', text: 'Its fossil is in the quarry wall, and the fossil looks happier.' }],
+  pale: [
+    { chapter: 'O3', text: 'Its fossil is in the quarry wall, and the fossil looks happier.' },
+    // E1 (slice 51f): after the epilogue the Pale One's page says this INSTEAD of its old fact (STORY_FACT_REPLACES); the name is the player's own.
+    { chapter: 'E1', get text() { return tr('story.fact.pale2'); } },
+  ],
 };
+
+/** The chapters whose fact replaces the species' own fact on its log page for good (E1: "Alex caught it twice."). */
+export const STORY_FACT_REPLACES: Record<string, string> = { pale: 'E1' };
 
 /** The night version of Q4 has its own line: Pajkel was asleep in the car. The day version has none. */
 export const BLINK_NIGHT_LINES: readonly string[] = ['q4'];
@@ -245,6 +261,22 @@ export const OTHER_ANGLER_BEAT = {
   title: 'The Other Angler',
   lines: ['Its lantern goes dim, politely.', "It has fished longer than you've lived.", 'It nods, one angler to another.'],
   after: ['otherAngler'],
+} as const;
+
+/** The finale's two cards (S5, STORY.md section 3, exact texts): what it did, then the gift. */
+export const FINALE_CARD = {
+  title: 'In Waves',
+  lines: ['It looked at you for a long time.', 'Then it did something', 'it has never done before.', 'It remembered.'],
+} as const;
+export const FINALE_GIFT = {
+  title: 'A gift',
+  lines: ['The Pale Scale.', 'A pendant, warm to the touch.', '(Wear it from the wardrobe.)'],
+} as const;
+
+/** The epilogue (E1, slice 51f): the card shown the next time the Pale One is caught at Quiet Lake after the finale. Pajkel's line comes the next morning (`e1`). */
+export const E1_BEAT = {
+  title: 'The Pale One',
+  lines: ['It came back.', 'So did you.'],
 } as const;
 
 /** The icons of the journal (slice 22d): a picture per way a chapter is told. */
@@ -289,6 +321,7 @@ export const JOURNAL: Record<string, JournalDef> = {
   S1: { icon: 'bottle', by: 'alex', text: 'The Sea pier at Dunwater. Dozens of corked bottles bobbed along the posts, all of them empty.', thought: 'So many bottles. All corked, all empty.' },
   S2: { icon: 'gull', by: 'paj', text: "Three gulls landed on the rail in a row. One distracted me. Two took the chips.", thought: 'Organised crime. With wings. And a union.' },
   S3: { icon: 'bottle', by: 'alex', thought: 'Somewhere warm. It is mine now. Hi, W.' },
+  S5: { icon: 'eye', by: 'alex', text: 'The sea went flat and quiet. Far out a huge pale eye opened and looked at me for a long time. Then one slow wave left a shining scale on the planks.', thought: 'It remembered. I think I remembered too.' },
   S4: { icon: 'lighthouse', by: 'paj', text: "The lighthouse keeper waved. 'It's been restless,' she said. 'Like it's waiting for someone.'", thought: "Waiting for someone. I'm sure it's not me." },
 };
 export const JOURNAL_EYE_NIGHT: JournalDef = {
@@ -333,6 +366,14 @@ export const JOURNAL_OTHER_ANGLER: JournalDef = {
   thought: 'I think we were both fishing. I think I was the one who got caught.',
 };
 
+/** The epilogue's page (E1): a bonus page, like the Pale One's. */
+export const JOURNAL_E1: JournalDef = {
+  icon: 'pale',
+  by: 'alex',
+  text: 'The Pale One came back to the lake. So did I.',
+  thought: 'Some friends take their time. So do I.',
+};
+
 export const STORY_TUNING = {
   /** Chapters that may be seen on one real date (they follow progress, not the calendar). */
   perDay: 2,
@@ -346,6 +387,10 @@ export const STORY_TUNING = {
   quarryFallbackCatches: 3,
   /** The sea (slice 51c): S2 also comes on this many sea catches made after S1, and S3 on this many made after S2, so neither waits for a second or third real day (SEA_PIER.md section 8). */
   seaFallbackCatches: 3,
+  /** The finale (slice 51f): once it is due, it starts after this many ms of calm (not the usual minute or more; the dawn is short). */
+  finaleDelayMs: 4000,
+  /** E1's Pajkel line ("Old friend of yours?") comes the next game day, from this minute (06:00). */
+  e1MorningMinute: 6 * 60,
   /** The quarry's noon: being there between these hours of the game clock opens O4. */
   quarryNoon: { fromHour: 11, toHour: 13 },
   /** While O3 is the next chapter, each quarry moment that would come by day is, with this chance, the glint instead (the flag that opens O3). */
