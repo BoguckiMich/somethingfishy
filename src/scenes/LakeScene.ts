@@ -164,7 +164,7 @@ import { CatchBarView } from './CatchBarView';
 import { fishScreenPos, LineFightView, type FightAnchor } from './LineFightView';
 import { driftPos, fightEveryMul } from '../core/current';
 import { inDockBed, bowlHasFood, bringRequest, treatInBowl, feedRequest, carVariant, chairEmpty, companionEvent, companionPress, fetchStickNow, pebbleLanded, pebblesAllowed, pebbleRequest, stickAt, takePebbleRelease, trophyCheer, dogVisible, isInCar, pajVisible, pickLine, startBedtime, startInCar, startNap, startNapNow, startPlayNow, steamShows, tickCompanions, wakeUp } from './companions/behaviour';
-import { BEDTIME_LINES, GOLD_LINES, MEDAL_LINES, RECORD_LINES, SKIP_RECORD_LINES, weatherLinesFor } from '../core/data/pajkelLines';
+import { BEDTIME_LINES, GOLD_LINES, MEDAL_LINES, RECORD_LINES, SKIP_RECORD_LINES, SNOW_LINES, weatherLinesFor } from '../core/data/pajkelLines';
 import { noteSkips, skipText, throwFor, type FlickSample } from '../core/skipping';
 import { pebbleRoute } from './pebbleRoute';
 import { PajkelChat, type ChatSceneInputs } from './PajkelChat';
@@ -1578,9 +1578,9 @@ export class LakeScene extends Phaser.Scene {
     return this.storyBusy();
   }
 
-  /** Pajkel can say something: not in bed (asleep, going to bed, waking). */
+  /** Pajkel can say something: not in bed (asleep, going to bed, waking), and not while the birthday or the fireworks play (their lines are the party's). */
   private pajCanSpeak(): boolean {
-    return this.companions.state.mode !== 'bed' && !this.dance;
+    return this.companions.state.mode !== 'bed' && !this.dance && !this.party?.birthdayOn && !this.party?.fireworksOn;
   }
 
   /** Real ms until Pajkel's next rare-fish hint: sooner on a foggy day (the weather Old Mossback needs). */
@@ -1648,7 +1648,7 @@ export class LakeScene extends Phaser.Scene {
     const wid = this.weatherId();
     if (wid && this.elapsed > 3500 && calmKind && !this.panel && !this.nameCardOpen && !this.sleepFade && this.companions.state.bubble === null && this.pajCanSpeak() && weatherLineDue(this.player.weatherSeen, this.weatherKey)) {
       this.setPlayer({ ...this.player, weatherSeen: this.weatherKey });
-      this.companions.say(pickLine(weatherLinesFor(wid, this.clock.minute)));
+      this.companions.say(pickLine(wid === 'rain' && inSeason(this.today) ? SNOW_LINES : weatherLinesFor(wid, this.clock.minute)));
       this.storyLineMs = Math.max(this.storyLineMs, 4000);
     }
     // A trophy's weather and time are right now (2026-11-29, nobody found the Barbel King): Pajkel says plainly what to do, once per window.

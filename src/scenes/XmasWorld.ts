@@ -47,6 +47,8 @@ export interface XmasWorldSetup {
 }
 
 const FLAKES = 70;
+/** Rain in the season: this many bigger flakes. */
+const HEAVY_FLAKES = 230;
 
 /**
  * The Christmas world (slice 48): the snow on the ground and the frost on the shore of this place, the snowflakes, the camp's tree and snowman, and
@@ -123,11 +125,19 @@ export class XmasWorld {
     if (amount <= 0.01) return;
     const t = f.elapsed / 1000;
     const color = lerpColor(f.look.worldTint, 0xffffff, 0.45);
-    const n = Math.ceil(FLAKES * amount);
+    // Rain in the season is snowfall: many more, bigger, faster flakes than the light spell, drifting with a slight slant.
+    const n = f.heavy ? HEAVY_FLAKES : Math.ceil(FLAKES * amount);
     for (let i = 0; i < n; i++) {
-      const speed = (f.heavy ? 34 : 20) + hash01(i * 3.1) * 16;
+      const speed = (f.heavy ? 46 : 20) + hash01(i * 3.1) * (f.heavy ? 34 : 16);
       const y = (t * speed + hash01(i * 7.3) * (H + 20)) % (H + 20) - 10;
-      const x = Math.round(hash01(i * 2.3) * W + Math.sin(t * 0.8 + i) * 7);
+      const slant = f.heavy ? t * 9 : 0;
+      const x = Math.round((((hash01(i * 2.3) * W + slant + Math.sin(t * 0.8 + i) * (f.heavy ? 9 : 7)) % W) + W) % W);
+      if (f.heavy) {
+        const size = i % 3 === 0 ? 4 : i % 3 === 1 ? 3 : 2;
+        g.fillStyle(color, 0.7 + 0.3 * hash01(i * 9.1)).fillRect(x, Math.round(y), size, size);
+        if (size >= 3) g.fillStyle(color, 0.45).fillRect(x - 1, Math.round(y) + 1, 1, size - 2).fillRect(x + size, Math.round(y) + 1, 1, size - 2);
+        continue;
+      }
       const big = i % 4 === 0;
       g.fillStyle(color, 0.55 + 0.4 * hash01(i * 9.1)).fillRect(x, Math.round(y), big ? 2 : 1, big ? 2 : 1);
       if (big) g.fillStyle(color, 0.35).fillRect(x - 1, Math.round(y) + 1, 1, 1).fillRect(x + 2, Math.round(y) + 1, 1, 1);

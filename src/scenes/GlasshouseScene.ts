@@ -10,11 +10,10 @@ import { bedKindById, type BedKindId, type GardenItemId, type GardenTool } from 
 import {
   bedNeed,
   bedProgress,
-  bedStatus,
   buyBed,
   gardenOf,
   gardenStockOf,
-  gardenSummary,
+  bayReport,
   isRipe,
   prepDone,
   stockTank,
@@ -343,6 +342,7 @@ export class GlasshouseScene extends Phaser.Scene {
 
   private harvested(hs: readonly Harvest[]): void {
     for (const h of hs) {
+      if (this.views[h.index]?.bay !== this.bay) continue; // beds on the other bay: no popup over this one
       const key = h.bait === 'corn' ? 'garden.corn' : h.bait === 'maggots' ? 'garden.maggots' : h.bait === 'live' ? 'garden.live' : 'garden.worms';
       this.floatText(this.rects[h.index], tr(key, { n: h.n }));
     }
@@ -437,7 +437,7 @@ export class GlasshouseScene extends Phaser.Scene {
     this.build();
     const bought = this.slots.find((s) => s.kind === kind && s.bed >= 0);
     if (bought) this.bay = bought.bay;
-    this.say(tr('garden.bought', { name }));
+    this.say(tr(`garden.bought.${kind}` as 'garden.bought.flybox'));
   }
 
   private useTool(tool: GardenTool): void {
@@ -595,11 +595,13 @@ export class GlasshouseScene extends Phaser.Scene {
     });
   }
 
+  /** The idle info line: what the beds on this bay want, else a nudge towards another bay that calls, else the plain hint. */
   private hintText(p: PlayerState, now: number): string {
-    const s = gardenSummary(p, now);
-    if (s.ripe > 0) return tr('garden.ripeN', { n: s.ripe });
-    if (s.dry > 0) return tr('garden.dryN', { n: s.dry });
-    if (gardenOf(p, now).beds.some((b) => bedNeed(b) === 'fish')) return tr('garden.tankNeedsFish');
+    const r = bayReport(gardenOf(p, now).beds, this.views.map((v) => v.bay), this.bay);
+    if (r.ripe > 0) return tr('garden.ripeN', { n: r.ripe });
+    if (r.dry > 0) return tr('garden.dryN', { n: r.dry });
+    if (r.needsFish) return tr('garden.tankNeedsFish');
+    if (r.callingBays.length > 0) return tr('garden.otherBay', { n: r.callingBays[0] + 1 });
     return tr('garden.hint');
   }
 
@@ -664,7 +666,7 @@ export class GlasshouseScene extends Phaser.Scene {
     if (this.bays > 1) {
       drawFrame(u, BAY_BOX.x, BAY_BOX.y + 2, BAY_BOX.w, BAY_BOX.h - 6, 'buttonWood');
       this.bayLabel.setText(tr('garden.bay', { n: this.bay + 1, max: this.bays }));
-      const calls = g.beds.some((bed, i) => this.views[i] && this.views[i].bay !== this.bay && ['ripe', 'dry'].includes(bedStatus(bed)));
+      const calls = bayReport(g.beds, this.views.map((v) => v.bay), this.bay).callingBays.length > 0;
       if (calls) u.fillStyle(PAL.outline).fillRect(BAY_BOX.x + BAY_BOX.w - 12, BAY_BOX.y - 2, 12, 12).fillStyle(PAL.gold).fillRect(BAY_BOX.x + BAY_BOX.w - 11, BAY_BOX.y - 1, 10, 10);
     }
     drawFrame(u, INFO_BOX.x, INFO_BOX.y, INFO_BOX.w, INFO_BOX.h, 'hud', 0.95);

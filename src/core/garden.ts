@@ -344,6 +344,35 @@ export function gardenSummary(p: PlayerState, now: number): GardenSummary {
   return s;
 }
 
+/** What the beds of one bay (`bayOf[i]` is bed i's bay) want, and which other bays have a bed that calls (ripe, thirsty, wants fish or feed). */
+export interface BayReport {
+  ripe: number;
+  dry: number;
+  /** A tank on this bay is waiting for fish. */
+  needsFish: boolean;
+  /** The other bays (0-based) with a bed that needs attention, ascending. */
+  callingBays: number[];
+}
+
+export function bayReport(beds: readonly Bed[], bayOf: readonly number[], bay: number): BayReport {
+  const r: BayReport = { ripe: 0, dry: 0, needsFish: false, callingBays: [] };
+  beds.forEach((b, i) => {
+    const at = bayOf[i];
+    if (at === undefined) return;
+    const st = bedStatus(b);
+    const need = bedNeed(b);
+    if (at === bay) {
+      if (st === 'ripe') r.ripe++;
+      else if (st === 'dry') r.dry++;
+      if (need === 'fish') r.needsFish = true;
+    } else if (st === 'ripe' || st === 'dry' || need === 'fish' || need === 'feed') {
+      if (!r.callingBays.includes(at)) r.callingBays.push(at);
+    }
+  });
+  r.callingBays.sort((a, b) => a - b);
+  return r;
+}
+
 /** Something worth a visit: a ripe bed or a dry one (a bare bed is not a call). */
 export const gardenCalls = (p: PlayerState, now: number): boolean => {
   if (!hasGlasshouse(p) || !p.garden) return false;

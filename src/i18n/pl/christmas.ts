@@ -37,6 +37,7 @@ export const christmas = {
   'xmas.advent.close': 'Zamknij',
   'xmas.advent.gotItem': 'Zdobywasz: {item}',
   'xmas.advent.wornNow': 'Założone. Zmienisz to w Ustawieniach, Garderoba.',
+  'xmas.advent.wornShort': 'Założone. Zobacz Garderobę.',
   'xmas.advent.coins': { one: '+{n} moneta', few: '+{n} monety', many: '+{n} monet', other: '+{n} monety' },
   'xmas.advent.worms': '+{n} robaków',
   'xmas.advent.bait': '+{n} {bait}',

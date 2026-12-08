@@ -57,6 +57,9 @@ export function giftText(g: DoorGift): string {
   }
 }
 
+/** The height of the slot under the door grid that holds the status line or the reward banner. */
+const BANNER_SLOT_PX = 86;
+
 let styled = false;
 function installStyles(): void {
   if (styled) return;
@@ -105,7 +108,7 @@ export function showAdventCard(store: AdventStore, onClose: () => void): PanelHa
           [
             'position:relative',
             'box-sizing:border-box',
-            'height:48px',
+            'height:44px',
             'padding:0',
             'display:flex',
             'flex-direction:column',
@@ -151,24 +154,27 @@ export function showAdventCard(store: AdventStore, onClose: () => void): PanelHa
       popped = -1;
       body.append(grid);
       // What the last door held.
+      // A fixed-height slot, so the grid above never moves when the banner replaces the status line.
+      const slot = el('div', `box-sizing:border-box;height:${BANNER_SLOT_PX}px;margin-top:4px;display:flex;flex-direction:column;justify-content:center`);
       if (last) {
-        const row = el('div', `display:flex;align-items:center;gap:10px;margin-top:10px;padding:6px;border:2px solid ${COLORS.gold};background:#2a1a12`);
+        const row = el('div', `box-sizing:border-box;height:100%;display:flex;align-items:center;gap:8px;padding:4px 6px;border:2px solid ${COLORS.gold};background:#2a1a12;overflow:hidden`);
         row.append(giftIcon(last.gift, 40));
         const col = el('div', 'flex:1;min-width:0');
-        col.append(el('div', `font-size:${FS.heading}px;line-height:${LINE};color:${COLORS.gold}`, last.repeat && last.gift.kind === 'coins' ? tr('xmas.advent.coins', { n: last.gift.n }) : giftText(last.gift)));
-        if (last.gift.kind === 'item') col.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream}`, tr('xmas.advent.wornNow')));
+        col.append(el('div', `font-size:${FS.body}px;line-height:1;color:${COLORS.gold}`, last.repeat && last.gift.kind === 'coins' ? tr('xmas.advent.coins', { n: last.gift.n }) : giftText(last.gift)));
+        if (last.gift.kind === 'item') col.append(el('div', `font-size:${FS.small}px;line-height:1.1;margin-top:2px;color:${COLORS.cream}`, tr('xmas.advent.wornShort')));
         row.append(col);
-        body.append(row);
+        slot.append(row);
       } else {
-        body.append(
+        slot.append(
           el(
             'div',
-            `font-size:${FS.body}px;line-height:${LINE};color:${ready > 0 ? COLORS.gold : COLORS.cream};margin-top:8px`,
+            `font-size:${FS.body}px;line-height:${LINE};color:${ready > 0 ? COLORS.gold : COLORS.cream}`,
             ready > 0 ? tr('xmas.advent.ready', { n: ready }) : opened >= ADVENT_DOORS ? tr('xmas.advent.allDone') : adventDay(today) > 0 ? tr('xmas.advent.allOpen') : '',
           ),
         );
       }
-      const col = el('div', 'display:flex;flex-direction:column;gap:8px;margin-top:12px');
+      body.append(slot);
+      const col = el('div', 'display:flex;flex-direction:column;gap:6px;margin-top:8px');
       col.append(
         store.boxReady()
           ? woodButton(tr('xmas.advent.boxReady'), () => store.openBox(), { variant: ready > 0 ? 'wood' : 'gold' })
