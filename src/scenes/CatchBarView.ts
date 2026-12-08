@@ -7,6 +7,7 @@ import { fishIconKey } from '../art/fishArt';
 import { TEX } from '../art/textures';
 import { coreHalf, type CatchBarState } from '../core/catchBar';
 import type { BarGear } from '../core/gear';
+import { chestBlinkHidden, treasureProgress, treasureVisible, type TreasureState } from '../core/treasure';
 
 /** Screen layout of the catch bar: right edge, clear of the bobber column. The top right is free (slice 22c), so it starts higher. */
 const BAR_FRAME = { x: W - 8 - (BAR_INNER.w + BAR_BORDER * 2), y: 50 };
@@ -42,6 +43,8 @@ export class CatchBarView {
   private fishIcon: Phaser.GameObjects.Image;
   private stripTop: Phaser.GameObjects.Image;
   private stripBottom: Phaser.GameObjects.Image;
+  /** The treasure chest riding on the bar (slice 53). */
+  private chest: Phaser.GameObjects.Image;
 
   constructor(scene: Phaser.Scene) {
     this.bg = scene.add.graphics().setDepth(DEPTH - 1);
@@ -53,6 +56,7 @@ export class CatchBarView {
     const stripH = STRIP_INNER.h + STRIP_BORDER * 2;
     this.stripTop = scene.add.image(cx, STRIP_FRAME.y - ICON_GAP, TEX.stripFish).setOrigin(0.5, 1).setDepth(DEPTH + 0.2);
     this.stripBottom = scene.add.image(cx, STRIP_FRAME.y + stripH + ICON_GAP, TEX.stripNet).setOrigin(0.5, 0).setDepth(DEPTH + 0.2);
+    this.chest = scene.add.image(0, 0, TEX.chestClosed).setDepth(DEPTH + 0.3);
     this.hide();
   }
 
@@ -64,10 +68,11 @@ export class CatchBarView {
     this.fishIcon.setVisible(false);
     this.stripTop.setVisible(false);
     this.stripBottom.setVisible(false);
+    this.chest.setVisible(false);
   }
 
   /** `tint` dims everything a little at night (a gentler version of the world tint). */
-  update(bar: CatchBarState, gear: BarGear, tint: number, speciesId: string, slipAfterMs?: number): void {
+  update(bar: CatchBarState, gear: BarGear, tint: number, speciesId: string, slipAfterMs?: number, treasure?: TreasureState): void {
     const t = (c: number) => multiplyColor(c, tint);
     const { bg, dyn } = this;
     bg.clear();
@@ -130,11 +135,42 @@ export class CatchBarView {
       dyn.fillStyle(t(PAL.red), 1).fillRect(win.x + 1, win.y + 1, Math.round((win.w - 2) * share), 4);
     }
 
+    // The treasure chest (slice 53): a small chest on the bar with a ring that fills while the green zone covers it. Missing it costs nothing.
+    this.drawChest(dyn, treasure, bar, gear, toY, tint);
+
     // Progress strip: fills from the bottom, red -> yellow -> green.
     const fillH = Math.round(bar.progress * STRIP_WINDOW.h);
     const color = t(progressColor(bar.progress));
     dyn.fillStyle(color).fillRect(STRIP_WINDOW.x, STRIP_WINDOW.y + STRIP_WINDOW.h - fillH, STRIP_WINDOW.w, fillH);
     dyn.fillStyle(PAL.white, 0.4).fillRect(STRIP_WINDOW.x, STRIP_WINDOW.y + STRIP_WINDOW.h - fillH, 2, fillH);
+  }
+
+  /** The chest on the bar: it hops a little, a gold ring around it fills with the time the zone has covered it, it blinks before it sinks and opens when grabbed. */
+  private drawChest(g: Phaser.GameObjects.Graphics, t: TreasureState | undefined, bar: CatchBarState, gear: BarGear, toY: (pos: number) => number, tint: number): void {
+    if (!treasureVisible(t) || chestBlinkHidden(t, bar.elapsedMs)) {
+      this.chest.setVisible(false);
+      return;
+    }
+    const win = BAR_WINDOW;
+    const grabbed = t.phase === 'grabbed';
+    const hop = grabbed ? 0 : Math.round(Math.sin(bar.elapsedMs / 260) * 1);
+    const cx = Math.round(win.x + 11);
+    const cy = Math.round(toY(t.pos)) + hop;
+    const covered = Math.abs(t.pos - bar.zone) <= gear.zoneSize / 2;
+    this.chest.setTexture(grabbed ? TEX.chestOpen : TEX.chestClosed).setVisible(true).setTint(tint).setPosition(cx, cy);
+    // The ring: a dark track, the gold part that has been earned, and a bright rim while the zone is on it.
+    const r = 11;
+    const p = treasureProgress(t);
+    g.lineStyle(3, multiplyColor(PAL.outline, tint), 0.8).beginPath().arc(cx, cy, r, 0, Math.PI * 2).strokePath();
+    if (p > 0) g.lineStyle(2, multiplyColor(grabbed ? PAL.white : PAL.gold, tint), 1).beginPath().arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p).strokePath();
+    if (covered && !grabbed) g.lineStyle(1, multiplyColor(PAL.white, tint), 0.9).beginPath().arc(cx, cy, r + 2, 0, Math.PI * 2).strokePath();
+    if (grabbed) {
+      // A few sparks round the open chest.
+      for (let i = 0; i < 4; i++) {
+        const a = bar.elapsedMs / 300 + (i * Math.PI) / 2;
+        g.fillStyle(PAL.gold, 0.9).fillRect(Math.round(cx + Math.cos(a) * 14), Math.round(cy + Math.sin(a) * 14), 2, 2);
+      }
+    }
   }
 
   /** 9 x 9 star (drawn at 2x) above the bar (x centred on the bar frame). Gold and glinting while perfect; grey with a dark crack once broken. */

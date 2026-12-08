@@ -270,6 +270,8 @@ function normalizePlayer(v: unknown): PlayerState {
     ...(isNum(p.skipsBest) && p.skipsBest >= 1 ? { skipsBest: Math.min(5, Math.floor(p.skipsBest)) } : {}),
     ...(isValidDate(p.skipsLineDay) ? { skipsLineDay: p.skipsLineDay } : {}),
     ...(isNum(p.luckyStone) && p.luckyStone >= 1 ? { luckyStone: Math.min(5, Math.floor(p.luckyStone)) } : {}),
+    // Treasure chests found (slice 53): a counter, stored only when she found one.
+    ...(isNum(p.chests) && p.chests >= 1 ? { chests: Math.min(SAVE_LIMITS.counter, Math.floor(p.chests)) } : {}),
     ...(isValidDate(p.welcomeDay) ? { welcomeDay: p.welcomeDay } : {}),
     // The weekly quest (slice 33): stored only when there is a usable one (older saves have none).
     ...(normalizeWeekly(p.weekly) ? { weekly: normalizeWeekly(p.weekly)! } : {}),

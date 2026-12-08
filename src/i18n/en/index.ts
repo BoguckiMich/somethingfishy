@@ -8,10 +8,11 @@ import { garden } from './garden';
 import { pajkel } from './pajkel';
 import { sea } from './sea';
 import { settings } from './settings';
+import { treasure } from './treasure';
 import { words } from './words';
 
 /** Every English table, one per area, merged (keys are flat and dotted: `common.releasedBack`). The Polish tables are typed against this. */
-export const EN_STRINGS = { ...common, ...pajkel, ...compass, ...dance, ...garden, ...bar, ...settings, ...words, ...log, ...christmas, ...sea };
+export const EN_STRINGS = { ...common, ...pajkel, ...compass, ...dance, ...garden, ...bar, ...settings, ...words, ...log, ...christmas, ...treasure, ...sea };
 
 /** The areas, so a test can check no key is defined twice (a merge would silently let one win). */
-export const EN_AREAS = [common, pajkel, compass, dance, garden, bar, settings, words, log, christmas, sea] as const;
+export const EN_AREAS = [common, pajkel, compass, dance, garden, bar, settings, words, log, christmas, treasure, sea] as const;

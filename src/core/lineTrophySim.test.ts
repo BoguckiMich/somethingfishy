@@ -6,7 +6,6 @@ import { newLineFight, tickLineFight, type LineFightState } from './lineFight';
 import { SIGNATURE_MOVES, SIGNATURE_TUNING } from './data/lineFight';
 import { seededRng } from './random';
 import { playClassic, playLine } from '../sim/lineFight.sim.test';
-import type { BarGear } from './gear';
 
 /**
  * The decent thumb against each trophy in the Line style (slice 25f fix): the signature moves must not make a trophy much harder than in
@@ -48,45 +47,44 @@ describe('Line trophies and the decent thumb', () => {
   // The Ferry pike's Line-vs-Classic share is guarded below against the sim's decent bot (the older 0.475 target came from a cruder bot).
 });
 
+
 /**
- * Balance pass (branch tune/line-trophies): the decent bot of the sim (src/sim/lineFight.sim.test.ts) lands these cells in Line within about 10 points
- * of Classic. Tolerance 12 here because 200 fights per cell are noisy; the full table is in docs/ECONOMY_SIM.md "Line fight".
+ * Slice 52 Line pass (docs/CATCH_MATH_AUDIT.md "Slice 52 Line pass"): with the carbon rod and the sim's decent bot a trophy is landed 45-80 % of the time
+ * and a legendary 38-65 % (the targets are 55-75 % and 45-60 %; the band is wide because 100 fights per cell are noisy). Classic is NOT touched by the pass:
+ * its landing counts for the same 100 seeds are pinned exactly (a change to the Classic bar or to a fish's fight profile has to be intended).
  */
 const DECENT_BOT = { delayMs: 200, noise: 0.05, jitterMs: 100, lapse: 0.03 };
-const [BAMBOO, FIBER, CARBON] = RODS.map((r) => r.barGear);
-function lineVsClassic(id: string, gear: BarGear, n = 200): number {
-  const sp = speciesById(id)!;
-  let line = 0;
-  let classic = 0;
-  for (let seed = 1; seed <= n; seed++) {
-    const fish = fightProfile(sp, rollLength(sp, seededRng(seed * 977)));
-    if (playLine(fish, DECENT_BOT, seed, gear, sp.zone === 'deep' ? 20 : 8, id).caught) line++;
-    if (playClassic(fish, DECENT_BOT, seed, gear).caught) classic++;
-  }
-  return ((line - classic) / n) * 100;
-}
+const CARBON = RODS[2].barGear;
+/** [id, startM, classic landed of 100 (pinned), Line band]. */
+const PASS: [string, number, number, [number, number]][] = [
+  ['goldenTench', 20, 65, [45, 80]],
+  ['mossback', 20, 82, [45, 80]],
+  ['silverGhost', 8, 65, [45, 80]],
+  ['lantern', 8, 65, [45, 80]],
+  ['barbelKing', 20, 77, [45, 80]],
+  ['ferryPike', 8, 35, [45, 80]],
+  ['oldCopper', 8, 53, [45, 80]],
+  ['glassPike', 20, 35, [45, 80]],
+  ['miner', 33, 83, [45, 80]],
+  ['pale', 34, 85, [38, 65]],
+  ['ferryman', 32, 85, [38, 65]],
+  ['ironjaw', 34, 85, [38, 65]],
+];
 
-describe('Line vs Classic, decent bot, cheap rods (balance pass)', () => {
-  const cells: [string, string, BarGear][] = [
-    ['silverGhost', 'bamboo', BAMBOO],
-    ['silverGhost', 'fiberglass', FIBER],
-    ['lantern', 'bamboo', BAMBOO],
-    ['lantern', 'fiberglass', FIBER],
-    ['ferryPike', 'bamboo', BAMBOO],
-    ['ferryPike', 'fiberglass', FIBER],
-    ['pike', 'fiberglass', FIBER],
-    ['goldenTench', 'fiberglass', FIBER],
-    ['barbelKing', 'carbon', CARBON],
-    // The quarry's (slice 35e)
-    ['oldCopper', 'bamboo', BAMBOO],
-    ['oldCopper', 'carbon', CARBON],
-    ['glassPike', 'fiberglass', FIBER],
-    ['glassPike', 'carbon', CARBON],
-    ['miner', 'carbon', CARBON],
-  ];
-  for (const [id, rod, gear] of cells) {
-    it(`${id} on ${rod}: within 12 points of Classic`, { timeout: 60_000 }, () => {
-      expect(Math.abs(lineVsClassic(id, gear))).toBeLessThanOrEqual(12);
+describe('slice 52: Line trophies and legendaries, decent bot, carbon rod', () => {
+  for (const [id, startM, classicPinned, [lo, hi]] of PASS) {
+    it(`${id}: Line lands ${lo}-${hi} of 100, Classic still lands exactly ${classicPinned}`, { timeout: 60_000 }, () => {
+      const sp = speciesById(id)!;
+      let line = 0;
+      let classic = 0;
+      for (let seed = 1; seed <= 100; seed++) {
+        const fish = fightProfile(sp, rollLength(sp, seededRng(seed * 977)));
+        if (playLine(fish, DECENT_BOT, seed, CARBON, startM, id).caught) line++;
+        if (playClassic(fish, DECENT_BOT, seed, CARBON).caught) classic++;
+      }
+      expect(line).toBeGreaterThanOrEqual(lo);
+      expect(line).toBeLessThanOrEqual(hi);
+      expect(classic).toBe(classicPinned);
     });
   }
 });

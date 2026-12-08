@@ -229,3 +229,17 @@ a game day is 20 real minutes). The bot cooks its best fish within the cap.
 
 Reading: the kitchen adds 4000 coins to the shop and pays it back in about half an hour of play, and in the long run adds about a quarter to the income per
 hour. Side effect: with 2 dishes a method a day the smoker's third slot only fills across a day change; the slots stay as specced.
+
+
+## Treasure (slice 53)
+
+`SIM=1 npx vitest run src/sim/treasure` (`SIM_FIGHTS`, `SIM_BOT=sloppy`, `SIM_CWIN`, `SIM_CNEED`, `SIM_LNEED`, `SIM_LAPP` override the tunables). Forced chest, 600 fights per cell, decent bot (200 ms, noise 0.05); Classic: tracks the fish, detours to the chest once progress >= 0.55; Line: usual gold pulses, hunting the glint through the telegraph.
+
+| | grab rate of chests that showed | catch rate cost |
+|---|---|---|
+| Classic, decent bot (window 4.5 s) | 73 % (roach 74, perch 75, bream 79, carp 60, pike 70, catfish 81) | none (carp 78 -> 75) |
+| Classic, sloppy bot (320 ms, noise 0.1) | 62 % | |
+| Line, decent bot (need 1.2 s) | 64 % (roach 12, perch 5, bream 95, carp 75, pike 100, catfish 97) | none (pike 79 -> 85, hunting even helps) |
+| Line, sloppy bot | 55 % | |
+
+Before tuning: Classic chest staying to the end 94 %; Line 1.5-3 s + 2 s of gold 13 %. Easy shallow fish (roach, perch) are the Line weak spot: the fight is over soon after the first surge, so there is little gold time.

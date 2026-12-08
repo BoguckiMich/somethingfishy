@@ -1,8 +1,7 @@
+import { bedGains, finishBed } from '../core/ambientBed';
 import { gateByVolume } from '../core/ambientLayers';
-import { ambientMix, NO_QUARRY_MIX, NO_RIVER_MIX, NO_SEA_MIX, NO_WEATHER_MIX, quarryMix, riverMix, seaMix, weatherMix } from '../core/ambientMix';
 import type { WeatherId } from '../core/data/weather';
-import { eerieMix, noonLook, type EerieLevel } from '../core/eerie';
-import { dipCrickets } from '../core/moments/moments';
+import type { EerieLevel } from '../core/eerie';
 import { advanceReel, REEL_PRIMED } from '../core/reelClicks';
 import { DEFAULT_SOUND_SETTINGS, loadSoundSettings, normalizeSoundSettings, saveSoundSettings, volumeGain, type SoundSettings } from '../core/soundSettings';
 import { vary } from '../core/variation';
@@ -39,6 +38,8 @@ class Sound {
   private sea = false;
   /** The Ironjaw's noon window (slice 35e), 0 closed .. 1 open: the hum comes in and the crickets hush. */
   private noon = 0;
+  /** The car is driving away (slice 52): the whole bed ducks, and comes back when the new place's scene says so. */
+  private travelling = false;
 
   /**
    * Call once at startup: loads the settings and hooks the first-tap unlock and the page
@@ -164,6 +165,14 @@ class Sound {
     this.applyMix();
   }
 
+
+  /** The car drives off (true) or the new place has arrived (false): the ambience ducks to a third while the screen goes dark. Cheap to call every frame. */
+  setTravel(on: boolean): void {
+    if (on === this.travelling) return;
+    this.travelling = on;
+    this.applyMix();
+  }
+
   /** Dev: pins the weather of the sound board (null follows the game's weather again). */
   setDebugWeather(weather: WeatherId | null): void {
     this.debugWeather = weather;
@@ -172,19 +181,20 @@ class Sound {
 
   /** The gains the ambient bed should have right now (also what the sound board's tests read). */
   private mix(): LayerGains {
-    const minute = this.debugMinute ?? this.minute;
-    const clock = dipCrickets(eerieMix(ambientMix(minute), this.eerie), this.uncanny);
-    // The Pale One's fight silences the weather and the camp too.
-    const wx = this.eerie === 2 ? { ...NO_WEATHER_MIX, birdDuck: 1 } : weatherMix(this.debugWeather ?? this.weather, minute, this.ownsFire || this.debugMinute !== null);
-    // The river's current (M2 groundwork B); the Pale One's fight (a lake thing) silences it too.
-    const rv = this.eerie === 2 ? NO_RIVER_MIX : riverMix(this.river, this.debugWeather ?? this.weather);
-    const qm = this.eerie === 2 ? NO_QUARRY_MIX : quarryMix(this.quarry, this.debugWeather ?? this.weather);
-    const sm = this.eerie === 2 ? NO_SEA_MIX : seaMix(this.sea, this.debugWeather ?? this.weather, minute);
-    const look = noonLook(this.noon);
-    const gains = { ...clock, crickets: clock.crickets * look.crickets * sm.cricketDuck, hum: this.eerie === 2 ? 0 : look.hum, water: clock.water * rv.waterDuck * qm.waterDuck * sm.waterDuck, frogs: clock.frogs * qm.frogDuck * sm.frogDuck, birds: clock.birds * wx.birdDuck * sm.birdDuck, rain: wx.rain, wind: wx.wind, fire: wx.fire, current: rv.current, drip: qm.drip, surf: sm.surf, gulls: sm.gulls, bell: sm.bell, horn: sm.horn } as LayerGains;
+    const gains = bedGains({
+      minute: this.debugMinute ?? this.minute,
+      eerie: this.eerie,
+      uncanny: this.uncanny,
+      weather: this.debugWeather ?? this.weather,
+      fire: this.ownsFire || this.debugMinute !== null,
+      river: this.river,
+      quarry: this.quarry,
+      sea: this.sea,
+      noon: this.noon,
+    });
     if (this.solo) for (const l of AMBIENT_LAYERS) gains[l] = this.solo.has(l) ? 1 : 0;
     // Ambience at 0: every layer parks (its sources stop after the fade) and wakes again when the volume comes back.
-    return gateByVolume(gains, this.settings.ambience);
+    return gateByVolume(finishBed(gains, this.travelling ? 1 : 0), this.settings.ambience);
   }
 
   private applyMix(): void {

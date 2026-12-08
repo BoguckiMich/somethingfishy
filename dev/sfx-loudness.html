@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>sfx loudness (dev)</title>
+  </head>
+  <body>
+    <!-- Dev only (slice 52): renders every sound effect offline and prints the loudness table. Run through the dev server:
+         node scripts/measure-sfx.mjs (docs/SOUND_PASS.md). Not part of the build. -->
+    <pre id="out">running</pre>
+    <script type="module">
+      import { measureReport } from '/src/audio/loudness.ts';
+      measureReport(location.search.includes('trim=1')).then(
+        (r) => {
+          document.getElementById('out').textContent = 'DONE\n' + r.markdown + '\nJSON ' + r.json + '\nEND';
+        },
+        (e) => {
+          document.getElementById('out').textContent = 'ERROR ' + (e && e.stack ? e.stack : e);
+        },
+      );
+    </script>
+  </body>
+</html>

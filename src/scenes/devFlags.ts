@@ -82,6 +82,8 @@ export interface DevFlags {
   readonly toastMs: number | null;
   /** `?catch=line|classic` */
   readonly catchStyle: CatchStyle | null;
+  /** `?treasure=1`: every fight of an ordinary fish carries a chest (slice 53; sandboxed). */
+  readonly treasure: boolean;
   /** `?fish=<pattern>&diff=<0..1>` */
   readonly fishOverride: { readonly pattern: FishPattern; readonly difficulty: number } | null;
   /** `?fotd=<species id>` */
@@ -210,6 +212,7 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
     lookOverride: debug === 'look=left' || debug === 'look=right' ? (debug.slice(5) as 'left' | 'right') : null,
     toastMs: params.has('toast') ? Number(get('toast')) || 1000 : null,
     catchStyle: CATCH_STYLES.find((s) => s === get('catch')) ?? null,
+    treasure: get('treasure') === '1',
     fishOverride:
       params.has('fish') || params.has('diff')
         ? { pattern: FISH_PATTERNS.find((p) => p === get('fish')) ?? 'smooth', difficulty: clamp(Number.isFinite(diff) ? diff : 0.5, 0, 1) }

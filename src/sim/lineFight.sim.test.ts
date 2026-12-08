@@ -380,3 +380,34 @@ describe.skipIf(!ON)('quarry trophies sim (slice 35e, SIM=1)', () => {
     console.log(rows.join(String.fromCharCode(10)));
   });
 });
+
+/** Slice 52: every trophy and legendary, carbon rod and top gear, decent and skilled bot: land rate and median seconds of ALL fights (a lost fight counts as its own length), Line and Classic. */
+const TROPHY_PASS: [string, number][] = [
+  ['goldenTench', 20], ['mossback', 20], ['silverGhost', 8], ['lantern', 8], ['barbelKing', 20], ['ferryPike', 8], ['oldCopper', 8], ['glassPike', 20], ['miner', 33],
+  ['pale', 34], ['ferryman', 32], ['ironjaw', 34],
+];
+describe.skipIf(!ON)('slice 52 trophy and legendary pass (SIM=1)', () => {
+  it('table', { timeout: 1_800_000 }, () => {
+    const rows: string[] = ['fish        gear   bot      LINE land  med s (all)  med s (landed)    CLASSIC land  med s'];
+    for (const [id, startM] of TROPHY_PASS) {
+      if (ONLY && !ONLY.includes(id)) continue;
+      for (const [label, gear] of [['carbon', CARBON], ['top', TOP]] as const) {
+        for (const [bn, bot] of [['decent', DECENT], ['skilled', SKILLED]] as const) {
+          const sp = speciesById(id)!;
+          const line: Played[] = [];
+          const classic: Played[] = [];
+          for (const seed of seeds(N)) {
+            const fish = fightProfile(sp, rollLength(sp, seededRng(seed * 977)));
+            line.push(playLine(fish, bot, seed, gear, startM, id));
+            classic.push(playClassic(fish, bot, seed, gear));
+          }
+          const land = (rs: Played[]) => rs.filter((r) => r.caught).length / rs.length;
+          const medAll = (rs: Played[]) => median(rs.map((r) => r.ms)) / 1000;
+          const medLand = (rs: Played[]) => median(rs.filter((r) => r.caught).map((r) => r.ms)) / 1000;
+          rows.push(`${id.padEnd(11)} ${label.padEnd(6)} ${bn.padEnd(8)} ${pct(land(line)).padStart(4)}  ${medAll(line).toFixed(1).padStart(5)}        ${medLand(line).toFixed(1).padStart(5)}           ${pct(land(classic)).padStart(4)}  ${medAll(classic).toFixed(1).padStart(5)}`);
+        }
+      }
+    }
+    console.log(rows.join(String.fromCharCode(10)));
+  });
+});
