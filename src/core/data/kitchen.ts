@@ -4,17 +4,17 @@ import type { Species } from './fish';
  * Pajkel's kitchen (slice 40): the spices, the two ways to cook and each species' favourite spice. Tunable data, no logic (rules in core/cooking.ts).
  */
 
-/** The seven jars. `salt` is the "Salt & pepper" that comes free with the grill (and is also sold at the lake); the others are bought, by place. */
-export type SpiceId = 'salt' | 'dill' | 'lemon' | 'garlic' | 'paprika' | 'juniper' | 'chilli';
+/** The eight jars (sea salt came with the Sea pier, slice 51b). `salt` is the "Salt & pepper" that comes free with the grill (and is also sold at the lake); the others are bought, by place. */
+export type SpiceId = 'salt' | 'dill' | 'lemon' | 'garlic' | 'paprika' | 'juniper' | 'chilli' | 'seasalt';
 
 /** The taste family of a spice: Pajkel's hint says which one a fish wants ("something sharper"). */
-export type SpiceFamily = 'plain' | 'fresh' | 'warm' | 'sharp';
+export type SpiceFamily = 'plain' | 'fresh' | 'warm' | 'sharp' | 'briny';
 
 export interface Spice {
   id: SpiceId;
   name: string;
   /** The place whose shop sells it. */
-  place: 'quiet-lake' | 'river-bend' | 'old-quarry';
+  place: 'quiet-lake' | 'river-bend' | 'old-quarry' | 'sea-pier';
   /** Coins for one jar (`SPICE_JAR_USES` uses). */
   price: number;
   family: SpiceFamily;
@@ -35,6 +35,7 @@ export const SPICES: readonly Spice[] = [
   { id: 'paprika', name: 'Paprika', place: 'river-bend', price: 60, family: 'warm', effect: 'Sweet and red, a warm rub' },
   { id: 'juniper', name: 'Juniper', place: 'old-quarry', price: 80, family: 'sharp', effect: 'Sharp and piney, made for the smoker' },
   { id: 'chilli', name: 'Smoked chilli', place: 'old-quarry', price: 80, family: 'sharp', effect: 'Sharp and smoky with a bite' },
+  { id: 'seasalt', name: 'Sea salt', place: 'sea-pier', price: 35, family: 'briny', effect: 'Coarse grey crystals from the shore, for the fish of the sea' },
 ];
 
 export const SPICE_IDS: readonly SpiceId[] = SPICES.map((s) => s.id);
@@ -42,7 +43,7 @@ export const spiceById = (id: string | undefined): Spice | undefined => SPICES.f
 export const isSpiceId = (v: unknown): v is SpiceId => typeof v === 'string' && SPICES.some((s) => s.id === v);
 
 /** The word Pajkel uses for each family in his hint ("Eel wants something sharper, I think."). */
-export const FAMILY_HINT: Record<SpiceFamily, string> = { plain: 'plainer', fresh: 'fresher', warm: 'warmer', sharp: 'sharper' };
+export const FAMILY_HINT: Record<SpiceFamily, string> = { plain: 'plainer', fresh: 'fresher', warm: 'warmer', sharp: 'sharper', briny: 'saltier' };
 
 export type CookMethod = 'grill' | 'smoker';
 export const COOK_METHODS: readonly CookMethod[] = ['grill', 'smoker'];
@@ -100,6 +101,14 @@ export const FAVOURITES: Readonly<Record<string, Readonly<Record<CookMethod, Spi
   vendace: { grill: 'dill', smoker: 'chilli' },
   whitefish: { grill: 'lemon', smoker: 'juniper' },
   lamprey: { grill: 'chilli', smoker: 'juniper' },
+  // Sea pier (slice 51b): sea salt is the favourite of five of the seven (smoked herring, smoked mackerel, grilled flounder, grilled garfish, grilled cod)
+  herring: { grill: 'dill', smoker: 'seasalt' },
+  mackerel: { grill: 'lemon', smoker: 'seasalt' },
+  flounder: { grill: 'seasalt', smoker: 'dill' },
+  garfish: { grill: 'seasalt', smoker: 'paprika' },
+  seabass: { grill: 'lemon', smoker: 'garlic' },
+  cod: { grill: 'seasalt', smoker: 'juniper' },
+  conger: { grill: 'chilli', smoker: 'juniper' },
 };
 
 /** Can this species be cooked? Every ordinary fish; the trophies and the legendaries never. */

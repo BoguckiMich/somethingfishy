@@ -46,6 +46,13 @@ export const PL_SPECIES: Record<string, Noun> = {
   vendace: f('sielawa', 'sielawę', 'sielawy', 'sielaw'),
   whitefish: f('sieja', 'sieję', 'sieje', 'sieji'),
   lamprey: m('minóg', 'minoga', 'minogi', 'minogów'),
+  herring: m('śledź', 'śledzia', 'śledzie', 'śledzi'),
+  mackerel: f('makrela', 'makrelę', 'makrele', 'makreli'),
+  flounder: f('flądra', 'flądrę', 'flądry', 'flądr'),
+  garfish: f('belona', 'belonę', 'belony', 'belon'),
+  seabass: m('labraks', 'labraksa', 'labraksy', 'labraksów'),
+  cod: m('dorsz', 'dorsza', 'dorsze', 'dorszy'),
+  conger: m('konger', 'kongera', 'kongery', 'kongerów'),
   // The game's invented trophy and legendary fish: translated by meaning. B5: proofread (all of them).
   goldenTench: m('złoty lin', 'złotego lina', 'złote liny', 'złotych linów'),
   mossback: m('Stary Mszak', 'Starego Mszaka', 'Starzy Mszacy', 'Starych Mszaków'),
@@ -87,6 +94,7 @@ export const PL_SPICES_INST: Record<string, string> = {
   paprika: 'papryką',
   juniper: 'jałowcem',
   chilli: 'wędzoną papryczką chilli',
+  seasalt: 'solą morską',
 };
 
 /** The cook methods as adjectives ("Grillowany okoń"), by the fish's gender. Every method id of `COOK_METHODS`. */

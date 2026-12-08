@@ -6,7 +6,7 @@ import {
 } from './cooking';
 import { COOK, COOK_METHODS, FAVOURITES, SPICES, SPICE_IDS, SPICE_JAR_USES, SPICE_MAX, favouriteSpice, isCookable } from './data/kitchen';
 import { POOL_SPECIES, SPECIES, speciesById } from './data/fish';
-import { LOCATIONS, OLD_QUARRY, QUIET_LAKE, RIVER_BEND } from './data/locations';
+import { LOCATIONS, OLD_QUARRY, QUIET_LAKE, RIVER_BEND, SEA_PIER } from './data/locations';
 import { sold } from './data/shopStock';
 import { newPlayer, priceFor, type BagFish, type PlayerState } from './inventory';
 import { newQuests } from './quests/quests';
@@ -24,11 +24,12 @@ describe('spices and favourites (data)', () => {
     expect(at('quiet-lake')).toEqual([['salt', 20], ['dill', 45], ['lemon', 45]]);
     expect(at('river-bend')).toEqual([['garlic', 60], ['paprika', 60]]);
     expect(at('old-quarry')).toEqual([['juniper', 80], ['chilli', 80]]);
+    expect(at('sea-pier')).toEqual([['seasalt', 35]]); // the cheap jar of the sea shop (slice 51b)
     expect(SPICE_JAR_USES).toBe(5);
   });
 
   it('puts each spice in its own place shop and nowhere else', () => {
-    const stocks = [QUIET_LAKE, RIVER_BEND, OLD_QUARRY];
+    const stocks = [QUIET_LAKE, RIVER_BEND, OLD_QUARRY, SEA_PIER];
     for (const sp of SPICES) {
       const where = stocks.filter((l) => sold(l.shop, sp.id)).map((l) => l.id);
       expect(where, sp.id).toEqual([sp.place]);
@@ -391,7 +392,7 @@ describe('spices in the shop', () => {
   it('lists the spices owned in shop order, and dev flag fills all', () => {
     const p = addSpice(addSpice(newPlayer(), 'lemon', 2), 'salt', 3);
     expect(ownedSpices(p)).toEqual([{ id: 'salt', count: 3 }, { id: 'lemon', count: 2 }]);
-    expect(ownedSpices(allSpices(newPlayer())).map((s) => s.count)).toEqual([5, 5, 5, 5, 5, 5, 5]);
+    expect(ownedSpices(allSpices(newPlayer())).map((s) => s.count)).toEqual([5, 5, 5, 5, 5, 5, 5, 5]);
   });
 });
 

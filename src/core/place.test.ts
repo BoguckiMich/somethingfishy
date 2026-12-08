@@ -15,7 +15,7 @@ import { mulberry32 } from '../art/raster';
 import { loadSave, newSave, writeSave, SAVE_KEY } from './save';
 
 // Not at Quiet Lake: the river's own and (slice 35b) the quarry's own.
-const RIVER_IDS = ['trout', 'grayling', 'nase', 'chub', 'barbel', 'vimba', 'orfe', 'ruffe', 'vendace', 'whitefish', 'lamprey'];
+const RIVER_IDS = ['trout', 'grayling', 'nase', 'chub', 'barbel', 'vimba', 'orfe', 'ruffe', 'vendace', 'whitefish', 'lamprey', 'herring', 'mackerel', 'flounder', 'garfish', 'seabass', 'cod', 'conger'];
 /** The lake's pool without the zone-class check: what "no pool" meant before the river species existed. */
 const LAKE_ONLY = { species: Object.fromEntries(POOL_SPECIES.filter((s) => !RIVER_IDS.includes(s.id)).map((s) => [s.id, 1])), specials: true };
 

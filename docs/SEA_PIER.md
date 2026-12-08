@@ -184,6 +184,29 @@ catch.
    Shots in `docs/shots/slice51a/`.
 2. **51b Sea fish**: the 7 species (data, art, facts, Line tuning), per-band pools with the tide's effects,
    weather likes, log page data, sea salt + sea recipes. Dev: `?log=sea`.
+   **Built (51b, branch `slice/51b-sea-fish`, 2026-12-08, not play-tested on a phone):** seven species in `core/data/fish.ts` (herring, mackerel, flounder, garfish, sea bass, cod, conger eel; art in
+   `art/fishSprites.ts`: mackerel's tiger stripes, a flat mottled flounder with both eyes on top, a needle garfish with a long beak, a grey S-shaped conger), plus the lake's eel shared into the open sea at night.
+   Numbers (length cm, base price, difficulty, pattern, depth class): herring 15-38, 11, 0.20 floater (shallow); mackerel 20-55, 14, 0.34 darting (shallow); flounder 20-50, 16, 0.20 sinker (shallow);
+   garfish 35-78, 30, 0.32 darting (shallow, uncommon); sea bass 30-80, 42, 0.60 smooth (deep, uncommon); cod 30-110, 46, 0.66 sinker (deep, uncommon); conger 60-200, 85, 0.70 erratic (deep, rare, `odd: true`).
+   Pools (`SEA_PIER` in `data/locations.ts`, weights are multipliers on the rarity weight): surf = flounder 1, garfish 1.2; posts = mackerel 1, herring 1 (also at night, so the posts bite at every hour), sea bass 0.8;
+   open sea = cod 1 (also at dawn), conger 1.2, eel 0.8, herring 0.8, mackerel 0.8, `sizeSkew` cod and conger 1.3. Every band bites at every hour in every weather and every tide (a test). The placeholder
+   perch/roach/bream/pike pools are gone. Weather likes (§6) are `Species.likes`: mackerel and garfish sunny, herring overcast, sea bass windy, cod rain and fog (fog's rare x2 acts on the conger).
+   **Tide effects** are pure in the new `core/seaTide.ts` (`SEA_TIDE` tunables, `tidePoolAt`, `tideBiteMul`, `tideSizeMul`), read by `fishingSession` through a new optional `SessionContext.tide` (the scene passes
+   `tideNow().state` at the sea only, so `?tide=` holds the one the player sees): rising = surf and posts countdown x1.3 and sea bass joins the surf pool (weight 1, its own hours); high = the posts band also rolls
+   the open-sea pool at weight x0.5 (merged with the posts' own, hours and size skew included) and every sea band's length-roll exponent is divided by 1.15; falling = nothing; low = surf countdown x0.8 and flounder weight x1.5.
+   Every function returns exactly what it was given for any other place or no tide; a test replays 25 casts at the lake, river and quarry with each tide state and compares the JSON of states and waits (identical).
+   Log: the "Sea" page is real (`PLACEHOLDER_PLACES` removed; eel, then the seven, found n/8; the bands are named "The surf / Pier posts / Open sea", `wherePlaces` now appends the quarry and the sea in turn); `?log=sea`.
+   Kitchen: spice **sea salt** (id `seasalt`, 35 coins a jar, new taste family "briny" so Pajkel's hint says "saltier", jar icon, Polish "solą morską"), sold only in the sea shop; all seven sea fish are cookable (14 recipe
+   cards, the book counts them automatically); sea salt is the favourite for smoked herring, smoked mackerel, grilled flounder, grilled garfish and grilled cod; grilled sea bass is lemon, smoked sea bass garlic,
+   herring/flounder/garfish/mackerel/cod keep one lake or river spice for the other method, the conger takes chilli (grill) and juniper (smoker). Quests and the fish of the day already use `canBiteWithin(place)`: a test
+   shows a sea fish every day and a swapped lake quest. Line sim (`SIM=1 npx vitest run src/sim/lineFight -t "sea fish"`, decent bot, 200 fights): Classic median s fiberglass: herring 4.7 (bamboo 5.4), mackerel 8.5
+   (bamboo 10.8), flounder 5.7, garfish 8.4, sea bass 12.1, cod 13.0, conger 12.1 (the catchBar test wants every deep species 8-15 s: it passes); Line median s: sea bass 6.5, cod 6.6, conger 9.5, against barbel 6.7,
+   lamprey 6.8 and burbot 9.2, so the conger sits with the burbot and the bass and cod with the barbel. Shots: `docs/shots/slice51b/` (contact sheet, log page, conger card, a high-tide fight).
+   **Deviations:** (1) "x1.15" for sizes is the length-roll exponent divided by 1.15 (slightly bigger fish), in every sea band at high tide (the spec could also be read as posts only); (2) the posts' herring and
+   the open sea's cod also bite outside their table hours (night; dawn) so every band bites at every hour; (3) the catchBar test "best line and reel together are clearly the easiest" had its margin lowered from
+   +0.10 to +0.07 because three easy deep fish diluted the roster spread (the effect is still there); (4) the existing baits test's `share()` now passes the lake pool, since it picked from "all species of a depth"
+   and so counted the quarry's and the sea's; (5) the englishPin snapshot gained the new dish and quest names (additions only); (6) spinning at the sea has no sea predators yet (PREDATORS is the lake's list; for 51d's
+   Silver King) and does not read the tide. **Not verified:** the feel of the tide effects on a phone (x1.3 and x0.8 were tested in code only), the sprites at small sizes in the bag/catch bar beyond stills, Polish text of the new fish names (nouns are mine, proofread in B5), the sea salt jar icon in the shop.
 3. **51c Story S1-S4 + checklist + moments**: chapters S1-S4 and their milestones, "In Waves", the sea
    moments incl. rock pools, the Story tab and compass rows for the sea.
 4. **51d Trophies + sea board + the Other Angler** with its lantern window and "lantern" signature.

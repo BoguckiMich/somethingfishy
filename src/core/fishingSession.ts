@@ -11,7 +11,9 @@ import { baitById } from './data/baits';
 import type { WeatherEffects } from './daily/weather';
 import { fightProfile, rollHookedFish, type HookedFish } from './fish';
 import type { BarGear, Rod } from './gear';
-import { poolAt, zoneAt, type Location, type ZoneId } from './location';
+import { zoneAt, type Location, type ZoneId } from './location';
+import { tideBiteMul, tidePoolAt, tideSizeMul } from './seaTide';
+import type { TideState } from './tide';
 import type { Rng } from './random';
 import { randInt, randRange } from './random';
 import { SPIN_ROD } from './data/spinning';
@@ -74,6 +76,8 @@ export interface SessionContext {
   riverGear?: () => RiverGearOwned;
   /** The quarry gear she owns (slice 35f: polarised glasses, deep sinker). Absent = none. Only the Old quarry reads it (the sinker here; the glasses act in the shadows). */
   quarryGear?: () => QuarryGearOwned;
+  /** The sea's tide as the player sees it (slice 51b; the scene passes its own, which `?tide=` holds). Absent = none. Only the Sea pier reads it (see core/seaTide.ts). */
+  tide?: () => TideState | undefined;
   /** Which rig she fishes with (slice 32): 'spin' casts a lure with the spinning rod (30 m, its own flex) and plays the retrieve; absent or 'float' = the float rig as ever. */
   rig?: () => 'float' | 'spin';
   /** The lure on the line (a lure id from data/spinning.ts); a spin cast needs one (no lure = a float cast). */
@@ -225,6 +229,8 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
       // The fish is chosen as the bobber lands: its species shapes the wait (shy fish nibble more).
       const bait = ctx.baitId?.();
       const fx = ctx.weatherFx?.();
+      // The Sea pier's tide (slice 51b): it reweights the band's pool and skews the length roll; absent (or any other place) = the plain pool, untouched.
+      const tide = ctx.tide?.();
       // Clear water (slice 35c): a bobber that lands near a shadow shows it the bait (a bite sooner, and often that very fish); right on it, it spooks.
       const hit = ctx.location.aim && ctx.sight ? ctx.sight(state.aimX ?? ctx.location.aim.homeX, state.distanceM) : undefined;
       const rolled = rollHookedFish(
@@ -236,7 +242,8 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
         bait,
         ctx.fotdId?.(),
         fx,
-        poolAt(ctx.location, state.distanceM),
+        tidePoolAt(ctx.location, state.distanceM, tide),
+        tideSizeMul(ctx.location, tide),
       );
       const lured = hit && !hit.spook ? hit : undefined;
       const events: GameEvent[] = hit ? [{ type: hit.spook ? 'shadowSpooked' : 'shadowLured', id: hit.id }] : [];
@@ -274,7 +281,8 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
       const drift = cur && state.drift !== undefined ? advanceDrift(state.drift, input.dtMs, ctx.flow?.() ?? 1, cur, driftGearMul(gear, bandId)) : state.drift;
       // The deep sinker (slice 35f): the quarry's pit bites x1.3 sooner; 1 (no change at all) anywhere else.
       const sinker = ctx.location.id === QUARRY_GEAR.placeId ? sinkerBiteMul(ctx.quarryGear?.(), ctx.location.id, zoneAt(ctx.location, state.distanceM).id) : 1;
-      const rate = (cur ? biteRate(cur, bandId, state.drift, gear) : 1) * sinker;
+      // The tide (slice 51b): the sea's bites come sooner while it rises and slower in the surf at low water; 1 anywhere else.
+      const rate = (cur ? biteRate(cur, bandId, state.drift, gear) : 1) * sinker * tideBiteMul(ctx.location, state.distanceM, ctx.tide?.());
       const untilMs = state.untilMs - input.dtMs * rate;
       const settled = drift === 1 && state.drift !== undefined && state.drift < 1;
       const drifted = drift !== undefined ? { drift } : {};

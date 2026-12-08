@@ -8,9 +8,11 @@ const ANY_HOURS = ['dawn', 'day', 'dusk', 'night'] as const;
 const RIVER_ONLY: readonly string[] = ['trout', 'grayling', 'nase', 'chub', 'barbel', 'vimba'];
 /** The species that live at the Old quarry only (slice 35b). The burbot is shared with the lake. */
 const QUARRY_ONLY: readonly string[] = ['orfe', 'ruffe', 'vendace', 'whitefish', 'lamprey'];
+/** The species that live at the Sea pier only (slice 51b). The eel is shared with the lake. */
+const SEA_ONLY: readonly string[] = ['herring', 'mackerel', 'flounder', 'garfish', 'seabass', 'cod', 'conger'];
 
 /** Every fish that bites at the lake with the plain weight (the trophies and the legendary are rolled apart, see `specials`). */
-const LAKE_FISH: Record<string, number> = Object.fromEntries(POOL_SPECIES.filter((s) => !RIVER_ONLY.includes(s.id) && !QUARRY_ONLY.includes(s.id)).map((s) => [s.id, 1]));
+const LAKE_FISH: Record<string, number> = Object.fromEntries(POOL_SPECIES.filter((s) => !RIVER_ONLY.includes(s.id) && !QUARRY_ONLY.includes(s.id) && !SEA_ONLY.includes(s.id)).map((s) => [s.id, 1]));
 
 /** The companions' ground at Quiet Lake: what the behaviour had as constants before M2 groundwork B (a test keeps them equal). */
 const QUIET_COMPANIONS: CompanionSpots = {
@@ -135,22 +137,28 @@ export const OLD_QUARRY: Location = {
 };
 
 /**
- * The Sea pier (slice 51a, docs/SEA_PIER.md sections 2 and 3). Breathing water: the tide (core/tide.ts) and a long wooden pier. The surf (0-12 m) breaks over sand,
- * the pier posts (12-26 m) stand in weedy water, the open sea (26-40 m) is deep and dark. PLACEHOLDER fish from the shared species only (perch, roach, bream, pike, eel;
- * slice 51b brings the sea's own with the tide's effects), `times` widen them so every band bites at every hour. No checklist, story, moments or trophies yet (51c, 51d),
- * so those ids are null and `specials` is off. The pier stands where the dock stands, so the companions' ground is the lake's and the bed, naps, bowl, stones and
- * the pebble outing just work.
+ * The Sea pier (slice 51a place and tide, 51b fish; docs/SEA_PIER.md sections 2-5). Breathing water: the tide (core/tide.ts; its effects on the bites in core/seaTide.ts) and a long wooden pier.
+ * The surf (0-12 m) breaks over sand: flounder and garfish (and sea bass while the tide rises, `SEA_TIDE.risingSurfPool`). The pier posts (12-26 m) stand in weedy water: mackerel by day, herring
+ * at the edges of the day and at night, sea bass. The open sea (26-40 m) is deep and dark: cod, the conger eel (rare, so x1.2 gives it a share of the night), the lake's eel, and the herring and
+ * mackerel that follow the shoals out. The weights are multipliers on the rarity weight (common 60, uncommon 30, rare 10). `times` widen a species' hours so every band bites at every hour (the
+ * posts' herring also at night, the open sea's cod also at dawn). The tide adds to these pools while it is rising, high or low. No checklist, story, moments or trophies yet (51c, 51d), so those
+ * ids are null and `specials` is off. The pier stands where the dock stands, so the companions' ground is the lake's and the bed, naps, bowl, stones and the pebble outing just work.
  */
 export const SEA_PIER: Location = {
   id: 'sea-pier',
   name: 'Sea pier',
   maxDistanceM: 40,
   zones: [
-    { id: 'surf', name: 'The surf', fromM: 0, toM: 12, fishZone: 'shallow', fishPool: { perch: 1, roach: 1, eel: 0.6, bream: 0.4 }, times: { perch: ANY_HOURS, roach: ANY_HOURS, eel: ANY_HOURS, bream: ANY_HOURS } },
-    { id: 'posts', name: 'Pier posts', fromM: 12, toM: 26, fishZone: 'deep', fishPool: { perch: 1, bream: 1, roach: 0.6, pike: 0.6 }, times: { perch: ANY_HOURS, bream: ANY_HOURS, roach: ANY_HOURS, pike: ANY_HOURS } },
-    { id: 'open', name: 'Open sea', fromM: 26, toM: 40, fishZone: 'deep', fishPool: { pike: 1, bream: 1, eel: 1 }, times: { pike: ANY_HOURS, bream: ANY_HOURS, eel: ANY_HOURS } },
+    { id: 'surf', name: 'The surf', fromM: 0, toM: 12, fishZone: 'shallow', fishPool: { flounder: 1, garfish: 1.2 } },
+    { id: 'posts', name: 'Pier posts', fromM: 12, toM: 26, fishZone: 'deep', fishPool: { mackerel: 1, herring: 1, seabass: 0.8 }, times: { herring: ['dawn', 'dusk', 'night'] } },
+    {
+      id: 'open', name: 'Open sea', fromM: 26, toM: 40, fishZone: 'deep', fishPool: { cod: 1, conger: 1.2, eel: 0.8, herring: 0.8, mackerel: 0.8 },
+      // The open sea's fish are the big ones (a lower exponent rolls longer fish).
+      sizeSkew: { cod: 1.3, conger: 1.3 },
+      times: { cod: ['dawn', 'dusk', 'night'] },
+    },
   ],
-  fishPool: { species: { perch: 1, roach: 1, bream: 1, pike: 1, eel: 1 }, specials: false },
+  fishPool: { species: { herring: 1, mackerel: 1, flounder: 1, garfish: 1, seabass: 1, cod: 1, conger: 1, eel: 1 }, specials: false },
   background: 'sea',
   spots: { ...QUIET_LAKE.spots, companions: QUIET_COMPANIONS },
   momentsId: null,

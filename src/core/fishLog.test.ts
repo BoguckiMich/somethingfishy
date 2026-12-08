@@ -101,13 +101,19 @@ describe('log pages per place (slice 34)', () => {
     expect(ids('river-bend')).toContain('pike');
   });
   it('every species is on at least one page, none twice on a page', () => {
-    const all = new Set([...ids('quiet-lake'), ...ids('river-bend'), ...ids('old-quarry')]);
+    const all = new Set([...ids('quiet-lake'), ...ids('river-bend'), ...ids('old-quarry'), ...ids('sea-pier')]);
     expect(all.size).toBe(SPECIES.length);
     expect(new Set(ids('river-bend')).size).toBe(ids('river-bend').length);
   });
   it('an unknown place has an empty page', () => {
-    expect(speciesAtPlace('sea-pier')).toEqual([]);
-    expect(pageProgress({}, 'sea-pier').complete).toBe(false);
+    expect(speciesAtPlace('nowhere')).toEqual([]);
+    expect(pageProgress({}, 'nowhere').complete).toBe(false);
+  });
+  it('the sea page is incomplete until all eight are found', () => {
+    const full: FishLog = {};
+    for (const s of speciesAtPlace('sea-pier')) full[s.id] = { count: 1, bestLengthCm: 10, bestWeightG: 10 };
+    expect(pageProgress({}, 'sea-pier')).toEqual({ found: 0, total: 8, complete: false });
+    expect(pageProgress(full, 'sea-pier')).toEqual({ found: 8, total: 8, complete: true });
   });
   it('page progress counts found species and flags a complete page', () => {
     const full: FishLog = {};
