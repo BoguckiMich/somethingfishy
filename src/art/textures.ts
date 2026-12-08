@@ -15,6 +15,7 @@ import { SPECIES } from '../core/data/fish';
 import { LURES } from '../core/data/spinning';
 import { LURE_GLINT } from './spinFx';
 import { FAR_SHORE_Y, W } from './layout';
+import { chestSprite } from './treasureArt';
 import { coinSprite, gearSprite, wormSprite, zSprite } from './iconArt';
 import { MOMENT_SPRITES } from './momentArt';
 import { Raster } from './raster';
@@ -114,6 +115,9 @@ export const TEX = {
   gear: 'gear',
   worm: 'worm',
   coin: 'coin',
+  /** The treasure chest in the fight (slice 53). */
+  chestClosed: 'chestClosed',
+  chestOpen: 'chestOpen',
   zSmall: 'zSmall',
   zBig: 'zBig',
   /** 9 x 9 icons in front of the clock (slice 22c), and at the ends of the catch strip. */
@@ -227,6 +231,8 @@ export function createTextures(scene: Phaser.Scene): void {
   addRaster(scene, TEX.gear, () => Raster.fromSprite(gearSprite()));
   addRaster(scene, TEX.worm, () => Raster.fromSprite(wormSprite()));
   addRaster(scene, TEX.coin, () => Raster.fromSprite(coinSprite()));
+  addRaster(scene, TEX.chestClosed, () => Raster.fromSprite(chestSprite(false)));
+  addRaster(scene, TEX.chestOpen, () => Raster.fromSprite(chestSprite(true)));
   for (const b of BAITS) addRaster(scene, baitIconKey(b.id), () => Raster.fromSprite(shopIconSprite(b.id)!));
   for (const l of LURES) addRaster(scene, lureIconKey(l.id), () => Raster.fromSprite(shopIconSprite(l.id)!));
   addRaster(scene, TEX.zSmall, () => Raster.fromSprite(zSprite(false)));
