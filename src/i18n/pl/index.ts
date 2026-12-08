@@ -4,6 +4,7 @@ import { christmas } from './christmas';
 import { common } from './common';
 import { compass } from './compass';
 import { dance } from './dance';
+import { feature } from './feature';
 import { log } from './log';
 import { garden } from './garden';
 import { pajkel } from './pajkel';
@@ -25,5 +26,5 @@ import { words } from './words';
  *  - Short, warm, dry. W.'s notes are terse; Pajkel's story bubbles stay at 40 characters or fewer.
  *  - Mark anything unsure with `// B5: proofread`; the whole file set is a first draft until B5.
  */
-export const PL_STRINGS: Strings = { ...common, ...pajkel, ...compass, ...dance, ...garden, ...bar, ...settings, ...words, ...log, ...christmas, ...treasure, ...sea };
-export const PL_AREAS = [common, pajkel, compass, dance, garden, bar, settings, words, log, christmas, treasure, sea] as const;
+export const PL_STRINGS: Strings = { ...common, ...pajkel, ...compass, ...dance, ...garden, ...bar, ...settings, ...words, ...log, ...christmas, ...treasure, ...sea, ...feature };
+export const PL_AREAS = [common, pajkel, compass, dance, garden, bar, settings, words, log, christmas, treasure, sea, feature] as const;

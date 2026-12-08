@@ -7,7 +7,7 @@ import type { ZoneId } from './location';
  */
 export type GameEvent =
   /** `lure`: a spinning cast (slice 32), the lure id; absent = the float rig. */
-  | { type: 'cast'; distanceM: number; zone: ZoneId; locationId: string; lure?: string }
+  | { type: 'cast'; distanceM: number; zone: ZoneId; locationId: string; lure?: string; /** The id of the water feature the bobber will land in (slice 54). */ feature?: string }
   | { type: 'nibble' }
   /** The bobber reached the eddy at the end of its drift (moving water, slice 25c). */
   | { type: 'driftSettled' }
@@ -21,7 +21,7 @@ export type GameEvent =
   | { type: 'shadowTook'; id: number }
   /** The line was reeled in before the bite: the shadow swims on. */
   | { type: 'shadowReleased'; id: number }
-  | { type: 'hooked'; zone: ZoneId; lure?: string; /** The lucky stone made this fight steadier (slice 33): the scene spends a charge. */ lucky?: boolean }
+  | { type: 'hooked'; zone: ZoneId; lure?: string; /** The lucky stone made this fight steadier (slice 33): the scene spends a charge. */ lucky?: boolean; /** The fish is snagged on a sunken log (slice 54): it will slip the hook sooner. */ snag?: boolean }
   | { type: 'fishEscaped'; reason: 'tooEarly' | 'tooLate' }
   /** The catch bar was filled. `fightMs` is how long the fight took. */
   | {

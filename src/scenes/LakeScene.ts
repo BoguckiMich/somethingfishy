@@ -58,7 +58,7 @@ import { ALEX_FEET_Y, ALEX_HANDS_KEY, DOG_SIZE, ALEX_HAND, SHOW_OFF_FISH_ANCHOR,
 import { crankFrame, lureScreenPos } from '../art/spinFx';
 import { lookEvent, newLook, tickLook, type LookDir, type LookState } from './anglerLook';
 import { fishHugKey, fishKey, fishSizeClass, isHugged } from '../art/fishArt';
-import { boulderKey, createQuarryTextures, createRiverTextures, createSeaTextures, createTextures, ensureSignTexture, repaintSky, TEX, weatherKey } from '../art/textures';
+import { boulderKey, createFeatureTextures, createQuarryTextures, createRiverTextures, createSeaTextures, createTextures, ensureSignTexture, repaintSky, TEX, weatherKey } from '../art/textures';
 import { SIGN_GLINT, SIGN_SIZE, signNoteCenter, signSlots, type SignLook } from '../art/signArt';
 import { activeGlints, allSeen, GLINTS, glintPhase, isSeen, markCast, markSeen as markHintSeen, markSpinCast, spinCastCount, pickTip, signAction, TIP_TUNING, type Glint, type Tip } from '../core/tips';
 import { CAR_PARTS, CAR_SIZE, carKey } from '../art/carArt';
@@ -73,6 +73,7 @@ import { DANCE_TIMING } from '../core/data/dance';
 import { weatherInEffect } from '../core/weatherSpell';
 import { DanceView } from './DanceView';
 import { aimCastX, castDistance, chargePower } from '../core/casting';
+import { featurePlacements } from '../art/featureArt';
 import { QUARRY_GEAR, glassesOn } from '../core/quarryGear';
 import { forceShadows, lureShadow, newShadows, releaseShadow, shadowField, sightAt, lureRadius, spookShadow, takeShadow, tickShadows, weatherClarity, castable, type Shadow, type ShadowEnv, type ShadowField } from '../core/shadows';
 import { ShadowView } from './ShadowView';
@@ -2417,6 +2418,7 @@ export class LakeScene extends Phaser.Scene {
         break;
       }
       case 'hooked':
+        if (e.snag) this.showToast(tr('feature.snag')); // the sunken log (slice 54): the fish will slip sooner
         if (e.lucky) this.setPlayer(spendLucky(this.player)); // the lucky stone (slice 33): one fight used, win or lose
         vibrate(HAPTICS.hooked);
         sound.play('hook');
@@ -2456,6 +2458,7 @@ export class LakeScene extends Phaser.Scene {
         } else {
           this.onRiverGearCast();
           this.onQuarryGearCast(e.distanceM);
+          this.onAimedPlaceCast();
         }
         // The state is still the charging one: a fuller charge makes a higher, louder whoosh.
         sound.play('cast', { charge: s.kind === 'charging' ? chargePower(s.heldMs) : 0.5 });
@@ -2478,6 +2481,14 @@ export class LakeScene extends Phaser.Scene {
     if (!next) return;
     this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, next) });
     this.companions.say(next === 'riverFloat' ? tr('pajkel.floatLine') : tr('pajkel.leadLine'));
+  }
+
+  /** The first cast at the lake / the river after the water features arrived (slice 54), Pajkel says the fish have favourite spots and the thumb aims (saved like the hints; once per place). */
+  private onAimedPlaceCast(): void {
+    const id = this.loc.id === QUIET_LAKE.id ? 'aimLake' : this.loc.id === RIVER_BEND.id ? 'aimRiver' : undefined;
+    if (!id || isSeen(this.player.seen, id) || !this.pajCanSpeak() || this.companions.state.bubble !== null) return;
+    this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, id) });
+    this.companions.say(tr(id === 'aimLake' ? 'feature.pajkelLake' : 'feature.pajkelRiver'));
   }
 
   /** The first cast at the quarry with the polarised glasses, and the first into the pit with the deep sinker, Pajkel says so (saved like the hints; once each). */
@@ -3343,6 +3354,8 @@ export class LakeScene extends Phaser.Scene {
       const i = this.add.image(x, y, key).setOrigin(0, key === TEX.reed ? 1 : 0).setDepth(Z.waterDecor);
       this.worldImgs.push(i);
     }
+
+    this.buildFeatures();
 
     img(this.bg.nearShore, 0, NEAR_SHORE_TOP, Z.nearShore);
     const river = this.loc.background === 'river';
@@ -4403,11 +4416,27 @@ export class LakeScene extends Phaser.Scene {
     this.companions.say(tr('pajkel.shadowLine'));
   }
 
+  /** The pictures of the place's water features (slice 54): scenery on the water, tinted with the rest of the world, a few of them pulsing slowly. */
+  private buildFeatures(): void {
+    const features = this.loc.features;
+    if (!features || this.loc.background === 'quarry') return;
+    const bend = this.loc.current ? bandBendY : () => 0;
+    const placements = features.flatMap((f) => featurePlacements(f, bend));
+    createFeatureTextures(this, placements);
+    for (const p of placements) {
+      const i = this.add.image(p.x, p.y, p.key).setOrigin(p.origin === 'bottomMiddle' ? 0.5 : 0, p.origin === 'topLeft' ? 0 : 1).setDepth(Z.waterDecor + (p.z ?? 0)).setAlpha(p.alpha ?? 1).setFlipX(p.flipX === true);
+      this.worldImgs.push(i);
+      if (p.pulse) this.tweens.add({ targets: i, alpha: p.pulse.to, duration: p.pulse.periodMs, delay: p.pulse.delayMs, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+  }
+
   /** Where a drifting bobber sits (slice 25c): `x` along its run from the landing to the eddy, `dy` the band's bend offset there so it stays in its band. Still water: the landing column. */
   private driftSpot(drift: number | undefined, aimX?: number): { x: number; dy: number } {
     // Clear water (slice 35c): the aimed cast lands in its own column (no current there, so no drift).
     if (drift === undefined || !this.loc.current) return { x: aimX ?? BOBBER_X, dy: 0 };
-    const x = Phaser.Math.Linear(BOBBER_X, EDDY_X, driftPos(drift));
+    // Slice 54: an aimed cast drifts from where it landed; one that landed left of the eddy (the willow's bank) is already in the slack and stays.
+    const from = aimX ?? BOBBER_X;
+    const x = Phaser.Math.Linear(from, Math.min(from, EDDY_X), driftPos(drift));
     return { x, dy: bandBendY(x) };
   }
 
@@ -4431,7 +4460,8 @@ export class LakeScene extends Phaser.Scene {
     if (s.kind === 'casting') {
       // Arc from rod tip to the landing point; "height" shown as upward offset.
       const t = this.anim;
-      const targetY = distanceToY(s.distanceM);
+      // At the river the water's bands bend (slice 25c): the bobber lands where its drifting self will sit at the start of the run.
+      const targetY = distanceToY(s.distanceM) + (this.loc.current ? bandBendY(s.aimX ?? BOBBER_X) : 0);
       const tip = this.rodTip();
       const y = Phaser.Math.Linear(tip.y, targetY, t) - Math.sin(Math.PI * t) * (30 + s.distanceM * 2);
       return { x: Phaser.Math.Linear(tip.x, s.aimX ?? BOBBER_X, t), y };
@@ -4700,10 +4730,10 @@ export class LakeScene extends Phaser.Scene {
 
     // Landing marker on the water.
     const distanceM = castDistance(power, this.spinRodOut() ? SPIN_ROD : this.ctx.rod);
-    const ly = Math.round(distanceToY(distanceM));
     const pulse = 1 + Math.sin(this.elapsed / 120) * 0.2;
     // Clear water (slice 35c): the marker sits where the cast will land, under the thumb.
     const lx = this.loc.aim && !this.spinRodOut() && this.state.kind === 'charging' && this.state.pressX !== undefined ? aimCastX(this.state.pressX, this.loc.aim) : BOBBER_X;
+    const ly = Math.round(distanceToY(distanceM) + (this.loc.current && !this.spinRodOut() ? bandBendY(lx) : 0));
     pixelEllipse(g, lx, ly, 8 * pulse, 2.5 * pulse, color, 0.95);
     g.fillStyle(color).fillRect(lx, ly, 1, 1);
   }

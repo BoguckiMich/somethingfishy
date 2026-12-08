@@ -14,6 +14,7 @@ import type { BarGear, Rod } from './gear';
 import { zoneAt, type Location, type ZoneId } from './location';
 import { tideBiteMul, tidePoolAt, tideSizeMul } from './seaTide';
 import type { TideState } from './tide';
+import { featureAt, snagTune, SNAG, type WaterFeature } from './features';
 import type { Rng } from './random';
 import { randInt, randRange } from './random';
 import { SPIN_ROD } from './data/spinning';
@@ -149,6 +150,10 @@ const driftOf = (state: { drift?: number; aimX?: number }): { drift?: number; ai
 /** The sight cast of a state, as a spread for the next one (slice 35c; nothing at the lake and the river). */
 const sightOf = (state: { sight?: number }): { sight?: number } => (state.sight !== undefined ? { sight: state.sight } : {});
 
+/** The water feature (slice 54) a bobber landed in: the landing column (a press at home, or none, lands in the home column) and distance. Undefined at a place without features. */
+const featureOfCast = (location: Location, aimX: number | undefined, distanceM: number): WaterFeature | undefined =>
+  location.features ? featureAt(location, aimX ?? location.aim?.homeX ?? 0, distanceM) : undefined;
+
 /** Is this a spin cast (slice 32)? The rig must be spin AND a lure chosen; the id of the lure, or undefined for a float cast. */
 const spinLure = (ctx: SessionContext): string | undefined => (ctx.rig?.() === 'spin' ? ctx.lureId?.() : undefined);
 
@@ -217,7 +222,7 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
         const aimX = !lure && ctx.location.aim && state.pressX !== undefined ? aimCastX(state.pressX, ctx.location.aim) : undefined;
         return {
           state: { kind: 'casting', power, distanceM, zone, ...(lure ? { lure } : {}), ...(aimX !== undefined ? { aimX } : {}) },
-          events: [{ type: 'cast', distanceM, zone, locationId: ctx.location.id, ...(lure ? { lure } : {}) }],
+          events: [{ type: 'cast', distanceM, zone, locationId: ctx.location.id, ...(lure ? { lure } : {}), ...(!lure && featureOfCast(ctx.location, aimX, distanceM) ? { feature: featureOfCast(ctx.location, aimX, distanceM)!.id } : {}) }],
         };
       }
       return same(state);
@@ -232,7 +237,9 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
       // The Sea pier's tide (slice 51b): it reweights the band's pool and skews the length roll; absent (or any other place) = the plain pool, untouched.
       const tide = ctx.tide?.();
       // Clear water (slice 35c): a bobber that lands near a shadow shows it the bait (a bite sooner, and often that very fish); right on it, it spooks.
-      const hit = ctx.location.aim && ctx.sight ? ctx.sight(state.aimX ?? ctx.location.aim.homeX, state.distanceM) : undefined;
+      const hit = ctx.location.shadowBands && ctx.sight ? ctx.sight(state.aimX ?? ctx.location.aim?.homeX ?? 0, state.distanceM) : undefined;
+      // Water features (slice 54): the feature the bobber landed in reweighs the pool and may shorten the wait.
+      const feature = featureOfCast(ctx.location, state.aimX, state.distanceM);
       const rolled = rollHookedFish(
         state.zone,
         ctx.timeOfDay(),
@@ -242,7 +249,7 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
         bait,
         ctx.fotdId?.(),
         fx,
-        tidePoolAt(ctx.location, state.distanceM, tide),
+        tidePoolAt(ctx.location, state.distanceM, tide, feature),
         tideSizeMul(ctx.location, tide),
       );
       const lured = hit && !hit.spook ? hit : undefined;
@@ -255,7 +262,7 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
           distanceM: state.distanceM,
           zone: state.zone,
           hooked,
-          untilMs: randRange(ctx.rng, ...BITE_TUNING.firstWaitMs) * firstWaitFactor(bait, state.zone) * (fx?.waitFactor ?? 1) * (fx?.zoneWaitFactor[state.zone] ?? 1) * (lured ? SIGHT_TUNING.waitMul : 1),
+          untilMs: randRange(ctx.rng, ...BITE_TUNING.firstWaitMs) * firstWaitFactor(bait, state.zone) * (fx?.waitFactor ?? 1) * (fx?.zoneWaitFactor[state.zone] ?? 1) * (lured ? SIGHT_TUNING.waitMul : 1) * (feature?.effect.waitMul ?? 1),
           nibblesLeft: randInt(ctx.rng, ...speciesById(hooked.speciesId)!.nibbles),
           hadNibble: false,
           ...(ctx.location.current ? { drift: 0 } : {}),
@@ -278,7 +285,9 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
       const cur = ctx.location.current;
       const bandId = cur ? zoneAt(ctx.location, state.distanceM).id : '';
       const gear = cur ? ctx.riverGear?.() : undefined;
-      const drift = cur && state.drift !== undefined ? advanceDrift(state.drift, input.dtMs, ctx.flow?.() ?? 1, cur, driftGearMul(gear, bandId)) : state.drift;
+      // A boulder's eddy (slice 54) slows the run: the feature is the one the bobber landed in.
+      const driftMul = cur ? featureOfCast(ctx.location, state.aimX, state.distanceM)?.effect.driftMul ?? 1 : 1;
+      const drift = cur && state.drift !== undefined ? advanceDrift(state.drift, input.dtMs, ctx.flow?.() ?? 1, cur, driftGearMul(gear, bandId) * driftMul) : state.drift;
       // The deep sinker (slice 35f): the quarry's pit bites x1.3 sooner; 1 (no change at all) anywhere else.
       const sinker = ctx.location.id === QUARRY_GEAR.placeId ? sinkerBiteMul(ctx.quarryGear?.(), ctx.location.id, zoneAt(ctx.location, state.distanceM).id) : 1;
       // The tide (slice 51b): the sea's bites come sooner while it rises and slower in the surf at low water; 1 anywhere else.
@@ -307,13 +316,18 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
 
     case 'bite': {
       if (input.type === 'press') {
-        const fish = ctx.fishOverride ?? fightProfile(speciesById(state.hooked.speciesId)!, state.hooked.lengthCm, ctx.weatherFx?.()?.difficultyAdd);
+        const base = ctx.fishOverride ?? fightProfile(speciesById(state.hooked.speciesId)!, state.hooked.lengthCm, ctx.weatherFx?.()?.difficultyAdd);
         const lucky = ctx.lucky?.() ?? false;
         const style = ctx.catchStyle?.() ?? 'classic';
-        const fight = beginFight(style, fish, fightGear(ctx.barGear, ctx.baitId?.()), ctx.rng, state.distanceM, state.hooked.speciesId, fightEveryMul(ctx.location.current, ctx.weatherFx?.()?.id === 'rain', fish.slipAfterMs !== undefined), lucky, planTreasure(ctx.treasure, state.hooked.speciesId, style));
+        // A snag (slice 54, the sunken log): the fish slips the hook sooner. Classic: a short patience outside the green; Line: less slack allowed. No gear is lost.
+        const snagChance = featureOfCast(ctx.location, state.aimX, state.distanceM)?.effect.snag;
+        const snagged = snagChance !== undefined && ctx.rng() < snagChance;
+        const fish = snagged && style === 'classic' ? { ...base, slipAfterMs: Math.min(base.slipAfterMs ?? SNAG.slipMs, SNAG.slipMs) } : base;
+        const started = beginFight(style, fish, fightGear(ctx.barGear, ctx.baitId?.()), ctx.rng, state.distanceM, state.hooked.speciesId, fightEveryMul(ctx.location.current, ctx.weatherFx?.()?.id === 'rain', fish.slipAfterMs !== undefined), lucky, planTreasure(ctx.treasure, state.hooked.speciesId, style));
+        const fight = snagged && started.line ? { ...started, line: { ...started.line, tune: snagTune(started.line.tune) } } : started;
         return {
           state: { kind: 'fighting', distanceM: state.distanceM, zone: state.zone, hooked: state.hooked, fish, ...fight, ...driftOf(state), ...sightOf(state) },
-          events: [{ type: 'hooked', zone: state.zone, ...(lucky ? { lucky: true } : {}) }],
+          events: [{ type: 'hooked', zone: state.zone, ...(lucky ? { lucky: true } : {}), ...(snagged ? { snag: true } : {}) }],
         };
       }
       if (input.type !== 'tick') return same(state);

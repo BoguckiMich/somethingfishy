@@ -1,5 +1,6 @@
 import type { TimeOfDay } from './clock';
 import { speciesById } from './data/fish';
+import type { WaterFeature } from './features';
 import { poolAt, zoneAt, type FishPool, type Location } from './location';
 import type { TideState } from './tide';
 
@@ -37,8 +38,8 @@ const hoursIn = (pool: FishPool, id: string): readonly TimeOfDay[] => pool.times
  * The pool of the band a cast lands in, with the tide's say. The same object `poolAt` gives when the tide changes nothing here (no tide, another place, falling, or a band it
  * does not touch).
  */
-export function tidePoolAt(location: Location, distanceM: number, tide: TideState | undefined): FishPool {
-  const base = poolAt(location, distanceM);
+export function tidePoolAt(location: Location, distanceM: number, tide: TideState | undefined, feature?: WaterFeature): FishPool {
+  const base = poolAt(location, distanceM, feature);
   if (!tide || !atSea(location)) return base;
   const band = zoneAt(location, distanceM).id;
   if (tide === 'rising' && band === SEA_TIDE.lowSurfBand) {

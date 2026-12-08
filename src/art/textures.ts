@@ -40,6 +40,7 @@ import {
 import { boulderTextureSprite, hutRaster, riverFarBankRaster, riverLandingRaster, riverNearBankRaster, ferryRaster, ferryReflectionRaster, ferrySignRaster, jettyRaster, jettyReflectionRaster, riverFarReflectionRaster, riverRightBankRaster, riverRightReflectionRaster, riverWaterRaster, ropePostRaster } from './riverArt';
 import { BOULDER_SIZES, weatheredPostSprite, type BoulderSize } from './riverSprites';
 import { seaFarRaster, seaNearShoreRaster, seaPierRaster, seaPostRaster, seaReflectionRaster, seaRockSeed, seaRockSprite, seaWaterRaster } from './seaArt';
+import { eddySwirlSprite, FEATURE_TEX, GRAVEL_GLINT, gravelRunSprite, LILY_FLOWER, sunkenLogSprite, willowLimbSprite, type FeaturePlacement } from './featureArt';
 import { quarryBoulderSeed, quarryBoulderSprite, quarryGateRaster, quarryNearShoreRaster, quarryReflectionRaster, quarryShelfRaster, quarryWallRaster, quarryWaterRaster } from './quarryArt';
 import {
   cloudRaster,
@@ -206,6 +207,16 @@ export function createRiverTextures(scene: Phaser.Scene): void {
   addRaster(scene, TEX.riverPost, () => Raster.fromSprite(weatheredPostSprite(POST)));
   addRaster(scene, TEX.ropePost, () => ropePostRaster());
   for (const size of Object.keys(BOULDER_SIZES) as BoulderSize[]) addRaster(scene, boulderKey(size), () => Raster.fromSprite(boulderTextureSprite(size)));
+}
+
+/** Bakes the pictures of a place's water features (slice 54): the new sprites once, and the gravel run's patch at the size its box gives. */
+export function createFeatureTextures(scene: Phaser.Scene, placements: readonly FeaturePlacement[]): void {
+  addRaster(scene, FEATURE_TEX.log, () => Raster.fromSprite(sunkenLogSprite()));
+  addRaster(scene, FEATURE_TEX.willow, () => Raster.fromSprite(willowLimbSprite()));
+  addRaster(scene, FEATURE_TEX.swirl, () => Raster.fromSprite(eddySwirlSprite()));
+  addRaster(scene, FEATURE_TEX.flower, () => Raster.fromSprite(LILY_FLOWER));
+  addRaster(scene, FEATURE_TEX.glint, () => Raster.fromSprite(GRAVEL_GLINT));
+  for (const p of placements) if (p.gravel) addRaster(scene, p.key, () => Raster.fromSprite(gravelRunSprite(p.gravel!.w, p.gravel!.h)));
 }
 
 /** Bakes the Old quarry's scenery (slice 35a); only the quarry scene needs it. */
