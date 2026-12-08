@@ -14,8 +14,8 @@ export const sea = {
   /** Pajkel, once, on her first arrival at the sea: the line fits the tide it is right then. */
   'tide.first.rising': "Tide's coming in. Fish ride it in like a bus.",
   'tide.first.high': 'High tide. The sea is showing off.',
-  'tide.first.falling': "Tide's going out. Fish ride it out, like a bus.",
-  'tide.first.low': 'Low tide. The sea popped out for a snack.',
+  'tide.first.falling': "Tide's going out. The fish go with it.",
+  'tide.first.low': "Low tide. The sea's out for a snack.",
   /** The road map's line for the Sea pier before the Old quarry checklist is done. */
   'map.seaPier.locked': 'Past the Old quarry, where the road runs out. Finish the Old quarry checklist ({done}/{total}).',
 } satisfies Record<string, Value>;
