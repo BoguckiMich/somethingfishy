@@ -343,8 +343,8 @@ function filterChip(label: string, active: boolean, onPick: () => void): HTMLBut
   return b;
 }
 
-/** Short tab labels, so three places fit on one line at 360 px ("Old quarry" wrapped). */
-const PLACE_TAB: Record<string, string> = { 'quiet-lake': 'Lake', 'river-bend': 'River', 'old-quarry': 'Quarry' };
+/** Short tab labels, so four places fit on one line at 360 px ("Old quarry" wrapped). */
+const PLACE_TAB: Record<string, string> = { 'quiet-lake': 'Lake', 'river-bend': 'River', 'old-quarry': 'Quarry', 'sea-pier': 'Sea' };
 
 /** A place tab: the place's short name, and a small gold check when every species of its page is found. */
 function placeTab(placeId: string, active: boolean, complete: boolean, onPick: () => void): HTMLButtonElement {

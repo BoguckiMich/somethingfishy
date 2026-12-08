@@ -36,7 +36,4 @@ export const compass = {
 
   'baitBox.day': 'Dzień {n} z {max}',
   'baitBox.topHint': 'Dzień 5: duże pudełko. Jutro zaczyna się nowa runda.',
-
-  'map.seaPier.status': 'Następna wyprawa',
-  'map.seaPier.blurbEnd': 'Droga nad morze otworzy się w kolejnej aktualizacji.',
 } satisfies Record<string, Value>;

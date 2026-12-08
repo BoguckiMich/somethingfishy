@@ -198,6 +198,6 @@ describe('the Old quarry log page (slice 35b)', () => {
     expect(speciesAtPlace('quiet-lake').map((s) => s.id)).toContain('burbot');
     expect(speciesAtPlace('quiet-lake').map((s) => s.id)).not.toContain('lamprey');
     expect(speciesAtPlace('river-bend').map((s) => s.id)).not.toContain('whitefish');
-    expect(LOCATIONS).toHaveLength(3);
+    expect(LOCATIONS).toHaveLength(4);
   });
 });

@@ -127,3 +127,45 @@ export function quarryMix(quarry: boolean, weather: WeatherId | undefined): Quar
   if (!quarry) return NO_QUARRY_MIX;
   return { drip: weather === 'rain' ? 1 : 0.75, waterDuck: QUARRY_WATER_DUCK, frogDuck: 0 };
 }
+
+// ---- The Sea pier (slice 51a) -----------------------------------------------------------------
+
+/** The sea bed: the surf's wash, gulls by day, a buoy bell now and then, and a foghorn in fog. */
+export interface SeaMix {
+  /** The surf: a slow wash that swells and ebbs (always, a little louder in wind and rain). */
+  surf: number;
+  /** Gulls drifting by: by day, fewer in rain, none at night. */
+  gulls: number;
+  /** A buoy bell out in the bay, now and then, day and night. */
+  bell: number;
+  /** The lighthouse's foghorn, only in fog (about every 40 s, see `CALL_DELAY_MS.horn`). */
+  horn: number;
+  /** Factor on the lake's lapping (the surf replaces it), on the frogs (none by the sea) and on the land birds and crickets (the gulls replace them). */
+  waterDuck: number;
+  frogDuck: number;
+  birdDuck: number;
+  cricketDuck: number;
+}
+
+export const NO_SEA_MIX: SeaMix = { surf: 0, gulls: 0, bell: 0, horn: 0, waterDuck: 1, frogDuck: 1, birdDuck: 1, cricketDuck: 1 };
+
+/** How loud the surf is in each weather (a steady 0.8 otherwise). */
+const SURF_LEVEL: Partial<Record<WeatherId, number>> = { windy: 1, rain: 0.92, fog: 0.7 };
+/** How many gulls there are in each weather (full when it is bright). */
+const GULL_LEVEL: Partial<Record<WeatherId, number>> = { rain: 0.25, windy: 0.7, fog: 0.5 };
+
+/** The sea's layers for a place, today's weather and the minute (pure): nothing away from the sea. `weather` undefined (not decided yet) is calm. */
+export function seaMix(sea: boolean, weather: WeatherId | undefined, minute: number): SeaMix {
+  if (!sea) return NO_SEA_MIX;
+  const day = trapezoid(minute, hm(5, 30), hm(7), hm(18, 30), hm(20, 30));
+  return {
+    surf: (weather && SURF_LEVEL[weather]) || 0.8,
+    gulls: day * (weather ? GULL_LEVEL[weather] ?? 1 : 1),
+    bell: 0.75,
+    horn: weather === 'fog' ? 1 : 0,
+    waterDuck: 0.3,
+    frogDuck: 0,
+    birdDuck: 0.12,
+    cricketDuck: 0.2,
+  };
+}

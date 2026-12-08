@@ -15,6 +15,15 @@ const apply = (s: string, p: PlayerState = newPlayer(), env: DevEnv = ENV): Play
   return [...devPlayerSteps(f, env), ...devQuestSteps(f, env.today)].reduce((acc, step) => step(acc) ?? acc, p);
 };
 
+describe('?tide (slice 51a)', () => {
+  it('holds the tide at a valid state and ignores junk', () => {
+    expect(q('tide=low').tide).toBe('low');
+    expect(q('tide=rising').tide).toBe('rising');
+    expect(q('tide=sideways').tide).toBeNull();
+    expect(q('').tide).toBeNull();
+  });
+});
+
 describe('parseDevFlags', () => {
   it('no params: everything off, not a sandbox', () => {
     const f = q('');

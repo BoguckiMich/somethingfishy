@@ -1,0 +1,208 @@
+import Phaser from 'phaser';
+import { lerpColor, type DayLook } from '../art/dayCycle';
+import { W } from '../art/layout';
+import { PAL } from '../art/palette';
+import {
+  beamAt, beamStrength, boardWaterY, BUOY, gullAt, LIGHTHOUSE, makeGulls, makeSwellBands, makeWhitecaps, ROCK_POOLS, S, SEA_ROCKS, seaWaterline, swellBob, TIDE_BOARD,
+  tideEdgeY, whitecapAlpha, type Gull, type SwellBand, type Whitecap,
+} from '../art/seaArt';
+import { seaRockKey, TEX } from '../art/textures';
+import { tideIsIncoming, type TideState } from '../core/tide';
+import { POST_BASES } from './CampView';
+import { multiply } from './fxMath';
+import { Z } from './layers';
+
+/** What the sea's view needs to know about the world this frame (it never reads the scene). */
+export interface SeaFrame {
+  elapsed: number;
+  minute: number;
+  look: DayLook;
+  level: number;
+  tide: TideState;
+  windyVis: number;
+  rainVis: number;
+  fogVis: number;
+}
+
+/**
+ * The Sea pier's dressing that is not the shared lake scenery (slice 51a): the pier posts and beach rocks, the swell bands bobbing on the water, whitecaps in wind,
+ * the surf running up the beach, the tide (the sea's edge on the sand, the wet mark on the posts and the water in the tide board), gulls by day, the lighthouse
+ * beam at night (and by day in fog) and a buoy in the bay.
+ */
+export class SeaView {
+  private readonly swellG: Phaser.GameObjects.Graphics;
+  private readonly tideG: Phaser.GameObjects.Graphics;
+  private readonly postG: Phaser.GameObjects.Graphics;
+  private readonly boardG: Phaser.GameObjects.Graphics;
+  private readonly skyG: Phaser.GameObjects.Graphics;
+  private readonly bands: SwellBand[] = makeSwellBands();
+  private readonly caps: Whitecap[] = makeWhitecaps();
+  private readonly gulls: Gull[] = makeGulls();
+
+  constructor(scene: Phaser.Scene, addWorld: (img: Phaser.GameObjects.Image) => void) {
+    for (const [x, base] of POST_BASES) addWorld(scene.add.image(x, base, TEX.seaPost).setOrigin(0.5, 1).setDepth(Z.posts));
+    for (const rock of SEA_ROCKS) {
+      addWorld(scene.add.image(rock.x, rock.y, seaRockKey(rock.size)).setOrigin(0.5, 1).setFlipX(rock.flip).setDepth(Z.nearShore + 0.3 + rock.y / 10000));
+    }
+    this.swellG = scene.add.graphics().setDepth(Z.waterFx + 0.15);
+    this.tideG = scene.add.graphics().setDepth(Z.nearShore + 0.1);
+    this.boardG = scene.add.graphics().setDepth(Z.dock + 0.05);
+    this.postG = scene.add.graphics().setDepth(Z.posts + 0.05);
+    this.skyG = scene.add.graphics().setDepth(Z.waterDecor + 0.6);
+  }
+
+  draw(f: SeaFrame): void {
+    const t = f.elapsed / 1000;
+    const light = Math.min(1, 0.35 + f.look.sunAlpha * 0.65 + f.look.moonAlpha * 0.25);
+    this.drawSwell(f, t, light);
+    this.drawTide(f, t);
+    this.drawSky(f, t);
+  }
+
+  private drawSwell(f: SeaFrame, t: number, light: number): void {
+    const g = this.swellG;
+    g.clear();
+    const amp = 1 + 0.9 * f.windyVis + 0.4 * f.rainVis;
+    const lit = lerpColor(S.w9, f.look.skyBottom, 0.3);
+    for (const b of this.bands) {
+      const y = b.y + swellBob(b, t, amp);
+      const a = (0.1 + 0.16 * b.near) * light * (1 - 0.4 * f.fogVis);
+      for (const p of b.pieces) {
+        g.fillStyle(lit, a).fillRect(p.x, y, p.w, 1);
+        if (b.near > 0.35) g.fillStyle(S.w1, a * 0.9).fillRect(p.x + 2, y + 1, p.w - 4, 1);
+      }
+    }
+    const caps = Math.round(this.caps.length * Math.min(1, f.windyVis + 0.3 * f.rainVis));
+    for (let i = 0; i < caps; i++) {
+      const c = this.caps[i];
+      const a = whitecapAlpha(c, t);
+      if (a <= 0) continue;
+      const y = c.y + swellBob(this.bands[Math.min(this.bands.length - 1, Math.floor((c.y - 186) / 22))], t, amp);
+      g.fillStyle(PAL.white, a * 0.85 * light).fillRect(c.x, y, c.w, 1);
+      g.fillStyle(PAL.white, a * 0.4 * light).fillRect(c.x + 1, y + 1, Math.max(1, c.w - 3), 1);
+    }
+    // The buoy in the bay: a red can with a white band and a mast, bobbing with the swell; its lamp blinks after dark.
+    const by = BUOY.y + swellBob(this.bands[3], t, amp);
+    const tint = f.look.worldTint;
+    g.fillStyle(multiply(S.buoyRed, tint)).fillRect(BUOY.x - 3, by - 5, 7, 5);
+    g.fillStyle(multiply(PAL.white, tint)).fillRect(BUOY.x - 3, by - 3, 7, 1);
+    g.fillStyle(multiply(S.ply0, tint)).fillRect(BUOY.x, by - 9, 1, 4);
+    g.fillStyle(multiply(S.w3, tint), 0.7).fillRect(BUOY.x - 4, by, 9, 1);
+    const dark = 1 - Math.min(1, f.look.sunAlpha + 0.2);
+    if (dark > 0.2 && Math.floor(t / 1.6) % 2 === 0 && t % 1.6 < 0.5) {
+      g.fillStyle(0xffe9a0, 0.3 * dark).fillRect(BUOY.x - 2, by - 12, 5, 5);
+      g.fillStyle(0xffe9a0, dark).fillRect(BUOY.x, by - 10, 1, 1);
+    }
+  }
+
+  private drawTide(f: SeaFrame, t: number): void {
+    const g = this.tideG;
+    g.clear();
+    const tint = f.look.waterTint;
+    const water = multiply(S.w6, tint);
+    const foam = multiply(S.foam, f.look.worldTint);
+    // The sea on the sand: a run of columns with the same edge is one rectangle.
+    g.fillStyle(water, 0.82);
+    let x0 = 0;
+    let e0 = tideEdgeY(0, f.level);
+    for (let x = 1; x <= W; x++) {
+      const e = x < W ? tideEdgeY(x, f.level) : -1;
+      if (e === e0) continue;
+      const top = seaWaterline(x0) - 1;
+      if (e0 > top + 1) g.fillRect(x0, top, x - x0, e0 - top);
+      x0 = x;
+      e0 = e;
+    }
+    // Waves running up the beach: three fronts, each a broken line that widens and fades as it reaches the edge, then drains back.
+    const calm = 1 - 0.5 * f.windyVis;
+    for (let k = 0; k < 3; k++) {
+      const u = (t / (8.5 * calm) + k / 3) % 1;
+      const a = Math.min(1, u / 0.2) * (1 - Math.min(1, Math.max(0, (u - 0.75) / 0.25))) * 0.75;
+      if (a <= 0.02) continue;
+      const th = 1 + (u > 0.55 ? 1 : 0);
+      for (let x = 0; x < W; x += 7) {
+        if ((x / 7 + k) % 3 === 0) continue;
+        const edge = tideEdgeY(x, f.level);
+        const y = Math.round(372 + (edge - 372 - 1) * Math.pow(u, 1.25) + 1.6 * Math.sin(x / 17 + k * 2));
+        g.fillStyle(foam, a).fillRect(x, y, 6, th);
+      }
+    }
+    // The edge itself: a thin broken line of foam, drifting a pixel with the swash.
+    const sw = Math.round(Math.sin(t * 0.8) * 1);
+    for (let x = 0; x < W; x += 4) {
+      if ((Math.floor(x / 4) + Math.floor(t * 1.5)) % 4 === 0) continue;
+      g.fillStyle(foam, 0.9).fillRect(x, tideEdgeY(x, f.level) + sw, 4, 1);
+    }
+    // Rock pools twinkle when the tide is out.
+    const open = Math.max(0, 1 - f.level * 2.5);
+    if (open > 0) {
+      for (let i = 0; i < ROCK_POOLS.length; i++) {
+        const p = ROCK_POOLS[i];
+        if (Math.sin(t * 1.3 + i * 2.1) > 0.4) g.fillStyle(PAL.white, 0.8 * open).fillRect(p.x + 2 + ((i * 3) % (p.w - 3)), p.y + 1, 1, 1);
+      }
+    }
+    // The posts' wet mark: the sea climbs the timber with the tide.
+    const pg = this.postG;
+    pg.clear();
+    const h = 2 + Math.round(f.level * 8);
+    for (const [px, base] of POST_BASES) {
+      pg.fillStyle(multiply(S.w2, tint), 0.5).fillRect(px - 3, base - h, 7, h);
+      pg.fillStyle(foam, 0.6).fillRect(px - 3, base - h, 7, 1);
+    }
+    // The board: water in its gauge to the level, and an arrow for the way the tide goes.
+    const bg = this.boardG;
+    bg.clear();
+    const wy = boardWaterY(f.level);
+    bg.fillStyle(multiply(S.w5, tint), 0.75).fillRect(TIDE_BOARD.x, wy, TIDE_BOARD.w, TIDE_BOARD.y + TIDE_BOARD.h - wy);
+    bg.fillStyle(foam, 0.9).fillRect(TIDE_BOARD.x, wy, TIDE_BOARD.w, 1);
+    const up = tideIsIncoming(f.tide);
+    const ax = TIDE_BOARD.x + TIDE_BOARD.w + 5;
+    bg.fillStyle(multiply(up ? PAL.gold : PAL.redLight, f.look.worldTint));
+    for (let i = 0; i < 3; i++) {
+      const half = up ? i : 2 - i;
+      bg.fillRect(ax - half, wy + (up ? i - 2 : i - 1), 2 * half + 1, 1);
+    }
+  }
+
+  private drawSky(f: SeaFrame, t: number): void {
+    const g = this.skyG;
+    g.clear();
+    // The beam: full at night, and by day it shows in fog. A thin wedge that reaches out to one side, then the other, with a glare when it points at us.
+    const strength = Math.max(beamStrength(f.minute), 0.5 * f.fogVis);
+    const lx = LIGHTHOUSE.x;
+    const ly = LIGHTHOUSE.lampY;
+    if (strength > 0.02) {
+      const b = beamAt(t);
+      const color = lerpColor(0xfff2c0, f.look.skyBottom, 0.15);
+      if (b.length > 4) {
+        for (let k = 0; k < 4; k++) {
+          const spread = 0.05 * (1 - 0.22 * k) * b.length;
+          const ex = lx + b.side * b.length;
+          g.fillStyle(color, b.alpha * 0.24 * strength);
+          g.fillTriangle(lx, ly - 0.5, ex, ly - spread, ex, ly + spread);
+        }
+      }
+      for (let k = 0; k < 3; k++) {
+        g.fillStyle(0xffe9a0, (0.12 + 0.5 * b.glare) * strength * (1 - k * 0.3)).fillRect(lx - 4 - k * 3, ly - 4 - k * 3, 9 + k * 6, 9 + k * 6);
+      }
+    }
+    // Gulls drift by day (fewer in the fog, none in the rain).
+    const vis = Math.min(1, f.look.sunAlpha * 1.4) * (1 - f.rainVis) * (1 - 0.6 * f.fogVis);
+    if (vis > 0.05) {
+      for (const gu of this.gulls) {
+        const p = gullAt(gu, t);
+        const s = gu.size;
+        const pts: [number, number][] =
+          p.wing === 0 ? [[-3, -2], [-2, -1], [-1, 0], [0, 0], [1, 0], [2, -1], [3, -2]]
+          : p.wing === 1 ? [[-3, 0], [-2, -1], [-1, -1], [0, 0], [1, -1], [2, -1], [3, 0]]
+          : [[-3, 1], [-2, 0], [-1, -1], [0, -1], [1, -1], [2, 0], [3, 1]];
+        const white = multiply(PAL.white, f.look.worldTint);
+        const tip = multiply(S.rock1, f.look.worldTint);
+        for (const [dx, dy] of pts) {
+          const tipPx = Math.abs(dx) === 3;
+          g.fillStyle(tipPx ? tip : white, vis).fillRect(p.x + dx * s, p.y + dy * s, s, s);
+        }
+      }
+    }
+  }
+}

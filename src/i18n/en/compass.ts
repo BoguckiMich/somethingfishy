@@ -1,7 +1,7 @@
 import type { Value } from '../types';
 
 /**
- * English, area "compass": the story compass ("What's next"), the bait box rounds and the Sea pier wall (slice 42).
+ * English, area "compass": the story compass ("What's next"), and the bait box rounds (slice 42).
  * `{target}` (a place name) is a param of `compass.readyElsewhere`; `{n}` is the number word from `compass.numberWords`.
  */
 export const compass = {
@@ -42,8 +42,4 @@ export const compass = {
   /** The daily bait box, in rounds of five. */
   'baitBox.day': 'Day {n} of {max}',
   'baitBox.topHint': 'Day 5: the big box. Tomorrow a new round starts.',
-
-  /** The Sea pier on the road map once the quarry checklist is done: no longer a dead end. */
-  'map.seaPier.status': 'Next trip',
-  'map.seaPier.blurbEnd': 'The road to the sea opens in a later update.',
 } satisfies Record<string, Value>;

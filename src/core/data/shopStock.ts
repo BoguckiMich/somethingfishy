@@ -71,5 +71,17 @@ export const OLD_QUARRY_STOCK: ShopStock = {
   gearTitle: 'Quarry tackle',
 };
 
+/** Sea pier (slice 51a): the basics only. The "Sea tackle" section is there but empty until 51e (grip lead, bait spade). Camp items stay at the lake; sea salt comes with 51b. */
+export const SEA_PIER_STOCK: ShopStock = {
+  bait: BASIC_BAIT,
+  gear: [],
+  camp: [],
+  bags: SHOP_BAG_IDS,
+  spices: [],
+  dance: DANCE_ITEM_IDS,
+  gearTitle: 'Sea tackle',
+  gearEmpty: 'The sea tackle comes later.',
+};
+
 /** Is this item id sold under this stock (any section)? */
 export const sold = (stock: ShopStock, id: string): boolean => stock.bait.includes(id) || stock.gear.includes(id) || stock.camp.includes(id) || stock.bags.includes(id) || stock.spices.includes(id) || stock.dance.includes(id);

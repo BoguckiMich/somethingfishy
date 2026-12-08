@@ -412,7 +412,7 @@ describe('the grill and the smoker in the camp shop', () => {
   it('are not sold at the river or the quarry', () => {
     expect(sold(RIVER_BEND.shop, 'grill')).toBe(false);
     expect(buyCampItem({ ...newPlayer(), coins: 9999 }, 'grill', RIVER_BEND.shop)).toMatchObject({ ok: false, error: 'notSoldHere' });
-    expect(LOCATIONS.length).toBe(3);
+    expect(LOCATIONS.length).toBe(4);
   });
 });
 

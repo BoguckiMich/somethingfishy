@@ -42,7 +42,7 @@ export interface WeatherFrame {
   /** Game clock minute of the day. */
   minute: number;
   /** The place's picture set: the river and the quarry have their own water. */
-  background: 'lake' | 'river' | 'quarry';
+  background: 'lake' | 'river' | 'quarry' | 'sea';
   /** The settled (or incoming) weather, and how far its crossfade is (1 = settled). */
   weatherId: WeatherId | undefined;
   weatherBlend: number;

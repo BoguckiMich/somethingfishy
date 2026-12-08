@@ -16,10 +16,11 @@ const PL_PLACES: Record<string, Forms> = {
   'sea-pier': { nom: 'Molo', gen: 'Mola', dat: 'Molu', acc: 'Molo', inst: 'Molem', loc: 'Molo' },
 };
 
-const PL_WATER: Record<'lake' | 'river' | 'quarry', Forms> = {
+const PL_WATER: Record<'lake' | 'river' | 'quarry' | 'sea', Forms> = {
   lake: { nom: 'jezioro', gen: 'jeziora', dat: 'jezioru', acc: 'jezioro', inst: 'jeziorem', loc: 'jeziorze' },
   river: { nom: 'rzeka', gen: 'rzeki', dat: 'rzece', acc: 'rzekę', inst: 'rzeką', loc: 'rzece' },
   quarry: { nom: 'kamieniołom', gen: 'kamieniołomu', dat: 'kamieniołomowi', acc: 'kamieniołom', inst: 'kamieniołomem', loc: 'kamieniołomie' },
+  sea: { nom: 'morze', gen: 'morza', dat: 'morzu', acc: 'morze', inst: 'morzem', loc: 'morzu' },
 };
 
 export interface PlaceInfo {
@@ -27,7 +28,7 @@ export interface PlaceInfo {
   id: string;
   /** Its English display name from the game data. */
   name: string;
-  background: 'lake' | 'river' | 'quarry';
+  background: 'lake' | 'river' | 'quarry' | 'sea';
 }
 
 /** A place's display name in a language (nominative), for text that shows a name from the game data. */
