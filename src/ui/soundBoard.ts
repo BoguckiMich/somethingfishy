@@ -8,13 +8,14 @@ const sectionTitle = (text: string) =>
   el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.gold};margin:12px 0 6px;border-bottom:2px solid ${COLORS.woodLight};padding-bottom:3px`, text);
 
 /**
- * Dev-only (?debug=sounds): a button per sound effect, a solo switch per ambient layer and a
+ * Dev-only (?debug=sounds): a button per sound effect (the slice 52 ones included), a solo switch per ambient layer, the drive duck and a
  * time-of-day slider that drives the ambient crossfade, to audition everything on a phone.
  */
 export function openSoundBoard(startMinute: number, onClose: () => void): PanelHandle {
   const solo = new Set<AmbientLayer>();
   let minute = Math.round(startMinute) % 1440;
   let weather: WeatherId | null = null;
+  let driving = false;
 
   const panel: PanelHandle = openPanel(
     'Sound board (dev)',
@@ -64,6 +65,22 @@ export function openSoundBoard(startMinute: number, onClose: () => void): PanelH
       body.append(wx);
       body.append(el('div', `font-size:${FS.small}px;color:${COLORS.cream};padding-top:4px`, 'The campfire crackle follows the time slider (it plays on the board even before you own the fire).'));
 
+      body.append(sectionTitle('Travel'));
+      const trip = el('div', 'display:grid;grid-template-columns:repeat(2,1fr);gap:6px');
+      trip.append(
+        woodButton(`${driving ? '[x]' : '[ ]'} ambience ducked`, () => {
+          driving = !driving;
+          sound.setTravel(driving);
+          panel.refresh();
+        }, { small: true }),
+        woodButton('car: door + drive', () => {
+          sound.play('thunk');
+          window.setTimeout(() => sound.play('drive'), 350);
+        }, { small: true, sfx: null }),
+      );
+      body.append(trip);
+      body.append(el('div', `font-size:${FS.small}px;color:${COLORS.cream};padding-top:4px`, 'While the car drives off the whole ambience drops to a third; the new place brings it back.'));
+
       body.append(sectionTitle('Time of day'));
       const label = el('div', `font:${FS.heading}px/${LINE} ${FONT};color:${COLORS.text};text-align:center`, formatClock(minute));
       const slider = el('input', 'display:block;width:100%;box-sizing:border-box;margin:6px 0 0');
@@ -83,6 +100,7 @@ export function openSoundBoard(startMinute: number, onClose: () => void): PanelH
       sound.setSolo(null);
       sound.setDebugMinute(null);
       sound.setDebugWeather(null);
+      sound.setTravel(false);
       onClose();
     },
   );

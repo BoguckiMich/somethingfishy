@@ -614,6 +614,9 @@ export class LakeScene extends Phaser.Scene {
   private toastAge = Infinity;
   /** Toasts said during the fight, shown once it is over (they would cover the bar). */
   private pendingToasts: string[] = [];
+  /** The Line fight's telegraph was showing last frame (the splash sound plays on the rise). */
+  private wasWarn = false;
+  private travelSent = false;
   /** True once the state being entered is the fight: set before a step's events are handled. */
   private fightToasts = false;
   /**
@@ -673,12 +676,16 @@ export class LakeScene extends Phaser.Scene {
     const saveStatus = this.setupSave(flags);
     // Arriving from a drive (or a place change by loading): the state comes in the handoff, since a sandbox cannot re-read it.
     const handoff = takeHandoff();
+    sound.setTravel(false); // slice 52: a new scene is a new place: the drive's ambience duck ends here
     if (handoff) {
       this.player = handoff.player;
       // A loaded or restarted game goes through the same wake-up rule as a fresh page load; a drive keeps its clock.
       this.clock = handoff.arrive ? handoff.clock : loadClock(handoff.clock, hasNightKit(handoff.player));
       this.coverCard = handoff.card;
-      if (handoff.arrive) this.arriveMs = 0;
+      if (handoff.arrive) {
+        this.arriveMs = 0;
+        sound.play('thunk'); // the car door at the new place
+      }
       this.persist();
     }
     // The dev sandbox pretends every hint was seen (a clean lake for the other flags); ?debug=fresh pretends none was.
@@ -1356,7 +1363,8 @@ export class LakeScene extends Phaser.Scene {
   private startTravel(to: string): void {
     if (!this.travelStatus().available || to === this.loc.id || !LOCATIONS.some((l) => l.id === to)) return;
     this.travel = { to, ageMs: 0, card: null };
-    sound.play('boof');
+    sound.play('thunk'); // the car door
+    window.setTimeout(() => sound.play('drive'), 350);
   }
 
   private updateTravel(deltaMs: number): void {
@@ -1485,7 +1493,8 @@ export class LakeScene extends Phaser.Scene {
     if (!calm && !story) {
       const f = findFossil(this.player, Math.random);
       this.setPlayer(this.withGlintFlag(f.player));
-      sound.play(f.fossil ? 'trophy' : 'coin');
+      sound.play('dig');
+      this.time.delayedCall(420, () => sound.play(f.fossil ? 'trophy' : 'coin'));
       this.showToast(f.fossil ? `Fossil found: ${f.fossil.name}!` : `+${f.coins} coins`);
       if (f.fossil && this.pajCanSpeak()) this.companions.say(pickLine(FOSSIL_LINES));
       return true;
@@ -1494,7 +1503,8 @@ export class LakeScene extends Phaser.Scene {
     this.swallowUp = false;
     const f = findFossil(this.player, Math.random, story ? STORY_FOSSIL_ID : undefined);
     this.setPlayer(story ? f.player : this.withGlintFlag(f.player));
-    sound.play(f.fossil ? 'trophy' : 'coin');
+    sound.play('dig');
+    this.time.delayedCall(420, () => sound.play(f.fossil ? 'trophy' : 'coin'));
     this.panel = showFossilCard({ fossil: f.fossil, coins: f.coins, have: fossilsOf(f.player).length, total: FOSSIL_TOTAL }, () => {
       this.panel = null;
       this.storyLineMs = Math.max(this.storyLineMs, 1000);
@@ -1890,6 +1900,10 @@ export class LakeScene extends Phaser.Scene {
     sound.setCamp(this.weatherId(), hasCamp(this.player, 'campfire')); // slice 27: the rain, wind and campfire beds
     sound.setRiver(this.loc.background === 'river'); // M2 groundwork B: the river current layer
     sound.setQuarry(this.loc.background === 'quarry'); // slice 35a: still water, a drip echo, no frogs
+    if ((this.travel !== null) !== this.travelSent) sound.setTravel((this.travelSent = this.travel !== null)); // slice 52: the ambience ducks while the car drives off and comes back at the new place (only on a change, so the sound board's own switch stays)
+    const warnNow = this.state.kind === 'fighting' && this.state.line?.phase === 'warn';
+    if (warnNow && !this.wasWarn) sound.play('splash'); // slice 52: the surge's telegraph can be heard too
+    this.wasWarn = warnNow;
     sound.reel(deltaMs, (this.state.kind === 'fighting' && this.state.bar.holding) || (this.state.kind === 'spinning' && this.state.spin.holding));
     const play = this.companions.state;
     const phase = play.mode === 'play' ? play.play.phase : null;
@@ -2365,7 +2379,7 @@ export class LakeScene extends Phaser.Scene {
         this.chat.noteLost(this.clock);
         this.showToast(e.snapped ? 'The line snapped!' : e.slipped ? 'It slipped the hook!' : 'It got away…');
         vibrate(e.snapped ? HAPTICS.snapped : HAPTICS.escaped);
-        sound.play('slack');
+        sound.play(e.snapped ? 'snap' : 'slack');
         break;
       case 'cast':
         this.setPlayer({ ...this.player, seen: markCast(this.player.seen) });
@@ -2515,6 +2529,7 @@ export class LakeScene extends Phaser.Scene {
 
   /** The dance is over its middle: the weather it cast goes to the crossfade (the usual 10 s one), and Pajkel does not repeat the hour's weather line. */
   private applyDanceWeather(): void {
+    sound.play('gust'); // slice 52: the weather turns
     const key = weatherHourKey(this.today, this.hourNow);
     this.weatherWant = { key, id: this.weatherOverride ?? this.forecastNow() };
     if (key) this.setPlayer({ ...this.player, weatherSeen: key });
@@ -3755,7 +3770,10 @@ export class LakeScene extends Phaser.Scene {
     // "Quest done!": shown once back at idle with no panel open, after the fight and show-off.
     const doneNow = doneCount(questsOf(this.player));
     if (s.kind === 'idle' && !this.panel) {
-      if (doneNow > this.seenDone) this.questCueAge = 0;
+      if (doneNow > this.seenDone) {
+        this.questCueAge = 0;
+        sound.play('quest'); // slice 52
+      }
       this.seenDone = doneNow;
     }
     this.questCueAge += _deltaMs;

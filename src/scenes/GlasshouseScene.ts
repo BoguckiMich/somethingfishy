@@ -468,7 +468,7 @@ export class GlasshouseScene extends Phaser.Scene {
       else if (tool === 'harvest') this.puff(rect, [PAL.gold, PAL.leafLight, PAL.strawLight], -30);
       else this.puff(rect, [PAL.woodDark, PAL.leaf, PAL.pink], -14);
     }
-    sound.play(tool === 'hoe' ? 'hoe' : tool === 'can' ? 'water' : tool === 'harvest' ? 'harvest' : 'tap');
+    sound.play(tool === 'hoe' ? 'hoe' : tool === 'can' ? 'water' : tool === 'harvest' ? 'harvest' : tool === 'seeds' ? 'plant' : 'tap');
     // The fly box buzzes and the tank bubbles a moment later, over the plain sound.
     const kinds = indexes.map((i) => this.views[i]?.kind);
     if (kinds.includes('flybox') && tool !== 'hoe') this.time.delayedCall(140, () => sound.play('buzz'));
