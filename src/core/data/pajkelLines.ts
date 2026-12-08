@@ -95,10 +95,11 @@ export const CHAT_LINES = {
     dusk: ['The sky is going orange.', 'Dusk. Fish wake up now.', 'Lovely colours tonight.', 'Golden hour. Hold still.'],
     night: ['Stars are out, {player}.', 'Quiet night. I like it.', 'Dark and calm out there.', 'Night fishing is cosy.'],
   },
-  /** The place (the lake, the river, the quarry). */
+  /** The place (the lake, the river, the quarry, the sea). */
   place: {
     lake: ['{place} is a calm one.', 'I could sit here all week.', 'The lake keeps its secrets.', 'Nobody else for miles.', 'Good spot, this dock.', 'Still water. Perfect.'],
     quarry: ['Clear water. Nothing to see.', 'Spooky? I brought sandwiches.', 'That echo owes me a sandwich.', 'Old rock. Old sign. Old news.', 'Warm water in a quarry. Sure.', 'Just a big puddle, {player}.', 'Wind. It is always the wind.', 'Good rock to nap on, this.'],
+    sea: ['The sea never sits still.', 'Tide is the sea breathing.', 'Gulls. Always with opinions.', 'Salt on everything. Even tea.', 'Long pier. Longer horizon.', 'Hear that? The sea is thinking.'],
     river: ['The river never stops talking.', '{place}. Hear that current?', 'Rivers hide the good ones.', 'Mind the current, {player}.', 'Cosy hut over there.', 'The water goes somewhere nice.'],
   },
   /** Anything else. */

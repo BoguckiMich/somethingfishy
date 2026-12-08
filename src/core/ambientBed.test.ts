@@ -7,12 +7,12 @@ import type { EerieLevel } from './eerie';
 function* allMixes(): Generator<{ input: BedInput; gains: LayerGains }> {
   for (let minute = 0; minute < 1440; minute += 10) {
     for (const weather of [undefined, ...WEATHER_IDS]) {
-      for (const place of ['lake', 'river', 'quarry'] as const) {
+      for (const place of ['lake', 'river', 'quarry', 'sea'] as const) {
         for (const fire of [false, true]) {
           for (const eerie of [0, 1, 2] as EerieLevel[]) {
             for (const noon of place === 'quarry' && minute >= 660 && minute < 780 && (weather === 'sunny' || weather === 'overcast') ? [0, 1] : [0]) {
               for (const uncanny of [false, true]) {
-                const input: BedInput = { minute, eerie, uncanny, weather, fire, river: place === 'river', quarry: place === 'quarry', noon };
+                const input: BedInput = { minute, eerie, uncanny, weather, fire, river: place === 'river', quarry: place === 'quarry', sea: place === 'sea', noon };
                 yield { input, gains: bedGains(input) };
               }
             }
@@ -54,12 +54,12 @@ describe('ambient bed headroom (slice 52)', () => {
   });
 
   it('a mix under the cap is left alone', () => {
-    const g = bedGains({ minute: 12 * 60, eerie: 0, uncanny: false, weather: 'sunny', fire: false, river: false, quarry: false, noon: 0 });
+    const g = bedGains({ minute: 12 * 60, eerie: 0, uncanny: false, weather: 'sunny', fire: false, river: false, quarry: false, sea: false, noon: 0 });
     expect(finishBed(g)).toEqual(g);
   });
 
   it('a drive ducks the whole bed by the same factor and keeps the layers in proportion', () => {
-    const g = bedGains({ minute: 21 * 60, eerie: 0, uncanny: false, weather: 'rain', fire: true, river: true, quarry: false, noon: 0 });
+    const g = bedGains({ minute: 21 * 60, eerie: 0, uncanny: false, weather: 'rain', fire: true, river: true, quarry: false, sea: false, noon: 0 });
     const d = finishBed(g, 1);
     for (const l of AMBIENT_LAYERS) expect(d[l]).toBeCloseTo(g[l] * TRAVEL_DUCK, 9);
     expect(finishBed(g, 0)).toEqual(g);

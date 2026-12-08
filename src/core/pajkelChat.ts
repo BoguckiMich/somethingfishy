@@ -45,7 +45,7 @@ export interface ChatContext {
   /** Asleep and mid-fetch beat fed-today. */
   dog: readonly DogMood[];
   tod: TimeOfDay;
-  place: 'lake' | 'river' | 'quarry';
+  place: 'lake' | 'river' | 'quarry' | 'sea';
   /** The season's lines (slice 48), only inside Dec 1 - Jan 6: they take a share of the time-of-day / place / generic turns. */
   xmas?: readonly string[];
 }

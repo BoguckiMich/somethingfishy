@@ -1,5 +1,5 @@
 import { capSum } from './loudness';
-import { ambientMix, NO_QUARRY_MIX, NO_RIVER_MIX, NO_WEATHER_MIX, quarryMix, riverMix, weatherMix } from './ambientMix';
+import { ambientMix, NO_QUARRY_MIX, NO_RIVER_MIX, NO_SEA_MIX, NO_WEATHER_MIX, quarryMix, riverMix, seaMix, weatherMix } from './ambientMix';
 import type { WeatherId } from './data/weather';
 import { eerieMix, noonLook, type EerieLevel } from './eerie';
 import { dipCrickets } from './moments/moments';
@@ -9,12 +9,12 @@ import { dipCrickets } from './moments/moments';
  * clock, the weather and camp, the river, the quarry, the Pale One's eerie levels and the Ironjaw's noon window all say how loud each layer is, and
  * several layers play at once. The sum of `gain x level` is capped (`AMBIENT_SUM_CAP`) and a drive ducks the whole bed.
  */
-export const AMBIENT_LAYERS = ['water', 'birds', 'frogs', 'crickets', 'drone', 'rain', 'wind', 'fire', 'current', 'drip', 'hum'] as const;
+export const AMBIENT_LAYERS = ['water', 'birds', 'frogs', 'crickets', 'drone', 'rain', 'wind', 'fire', 'current', 'drip', 'hum', 'surf', 'gulls', 'bell', 'horn'] as const;
 export type AmbientLayer = (typeof AMBIENT_LAYERS)[number];
 export type LayerGains = Record<AmbientLayer, number>;
 
 /** Loudness of each layer at gain 1: the ambience sits well under the effects. */
-export const AMBIENT_LEVEL: LayerGains = { water: 0.28, birds: 0.5, frogs: 0.42, crickets: 0.05, drone: 0.5, rain: 0.4, wind: 0.36, fire: 0.42, current: 0.4, drip: 0.55, hum: 0.14 };
+export const AMBIENT_LEVEL: LayerGains = { water: 0.28, birds: 0.5, frogs: 0.42, crickets: 0.05, drone: 0.5, rain: 0.4, wind: 0.36, fire: 0.42, current: 0.4, drip: 0.55, hum: 0.14, surf: 0.3, gulls: 0.35, bell: 0.4, horn: 0.5 };
 
 /**
  * The most the layers' nominal levels may add up to. The worst real mix (rain at 20:30 at the river with the fire) sums to 1.65 uncapped
@@ -36,6 +36,8 @@ export interface BedInput {
   fire: boolean;
   river: boolean;
   quarry: boolean;
+  /** The Sea pier (slice 51a): surf, gulls, a buoy bell and the foghorn in fog. */
+  sea: boolean;
   /** The Ironjaw's noon window, 0..1. */
   noon: number;
 }
@@ -49,19 +51,24 @@ export function bedGains(i: BedInput): LayerGains {
   // The river's current; the Pale One's fight (a lake thing) silences it too.
   const rv = fight ? NO_RIVER_MIX : riverMix(i.river, i.weather);
   const qm = fight ? NO_QUARRY_MIX : quarryMix(i.quarry, i.weather);
+  const sm = fight ? NO_SEA_MIX : seaMix(i.sea, i.weather, i.minute);
   const look = noonLook(i.noon);
   const gains = {
     ...clock,
-    crickets: clock.crickets * look.crickets,
+    crickets: clock.crickets * look.crickets * sm.cricketDuck,
     hum: fight ? 0 : look.hum,
-    water: clock.water * rv.waterDuck * qm.waterDuck,
-    frogs: clock.frogs * qm.frogDuck,
-    birds: clock.birds * wx.birdDuck,
+    water: clock.water * rv.waterDuck * qm.waterDuck * sm.waterDuck,
+    frogs: clock.frogs * qm.frogDuck * sm.frogDuck,
+    birds: clock.birds * wx.birdDuck * sm.birdDuck,
     rain: wx.rain,
     wind: wx.wind,
     fire: wx.fire,
     current: rv.current,
     drip: qm.drip,
+    surf: sm.surf,
+    gulls: sm.gulls,
+    bell: sm.bell,
+    horn: sm.horn,
   } as LayerGains;
   return gains;
 }

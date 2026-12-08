@@ -30,6 +30,7 @@ import { addBait, type PlayerState } from '../core/inventory';
 import { isSandbox } from '../core/save';
 import { fullBoard } from '../core/rare';
 import { locationOf } from '../core/place';
+import { isTideState, type TideState } from '../core/tide';
 import { questsOf } from '../core/quests/quests';
 import { firstSticks } from '../core/sticks';
 import { blinkLines, markSeen, storyOf, type StoryState } from '../core/story/story';
@@ -158,6 +159,8 @@ export interface DevFlags {
   readonly qdone: '1' | 'all' | null;
   readonly star: 'gold' | 'silver' | 'bronze' | 'none' | undefined;
   readonly drive: string | null;
+  /** `?tide=rising|high|falling|low` holds the Sea pier's tide at that state (slice 51a). */
+  readonly tide: TideState | null;
   readonly giveback: boolean;
   readonly pebbleAt: number | null;
   readonly select: string | undefined;
@@ -270,6 +273,7 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
     qdone: qd === '1' || qd === 'all' ? qd : null,
     star: (['gold', 'silver', 'bronze', 'none'] as const).find((s) => s === get('star')),
     drive: get('drive'),
+    tide: ((v) => (isTideState(v) ? v : null))(get('tide')),
     giveback: get('giveback') === '1',
     pebbleAt: params.has('pebbleAt') && Number.isFinite(pebbleAt) ? pebbleAt : null,
     select: get('select') ?? undefined,

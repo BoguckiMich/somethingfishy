@@ -89,12 +89,18 @@ const homeOf = (species: Species): string =>
   (species.rarity === 'trophy' ? RARE_RULES.find((r) => r.speciesId === species.id)?.placeId : species.id === FERRYMAN.speciesId ? FERRYMAN.placeId : species.id === IRONJAW.speciesId ? IRONJAW.placeId : undefined) ?? 'quiet-lake';
 
 /**
+ * Places whose fish are still placeholders (the Sea pier before slice 51b): they have a log page (empty) but no species list there, and the shared species they
+ * borrow do not name them in their "where" line, so the lake's, the river's and the quarry's pages and cards read as before. Slice 51b empties this list.
+ */
+const PLACEHOLDER_PLACES: readonly string[] = ['sea-pier'];
+
+/**
  * The species on one place's log page (slice 34), in log order: the fish of its pools, then its trophies, then its legendary.
  * A species that lives at two places is on both pages. A place with no data of its own gets an empty page.
  */
 export function speciesAtPlace(placeId: string): Species[] {
   const place = LOCATIONS.find((l) => l.id === placeId);
-  if (!place) return [];
+  if (!place || PLACEHOLDER_PLACES.includes(placeId)) return [];
   const pool = SPECIES.filter((s) => s.rarity !== 'legendary' && s.rarity !== 'trophy' && livesAt(place, s.id));
   const specials = (rarity: 'trophy' | 'legendary') => SPECIES.filter((s) => s.rarity === rarity && locationById(homeOf(s)).id === placeId);
   return [...pool, ...specials('trophy'), ...specials('legendary')];
@@ -110,7 +116,7 @@ export function pageProgress(log: FishLog, placeId: string): { found: number; to
 /** The places (by name, in map order) where this species bites; each trophy and legendary belongs to one place. One book, one "where" line per card (slice 25d). */
 export function placesOf(species: Species): string[] {
   if (species.rarity === 'legendary' || species.rarity === 'trophy') return [LOCATIONS.find((l) => l.id === homeOf(species))?.name ?? 'Quiet Lake'];
-  return LOCATIONS.filter((l) => livesAt(l, species.id)).map((l) => l.name);
+  return LOCATIONS.filter((l) => !PLACEHOLDER_PLACES.includes(l.id) && livesAt(l, species.id)).map((l) => l.name);
 }
 
 /** The river's bands in plain words (the zone ids of RIVER_BEND). */

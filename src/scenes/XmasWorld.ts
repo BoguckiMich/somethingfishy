@@ -40,7 +40,7 @@ export interface XmasWorldSetup {
   groundKey: string;
   groundTop: number;
   groundDepth: number;
-  background: 'lake' | 'river' | 'quarry';
+  background: 'lake' | 'river' | 'quarry' | 'sea';
   /** Dock posts of the place (the lake's), for the string lights. */
   postBases: readonly (readonly [number, number])[];
   addWorld(img: Phaser.GameObjects.Image): void;

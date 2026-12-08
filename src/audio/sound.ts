@@ -35,6 +35,7 @@ class Sound {
   private debugWeather: WeatherId | null = null;
   private river = false;
   private quarry = false;
+  private sea = false;
   /** The Ironjaw's noon window (slice 35e), 0 closed .. 1 open: the hum comes in and the crickets hush. */
   private noon = 0;
   /** The car is driving away (slice 52): the whole bed ducks, and comes back when the new place's scene says so. */
@@ -149,6 +150,13 @@ class Sound {
     this.applyMix();
   }
 
+  /** The place is the Sea pier (slice 51a): the surf, gulls by day, a buoy bell, the foghorn in fog; no frogs. Cheap to call every frame. */
+  setSea(on: boolean): void {
+    if (on === this.sea) return;
+    this.sea = on;
+    this.applyMix();
+  }
+
   /** How open the Ironjaw's noon window is, 0..1 (slice 35e); quantised so the bed is only retargeted a few times while it eases. Cheap to call every frame. */
   setNoon(k: number): void {
     const q = Math.round(Math.min(1, Math.max(0, k)) * 20) / 20;
@@ -181,6 +189,7 @@ class Sound {
       fire: this.ownsFire || this.debugMinute !== null,
       river: this.river,
       quarry: this.quarry,
+      sea: this.sea,
       noon: this.noon,
     });
     if (this.solo) for (const l of AMBIENT_LAYERS) gains[l] = this.solo.has(l) ? 1 : 0;

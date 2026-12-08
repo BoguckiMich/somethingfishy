@@ -167,6 +167,21 @@ catch.
    ambience (surf wash, gulls by day, a buoy bell now and then, the foghorn in fog), the pure tide
    (`core/tide.ts`) with the moving water line and the "Tide: rising" line, placeholder pools from shared
    species. Dev: `?place=sea-pier`, `?tide=rising|high|falling|low`.
+   **Built (51a, branch `slice/51a-sea-place`, 2026-12-08, not play-tested on a phone):** `SEA_PIER` in
+   `core/data/locations.ts` (zones surf 0-12 / posts 12-26 / open 26-40, placeholder pools of perch, roach, bream,
+   pike and eel with `times` overrides, no checklist, story or moments, the lake's spots, `SEA_PIER_STOCK` with an
+   empty "Sea tackle"); the map pin opens with the Quarry checklist (or `?travel=1`), the log gets a "Sea" tab once
+   visited (the `seaTide` seen mark), and its page stays empty (`PLACEHOLDER_PLACES` in `fishLog.ts`, so the
+   other pages are unchanged). Art in `art/seaArt.ts` (own colours, tested), moving parts in `scenes/SeaView.ts`
+   (swell bands, whitecaps in wind, buoy, tide water on the sand, wet marks on the posts, tide board, lighthouse
+   beam at night and in fog by day, gulls by day). Pure tide in `core/tide.ts` (`tideAt`, `heldTide`). Ambience
+   `seaMix` + `Sound.setSea` (surf, gulls, buoy bell, foghorn about every 40 s in fog, no frogs). "Tide: rising"
+   under the coins at the sea only; Pajkel says one line on the first arrival (adapted to the state). Dev flags
+   `?place=sea-pier`, `?tide=rising|high|falling|low` (holds the tide and leaves his line unseen).
+   Deviations: the tide period is 745 game minutes (high water about 50 min later each day, no midnight jump),
+   so each state lasts about 186 min, not exactly 3 h; the sun and moon set into the sea (horizon at the sea's
+   first row). Tide has no effect on bites yet. The compass line "Coming in a later update" is still the old text.
+   Shots in `docs/shots/slice51a/`.
 2. **51b Sea fish**: the 7 species (data, art, facts, Line tuning), per-band pools with the tide's effects,
    weather likes, log page data, sea salt + sea recipes. Dev: `?log=sea`.
 3. **51c Story S1-S4 + checklist + moments**: chapters S1-S4 and their milestones, "In Waves", the sea

@@ -18,7 +18,7 @@ export interface ChatSceneInputs {
   weather?: WeatherId;
   /** What Bestia is doing now. */
   dog: readonly DogMood[];
-  place: 'lake' | 'river' | 'quarry';
+  place: 'lake' | 'river' | 'quarry' | 'sea';
   /** The season's lines (slice 48): given only inside the Christmas season. */
   xmas?: readonly string[];
 }

@@ -14,7 +14,7 @@ import { newPlayer } from './inventory';
 
 describe('Old quarry as data (slice 35a)', () => {
   it('is a known place with the same reach as the other places', () => {
-    expect(LOCATIONS.map((l) => l.id)).toEqual(['quiet-lake', 'river-bend', 'old-quarry']);
+    expect(LOCATIONS.map((l) => l.id)).toEqual(['quiet-lake', 'river-bend', 'old-quarry', 'sea-pier']);
     expect(locationById('old-quarry')).toBe(OLD_QUARRY);
     expect(normalizePlace('old-quarry')).toBe('old-quarry');
     expect(locationOf(withPlace(newPlayer(), 'old-quarry'))).toBe(OLD_QUARRY);

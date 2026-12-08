@@ -1,7 +1,7 @@
 import type { CompanionSpots, Location } from '../location';
 import { RIVER_CURRENT } from '../current';
 import { POOL_SPECIES } from './fish';
-import { OLD_QUARRY_STOCK, QUIET_LAKE_STOCK, RIVER_BEND_STOCK } from './shopStock';
+import { OLD_QUARRY_STOCK, QUIET_LAKE_STOCK, RIVER_BEND_STOCK, SEA_PIER_STOCK } from './shopStock';
 
 /** The species that live at the River bend only (slice 25d): they never bite at Quiet Lake. */
 const ANY_HOURS = ['dawn', 'day', 'dusk', 'night'] as const;
@@ -134,7 +134,32 @@ export const OLD_QUARRY: Location = {
   shadowBands: ['ledge', 'dropoff'],
 };
 
-export const LOCATIONS: readonly Location[] = [QUIET_LAKE, RIVER_BEND, OLD_QUARRY];
+/**
+ * The Sea pier (slice 51a, docs/SEA_PIER.md sections 2 and 3). Breathing water: the tide (core/tide.ts) and a long wooden pier. The surf (0-12 m) breaks over sand,
+ * the pier posts (12-26 m) stand in weedy water, the open sea (26-40 m) is deep and dark. PLACEHOLDER fish from the shared species only (perch, roach, bream, pike, eel;
+ * slice 51b brings the sea's own with the tide's effects), `times` widen them so every band bites at every hour. No checklist, story, moments or trophies yet (51c, 51d),
+ * so those ids are null and `specials` is off. The pier stands where the dock stands, so the companions' ground is the lake's and the bed, naps, bowl, stones and
+ * the pebble outing just work.
+ */
+export const SEA_PIER: Location = {
+  id: 'sea-pier',
+  name: 'Sea pier',
+  maxDistanceM: 40,
+  zones: [
+    { id: 'surf', name: 'The surf', fromM: 0, toM: 12, fishZone: 'shallow', fishPool: { perch: 1, roach: 1, eel: 0.6, bream: 0.4 }, times: { perch: ANY_HOURS, roach: ANY_HOURS, eel: ANY_HOURS, bream: ANY_HOURS } },
+    { id: 'posts', name: 'Pier posts', fromM: 12, toM: 26, fishZone: 'deep', fishPool: { perch: 1, bream: 1, roach: 0.6, pike: 0.6 }, times: { perch: ANY_HOURS, bream: ANY_HOURS, roach: ANY_HOURS, pike: ANY_HOURS } },
+    { id: 'open', name: 'Open sea', fromM: 26, toM: 40, fishZone: 'deep', fishPool: { pike: 1, bream: 1, eel: 1 }, times: { pike: ANY_HOURS, bream: ANY_HOURS, eel: ANY_HOURS } },
+  ],
+  fishPool: { species: { perch: 1, roach: 1, bream: 1, pike: 1, eel: 1 }, specials: false },
+  background: 'sea',
+  spots: { ...QUIET_LAKE.spots, companions: QUIET_COMPANIONS },
+  momentsId: null,
+  checklistId: null,
+  storyPlaceId: null,
+  shop: SEA_PIER_STOCK,
+};
+
+export const LOCATIONS: readonly Location[] = [QUIET_LAKE, RIVER_BEND, OLD_QUARRY, SEA_PIER];
 
 /** The place with that id, or Quiet Lake for anything unknown. */
 export const locationById = (id: string | undefined): Location => LOCATIONS.find((l) => l.id === id) ?? QUIET_LAKE;

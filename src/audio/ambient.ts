@@ -15,7 +15,7 @@ const DRONE_FADE_TC = 2.2;
 /** Rain and wind come and go slowly, like the weather's own 10 s crossfade (seconds). */
 const WEATHER_FADE_TC = 2.5;
 /** The layer whose gain says whether a scheduled event is worth playing. */
-const EVENT_LAYER: Record<CallKind, AmbientLayer> = { birds: 'birds', frogs: 'frogs', drops: 'rain', crackle: 'fire', drip: 'drip' };
+const EVENT_LAYER: Record<CallKind, AmbientLayer> = { birds: 'birds', frogs: 'frogs', drops: 'rain', crackle: 'fire', drip: 'drip', gull: 'gulls', bell: 'bell', horn: 'horn' };
 /** A call is skipped when its layer is quieter than this. */
 const AUDIBLE = 0.03;
 
@@ -26,7 +26,7 @@ const AUDIBLE = 0.03;
  */
 export class AmbientBed {
   private layers = {} as Record<AmbientLayer, GainNode>;
-  private targets: LayerGains = { water: 0, birds: 0, frogs: 0, crickets: 0, drone: 0, rain: 0, wind: 0, fire: 0, current: 0, drip: 0, hum: 0 };
+  private targets: LayerGains = { water: 0, birds: 0, frogs: 0, crickets: 0, drone: 0, rain: 0, wind: 0, fire: 0, current: 0, drip: 0, hum: 0, surf: 0, gulls: 0, bell: 0, horn: 0 };
   private frogFilter: BiquadFilterNode;
   /** The sound sources each layer owns while it runs (none while it is parked). */
   private sources = {} as Record<AmbientLayer, AudioScheduledSourceNode[]>;
@@ -62,6 +62,9 @@ export class AmbientBed {
     this.schedule('drops');
     this.schedule('crackle');
     this.schedule('drip');
+    this.schedule('gull');
+    this.schedule('bell');
+    this.schedule('horn');
   }
 
   /** Gains 0..1 per layer (the ambient mix, or a solo choice); eased in over about a second. Layers that stay silent are stopped after their fade. */
@@ -71,7 +74,7 @@ export class AmbientBed {
     const now = this.g.ctx.currentTime;
     const run = layersToRun(t);
     for (const l of AMBIENT_LAYERS) {
-      const tc = l === 'drone' ? DRONE_FADE_TC : l === 'rain' || l === 'wind' || l === 'current' ? WEATHER_FADE_TC : FADE_TC;
+      const tc = l === 'drone' ? DRONE_FADE_TC : l === 'rain' || l === 'wind' || l === 'current' || l === 'surf' ? WEATHER_FADE_TC : FADE_TC;
       if (run[l]) {
         clearTimeout(this.teardown[l]);
         this.teardown[l] = undefined;
@@ -101,7 +104,8 @@ export class AmbientBed {
       case 'fire': this.buildFire(); break;
       case 'current': this.buildCurrent(); break;
       case 'hum': this.buildHum(); break;
-      default: break; // birds, frogs and drip are scheduled calls with no continuous source
+      case 'surf': this.buildSurf(); break;
+      default: break; // birds, frogs, drip, gulls, bell and horn are scheduled calls with no continuous source
     }
   }
 
@@ -411,6 +415,43 @@ export class AmbientBed {
     voice(392.4, 0.05, 0.4, 0.04);
   }
 
+  /**
+   * The surf (slice 51a): waves arriving on a beach. A dark body of noise that swells and ebbs on a slow cycle (about 9 s), a hiss that rushes up the sand
+   * as each wave breaks (a bandpass that opens with the swell, a little out of step with the body) and drains back, and a faint thin spray on top.
+   * Not yet heard by its author: the levels and rates are an educated guess, to be tuned by listening.
+   */
+  private buildSurf(): void {
+    const { ctx } = this.g;
+    const body = ctx.createBiquadFilter();
+    body.type = 'lowpass';
+    body.frequency.value = 520;
+    const bodyGain = ctx.createGain();
+    bodyGain.gain.value = 0.5;
+    this.wobble(0.11, 0.38, bodyGain.gain); // a wave every ~9 s
+    this.wobble(0.043, 0.12, bodyGain.gain); // the sets: some waves bigger
+    this.noiseLoop().connect(body).connect(bodyGain).connect(this.layers.surf);
+
+    // The break: a bright rush that follows the swell a moment later.
+    const rush = ctx.createBiquadFilter();
+    rush.type = 'bandpass';
+    rush.frequency.value = 1500;
+    rush.Q.value = 0.55;
+    this.wobble(0.11, 500, rush.frequency);
+    const rushGain = ctx.createGain();
+    rushGain.gain.value = 0.2;
+    this.wobble(0.11, 0.16, rushGain.gain);
+    this.noiseLoop().connect(rush).connect(rushGain).connect(this.layers.surf);
+
+    // Spray: faint and thin, a wash of high noise.
+    const spray = ctx.createBiquadFilter();
+    spray.type = 'highpass';
+    spray.frequency.value = 3600;
+    const sprayGain = ctx.createGain();
+    sprayGain.gain.value = 0.04;
+    this.wobble(0.11, 0.03, sprayGain.gain);
+    this.noiseLoop().connect(spray).connect(sprayGain).connect(this.layers.surf);
+  }
+
   private schedule(kind: CallKind): void {
     if (this.stopped) return;
     this.timers[kind] = setTimeout(() => {
@@ -424,7 +465,47 @@ export class AmbientBed {
     const { ctx } = this.g;
     const v = vary(this.rng, 0.12);
     const t = ctx.currentTime + 0.02;
-    if (kind === 'drip') {
+    if (kind === 'gull') {
+      // A gull: a mewing "kee-ow" (up, then a long slide down), two to four times, the last one trailing off. A little reedy, never shrill.
+      const dest = this.layers.gulls;
+      const base = (1700 + this.rng() * 500) * v.pitch;
+      const cries = 2 + Math.floor(this.rng() * 3);
+      let at = 0;
+      for (let i = 0; i < cries; i++) {
+        const k = 1 - 0.07 * i;
+        const peak = 0.2 * v.volume * (i === cries - 1 ? 0.7 : 1);
+        tone(this.g, dest, t, { type: 'triangle', f0: base * k, f1: base * k * 1.45, at, dur: 0.13, attack: 0.02, peak });
+        tone(this.g, dest, t, { type: 'triangle', f0: base * k * 1.4, f1: base * k * 0.78, at: at + 0.12, dur: 0.3 + 0.08 * i, attack: 0.01, peak: peak * 0.9 });
+        tone(this.g, dest, t, { type: 'sawtooth', f0: base * k * 1.4, f1: base * k * 0.78, at: at + 0.12, dur: 0.22, attack: 0.01, peak: peak * 0.12 });
+        at += 0.5 + this.rng() * 0.25;
+      }
+    } else if (kind === 'bell') {
+      // A buoy bell out in the bay: a struck bell (a bright partial and two inharmonic ones that die first), a second, softer strike as the buoy rocks back.
+      const dest = this.layers.bell;
+      const f = (620 + this.rng() * 60) * v.pitch;
+      const strike = (at: number, level: number): void => {
+        tone(this.g, dest, t, { f0: f, at, dur: 2.4, attack: 0.004, peak: 0.28 * level * v.volume });
+        tone(this.g, dest, t, { f0: f * 2.43, at, dur: 1.2, attack: 0.003, peak: 0.12 * level * v.volume });
+        tone(this.g, dest, t, { f0: f * 3.9, at, dur: 0.5, attack: 0.003, peak: 0.06 * level * v.volume });
+      };
+      strike(0, 1);
+      strike(1.1 + this.rng() * 0.5, 0.55);
+    } else if (kind === 'horn') {
+      // The foghorn: two low sawtooth voices a hair apart through a lowpass, a slow swell and a long fall, then a second, lower blast.
+      const { ctx } = this.g;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 380;
+      lp.Q.value = 1.2;
+      lp.connect(this.layers.horn);
+      setTimeout(() => lp.disconnect(), 9000);
+      const f = 82 * v.pitch;
+      for (const [at, k, dur] of [[0, 1, 3.4], [4.2, 0.84, 3.8]] as const) {
+        tone(this.g, lp, t, { type: 'sawtooth', f0: f * k, f1: f * k * 0.97, at, dur, attack: 0.5, peak: 0.34 * v.volume });
+        tone(this.g, lp, t, { type: 'sawtooth', f0: f * k * 1.006, f1: f * k * 0.975, at, dur, attack: 0.5, peak: 0.3 * v.volume });
+        tone(this.g, lp, t, { type: 'sine', f0: f * k * 2, f1: f * k * 1.94, at, dur: dur * 0.8, attack: 0.5, peak: 0.12 * v.volume });
+      }
+    } else if (kind === 'drip') {
       // A drip in the quarry: a round plink that bends upward, answered by two softer, lower echoes off the rock.
       const f0 = (900 + this.rng() * 900) * v.pitch;
       for (let i = 0; i < 3; i++) {

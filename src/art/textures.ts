@@ -39,6 +39,7 @@ import {
 } from './sprites';
 import { boulderTextureSprite, hutRaster, riverFarBankRaster, riverLandingRaster, riverNearBankRaster, ferryRaster, ferryReflectionRaster, ferrySignRaster, jettyRaster, jettyReflectionRaster, riverFarReflectionRaster, riverRightBankRaster, riverRightReflectionRaster, riverWaterRaster, ropePostRaster } from './riverArt';
 import { BOULDER_SIZES, weatheredPostSprite, type BoulderSize } from './riverSprites';
+import { seaFarRaster, seaNearShoreRaster, seaPierRaster, seaPostRaster, seaReflectionRaster, seaRockSeed, seaRockSprite, seaWaterRaster } from './seaArt';
 import { quarryBoulderSeed, quarryBoulderSprite, quarryGateRaster, quarryNearShoreRaster, quarryReflectionRaster, quarryShelfRaster, quarryWallRaster, quarryWaterRaster } from './quarryArt';
 import {
   cloudRaster,
@@ -83,6 +84,13 @@ export const TEX = {
   quarryNearShore: 'quarryNearShore',
   quarryShelf: 'quarryShelf',
   quarryGate: 'quarryGate',
+  /** The Sea pier's pictures (slice 51a). */
+  seaFar: 'seaFar',
+  seaReflection: ['seaReflect0', 'seaReflect1', 'seaReflect2'],
+  seaWater: 'seaWater',
+  seaNearShore: 'seaNearShore',
+  seaPier: 'seaPier',
+  seaPost: 'seaPost',
   clouds: ['cloud0', 'cloud1', 'cloud2'],
   sun: 'sun',
   moon: 'moon',
@@ -156,6 +164,9 @@ export const boulderKey = (size: BoulderSize) => `boulder:${size}`;
 /** Texture key of a quarry boulder size (slice 35a). */
 export const quarryBoulderKey = (size: BoulderSize) => `qboulder:${size}`;
 
+/** Texture key of a beach rock size at the Sea pier (slice 51a). */
+export const seaRockKey = (size: BoulderSize) => `sea:rock:${size}`;
+
 /** Texture key of the dock lantern (unlit / lit). */
 export const lanternKey = (lit: boolean) => `lantern:${lit ? 'on' : 'off'}`;
 
@@ -208,6 +219,19 @@ export function createQuarryTextures(scene: Phaser.Scene): void {
   addRaster(scene, TEX.quarryShelf, () => quarryShelfRaster());
   addRaster(scene, TEX.quarryGate, () => quarryGateRaster());
   for (const size of Object.keys(BOULDER_SIZES) as BoulderSize[]) addRaster(scene, quarryBoulderKey(size), () => Raster.fromSprite(quarryBoulderSprite(size, quarryBoulderSeed(size))));
+}
+
+/** Bakes the Sea pier's scenery (slice 51a); only the sea scene needs it. */
+export function createSeaTextures(scene: Phaser.Scene): void {
+  let farMemo: Raster | undefined;
+  const far = () => (farMemo ??= seaFarRaster());
+  addRaster(scene, TEX.seaFar, far);
+  TEX.seaReflection.forEach((key, i) => addRaster(scene, key, () => seaReflectionRaster(far(), i)));
+  addRaster(scene, TEX.seaWater, () => seaWaterRaster());
+  addRaster(scene, TEX.seaNearShore, () => seaNearShoreRaster());
+  addRaster(scene, TEX.seaPier, () => seaPierRaster());
+  addRaster(scene, TEX.seaPost, () => seaPostRaster());
+  for (const size of Object.keys(BOULDER_SIZES) as BoulderSize[]) addRaster(scene, seaRockKey(size), () => Raster.fromSprite(seaRockSprite(size, seaRockSeed(size))));
 }
 
 /** Bakes every sprite and scenery raster into textures. Call once at scene start. */

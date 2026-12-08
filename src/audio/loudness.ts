@@ -71,7 +71,7 @@ export async function measureBed(gains: LayerGains): Promise<Loudness> {
 export async function measureBedReport(): Promise<string> {
   const none = Object.fromEntries(AMBIENT_LAYERS.map((l) => [l, 0])) as LayerGains;
   const rows: [string, LayerGains][] = AMBIENT_LAYERS.filter((l) => l !== 'birds' && l !== 'frogs' && l !== 'drip').map((l) => [`${l} alone (gain 1)`, { ...none, [l]: 1 }]);
-  const worst = bedGains({ minute: 1230, eerie: 0, uncanny: false, weather: 'rain', fire: true, river: true, quarry: false, noon: 0 });
+  const worst = bedGains({ minute: 1230, eerie: 0, uncanny: false, weather: 'rain', fire: true, river: true, quarry: false, sea: false, noon: 0 });
   rows.push(['worst real mix: rain, 20:30, river, fire (uncapped)', worst]);
   const all = Object.fromEntries(AMBIENT_LAYERS.map((l) => [l, 1])) as LayerGains;
   rows.push(['every layer at gain 1, no cap', all]);
