@@ -264,8 +264,8 @@ export const SPECIES_LINE_TUNING: Record<string, SpeciesLineTune> = {
   miner: { reelMul: 0.8, strengthMul: 1.05 },
   // Sea pier (slice 51d): tuned with the sims of docs/CATCH_MATH_AUDIT.md "Slice 51d".
   harbourmaster: { reelMul: 0.8, strengthMul: 1.05 },
-  silverKing: { reelMul: 0.95, strengthMul: 1 },
-  oldFlat: { oneIn: 2, reelMul: 0.7, strengthMul: 1.3, flexMul: 0.4, flexSlope: 1.2 },
+  silverKing: { reelMul: 0.95, strengthMul: 1.3 },
+  oldFlat: { oneIn: 2, reelMul: 0.7, strengthMul: 1, flexMul: 0.7, flexSlope: 1.2 },
   otherAngler: { oneIn: 1, noCuts: true, everyMul: 1.6, reelMul: 0.34, flexMul: 0.5, flexSlope: 1, strengthMul: 1.08 },
   eel: { releasedMul: 1.35, slackMul: 1.4 },
   pike: { strengthMul: 1.03 },

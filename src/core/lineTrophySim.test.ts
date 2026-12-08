@@ -71,8 +71,8 @@ const PASS: [string, number, number, [number, number]][] = [
   ['ironjaw', 34, 85, [38, 65]],
   // The sea's (slice 51d)
   ['harbourmaster', 33, 82, [45, 80]],
-  ['silverKing', 6, 36, [45, 80]],
-  ['oldFlat', 6, 96, [45, 80]],
+  ['silverKing', 6, 66, [45, 80]],
+  ['oldFlat', 6, 79, [45, 80]],
   ['otherAngler', 36, 85, [38, 65]],
 ];
 
