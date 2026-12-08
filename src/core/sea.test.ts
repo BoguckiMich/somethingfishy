@@ -23,8 +23,8 @@ describe('the Sea pier as data (slice 51a)', () => {
     expect(SEA_PIER.shop.gear).toEqual([]);
     expect(SEA_PIER.shop.gearTitle).toBe('Sea tackle');
   });
-  it('its log page stays empty and the other pages keep their fish', () => {
-    expect(speciesAtPlace('sea-pier')).toEqual([]);
+  it('its log page lists the eight fish of its pools (slice 51b) and the other pages keep their fish', () => {
+    expect(speciesAtPlace('sea-pier').map((s) => s.id)).toEqual(['eel', 'herring', 'mackerel', 'flounder', 'garfish', 'seabass', 'cod', 'conger']);
     expect(speciesAtPlace('quiet-lake').length).toBeGreaterThan(0);
   });
 });

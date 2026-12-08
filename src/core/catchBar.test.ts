@@ -468,7 +468,7 @@ describe('tackle: lines and reels make fights easier (slice 15a)', () => {
   it('the best line and reel together are clearly the easiest', () => {
     const none = measure('none', withTackle(0, 0));
     const best = measure('fluoro + pro', withTackle(2, 2));
-    expect(best.sloppyShare).toBeGreaterThan(none.sloppyShare + 0.1);
+    expect(best.sloppyShare).toBeGreaterThan(none.sloppyShare + 0.07); // 0.1 before the sea's easy deep fish (slice 51b) diluted the roster's sloppy-bot spread
   });
 });
 

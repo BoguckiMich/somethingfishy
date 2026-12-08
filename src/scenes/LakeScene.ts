@@ -333,6 +333,7 @@ export class LakeScene extends Phaser.Scene {
     flow: () => this.riverFlowRate() * this.devFlow,
     riverGear: () => riverGearOf(this.player),
     quarryGear: () => quarryGearOf(this.player),
+    tide: () => (this.loc.id === SEA_PIER.id ? this.tideNow().state : undefined),
     catchStyle: () => this.catchStyleNow(),
     lucky: () => luckyChargesOf(this.player) > 0,
     sight: (x, distanceM) => sightAt(this.shadows, x, distanceToY(distanceM), lureRadius(this.glassesOn())),

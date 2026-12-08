@@ -816,6 +816,7 @@ const SPICE_ICON_COLOURS: Record<string, [number, number, number]> = {
   paprika: [PAL.red, PAL.redLight, PAL.redDark],
   juniper: [PAL.denim, PAL.denimLight, PAL.denimDark],
   chilli: [PAL.redDark, PAL.red, PAL.woodDeep],
+  seasalt: [PAL.blueFlower, PAL.white, PAL.denimLight],
 };
 
 // ---- The weather dance's ingredients (slice 46), ids as in core/data/dance.ts ------------------------------------------

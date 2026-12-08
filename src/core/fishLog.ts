@@ -4,8 +4,8 @@ import { TIER_RANK, isGoldOrBetter, isTier, starFor, tierFor, type Tier } from '
 import { FERRYMAN, IRONJAW, PALE_ONE } from './data/legendary';
 import { RARE_RULES } from './data/rare';
 import { candidates, type HookedFish } from './fish';
-import { LOCATIONS, OLD_QUARRY, RIVER_BEND, locationById } from './data/locations';
-import { canBiteWithin, livesAt, poolAt, zonesOfSpecies } from './location';
+import { LOCATIONS, OLD_QUARRY, RIVER_BEND, SEA_PIER, locationById } from './data/locations';
+import { canBiteWithin, livesAt, poolAt, zonesOfSpecies, type Location } from './location';
 import type { WeatherEffects } from './daily/weather';
 import type { WeatherId } from './data/weather';
 import { KNOWLEDGE_TIERS } from './data/fishKnowledge';
@@ -89,18 +89,12 @@ const homeOf = (species: Species): string =>
   (species.rarity === 'trophy' ? RARE_RULES.find((r) => r.speciesId === species.id)?.placeId : species.id === FERRYMAN.speciesId ? FERRYMAN.placeId : species.id === IRONJAW.speciesId ? IRONJAW.placeId : undefined) ?? 'quiet-lake';
 
 /**
- * Places whose fish are still placeholders (the Sea pier before slice 51b): they have a log page (empty) but no species list there, and the shared species they
- * borrow do not name them in their "where" line, so the lake's, the river's and the quarry's pages and cards read as before. Slice 51b empties this list.
- */
-const PLACEHOLDER_PLACES: readonly string[] = ['sea-pier'];
-
-/**
  * The species on one place's log page (slice 34), in log order: the fish of its pools, then its trophies, then its legendary.
  * A species that lives at two places is on both pages. A place with no data of its own gets an empty page.
  */
 export function speciesAtPlace(placeId: string): Species[] {
   const place = LOCATIONS.find((l) => l.id === placeId);
-  if (!place || PLACEHOLDER_PLACES.includes(placeId)) return [];
+  if (!place) return [];
   const pool = SPECIES.filter((s) => s.rarity !== 'legendary' && s.rarity !== 'trophy' && livesAt(place, s.id));
   const specials = (rarity: 'trophy' | 'legendary') => SPECIES.filter((s) => s.rarity === rarity && locationById(homeOf(s)).id === placeId);
   return [...pool, ...specials('trophy'), ...specials('legendary')];
@@ -116,7 +110,7 @@ export function pageProgress(log: FishLog, placeId: string): { found: number; to
 /** The places (by name, in map order) where this species bites; each trophy and legendary belongs to one place. One book, one "where" line per card (slice 25d). */
 export function placesOf(species: Species): string[] {
   if (species.rarity === 'legendary' || species.rarity === 'trophy') return [LOCATIONS.find((l) => l.id === homeOf(species))?.name ?? 'Quiet Lake'];
-  return LOCATIONS.filter((l) => !PLACEHOLDER_PLACES.includes(l.id) && livesAt(l, species.id)).map((l) => l.name);
+  return LOCATIONS.filter((l) => livesAt(l, species.id)).map((l) => l.name);
 }
 
 /** The river's bands in plain words (the zone ids of RIVER_BEND). */
@@ -127,14 +121,16 @@ const RIVER_WORDS: Record<string, string> = { riffle: 'Shallows (short cast)', s
  * depth at each place, "Quiet Lake: shallow water · River bend: deep pool".
  */
 export function wherePlaces(species: Species): string {
-  // The Old quarry (slice 35b) is named at the end, with the bands it bites in ("Old quarry: ledge, drop-off") unless it bites in all three.
+  // The Old quarry (slice 35b) and the Sea pier (51b) are named at the end, with the bands they bite in ("Old quarry: ledge, drop-off") unless it bites in all three.
   const all = placesOf(species);
-  const places = all.filter((n) => n !== OLD_QUARRY.name);
+  const places = all.filter((n) => n !== OLD_QUARRY.name && n !== SEA_PIER.name);
   const base = lakeRiverWhere(species, places);
-  if (all.length === places.length) return base;
-  const bands = zonesOfSpecies(OLD_QUARRY, species);
-  const quarry = bands.length > 0 && bands.length < OLD_QUARRY.zones.length ? `${OLD_QUARRY.name}: ${bands.map((z) => (QUARRY_WORDS[z.id] ?? z.name).toLowerCase()).join(', ')}` : OLD_QUARRY.name;
-  return [base, quarry].filter((x) => x !== '').join(' · ');
+  const tail = (place: Location, words: Record<string, string>): string => {
+    if (!all.includes(place.name)) return '';
+    const bands = zonesOfSpecies(place, species);
+    return bands.length > 0 && bands.length < place.zones.length ? `${place.name}: ${bands.map((z) => (words[z.id] ?? z.name).toLowerCase()).join(', ')}` : place.name;
+  };
+  return [base, tail(OLD_QUARRY, QUARRY_WORDS), tail(SEA_PIER, SEA_WORDS)].filter((x) => x !== '').join(' · ');
 }
 
 function lakeRiverWhere(species: Species, places: string[]): string {
@@ -152,6 +148,15 @@ export const ODD_TAG = 'Odd catch';
 
 /** The quarry's bands in plain words (the zone ids of OLD_QUARRY). */
 const QUARRY_WORDS: Record<string, string> = { ledge: 'Ledge', dropoff: 'Drop-off', pit: 'The pit' };
+
+/** The sea's bands in plain words (the zone ids of SEA_PIER). */
+const SEA_WORDS: Record<string, string> = { surf: 'The surf', posts: 'Pier posts', open: 'Open sea' };
+
+/** A species that lives at the Sea pier and nowhere else (slice 51b): it is described by the sea's own band names. */
+const seaOnly = (species: Species): boolean => species.rarity !== 'legendary' && species.rarity !== 'trophy' && placesOf(species).join() === SEA_PIER.name;
+
+/** "The surf, Pier posts": the sea bands where it bites. */
+const seaWhere = (species: Species): string => zonesOfSpecies(SEA_PIER, species).map((z) => SEA_WORDS[z.id] ?? z.name).join(', ');
 
 /** A species that lives at the Old quarry and nowhere else (slice 35b): it is described by the quarry's own band names. */
 const quarryOnly = (species: Species): boolean => species.rarity !== 'legendary' && species.rarity !== 'trophy' && placesOf(species).join() === OLD_QUARRY.name;
@@ -171,7 +176,7 @@ export function lockedHint(species: Species): LockedHint {
   const river = riverOnly(species);
   const anyTime = species.times.length >= 4;
   const times = [...new Set(species.times.map((t) => TIME_ICON[t]))];
-  const where = river ? riverWhere(species) : quarryOnly(species) ? quarryWhere(species) : depth === 'deep' ? 'Deep water' : 'Shallow water';
+  const where = river ? riverWhere(species) : quarryOnly(species) ? quarryWhere(species) : seaOnly(species) ? seaWhere(species) : depth === 'deep' ? 'Deep water' : 'Shallow water';
   const when = anyTime ? 'any time' : species.times.map((t, i) => (i === 0 ? TIME_PHRASE[t] : TIME_PHRASE[t].replace(/^(at|by) /, ''))).join(' and ');
   const text = species.logHint ?? `${where} · ${when}`;
   return { depth, times: anyTime ? ['sun', 'half', 'moon'] : times, text };
@@ -186,7 +191,7 @@ export function whereWhen(species: Species): string {
     return `Deep water, ${PALE_ONE.minDistanceM} m or more · ${hh(PALE_ONE.fromHour)} to ${hh(PALE_ONE.toHour)}`;
   }
   if (species.rarity === 'trophy') return RARE_RULES.find((r) => r.speciesId === species.id)?.where ?? 'Quiet Lake';
-  const where = riverOnly(species) ? riverWhere(species) : quarryOnly(species) ? quarryWhere(species) : species.zone === 'deep' ? 'Deep water' : 'Shallow water';
+  const where = riverOnly(species) ? riverWhere(species) : quarryOnly(species) ? quarryWhere(species) : seaOnly(species) ? seaWhere(species) : species.zone === 'deep' ? 'Deep water' : 'Shallow water';
   const when = species.times.length >= 4 ? 'any time' : species.times.join(', ');
   return `${where} · ${when}`;
 }

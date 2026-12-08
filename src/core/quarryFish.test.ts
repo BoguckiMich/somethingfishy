@@ -40,8 +40,8 @@ describe('quarry species data (slice 35b, OLD_QUARRY.md section 5)', () => {
     expect(placesOf(b)).toEqual(['Quiet Lake', 'Old quarry']);
   });
 
-  it('only the burbot and the lamprey are odd catches', () => {
-    expect(SPECIES.filter((s) => s.odd).map((s) => s.id).sort()).toEqual(['burbot', 'lamprey']);
+  it('only the burbot, the lamprey and the conger of the sea are odd catches', () => {
+    expect(SPECIES.filter((s) => s.odd).map((s) => s.id).sort()).toEqual(['burbot', 'conger', 'lamprey']); // the conger eel joined them at the sea (51b)
     expect(ODD_TAG).toBe('Odd catch');
   });
 

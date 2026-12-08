@@ -201,6 +201,52 @@ export const SPECIES: Species[] = [
     fact: 'It has a mouth like a sink plug, and a grudge. Its family is 360 million years old and has not changed its mind.',
     odd: true,
   },
+  // The Sea pier's own species (slice 51b, docs/SEA_PIER.md section 5). Which band, hour and tide they bite in lives in data/locations.ts and core/seaTide.ts; `zone` is only
+  // the depth class (herring, mackerel, flounder and garfish are "shallow": surf and posts fish; the bass, cod and conger are "deep": they live out where the water is dark).
+  // The eel is shared with the lake and bites in the open sea at night.
+  {
+    id: 'herring', name: 'Herring', plural: 'Herring', zone: 'shallow', times: ['dawn', 'dusk'], rarity: 'common', pattern: 'floater', difficulty: 0.2,
+    lengthCm: [15, 38], nibbles: [0, 3], bodyFactor: 0.0074, basePrice: 11,
+    fact: 'Herring talk to each other by farting. Scientists checked. Twice.',
+    likes: ['overcast'],
+  },
+  {
+    id: 'mackerel', name: 'Mackerel', plural: 'Mackerel', zone: 'shallow', times: ['day'], rarity: 'common', pattern: 'darting', difficulty: 0.34,
+    lengthCm: [20, 55], nibbles: [0, 1], bodyFactor: 0.0085, basePrice: 14,
+    fact: 'Mackerel wear tiger stripes and must keep swimming all their lives. No naps.',
+    likes: ['sunny'],
+  },
+  {
+    id: 'flounder', name: 'Flounder', plural: 'Flounder', zone: 'shallow', times: ANY, rarity: 'common', pattern: 'sinker', difficulty: 0.2,
+    lengthCm: [20, 50], nibbles: [2, 4], bodyFactor: 0.0105, basePrice: 16,
+    fact: 'One eye moved house when the flounder was young. Now both live on the sky side.',
+  },
+  {
+    id: 'garfish', name: 'Garfish', plural: 'Garfish', zone: 'shallow', times: ['day'], rarity: 'uncommon', pattern: 'darting', difficulty: 0.32,
+    lengthCm: [35, 78], nibbles: [0, 2], bodyFactor: 0.0011, basePrice: 30,
+    fact: 'Its bones are bright green. Bright green. It is fine.',
+    likes: ['sunny'],
+    showOff: 'hug',
+  },
+  {
+    id: 'seabass', name: 'Sea bass', plural: 'Sea bass', zone: 'deep', times: ['dawn', 'day', 'dusk'], rarity: 'uncommon', pattern: 'smooth', difficulty: 0.6,
+    lengthCm: [30, 80], nibbles: [1, 3], bodyFactor: 0.0115, basePrice: 42,
+    fact: 'Sea bass love rough water. They ride the rising tide in and hunt in the foam.',
+    likes: ['windy'],
+  },
+  {
+    id: 'cod', name: 'Cod', plural: 'Cod', zone: 'deep', times: ['dusk', 'night'], rarity: 'uncommon', pattern: 'sinker', difficulty: 0.66,
+    lengthCm: [30, 110], nibbles: [2, 4], bodyFactor: 0.009, basePrice: 46,
+    fact: 'A cod has a whisker on its chin and a head a third of its length. It is not sorry.',
+    likes: ['rain', 'fog'],
+  },
+  {
+    id: 'conger', name: 'Conger eel', plural: 'Conger eels', zone: 'deep', times: ['night'], rarity: 'rare', pattern: 'erratic', difficulty: 0.7,
+    lengthCm: [60, 200], nibbles: [0, 2], bodyFactor: 0.003, basePrice: 85,
+    fact: 'It has more teeth than opinions. Barely.',
+    odd: true,
+    showOff: 'hug',
+  },
   {
     // Trophies (slice 23d): not in the weighted pool; spawn rules and tunables in core/data/rare.ts. The fight is harder than
     // the base difficulty suggests (it also slips away after a few seconds outside the green zone). basePrice is the worth;

@@ -145,7 +145,7 @@ export interface DevFlags {
   readonly seentoday: number;
   readonly q4day: boolean;
   readonly journalAll: boolean;
-  /** `?log=` as typed (`all`, `lake`, `river`, `quarry`). */
+  /** `?log=` as typed (`all`, `lake`, `river`, `quarry`, `sea`). */
   readonly log: string | null;
   readonly perfect: boolean;
   readonly logcount: number | undefined;
@@ -428,7 +428,7 @@ export function devPlayerSteps(f: DevFlags, env: DevEnv): PlayerStep[] {
   // The fish log.
   add(f.debug === 'log', (p) => ({ ...p, log: debugLog('half') }));
   add(f.log === 'all', (p) => ({ ...p, log: debugLog('all') }));
-  for (const [pid, placeId] of [['lake', 'quiet-lake'], ['river', 'river-bend'], ['quarry', 'old-quarry']]) {
+  for (const [pid, placeId] of [['lake', 'quiet-lake'], ['river', 'river-bend'], ['quarry', 'old-quarry'], ['sea', 'sea-pier']]) {
     add(f.log === pid, (p) => ({ ...p, log: Object.fromEntries(speciesAtPlace(placeId).map((s) => [s.id, debugLog('all')[s.id]])) }));
   }
   add(f.perfect, (p) => {

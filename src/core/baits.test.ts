@@ -30,7 +30,7 @@ import { claimQuest, rewardText, rollDay, syncQuests, type Quest } from './quest
 const share = (id: string, zone: 'shallow' | 'deep', time: 'dawn' | 'day' | 'dusk' | 'night', bait: string | undefined, seed = 7, n = 6000) => {
   const rng = seededRng(seed);
   let hits = 0;
-  for (let i = 0; i < n; i++) if (pickSpecies(zone, time, rng, bait).id === id) hits++;
+  for (let i = 0; i < n; i++) if (pickSpecies(zone, time, rng, bait, undefined, undefined, QUIET_LAKE.fishPool).id === id) hits++;
   return hits / n;
 };
 

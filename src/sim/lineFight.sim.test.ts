@@ -244,6 +244,36 @@ describe.skipIf(!ON)('quarry fish sim (slice 35b, SIM=1)', () => {
   });
 });
 
+/** The Sea pier's species (slice 51b) and the rod each is fished with: the surf and post fish with bamboo and fiberglass, the deep ones with fiberglass and carbon. */
+const SEA_SIM: [string, [string, BarGear][]][] = [
+  ['herring', [['bamboo', BAMBOO], ['fiberglass', FIBER]]],
+  ['mackerel', [['bamboo', BAMBOO], ['fiberglass', FIBER]]],
+  ['flounder', [['bamboo', BAMBOO], ['fiberglass', FIBER]]],
+  ['garfish', [['bamboo', BAMBOO], ['fiberglass', FIBER]]],
+  ['seabass', [['fiberglass', FIBER], ['carbon', CARBON]]],
+  ['cod', [['fiberglass', FIBER], ['carbon', CARBON]]],
+  ['conger', [['fiberglass', FIBER], ['carbon', CARBON]]],
+  ['lamprey', [['fiberglass', FIBER], ['carbon', CARBON]]],
+  ['barbel', [['fiberglass', FIBER], ['carbon', CARBON]]],
+  ['burbot', [['fiberglass', FIBER], ['carbon', CARBON]]],
+  ['trout', [['bamboo', BAMBOO], ['fiberglass', FIBER]]],
+];
+
+describe.skipIf(!ON)('sea fish sim (slice 51b, SIM=1)', () => {
+  it('decent bot: catch share and median seconds of the sea species next to the quarry, river and lake fish of the same weight class', { timeout: 600_000 }, () => {
+    const rows: string[] = ['species     rod         classic         line'];
+    for (const [id, sets] of SEA_SIM) {
+      if (ONLY && !ONLY.includes(id)) continue;
+      for (const [label, gear] of sets) {
+        const c = cell(id, 'classic', DECENT, gear);
+        const l = cell(id, 'line', DECENT, gear);
+        rows.push(`${id.padEnd(11)} ${label.padEnd(11)} ${pct(c.catchShare).padStart(4)} ${c.medianS.toFixed(1).padStart(5)}s     ${pct(l.catchShare).padStart(4)} ${l.medianS.toFixed(1).padStart(5)}s`);
+      }
+    }
+    console.log(rows.join(String.fromCharCode(10)));
+  });
+});
+
 describe.skipIf(!ON)('river current sim (slice 25c, SIM=1)', () => {
   it('decent bot: catch rate at the river, without and with the current surges (dry, rain)', { timeout: 900_000 }, () => {
     // SIM_MUL=0.9 SIM_RAINMUL=0.9 tries other numbers; SIM_ONLY limits the species.
