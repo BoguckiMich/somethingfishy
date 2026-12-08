@@ -321,14 +321,14 @@ export const SPECIES: Species[] = [
     showOff: 'hug',
   },
   {
-    id: 'silverKing', name: 'Silver King', zone: 'shallow', times: ['dawn', 'day', 'dusk', 'night'], rarity: 'trophy', pattern: 'darting', difficulty: 0.85,
+    id: 'silverKing', name: 'Silver King', zone: 'shallow', times: ['dawn', 'day', 'dusk', 'night'], rarity: 'trophy', pattern: 'darting', difficulty: 0.79, // Classic evened out 2026-12-08 (was 0.85: 36 % for a decent thumb)
     lengthCm: [90, 115], nibbles: [1, 3], bodyFactor: 0.0085, basePrice: 650,
     fact: 'Sea bass follow the rising tide in close to hunt in the surf, especially when the wind churns the water. They like a lure that flashes.',
     logHint: 'Something silver rides the rising tide when the wind is up. It wants a lure, not a worm.',
     showOff: 'hug',
   },
   {
-    id: 'oldFlat', name: 'Old Flat', zone: 'shallow', times: ['day'], rarity: 'trophy', pattern: 'sinker', difficulty: 0.8,
+    id: 'oldFlat', name: 'Old Flat', zone: 'shallow', times: ['day'], rarity: 'trophy', pattern: 'sinker', difficulty: 0.92, // Classic evened out 2026-12-08 (was 0.8: 96 %)
     lengthCm: [70, 100], nibbles: [2, 4], bodyFactor: 0.0125, basePrice: 550,
     fact: 'A young flounder starts out like any fish, then one eye moves house. This one has had a very long time to get comfortable.',
     logHint: 'At low tide, something as big as a door lies in the sand.',

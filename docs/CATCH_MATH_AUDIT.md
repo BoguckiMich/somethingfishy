@@ -309,3 +309,14 @@ Best line + reel (top gear), decent bot: harbourmaster 100 % / 10.1, silverKing 
 
 **Weak spot.** The Silver King is the one trophy where Classic (43 % decent) is harder than Line; Alex plays Classic and meets it on the spinning rod (fiberglass-like flex 0.36), so it may feel hard there. Old Flat is 96 % on Classic: easy for Alex. Neither was changed, per the brief that Classic is not retuned.
 
+
+### Sea trophies: Classic evened out (2026-12-08)
+
+The user asked to even out Classic (Alex plays Classic) for the sea trophies after 51d. Carbon rod, decent bot, 100 seeds (`lineTrophySim.test.ts` pins):
+
+| Fish | Before (Classic / Line landed) | After (Classic / Line landed, Line avg) | Change |
+|---|---|---|---|
+| Silver King | 36 / 64 | 66 / 64, ~12 s | difficulty 0.85 -> 0.79; Line strengthMul 1 -> 1.3 |
+| Old Flat | 96 / 65 | 79 / 66, ~16.5 s | difficulty 0.8 -> 0.92; Line strengthMul 1.3 -> 1, flexMul 0.4 -> 0.7 |
+
+The Harbourmaster (82) and the Other Angler (85) were already in line with the other places and are unchanged.
