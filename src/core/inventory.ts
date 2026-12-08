@@ -142,6 +142,8 @@ export interface PlayerState {
   skipsLineDay?: string;
   /** The lucky stone (slice 33): fights left (1..5) of the steadier line after a 5-skip throw; missing = none. Read with luckyChargesOf() (core/luckyStone.ts). */
   luckyStone?: number;
+  /** Treasure chests found in fights (slice 53), a lifetime counter; missing = none. Read with chestsOf() (core/treasure.ts). */
+  chests?: number;
   /** Pajkel's welcome back (slice 33): the real date (YYYY-MM-DD) of the last launch he welcomed her on; missing = never. */
   welcomeDay?: string;
   /** The weekly quest (slice 33): this week's goal, its progress and whether it was claimed; missing = none rolled yet. Read with weeklyOf() (core/quests/weekly.ts). */

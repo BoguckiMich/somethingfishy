@@ -55,6 +55,9 @@ describe('parseDevFlags', () => {
     expect(q('rod=gold').rod).toBeUndefined();
     expect(q('catch=line').catchStyle).toBe('line');
     expect(q('catch=zzz').catchStyle).toBeNull();
+    expect(q('treasure=1').treasure).toBe(true);
+    expect(q('treasure=0').treasure).toBe(false);
+    expect(q('').treasure).toBe(false);
     expect(q('species=legendary').species).toBe('pale');
     expect(q('species=perch').species).toBe('perch');
     expect(q('species=nothing').species).toBeUndefined();

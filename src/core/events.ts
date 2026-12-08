@@ -42,6 +42,11 @@ export type GameEvent =
     }
   /** The catch bar ran empty (classic), or the line went slack too long / snapped (line style, `snapped`). Slice 7 hooks losing the bait onto this. */
   | { type: 'fishLost'; zone: ZoneId; pattern: FishPattern; difficulty: number; speciesId: string; slipped?: boolean; snapped?: boolean; lure?: string }
+  // ---- Treasure (slice 53) ----
+  /** The chest in the fight: it showed up, was grabbed, or sank (the Line glint). */
+  | { type: 'chest'; phase: 'appeared' | 'grabbed' | 'gone' }
+  /** The fight is over and a chest was grabbed in it: the scene opens it (paid whether the fish was landed or not). */
+  | { type: 'chestWon' }
   // ---- Spinning (slice 32) ----
   /** A predator started following the lure (the shadow appears). */
   | { type: 'follow'; speciesId: string; lengthCm: number }

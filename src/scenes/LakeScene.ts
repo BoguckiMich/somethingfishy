@@ -171,6 +171,9 @@ import { PajkelChat, type ChatSceneInputs } from './PajkelChat';
 import type { DogMood, WelcomeKind } from '../core/pajkelChat';
 import { LUCKY_TOAST } from './luckyStoneDev';
 import { luckyBarGear, luckyChargesOf, spendLucky } from '../core/luckyStone';
+import { chestsOf, openChest, planTreasure, type Loot } from '../core/treasure';
+import { TREASURE_SEEN_ID } from '../core/data/treasure';
+import { showTreasureCard } from '../ui/treasureCard';
 import { finishFetchRound } from '../core/sticks';
 import { STONES_SIZE } from '../art/stonesArt';
 import { WEATHER_IDS, WEATHER_LOOK, type WeatherId } from '../core/data/weather';
@@ -454,6 +457,8 @@ export class LakeScene extends Phaser.Scene {
   private storyDev: ChapterDef | null = null;
   /** The Pale One slipped back and its card waits for a calm moment. */
   private paleCardPending = false;
+  /** A chest grabbed in the fight was opened (the loot is already in the pocket); its card waits for the catch screen to be over (slice 53). */
+  private chestLoot: Loot | null = null;
   private get spots(): Spots {
     return this.loc.spots;
   }
@@ -716,6 +721,8 @@ export class LakeScene extends Phaser.Scene {
     if (flags.lookOverride) this.lookOverride = flags.lookOverride;
     // Dev-only: ?catch=line|classic picks the fight style for the whole session, over the Settings choice (sandboxed, never saved).
     this.catchStyleOverride = flags.catchStyle;
+    // Treasure chests (slice 53): the roll uses its own rng, never the fight's. `?treasure=1` forces a chest in every fight of an ordinary fish (sandboxed).
+    this.ctx = { ...this.ctx, treasure: { rng: Math.random, ...(flags.treasure ? { force: true } : {}) } };
     // Dev-only: ?fish=<pattern>&diff=<0..1> forces the fish; ?debug=fight / ?debug=caught jump into those states.
     if (flags.fishOverride) {
       const fishOverride: FishProfile = { pattern: flags.fishOverride.pattern, difficulty: flags.fishOverride.difficulty };
@@ -791,7 +798,7 @@ export class LakeScene extends Phaser.Scene {
       const fish: FishProfile = this.ctx.fishOverride ?? fightProfile(species, hooked.lengthCm);
       const distanceM = species.zone === 'deep' ? 25 : 10;
       if (dbg === 'fight') {
-        this.state = { kind: 'fighting', distanceM, zone: species.zone, hooked, fish, ...holdFight(beginFight(this.catchStyleNow(), fish, this.ctx.barGear, this.ctx.rng, distanceM, hooked.speciesId, fightEveryMul(this.loc.current, this.ctx.weatherFx?.()?.id === 'rain', fish.slipAfterMs !== undefined), luckyChargesOf(this.player) > 0), false) };
+        this.state = { kind: 'fighting', distanceM, zone: species.zone, hooked, fish, ...holdFight(beginFight(this.catchStyleNow(), fish, this.ctx.barGear, this.ctx.rng, distanceM, hooked.speciesId, fightEveryMul(this.loc.current, this.ctx.weatherFx?.()?.id === 'rain', fish.slipAfterMs !== undefined), luckyChargesOf(this.player) > 0, planTreasure(this.ctx.treasure, hooked.speciesId, this.catchStyleNow())), false) };
       } else {
         this.state = { kind: 'caught', distanceM, zone: species.zone, hooked, fish, shownMs: 0 };
         this.freezeCaught = true;
@@ -1631,6 +1638,13 @@ export class LakeScene extends Phaser.Scene {
         this.storyLineMs = Math.max(this.storyLineMs, 1000);
       });
     }
+    // The chest's card (slice 53), after the catch screen and any bag-full card.
+    if (this.chestLoot && this.state.kind === 'idle' && !this.panel && !this.sleepFade) {
+      const loot = this.chestLoot;
+      this.chestLoot = null;
+      this.swallowUp = false;
+      this.openTreasureCard(loot);
+    }
     // The Pale One card and Pajkel's queued lines.
     if (this.paleCardPending && this.state.kind === 'idle' && !this.panel && !this.sleepFade) {
       this.paleCardPending = false;
@@ -2186,8 +2200,27 @@ export class LakeScene extends Phaser.Scene {
     }
   }
 
+  /** The "Treasure!" card (slice 53); Pajkel's line the first time she ever finds a chest. */
+  private openTreasureCard(loot: Loot): void {
+    this.panel = showTreasureCard(loot, chestsOf(this.player), () => {
+      this.panel = null;
+      this.storyLineMs = Math.max(this.storyLineMs, 1000);
+      if (!isSeen(this.player.seen, TREASURE_SEEN_ID)) {
+        this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, TREASURE_SEEN_ID) });
+        if (this.pajCanSpeak()) this.companions.say(tr('treasure.pajkelFirst'));
+      }
+    });
+  }
+
   /** Dev-only: ?debug=log|shop|bag|bagfull open the panels with a filled bag (screenshots). */
   private setupDebugPanels(dbg: string): void {
+    // ?debug=treasure&loot=coins|big|bait|treats|lucky|fossil opens the chest card at once (slice 53).
+    if (dbg === 'treasure') {
+      const kind = this.flags.raw.get('loot') ?? 'coins';
+      const loot: Loot = kind === 'bait' ? { kind: 'bait', baitId: 'corn', n: 4 } : kind === 'treats' ? { kind: 'treats', n: 4 } : kind === 'lucky' ? { kind: 'lucky', charges: 5 } : kind === 'fossil' ? { kind: 'fossil', fossilId: 'ammonite' } : kind === 'big' ? { kind: 'coins', coins: 205, big: true } : { kind: 'coins', coins: 45 };
+      this.openTreasureCard(loot);
+      return;
+    }
     if (dbg === 'advent') {
       this.openBaitBox();
       return;
@@ -2336,6 +2369,23 @@ export class LakeScene extends Phaser.Scene {
         vibrate(HAPTICS.bite);
         sound.play('bite');
         break;
+      case 'chest':
+        // The chest in the fight (slice 53): a glint when it shows up, a clink when it is grabbed.
+        if (e.phase === 'appeared') {
+          sound.play('sparkle');
+          vibrate(12);
+        } else if (e.phase === 'grabbed') {
+          sound.play('clink');
+          vibrate([20, 30, 40]);
+        }
+        break;
+      case 'chestWon': {
+        // The fight is over and the chest was grabbed: it is hers whether or not the fish was landed. Opened now, shown after the catch screen.
+        const o = openChest(this.player, Math.random, this.loc);
+        this.setPlayer(o.player);
+        this.chestLoot = o.loot;
+        break;
+      }
       case 'hooked':
         if (e.lucky) this.setPlayer(spendLucky(this.player)); // the lucky stone (slice 33): one fight used, win or lose
         vibrate(HAPTICS.hooked);
@@ -3652,10 +3702,10 @@ export class LakeScene extends Phaser.Scene {
     const barTint = lerpColor(0xffffff, look.worldTint, 0.35);
     if (s.kind === 'fighting' && s.line) {
       this.catchBar.hide();
-      this.lineView.update(s.line, gearOfFight(s, this.ctx.barGear, undefined), barTint, this.elapsed, s.fish.slipAfterMs, this.fightAnchor());
+      this.lineView.update(s.line, gearOfFight(s, this.ctx.barGear, undefined), barTint, this.elapsed, s.fish.slipAfterMs, this.fightAnchor(), s.treasure);
     } else if (s.kind === 'fighting') {
       this.lineView.hide();
-      this.catchBar.update(s.bar, s.lucky ? luckyBarGear(gearOfFight(s, this.ctx.barGear, undefined)) : gearOfFight(s, this.ctx.barGear, undefined), barTint, s.hooked.speciesId, s.fish.slipAfterMs);
+      this.catchBar.update(s.bar, s.lucky ? luckyBarGear(gearOfFight(s, this.ctx.barGear, undefined)) : gearOfFight(s, this.ctx.barGear, undefined), barTint, s.hooked.speciesId, s.fish.slipAfterMs, s.treasure);
     } else {
       this.catchBar.hide();
       this.lineView.hide();

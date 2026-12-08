@@ -17,6 +17,7 @@ import { randInt, randRange } from './random';
 import { SPIN_ROD } from './data/spinning';
 import { SIGHT_TUNING, type SightHit } from './shadows';
 import { weightG } from './fish';
+import { planTreasure, type TreasureCtx, type TreasureState } from './treasure';
 import { newSpin, pressSpin, releaseSpin, snapFate, tickSpin, type SpinEnv, type SpinState } from './spinning';
 
 /**
@@ -36,7 +37,7 @@ export type FishingState =
   /** The real bite: the bobber is under and the player must tap within `windowLeftMs`. */
   | { kind: 'bite'; distanceM: number; zone: ZoneId; hooked: HookedFish; windowLeftMs: number; drift?: number; aimX?: number; sight?: number }
   /** The fight. Classic: holding raises the catch-bar zone; `bar.holding` mirrors the player's thumb. Line style (slice 28): `line` carries the fight and `bar` is an inert placeholder (core/fight.ts). */
-  | { kind: 'fighting'; distanceM: number; zone: ZoneId; hooked: HookedFish; fish: FishProfile; bar: CatchBarState; line?: LineFightState; lucky?: boolean; drift?: number; aimX?: number; sight?: number; /** Hooked on this lure (slice 32). */ lure?: string }
+  | { kind: 'fighting'; distanceM: number; zone: ZoneId; hooked: HookedFish; fish: FishProfile; bar: CatchBarState; line?: LineFightState; lucky?: boolean; treasure?: TreasureState; drift?: number; aimX?: number; sight?: number; /** Hooked on this lure (slice 32). */ lure?: string }
   /** The show-off: the fish is held up. A press (after a short guard) or the timer ends it. */
   | { kind: 'caught'; distanceM: number; zone: ZoneId; hooked: HookedFish; fish: FishProfile; shownMs: number; sight?: number }
   /** The fish got away: the line hangs slack for a moment, then the normal reel-in follows. */
@@ -85,6 +86,8 @@ export interface SessionContext {
   minute?: () => number;
   /** The lucky stone is on (slice 33): asked when a fish is hooked; yes = this fight is a little steadier and the scene spends a charge (the `hooked` event says `lucky`). Absent = no. */
   lucky?: () => boolean;
+  /** Treasure chests (slice 53): their own rng (never the fight's) and the dev force flag. Absent = no chests, and every fight is exactly what it was. */
+  treasure?: TreasureCtx;
   /** Which fight a hooked fish gets (asked when the fight starts, so switching mid-fight changes nothing). Absent means classic. */
   catchStyle?: () => CatchStyle;
   /** Dev flag: forces the bar profile (pattern and difficulty) instead of the species' own. */
@@ -167,13 +170,23 @@ function spinResult(state: Extract<FishingState, { kind: 'spinning' }>, r: Retur
     const hooked = outcome.hooked;
     const fish = ctx.fishOverride ?? fightProfile(speciesById(hooked.speciesId)!, hooked.lengthCm, ctx.weatherFx?.()?.difficultyAdd);
     const lucky = ctx.lucky?.() ?? false;
-    const fight = beginFight(ctx.catchStyle?.() ?? 'classic', fish, spinBarGear(ctx.barGear), ctx.rng, spin.distanceM, hooked.speciesId, fightEveryMul(ctx.location.current, ctx.weatherFx?.()?.id === 'rain', fish.slipAfterMs !== undefined), lucky);
+    const style = ctx.catchStyle?.() ?? 'classic';
+    const fight = beginFight(style, fish, spinBarGear(ctx.barGear), ctx.rng, spin.distanceM, hooked.speciesId, fightEveryMul(ctx.location.current, ctx.weatherFx?.()?.id === 'rain', fish.slipAfterMs !== undefined), lucky, planTreasure(ctx.treasure, hooked.speciesId, style));
     return {
       state: { kind: 'fighting', distanceM: spin.distanceM, zone, hooked, fish, ...fight, lure: spin.lure, ...(spin.drift !== undefined ? { drift: spin.drift } : {}) },
       events: [...events, { type: 'hooked', zone, lure: spin.lure, ...(lucky ? { lucky: true } : {}) }],
     };
   }
   return { state: { ...state, distanceM: spin.distanceM, zone, spin }, events };
+}
+
+/** What happened to the fight's chest between two ticks, as events (nothing without a chest). */
+function chestChange(before: TreasureState | undefined, after: TreasureState | undefined): GameEvent[] {
+  if (!before || !after || before.phase === after.phase) return [];
+  if (after.phase === 'shown') return [{ type: 'chest', phase: 'appeared' }];
+  if (after.phase === 'grabbed') return [{ type: 'chest', phase: 'grabbed' }];
+  if (after.phase === 'gone') return [{ type: 'chest', phase: 'gone' }];
+  return [];
 }
 
 export const INITIAL_STATE: FishingState = { kind: 'idle' };
@@ -288,7 +301,8 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
       if (input.type === 'press') {
         const fish = ctx.fishOverride ?? fightProfile(speciesById(state.hooked.speciesId)!, state.hooked.lengthCm, ctx.weatherFx?.()?.difficultyAdd);
         const lucky = ctx.lucky?.() ?? false;
-        const fight = beginFight(ctx.catchStyle?.() ?? 'classic', fish, fightGear(ctx.barGear, ctx.baitId?.()), ctx.rng, state.distanceM, state.hooked.speciesId, fightEveryMul(ctx.location.current, ctx.weatherFx?.()?.id === 'rain', fish.slipAfterMs !== undefined), lucky);
+        const style = ctx.catchStyle?.() ?? 'classic';
+        const fight = beginFight(style, fish, fightGear(ctx.barGear, ctx.baitId?.()), ctx.rng, state.distanceM, state.hooked.speciesId, fightEveryMul(ctx.location.current, ctx.weatherFx?.()?.id === 'rain', fish.slipAfterMs !== undefined), lucky, planTreasure(ctx.treasure, state.hooked.speciesId, style));
         return {
           state: { kind: 'fighting', distanceM: state.distanceM, zone: state.zone, hooked: state.hooked, fish, ...fight, ...driftOf(state), ...sightOf(state) },
           events: [{ type: 'hooked', zone: state.zone, ...(lucky ? { lucky: true } : {}) }],
@@ -310,6 +324,9 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
       if (input.type !== 'tick') return same(state);
       const { fight, outcome } = tickFight(state, input.dtMs, state.fish, gearOfFight(state, ctx.barGear, ctx.baitId?.()), ctx.rng);
       const { zone, fish, distanceM, hooked } = state;
+      // The chest (slice 53): what happened to it this tick, and whether it is hers when the fight ends (caught or not).
+      const chestEvents: GameEvent[] = chestChange(state.treasure, fight.treasure);
+      const chestWon: GameEvent[] = fight.treasure?.phase === 'grabbed' ? [{ type: 'chestWon' }] : [];
       if (outcome.kind === 'caught') {
         return {
           state: { kind: 'caught', distanceM, zone, hooked, fish, shownMs: 0, ...sightOf(state) },
@@ -327,6 +344,8 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
               ...(state.lure ? { lure: state.lure } : {}),
               ...(state.sight !== undefined ? { sight: true } : {}),
             },
+            ...chestEvents,
+            ...chestWon,
           ],
         };
       }
@@ -346,10 +365,12 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
             },
             // A snapped line may take the lure with it (slice 32); a slip or any other escape keeps it.
             ...(state.lure && outcome.snapped ? [snapFate(state.lure, ctx.rng)] : []),
+            ...chestEvents,
+            ...chestWon,
           ],
         };
       }
-      return same({ ...state, ...fight });
+      return { state: { ...state, ...fight }, events: chestEvents };
     }
 
     case 'caught': {

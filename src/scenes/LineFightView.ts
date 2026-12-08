@@ -6,6 +6,8 @@ import { LINE_FIGHT_TUNING as T } from '../core/data/lineFight';
 import type { BarGear } from '../core/gear';
 import { inGold, lineGearOf, perfectOutlook, surgeLevel, warnLevel, type LineFightState } from '../core/lineFight';
 import { STAR_ROWS, multiplyColor } from './CatchBarView';
+import { chestBlinkHidden, treasureProgress, treasureVisible, type TreasureState } from '../core/treasure';
+import { TEX } from '../art/textures';
 
 /**
  * The "feel the line" fight on the lake (slice 28): the pure `LineFightState` in, pixels out. The fish is a splash and swirl at the end of
@@ -45,6 +47,8 @@ export class LineFightView {
   /** Which way the fish last swam (for the shadow): -1 left, 1 right. */
   private facing = 1;
   private lastLateral = 0;
+  /** The treasure glint's chest, shown once it is grabbed (slice 53). */
+  private chest: Phaser.GameObjects.Image;
 
   constructor(scene: Phaser.Scene) {
     this.g = scene.add.graphics().setDepth(DEPTH);
@@ -52,16 +56,18 @@ export class LineFightView {
       .add.text(LINE_DIAL.cx, LINE_DIAL.cy + 5, '', { fontFamily: FONT, fontSize: `${FS.small}px`, color: '#fff6e0', stroke: '#241a2e', strokeThickness: 3, padding: textPad(2, 1) })
       .setOrigin(0.5, 0)
       .setDepth(DEPTH + 0.1);
+    this.chest = scene.add.image(0, 0, TEX.chestOpen).setDepth(DEPTH + 0.2);
     this.hide();
   }
 
   hide(): void {
+    this.chest.setVisible(false);
     this.g.clear();
     this.label.setVisible(false);
   }
 
   /** `tint` dims everything a little at night. `foam` is the splash colour already tinted by the scene. */
-  update(line: LineFightState, gear: BarGear, tint: number, elapsedMs: number, slipAfterMs?: number, anchor?: FightAnchor): void {
+  update(line: LineFightState, gear: BarGear, tint: number, elapsedMs: number, slipAfterMs?: number, anchor?: FightAnchor, treasure?: TreasureState): void {
     const g = this.g;
     g.clear();
     const t = (c: number) => multiplyColor(c, tint);
@@ -70,7 +76,46 @@ export class LineFightView {
     this.lastLateral = line.lateral;
     this.drawFish(g, line, pos, t, elapsedMs);
     this.drawDial(g, line, gear, t, elapsedMs, slipAfterMs !== undefined);
+    this.drawGlint(g, line, pos, t, elapsedMs, treasure, tint);
     this.label.setVisible(true).setText(`${Math.max(0, Math.ceil(line.distanceM))} m`);
+  }
+
+  /**
+   * The treasure glint (slice 53): a small twinkling star drifting on the water near the fish with a ring that fills while the needle is in the gold; grabbed, it
+   * turns into an open chest that bobs on the water for the rest of the fight. A miss costs nothing: the glint just sinks.
+   */
+  private drawGlint(g: Phaser.GameObjects.Graphics, line: LineFightState, fish: { x: number; y: number; scale: number }, t: (c: number) => number, ms: number, treasure: TreasureState | undefined, tint: number): void {
+    if (!treasureVisible(treasure) || chestBlinkHidden(treasure, line.elapsedMs)) {
+      this.chest.setVisible(false);
+      return;
+    }
+    const sec = ms / 1000;
+    const grabbed = treasure.phase === 'grabbed';
+    // It drifts in a lazy figure of eight beside the fish, always on the water in front of the fish's spot.
+    const side = treasure.drift < 0.5 ? -1 : 1;
+    const cx = Math.round(fish.x + side * (30 + 8 * Math.sin(sec * 0.9 + treasure.drift * 6)));
+    const cy = Math.round(fish.y + 18 + 5 * Math.sin(sec * 1.3 + treasure.drift * 9));
+    const r = 11;
+    const p = treasureProgress(treasure);
+    if (grabbed) {
+      this.chest.setVisible(true).setTint(tint).setPosition(cx, cy - 4 + Math.round(Math.sin(sec * 3)));
+      this.ellipse(g, cx, cy + 4, 9, 2, t(PAL.foam), 0.55);
+      for (let i = 0; i < 4; i++) {
+        const a = sec * 3 + (i * Math.PI) / 2;
+        g.fillStyle(PAL.gold, 0.9).fillRect(Math.round(cx + Math.cos(a) * 14), Math.round(cy - 4 + Math.sin(a) * 12), 2, 2);
+      }
+      return;
+    }
+    this.chest.setVisible(false);
+    // The glint: a four-point star that twinkles, on a faint ring that fills clockwise with the gold time.
+    const tw = 0.6 + 0.4 * Math.abs(Math.sin(sec * 5));
+    const len = Math.round(2 + 3 * tw);
+    g.fillStyle(t(PAL.gold), 0.9).fillRect(cx - 1, cy - len, 2, len * 2).fillRect(cx - len, cy - 1, len * 2, 2);
+    g.fillStyle(PAL.white, 0.95).fillRect(cx - 1, cy - 1, 2, 2);
+    this.ellipse(g, cx, cy + 3, 8, 2, t(PAL.foam), 0.5);
+    g.lineStyle(3, t(PAL.outline), 0.7).beginPath().arc(cx, cy, r, 0, Math.PI * 2).strokePath();
+    if (p > 0) g.lineStyle(2, t(PAL.gold), 1).beginPath().arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p).strokePath();
+    if (inGold(line)) g.lineStyle(1, t(PAL.white), 0.9).beginPath().arc(cx, cy, r + 2, 0, Math.PI * 2).strokePath();
   }
 
   /** The splash and swirl at the end of the line, the telegraph before a surge, and the spray and wake of the run. */
