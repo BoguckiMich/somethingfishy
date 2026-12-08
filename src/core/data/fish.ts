@@ -313,6 +313,28 @@ export const SPECIES: Species[] = [
     showOff: 'hug',
   },
   {
+    // The Sea pier's three trophies (slice 51d, docs/SEA_PIER.md section 5): rules in core/data/rare.ts. `times` is only informational (the rules hold the clock and the tide).
+    id: 'harbourmaster', name: 'The Harbourmaster', zone: 'deep', times: ['night'], rarity: 'trophy', pattern: 'sinker', difficulty: 0.9,
+    lengthCm: [115, 160], nibbles: [2, 4], bodyFactor: 0.0085, basePrice: 700,
+    fact: 'Cod can live for twenty years, and the old ones turn up in the same harbours year after year. Some scars are a kind of signature.',
+    logHint: 'When the foghorn sounds, the Harbourmaster makes his rounds.',
+    showOff: 'hug',
+  },
+  {
+    id: 'silverKing', name: 'Silver King', zone: 'shallow', times: ['dawn', 'day', 'dusk', 'night'], rarity: 'trophy', pattern: 'darting', difficulty: 0.85,
+    lengthCm: [90, 115], nibbles: [1, 3], bodyFactor: 0.0085, basePrice: 650,
+    fact: 'Sea bass follow the rising tide in close to hunt in the surf, especially when the wind churns the water. They like a lure that flashes.',
+    logHint: 'Something silver rides the rising tide when the wind is up. It wants a lure, not a worm.',
+    showOff: 'hug',
+  },
+  {
+    id: 'oldFlat', name: 'Old Flat', zone: 'shallow', times: ['day'], rarity: 'trophy', pattern: 'sinker', difficulty: 0.8,
+    lengthCm: [70, 100], nibbles: [2, 4], bodyFactor: 0.0125, basePrice: 550,
+    fact: 'A young flounder starts out like any fish, then one eye moves house. This one has had a very long time to get comfortable.',
+    logHint: 'At low tide, something as big as a door lies in the sand.',
+    showOff: 'hug',
+  },
+  {
     // Legendary (slice 12): not in the weighted pool. Spawn rule and tunables: core/data/legendary.ts.
     // basePrice 0: it is never sold. `times` is only informational; the rule is the clock window.
     id: 'pale', name: 'The Pale One', zone: 'deep', times: ['night'], rarity: 'legendary', pattern: 'abyssal', difficulty: 0.9,
@@ -335,6 +357,14 @@ export const SPECIES: Species[] = [
     lengthCm: [280, 400], nibbles: [0, 1], bodyFactor: 0.0055, basePrice: 0,
     fact: 'Its kind died out 360 million years ago. It did not get the message.',
     logHint: 'The deepest water at noon, when the light reaches the bottom.',
+    showOff: 'hug',
+  },
+  {
+    // The Other Angler (slice 51d): the sea's legendary, a deep-sea anglerfish with a lantern. Not in the weighted pool; rule and tunables in core/data/legendary.ts.
+    id: 'otherAngler', name: 'The Other Angler', zone: 'deep', times: ['night'], rarity: 'legendary', pattern: 'abyssal', difficulty: 0.9,
+    lengthCm: [140, 220], nibbles: [0, 1], bodyFactor: 0.012, basePrice: 0,
+    fact: "It has fished longer than you've lived.",
+    logHint: 'The deep open sea, after midnight at high tide, when a faint light bobs far out.',
     showOff: 'hug',
   },
 ];

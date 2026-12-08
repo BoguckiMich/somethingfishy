@@ -10,9 +10,9 @@ function* allMixes(): Generator<{ input: BedInput; gains: LayerGains }> {
       for (const place of ['lake', 'river', 'quarry', 'sea'] as const) {
         for (const fire of [false, true]) {
           for (const eerie of [0, 1, 2] as EerieLevel[]) {
-            for (const noon of place === 'quarry' && minute >= 660 && minute < 780 && (weather === 'sunny' || weather === 'overcast') ? [0, 1] : [0]) {
+            for (const lantern of place === 'sea' && minute < 180 ? [0, 1] : [0]) for (const noon of place === 'quarry' && minute >= 660 && minute < 780 && (weather === 'sunny' || weather === 'overcast') ? [0, 1] : [0]) {
               for (const uncanny of [false, true]) {
-                const input: BedInput = { minute, eerie, uncanny, weather, fire, river: place === 'river', quarry: place === 'quarry', sea: place === 'sea', noon };
+                const input: BedInput = { minute, eerie, uncanny, weather, fire, river: place === 'river', quarry: place === 'quarry', sea: place === 'sea', noon, lantern };
                 yield { input, gains: bedGains(input) };
               }
             }

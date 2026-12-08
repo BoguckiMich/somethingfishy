@@ -414,7 +414,8 @@ describe.skipIf(!ON)('quarry trophies sim (slice 35e, SIM=1)', () => {
 /** Slice 52: every trophy and legendary, carbon rod and top gear, decent and skilled bot: land rate and median seconds of ALL fights (a lost fight counts as its own length), Line and Classic. */
 const TROPHY_PASS: [string, number][] = [
   ['goldenTench', 20], ['mossback', 20], ['silverGhost', 8], ['lantern', 8], ['barbelKing', 20], ['ferryPike', 8], ['oldCopper', 8], ['glassPike', 20], ['miner', 33],
-  ['pale', 34], ['ferryman', 32], ['ironjaw', 34],
+  ['harbourmaster', 33], ['silverKing', 6], ['oldFlat', 6],
+  ['pale', 34], ['ferryman', 32], ['ironjaw', 34], ['otherAngler', 36],
 ];
 describe.skipIf(!ON)('slice 52 trophy and legendary pass (SIM=1)', () => {
   it('table', { timeout: 1_800_000 }, () => {

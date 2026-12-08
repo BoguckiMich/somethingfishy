@@ -17,14 +17,14 @@ describe('the Sea pier as data (slice 51a)', () => {
     expect(SEA_PIER.checklistId).toBe('sea-pier');
     expect(SEA_PIER.storyPlaceId).toBe('sea-pier');
     expect(SEA_PIER.momentsId).toBe('sea');
-    expect(SEA_PIER.fishPool.specials).toBe(false);
+    expect(SEA_PIER.fishPool.specials).toBe(true); // slice 51d: the sea trophies and the Other Angler
   });
   it('sells the sea tackle (slice 51e: grip lead and bait spade)', () => {
     expect(SEA_PIER.shop.gear).toEqual(['grip', 'spade']);
     expect(SEA_PIER.shop.gearTitle).toBe('Sea tackle');
   });
   it('its log page lists the eight fish of its pools (slice 51b) and the other pages keep their fish', () => {
-    expect(speciesAtPlace('sea-pier').map((s) => s.id)).toEqual(['eel', 'herring', 'mackerel', 'flounder', 'garfish', 'seabass', 'cod', 'conger']);
+    expect(speciesAtPlace('sea-pier').map((s) => s.id)).toEqual(['eel', 'herring', 'mackerel', 'flounder', 'garfish', 'seabass', 'cod', 'conger', 'harbourmaster', 'silverKing', 'oldFlat', 'otherAngler']);
     expect(speciesAtPlace('quiet-lake').length).toBeGreaterThan(0);
   });
 });

@@ -96,7 +96,7 @@ describe('place gating: the quarry trophies are the quarry\'s only', () => {
   });
   it('the ids of each place and the board order', () => {
     expect(trophyIdsAt(QUARRY_ID)).toEqual(['oldCopper', 'glassPike', 'miner']);
-    expect(TROPHY_IDS).toHaveLength(9);
+    expect(TROPHY_IDS).toHaveLength(12);
     expect(RARE_RULES.filter((r) => r.sight)).toHaveLength(1);
     expect(trophyIdsAt(LAKE_ID)).toEqual(['goldenTench', 'mossback', 'silverGhost']);
     expect(trophyIdsAt(RIVER_ID)).toEqual(['lantern', 'barbelKing', 'ferryPike']);
@@ -320,7 +320,7 @@ describe('the quarry board, the log and the hints', () => {
   });
   it('saves and loads: normalise keeps the quarry ids, fullBoard has all nine', () => {
     const full = fullBoard('2026-11-29');
-    expect(Object.keys(full)).toHaveLength(9);
+    expect(Object.keys(full)).toHaveLength(12);
     expect(normalizeTrophies(full)).toEqual(full);
     expect(normalizeTrophies({ miner: { lengthCm: 110, weightG: 9000, date: '2026-11-29' } }).miner.lengthCm).toBe(110);
   });

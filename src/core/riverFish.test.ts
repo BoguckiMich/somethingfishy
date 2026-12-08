@@ -197,8 +197,8 @@ describe('daily quests and the fish of the day follow the place', () => {
 });
 
 describe('the fish log is one book', () => {
-  it('counts the river and quarry species too (45 in all) and each species names its places', () => {
-    expect(SPECIES).toHaveLength(45);
+  it('counts the river and quarry species too (49 in all) and each species names its places', () => {
+    expect(SPECIES).toHaveLength(49);
     expect(SPECIES.filter((s) => s.rarity !== 'legendary' && s.rarity !== 'trophy')).toHaveLength(33);
     for (const id of RIVER_IDS) expect(wherePlaces(speciesById(id)!), id).toBe('River bend');
     for (const id of SHARED) expect(placesOf(speciesById(id)!)).toEqual(id === 'asp' ? ['Quiet Lake', 'River bend'] : ['Quiet Lake', 'River bend', 'Old quarry']); // the quarry has perch and pike too (35a, 35b)

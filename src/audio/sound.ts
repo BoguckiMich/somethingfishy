@@ -38,6 +38,8 @@ class Sound {
   private sea = false;
   /** The Ironjaw's noon window (slice 35e), 0 closed .. 1 open: the hum comes in and the crickets hush. */
   private noon = 0;
+  /** The Other Angler's lantern window (slice 51d), 0 closed .. 1 open: the hollow tone comes in and the gulls fall silent. */
+  private lantern = 0;
   /** The car is driving away (slice 52): the whole bed ducks, and comes back when the new place's scene says so. */
   private travelling = false;
 
@@ -166,6 +168,14 @@ class Sound {
   }
 
 
+  /** How open the lantern window is, 0..1 (slice 51d); quantised like `setNoon`. Cheap to call every frame. */
+  setLantern(k: number): void {
+    const q = Math.round(Math.min(1, Math.max(0, k)) * 20) / 20;
+    if (q === this.lantern) return;
+    this.lantern = q;
+    this.applyMix();
+  }
+
   /** The car drives off (true) or the new place has arrived (false): the ambience ducks to a third while the screen goes dark. Cheap to call every frame. */
   setTravel(on: boolean): void {
     if (on === this.travelling) return;
@@ -191,6 +201,7 @@ class Sound {
       quarry: this.quarry,
       sea: this.sea,
       noon: this.noon,
+      lantern: this.lantern,
     });
     if (this.solo) for (const l of AMBIENT_LAYERS) gains[l] = this.solo.has(l) ? 1 : 0;
     // Ambience at 0: every layer parks (its sources stop after the fade) and wakes again when the volume comes back.

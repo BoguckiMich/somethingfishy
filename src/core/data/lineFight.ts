@@ -165,9 +165,11 @@ export const LINE_FIGHT_TUNING = {
  * Each trophy has one signature move on top of its pattern (core/lineFight.ts):
  * `flash` = two quick strong surges back to back; `feint` = the splash, then the fish goes limp (the line sags), then it bolts;
  * `dive` = a very long, very heavy pull with a long warning;
- * `plated` (the Ironjaw, slice 35e) = every surge is a heavy one with a long telegraph, the fish never cuts sideways, and it tires in waves (every third surge is a weak one).
+ * `plated` (the Ironjaw, slice 35e) = every surge is a heavy one with a long telegraph, the fish never cuts sideways, and it tires in waves (every third surge is a weak one);
+ * `lantern` (the Other Angler, slice 51d) = long calm spells where the line goes almost slack (the lantern dims), then a sudden hard pull after a short 0.5 s telegraph (the lantern
+ * flares); the fish never cuts sideways.
  */
-export type SignatureMove = 'flash' | 'feint' | 'dive' | 'plated';
+export type SignatureMove = 'flash' | 'feint' | 'dive' | 'plated' | 'lantern';
 export const SIGNATURE_MOVES: Record<string, SignatureMove> = {
   goldenTench: 'flash',
   silverGhost: 'feint',
@@ -182,6 +184,12 @@ export const SIGNATURE_MOVES: Record<string, SignatureMove> = {
   glassPike: 'feint',
   miner: 'dive',
   ironjaw: 'plated',
+  // Sea pier (slice 51d): the Harbourmaster is a big cod (it dives like the Miner), the Silver King flashes (two quick surges, like a flash of silver), Old Flat plays dead on the
+  // sand (it feints), the Other Angler waits with its lantern.
+  harbourmaster: 'dive',
+  silverKing: 'flash',
+  oldFlat: 'feint',
+  otherAngler: 'lantern',
 };
 
 export const SIGNATURE_TUNING = {
@@ -205,6 +213,13 @@ export const SIGNATURE_TUNING = {
   platedWeakMul: 0.7,
   /** Every this many surges one is a weak one (the wave's lull). */
   platedWave: 3,
+  /** The Other Angler's lantern surge (slice 51d): the strength floor and cap, the short telegraph (the lantern flares), the run. */
+  lanternStrength: 0.85,
+  lanternMaxStrength: 0.95,
+  lanternWarnS: 0.5,
+  lanternRunS: 3.0,
+  /** In its long calm the steady pull is only this share of normal: the line goes almost slack (the lantern dims). */
+  lanternCalmPull: 0.15,
 };
 
 /**
@@ -247,6 +262,11 @@ export const SPECIES_LINE_TUNING: Record<string, SpeciesLineTune> = {
   oldCopper: { strengthMul: 1.03, flexMul: 1, reelMul: 0.85 },
   mossback: { flexMul: 0.93, reelMul: 0.8, strengthMul: 1.04 },
   miner: { reelMul: 0.8, strengthMul: 1.05 },
+  // Sea pier (slice 51d): tuned with the sims of docs/CATCH_MATH_AUDIT.md "Slice 51d".
+  harbourmaster: { reelMul: 0.8, strengthMul: 1.05 },
+  silverKing: { reelMul: 0.95, strengthMul: 1 },
+  oldFlat: { oneIn: 2, reelMul: 0.7, strengthMul: 1.3, flexMul: 0.4, flexSlope: 1.2 },
+  otherAngler: { oneIn: 1, noCuts: true, everyMul: 1.6, reelMul: 0.34, flexMul: 0.5, flexSlope: 1, strengthMul: 1.08 },
   eel: { releasedMul: 1.35, slackMul: 1.4 },
   pike: { strengthMul: 1.03 },
   lantern: { reelMul: 0.92, strengthMul: 1.03, flexMul: 0.33, flexSlope: 0.9 },

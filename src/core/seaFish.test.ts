@@ -310,8 +310,8 @@ describe('the sea fish live nowhere else (the eel is shared)', () => {
 describe('the Sea pier log page (slice 51b)', () => {
   it('lists the eight fish of its pools (the eel first, then the new seven in roster order), and counts found n/8', () => {
     const ids = speciesAtPlace('sea-pier').map((s) => s.id);
-    expect(ids).toEqual(['eel', ...NEW]);
-    expect(pageProgress({}, 'sea-pier')).toEqual({ found: 0, total: 8, complete: false });
+    expect(ids).toEqual(['eel', ...NEW, 'harbourmaster', 'silverKing', 'oldFlat', 'otherAngler']); // then the sea's trophies and its legendary (slice 51d)
+    expect(pageProgress({}, 'sea-pier')).toEqual({ found: 0, total: 12, complete: false });
     expect(speciesAtPlace('quiet-lake').map((s) => s.id)).toContain('eel');
     expect(speciesAtPlace('quiet-lake').map((s) => s.id)).not.toContain('cod');
   });

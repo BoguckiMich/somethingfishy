@@ -1,13 +1,14 @@
 import { timeOfDay, type TimeOfDay } from './clock';
 import { POOL_SPECIES, SPECIES, speciesById, type Species } from './data/fish';
 import { TIER_RANK, isGoldOrBetter, isTier, starFor, tierFor, type Tier } from './data/stars';
-import { FERRYMAN, IRONJAW, PALE_ONE } from './data/legendary';
+import { FERRYMAN, IRONJAW, OTHER_ANGLER, PALE_ONE } from './data/legendary';
 import { RARE_RULES } from './data/rare';
 import { candidates, type HookedFish } from './fish';
 import { LOCATIONS, OLD_QUARRY, RIVER_BEND, SEA_PIER, locationById } from './data/locations';
 import { canBiteWithin, livesAt, poolAt, zonesOfSpecies, type Location } from './location';
 import type { WeatherEffects } from './daily/weather';
 import type { WeatherId } from './data/weather';
+import type { TideState } from './tide';
 import { KNOWLEDGE_TIERS } from './data/fishKnowledge';
 
 /**
@@ -86,7 +87,7 @@ const TIME_PHRASE: Record<TimeOfDay, string> = { dawn: 'at dawn', day: 'by day',
 
 /** The place a trophy or a legendary belongs to (the lake's three and the Pale One, the river's three and the Ferryman). */
 const homeOf = (species: Species): string =>
-  (species.rarity === 'trophy' ? RARE_RULES.find((r) => r.speciesId === species.id)?.placeId : species.id === FERRYMAN.speciesId ? FERRYMAN.placeId : species.id === IRONJAW.speciesId ? IRONJAW.placeId : undefined) ?? 'quiet-lake';
+  (species.rarity === 'trophy' ? RARE_RULES.find((r) => r.speciesId === species.id)?.placeId : species.id === FERRYMAN.speciesId ? FERRYMAN.placeId : species.id === IRONJAW.speciesId ? IRONJAW.placeId : species.id === OTHER_ANGLER.speciesId ? OTHER_ANGLER.placeId : undefined) ?? 'quiet-lake';
 
 /**
  * The species on one place's log page (slice 34), in log order: the fish of its pools, then its trophies, then its legendary.
@@ -186,6 +187,7 @@ export function lockedHint(species: Species): LockedHint {
 export function whereWhen(species: Species): string {
   if (species.id === FERRYMAN.speciesId) return `Deep pool, ${FERRYMAN.minDistanceM} m or more · dusk`;
   if (species.id === IRONJAW.speciesId) return `The pit, ${IRONJAW.minDistanceM} m or more · noon, sunny or overcast`;
+  if (species.id === OTHER_ANGLER.speciesId) return `Open sea, ${OTHER_ANGLER.minDistanceM} m or more · midnight to 03:00, high tide`;
   if (species.rarity === 'legendary') {
     const hh = (h: number) => `${String(h).padStart(2, '0')}:00`;
     return `Deep water, ${PALE_ONE.minDistanceM} m or more · ${hh(PALE_ONE.fromHour)} to ${hh(PALE_ONE.toHour)}`;
@@ -206,6 +208,8 @@ export interface LogNow {
   /** Today's weather id (the whole day, fog included) and what it does to the bites. */
   weather?: WeatherId;
   fx?: WeatherEffects;
+  /** The sea's tide as the player sees it (slice 51d; the sea trophies' rules read it); absent elsewhere. */
+  tide?: TideState;
   /** The equipped rod's `maxCastM`. */
   reachM: number;
 }
@@ -221,7 +225,7 @@ export function bitesNow(species: Species, now: LogNow): boolean {
   if (species.rarity === 'legendary') return false;
   if (species.rarity === 'trophy') {
     const rule = RARE_RULES.find((r) => r.speciesId === species.id);
-    if (!rule || rule.placeId !== now.placeId || !now.weather || rule.weather !== now.weather) return false;
+    if (!rule || rule.placeId !== now.placeId || !now.weather || (rule.weather && rule.weather !== now.weather) || (rule.tide && rule.tide !== now.tide)) return false;
     const m = ((now.minute % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
     if (rule.times && !rule.times.includes(timeOfDay(m))) return false;
     if (rule.hours && !(m >= rule.hours.from * 60 && m < rule.hours.to * 60)) return false;

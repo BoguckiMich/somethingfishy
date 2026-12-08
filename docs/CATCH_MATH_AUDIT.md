@@ -287,3 +287,25 @@ the main lever is `reelMul` (the reel gains line more slowly against that fish: 
 **Tests.** `src/core/lineTrophySim.test.ts`: the old "Line within 12 points of Classic on cheap rods" cells (silverGhost ... miner) are **removed on purpose**: Line trophies are now meant to be harder than Classic's, and Classic's own ferryPike/glassPike (35-44 %) are lower than Line's. They are replaced by one test per trophy and legendary (carbon, decent bot, 100 seeds) that checks a Line band (trophy 45-80 %, legendary 38-65 %) and pins Classic's exact landing count. No other test pinned the old numbers.
 
 **Weak spots.** The bots are not a human; on the phone a trophy on carbon may still feel easy or hard. The knobs to turn by hand are `reelMul` (length) and `strengthMul` (land rate) per species.
+
+## Slice 51d: the sea trophies and the Other Angler (2026-12-09)
+
+New fish get their own numbers (`SPECIES_LINE_TUNING`, `SIGNATURE_TUNING.lantern*` in `src/core/data/lineFight.ts`); nothing existing moved and Classic is not retuned (its columns are what the bar gives these fish as they are). Carbon rod, 300 seeded fights per cell, `SIM=1 npx vitest run src/sim/lineFight -t "slice 52" --silent=false` (the table now has the four sea rows). "med s" = median of ALL fights.
+
+| fish | bot | Line: land / med s | Classic: land / med s |
+|---|---|---|---|
+| harbourmaster (dive) | decent | 62 % / 12.2 | 85 % / 8.4 |
+| harbourmaster | skilled | 61 % / 11.7 | 93 % / 7.2 |
+| silverKing (flash, spinning-rod trophy; carbon numbers) | decent | 64 % / 13.2 | 43 % / 8.4 |
+| silverKing | skilled | 65 % / 13.3 | 69 % / 11.9 |
+| oldFlat (feint) | decent | 65 % / 13.4 | 96 % / 9.7 |
+| oldFlat | skilled | 66 % / 13.2 | 99 % / 7.7 |
+| otherAngler (lantern, legendary) | decent | 60 % / 18.5 | 81 % / 29.2 |
+| otherAngler | skilled | 61 % / 18.5 | 91 % / 25.3 |
+
+Best line + reel (top gear), decent bot: harbourmaster 100 % / 10.1, silverKing 96 % / 7.4, oldFlat 95 % / 10.5, otherAngler 100 % / 16.2.
+
+**Tuning.** harbourmaster `reelMul` 0.8, `strengthMul` 1.05 (the Miner's); silverKing `reelMul` 0.95; oldFlat `oneIn` 2, `reelMul` 0.7, `strengthMul` 1.3, `flexMul` 0.4, `flexSlope` 1.2 (a flounder plays dead often: feint); otherAngler `oneIn` 1, `noCuts`, `everyMul` 1.6, `reelMul` 0.34, `flexMul` 0.5, `flexSlope` 1, `strengthMul` 1.08. **The lantern signature:** in its calm the steady pull is x`lanternCalmPull` 0.15 (the line goes almost slack: "the lantern dims"), then every surge is hard (strength 0.85-0.95 x1.08) after a 0.5 s telegraph ("the lantern flares") and runs 3.0 s; the fish never cuts sideways. Targets met: trophies 62-65 % / 12-13 s (target 55-75 % / 10-18 s), the legendary 60 % / 18.5 s (45-60 % / 18-30 s). `src/core/lineTrophySim.test.ts` pins Classic for 100 seeds (82 / 36 / 96 / 85) and the Line band.
+
+**Weak spot.** The Silver King is the one trophy where Classic (43 % decent) is harder than Line; Alex plays Classic and meets it on the spinning rod (fiberglass-like flex 0.36), so it may feel hard there. Old Flat is 96 % on Classic: easy for Alex. Neither was changed, per the brief that Classic is not retuned.
+

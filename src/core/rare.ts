@@ -1,5 +1,5 @@
 import { timeOfDay } from './clock';
-import { LAKE_ID, QUARRY_ID, RARE_RULES, RARE_TUNING, RIVER_ID, TROPHY_IDS, trophyIdsAt, type RareRule } from './data/rare';
+import { LAKE_ID, QUARRY_ID, RARE_RULES, SEA_ID, RARE_TUNING, RIVER_ID, TROPHY_IDS, trophyIdsAt, type RareRule } from './data/rare';
 import { speciesById, type Species } from './data/fish';
 import { tierFor } from './data/stars';
 import { isValidDate } from './daily/dates';
@@ -7,6 +7,7 @@ import type { WeatherId } from './data/weather';
 import type { HookedFish } from './fish';
 import type { ZoneId } from './location';
 import type { Rng } from './random';
+import type { TideState } from './tide';
 
 /**
  * Rules for the three rare trophy fish (slice 23d, pure). Like the Pale One they are not in the weighted pool: a landed cast whose
@@ -29,6 +30,10 @@ export interface RareCast {
   baitId?: string;
   /** The cast was made at a fish shadow (slice 35c's `sight`): the Glass pike's rule needs it. */
   sight?: boolean;
+  /** The sea's tide as the player sees it (slice 51d: all three sea trophies and the Other Angler read it); absent anywhere else. */
+  tide?: TideState;
+  /** The cast is a spinning lure that a predator followed (slice 51d: the Silver King's rule needs it). */
+  lure?: boolean;
 }
 
 const MINUTES_PER_DAY = 24 * 60;
@@ -37,7 +42,11 @@ const MINUTES_PER_DAY = 24 * 60;
 export function ruleMet(rule: RareRule, c: RareCast): boolean {
   if ((c.placeId ?? LAKE_ID) !== rule.placeId) return false;
   if (rule.bandId && c.bandId !== rule.bandId) return false;
-  if (!c.weather || c.weather !== rule.weather) return false;
+  if (rule.weather && c.weather !== rule.weather) return false;
+  // A rule that names no weather (Old Flat) still needs the day's weather to be known: no weather, no rare fish.
+  if (!c.weather) return false;
+  if (rule.tide && c.tide !== rule.tide) return false;
+  if (rule.lure ? c.lure !== true : c.lure === true) return false;
   const minute = ((c.minute % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
   if (rule.times && !rule.times.includes(timeOfDay(minute))) return false;
   if (rule.hours && !(minute >= rule.hours.from * 60 && minute < rule.hours.to * 60)) return false;
@@ -70,11 +79,11 @@ export function rollRare(c: RareCast, rng: Rng): Species | undefined {
  * The trophy whose place, weather and time of day hold right now (band, bait, distance and shadow left out: those are hers to choose), and that is
  * not caught yet; the first in board order, or undefined. Pajkel says its TROPHY_NOW_LINES nudge once per window.
  */
-export function trophyWindowNow(placeId: string, weather: WeatherId | undefined, minute: number, caught: (speciesId: string) => boolean): string | undefined {
+export function trophyWindowNow(placeId: string, weather: WeatherId | undefined, minute: number, caught: (speciesId: string) => boolean, tide?: TideState): string | undefined {
   if (!weather) return undefined;
   const m = ((minute % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
   for (const rule of RARE_RULES) {
-    if (rule.placeId !== placeId || rule.weather !== weather || caught(rule.speciesId)) continue;
+    if (rule.placeId !== placeId || (rule.weather && rule.weather !== weather) || (rule.tide && rule.tide !== tide) || caught(rule.speciesId)) continue;
     if (rule.times && !rule.times.includes(timeOfDay(m))) continue;
     if (rule.hours && !(m >= rule.hours.from * 60 && m < rule.hours.to * 60)) continue;
     return rule.speciesId;
@@ -139,7 +148,7 @@ export function normalizeTrophies(v: unknown): TrophyState {
 }
 
 /** The legendary of each place: it is on that place's board once it is in the log. */
-export const BOARD_LEGENDARY: Record<string, string> = { [LAKE_ID]: 'pale', [RIVER_ID]: 'ferryman', [QUARRY_ID]: 'ironjaw' };
+export const BOARD_LEGENDARY: Record<string, string> = { [LAKE_ID]: 'pale', [RIVER_ID]: 'ferryman', [QUARRY_ID]: 'ironjaw', [SEA_ID]: 'otherAngler' };
 
 /** The ids that are on a place's board (default Quiet Lake): its caught trophies (in board order), then its legendary when it is in the log. */
 export function boardIds(trophies: TrophyState | undefined, log: Record<string, unknown>, placeId: string = LAKE_ID): string[] {
@@ -162,7 +171,11 @@ export function fullBoard(date: string): TrophyState {
   return out;
 }
 
-/** The trophy hints of a place (default Quiet Lake) not yet caught, in board order: the notice board's rumours. */
-export function unknownHints(log: Record<string, unknown>, placeId: string = LAKE_ID): { id: string; text: string }[] {
-  return trophyIdsAt(placeId).filter((id) => !log[id]).map((id) => ({ id, text: speciesById(id)?.logHint ?? '' }));
+/** Old Flat's hint grows a tail until the bait spade is owned (slice 51d): lugworms are only dug, so she cannot catch it before. */
+export const SPADE_HINT_TAIL = ' ...if only you had a spade.';
+const NEEDS_SPADE: readonly string[] = ['oldFlat'];
+
+/** The trophy hints of a place (default Quiet Lake) not yet caught, in board order: the notice board's rumours. `hasSpade` false adds Old Flat's "...if only you had a spade". */
+export function unknownHints(log: Record<string, unknown>, placeId: string = LAKE_ID, hasSpade = true): { id: string; text: string }[] {
+  return trophyIdsAt(placeId).filter((id) => !log[id]).map((id) => ({ id, text: (speciesById(id)?.logHint ?? '') + (!hasSpade && NEEDS_SPADE.includes(id) ? SPADE_HINT_TAIL : '') }));
 }

@@ -10,7 +10,7 @@ const colorsOf = (s: Sprite) => new Set(Array.from(s.pixels).filter((c) => c !==
 const opaque = (s: Sprite) => Array.from(s.pixels).map((c) => c !== TRANSPARENT);
 
 /** The quarry's trophies and legendary (slice 35e) are drawn big on purpose: they may be wider than the pike. */
-const BIG_UNIQUE = ['glassPike', 'miner', 'ironjaw'];
+const BIG_UNIQUE = ['glassPike', 'miner', 'ironjaw', 'harbourmaster', 'silverKing', 'oldFlat', 'otherAngler'];
 /** The sea's two long fish (slice 51b): the garfish (needle and beak) and the conger eel are as wide as the biggest lake fish. */
 const LONG_SEA = ['garfish', 'conger'];
 
@@ -32,7 +32,7 @@ describe('large fish sprites', () => {
 
   it('roughly follow real size (px width incl. outline) and the roster order', () => {
     const w = (id: string) => FISH_LARGE[id].width;
-    const want: Record<string, number> = { bleak: 18, roach: 22, rudd: 22, perch: 22, crucian: 20, tench: 28, bream: 30, carp: 34, zander: 34, ide: 26, asp: 34, burbot: 38, eel: 40, pike: 40, catfish: 44, pale: 52, goldenTench: 28, mossback: 38, silverGhost: 22, trout: 28, grayling: 28, nase: 24, chub: 26, barbel: 34, vimba: 26, lantern: 30, barbelKing: 38, ferryPike: 38, ferryman: 48, orfe: 28, ruffe: 21, vendace: 25, whitefish: 31, lamprey: 38, oldCopper: 38, glassPike: 46, miner: 46, ironjaw: 52, herring: 28, mackerel: 34, flounder: 32, garfish: 46, seabass: 38, cod: 39, conger: 46 };
+    const want: Record<string, number> = { bleak: 18, roach: 22, rudd: 22, perch: 22, crucian: 20, tench: 28, bream: 30, carp: 34, zander: 34, ide: 26, asp: 34, burbot: 38, eel: 40, pike: 40, catfish: 44, pale: 52, goldenTench: 28, mossback: 38, silverGhost: 22, trout: 28, grayling: 28, nase: 24, chub: 26, barbel: 34, vimba: 26, lantern: 30, barbelKing: 38, ferryPike: 38, ferryman: 48, orfe: 28, ruffe: 21, vendace: 25, whitefish: 31, lamprey: 38, oldCopper: 38, glassPike: 46, miner: 46, ironjaw: 52, herring: 28, mackerel: 34, flounder: 32, garfish: 46, seabass: 38, cod: 39, conger: 46, harbourmaster: 44, silverKing: 42, oldFlat: 46, otherAngler: 46 };
     for (const id of IDS) expect(Math.abs(w(id) - want[id]), id).toBeLessThanOrEqual(3);
     for (const id of IDS) if (id !== 'bleak') expect(w('bleak')).toBeLessThan(w(id));
     for (const big of ['catfish', 'pike', 'eel']) for (const id of IDS) if (!['catfish', 'pike', 'eel', 'pale', 'ferryman', ...BIG_UNIQUE, ...LONG_SEA].includes(id)) expect(w(big)).toBeGreaterThan(w(id));
@@ -88,7 +88,7 @@ describe('fish variants', () => {
         }
       }
     }
-  });
+  }, 30_000);
 
   it('keep the size order in every class: bleak smallest, catfish/pike/eel biggest', () => {
     for (const cls of FISH_CLASSES) {

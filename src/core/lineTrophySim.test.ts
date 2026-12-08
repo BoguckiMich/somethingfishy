@@ -41,7 +41,7 @@ describe('Line trophies and the decent thumb', () => {
     expect(SIGNATURE_TUNING.diveWarnS).toBeGreaterThanOrEqual(0.35);
     expect(SIGNATURE_TUNING.feintHushS).toBeGreaterThanOrEqual(0.35);
     expect(SIGNATURE_TUNING.feintMaxStrength).toBeLessThanOrEqual(0.85);
-    expect(Object.keys(SIGNATURE_MOVES).length).toBe(10);
+    expect(Object.keys(SIGNATURE_MOVES).length).toBe(14);
   });
 
   // The Ferry pike's Line-vs-Classic share is guarded below against the sim's decent bot (the older 0.475 target came from a cruder bot).
@@ -69,6 +69,11 @@ const PASS: [string, number, number, [number, number]][] = [
   ['pale', 34, 85, [38, 65]],
   ['ferryman', 32, 85, [38, 65]],
   ['ironjaw', 34, 85, [38, 65]],
+  // The sea's (slice 51d)
+  ['harbourmaster', 33, 82, [45, 80]],
+  ['silverKing', 6, 36, [45, 80]],
+  ['oldFlat', 6, 96, [45, 80]],
+  ['otherAngler', 36, 85, [38, 65]],
 ];
 
 describe('slice 52: Line trophies and legendaries, decent bot, carbon rod', () => {

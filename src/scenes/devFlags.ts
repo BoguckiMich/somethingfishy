@@ -109,6 +109,8 @@ export interface DevFlags {
   readonly rare: string | undefined;
   readonly ferry: boolean;
   readonly noon: boolean;
+  /** `?lantern=1` holds the Other Angler's lantern window open at the sea (slice 51d). */
+  readonly lantern: boolean;
   readonly flow: number | undefined;
   /** `?gear=float,lead,glasses,sinker,grip,spade` */
   readonly gear: { readonly float: boolean; readonly lead: boolean; readonly glasses: boolean; readonly sinker: boolean; readonly grip: boolean; readonly spade: boolean };
@@ -236,6 +238,7 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
     rare: rare && isTrophy(speciesById(rare)) ? rare : undefined,
     ferry: get('ferry') === '1',
     noon: get('noon') === '1',
+    lantern: get('lantern') === '1',
     flow: flow > 0 ? flow : undefined,
     gear: { float: gear.includes('float'), lead: gear.includes('lead'), glasses: gear.includes('glasses'), sinker: gear.includes('sinker'), grip: gear.includes('grip'), spade: gear.includes('spade') || get('dig') === '1' },
     dig: get('dig') === '1',
@@ -366,6 +369,7 @@ export function devPlayerSteps(f: DevFlags, env: DevEnv): PlayerStep[] {
     log.pale ??= { count: 1, bestLengthCm: 182, bestWeightG: 64000 };
     log.ferryman ??= { count: 1, bestLengthCm: 262, bestWeightG: 196000 };
     log.ironjaw ??= { count: 1, bestLengthCm: 332, bestWeightG: 201000 };
+    log.otherAngler ??= { count: 1, bestLengthCm: 176, bestWeightG: 90000 };
     return { ...p, trophies: board, log };
   });
   add(f.campAll, (p) => ({ ...p, camp: allCamp() }));

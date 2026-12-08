@@ -170,7 +170,7 @@ export function gearOfFight(fight: { lure?: string }, gear: BarGear, baitId: str
   return fight.lure ? spinBarGear(gear) : fightGear(gear, baitId);
 }
 
-const spinEnv = (ctx: SessionContext): SpinEnv => ({ location: ctx.location, time: ctx.timeOfDay(), minute: ctx.minute?.(), fx: ctx.weatherFx?.(), fotdId: ctx.fotdId?.(), flow: ctx.flow?.() ?? 1 });
+const spinEnv = (ctx: SessionContext): SpinEnv => ({ location: ctx.location, time: ctx.timeOfDay(), minute: ctx.minute?.(), fx: ctx.weatherFx?.(), fotdId: ctx.fotdId?.(), flow: ctx.flow?.() ?? 1, tide: ctx.tide?.() });
 
 /** The session's view of a spin step: the state to continue with and the events, or the fight a hooked strike starts. */
 function spinResult(state: Extract<FishingState, { kind: 'spinning' }>, r: ReturnType<typeof tickSpin>, ctx: SessionContext): StepResult {
@@ -248,7 +248,7 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
         ctx.timeOfDay(),
         ctx.rng,
         ctx.speciesOverride,
-        ctx.minute ? { placeId: ctx.location.id, bandId: zoneAt(ctx.location, state.distanceM).id, distanceM: state.distanceM, minute: ctx.minute(), ...(hit && !hit.spook ? { sight: true } : {}) } : undefined,
+        ctx.minute ? { placeId: ctx.location.id, bandId: zoneAt(ctx.location, state.distanceM).id, distanceM: state.distanceM, minute: ctx.minute(), ...(hit && !hit.spook ? { sight: true } : {}), ...(tide ? { tide } : {}) } : undefined,
         bait,
         ctx.fotdId?.(),
         fx,
