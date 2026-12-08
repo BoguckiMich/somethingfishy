@@ -369,6 +369,8 @@ export class LakeScene extends Phaser.Scene {
   private weatherFlipMs = -1;
   /** The weather dance (slice 46) while it runs: the weather it ends with and whether that was handed to the crossfade yet. */
   private dance: { weather: WeatherId; flipped: boolean } | null = null;
+  /** The glasshouse button was tapped with the line out (fix 2026-12-08): she reels in and it opens as soon as she is idle. */
+  private glassPending = false;
   private danceView!: DanceView;
   /** Dev flag ?debug=dance=<weather>: start that dance this many ms from now. */
   private debugDanceIn: { ms: number; weather: WeatherId } | null = null;
@@ -1059,6 +1061,7 @@ export class LakeScene extends Phaser.Scene {
     this.elapsed += deltaMs;
     this.stateAge += deltaMs;
     this.updateDig(deltaMs);
+    this.updateGlassPending();
     const minuteBefore = this.clock.minute;
     this.clock = advanceClock(this.clock, deltaMs);
     this.sinceClockSave += deltaMs;
@@ -2935,13 +2938,32 @@ export class LakeScene extends Phaser.Scene {
     return this.state.kind === 'idle' && !this.panel && !this.travel && !this.sleepFade && !this.dance;
   }
 
+  /** The line is out but nothing is on it (casting, waiting, reeling in, a lost fish's slack line): a tap reels in and opens the glasshouse once she is idle. */
+  private glasshouseQueueable(): boolean {
+    const k = this.state.kind;
+    return (k === 'casting' || k === 'waiting' || k === 'retrieving' || k === 'lost') && !this.panel && !this.travel && !this.sleepFade && !this.dance;
+  }
+
+  /** A pending open (fix 2026-12-08): reels in from waiting, opens once idle, and is dropped if a fish or anything else takes over. */
+  private updateGlassPending(): void {
+    if (!this.glassPending) return;
+    if (this.glasshouseAllowed()) {
+      this.glassPending = false;
+      this.openGlasshouse();
+    } else if (!this.glasshouseQueueable()) {
+      this.glassPending = false;
+    } else if (this.state.kind === 'waiting') {
+      this.send({ type: 'press' });
+    }
+  }
+
   /** The button in the top right corner: shown once she owns the glasshouse, shaded while it cannot open, with a gold dot when a bed is ripe or thirsty. */
   private drawGlassButton(g: Phaser.GameObjects.Graphics): void {
     // Hidden in a fight, on the catch card and while spinning: the catch bar and the card use the top right corner then.
     const own = hasCamp(this.player, 'glasshouse') && this.state.kind !== 'fighting' && this.state.kind !== 'caught' && this.state.kind !== 'spinning';
     this.glassIcon.setVisible(own);
     if (!own) return;
-    const on = this.glasshouseAllowed();
+    const on = this.glasshouseAllowed() || this.glasshouseQueueable();
     drawFrame(g, GLASS_BTN.x, GLASS_BTN.y, GLASS_BTN.w, GLASS_BTN.h, 'buttonWood');
     if (!on) g.fillStyle(PAL.outline, 0.4).fillRect(GLASS_BTN.x + 1, GLASS_BTN.y + 1, GLASS_BTN.w - 2, GLASS_BTN.h - 2);
     this.glassIcon.setAlpha(on ? 1 : 0.7);
@@ -2977,7 +2999,14 @@ export class LakeScene extends Phaser.Scene {
     if (this.state.kind === 'fighting' || this.state.kind === 'caught' || this.state.kind === 'spinning') return false;
     // The glasshouse button (slice 47), top right: opens the glasshouse while idle; a tap on it never casts.
     if (hasCamp(this.player, 'glasshouse') && this.glassRect().contains(x, y)) {
+      // A bite: the tap is hers to hook the fish with, as anywhere else on the screen.
+      if (this.state.kind === 'bite') return false;
       if (this.glasshouseAllowed()) this.openGlasshouse();
+      // The line is out (fix 2026-12-08: the button used to do nothing then): reel in, then open.
+      else if (this.glasshouseQueueable()) {
+        this.glassPending = true;
+        this.updateGlassPending();
+      }
       return true;
     }
     // The bottom bar: its buttons work only while idle, and a tap there never casts.
