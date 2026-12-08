@@ -17,6 +17,7 @@ import {
   tapBed,
   tendAll,
   toolReady,
+  toolWorkable,
   type Bed,
   type GardenError,
   type Harvest,
@@ -183,14 +184,14 @@ export class GlasshouseScene extends Phaser.Scene {
     this.infoLeftMs = pajkel ? PAJKEL_MS : INFO_MS;
   }
 
-  private errorLine(e: GardenError | undefined, tool: GardenTool): string {
-    if (e === 'needStock') return tr(tool === 'seeds' ? 'garden.needSeeds' : tool === 'feed' ? 'garden.needCompost' : 'garden.needFertiliser');
+  private errorLine(e: GardenError | undefined, tool: GardenTool, missing?: GardenItemId): string {
+    if (e === 'needStock') return tr(tool === 'seeds' ? 'garden.needSeeds' : missing === 'compost' ? 'garden.needCompost' : 'garden.needFertiliser');
     return tr('garden.growing');
   }
 
   /** A short rising word over a bed ("+10 corn"). */
   private floatText(rect: { x: number; y: number; w: number; h: number }, s: string): void {
-    const t = this.label(rect.x + rect.w / 2, rect.y + rect.h / 2, s, 0.5, 0.5, FS.heading).setColor(GOLD).setDepth(DEPTH.text + 1);
+    const t = this.label(rect.x + rect.w / 2, rect.y + rect.h / 2, s, 0.5, 0.5, FS.heading).setColor(GOLD).setStroke('#241a2e', 5).setShadow(0, 2, '#241a2e', 0, true, true).setDepth(DEPTH.text + 1);
     this.tweens.add({ targets: t, y: t.y - 46, alpha: 0, duration: 1500, ease: 'Sine.easeOut', onComplete: () => t.destroy() });
   }
 
@@ -245,7 +246,7 @@ export class GlasshouseScene extends Phaser.Scene {
     const need = bedNeed(before);
     const r = tapBed(this.link.get(), now, i, Math.random);
     if (!r.ok) {
-      this.say(this.errorLine(r.error, need ?? 'can'));
+      this.say(this.errorLine(r.error, need ?? 'can', r.missing));
       sound.play('tap');
       return;
     }
@@ -260,7 +261,7 @@ export class GlasshouseScene extends Phaser.Scene {
     const before = g.beds.map((b) => b);
     const r = tendAll(this.link.get(), now, tool, Math.random);
     if (r.done === 0) {
-      this.say(r.needStock ? this.errorLine('needStock', tool) : tr(`garden.nothing.${tool}`));
+      this.say(r.needStock ? this.errorLine('needStock', tool, r.missing) : tr(`garden.nothing.${tool}`));
       sound.play('tap');
       return;
     }
@@ -269,7 +270,7 @@ export class GlasshouseScene extends Phaser.Scene {
     this.link.set(r.state);
     this.effects(tool, changed);
     if (r.harvests.length > 0) this.harvested(r.harvests);
-    else if (r.needStock) this.say(this.errorLine('needStock', tool));
+    else if (r.needStock) this.say(this.errorLine('needStock', tool, r.missing));
   }
 
   // ---- Drawing --------------------------------------------------------------------------------------
@@ -371,14 +372,15 @@ export class GlasshouseScene extends Phaser.Scene {
     const u = this.ui;
     u.clear();
     const ready = toolReady(g);
-    const stock: Record<GardenTool, number> = { hoe: 0, can: 0, harvest: 0, seeds: gardenStockOf(p, 'seeds'), feed: gardenStockOf(p, 'fertiliser') + gardenStockOf(p, 'compost') };
+    const work = toolWorkable(p, g);
+    const stock: Record<GardenTool, number> = { hoe: 0, can: 0, harvest: 0, seeds: gardenStockOf(p, 'seeds'), feed: work.feed };
     TOOL_ORDER.forEach((tool, i) => {
       const b = toolRect(i);
-      const lit = ready[tool] > 0 && (tool !== 'seeds' || stock.seeds > 0) && (tool !== 'feed' || stock.feed > 0);
+      const lit = ready[tool] > 0 && (tool !== 'seeds' || work.seeds > 0) && (tool !== 'feed' || work.feed > 0);
       drawFrame(u, b.x, b.y + 2, b.w, b.h - 6, lit ? 'buttonGold' : 'buttonWood');
       if (!lit) u.fillStyle(PAL.outline, 0.4).fillRect(b.x + 1, b.y + 3, b.w - 2, b.h - 8);
       this.toolIcons[i].setAlpha(lit ? 1 : 0.55);
-      const badge = tool === 'seeds' || tool === 'feed' ? stock[tool] : ready[tool];
+      const badge = tool === 'seeds' ? stock.seeds : tool === 'feed' ? work.feed : ready[tool];
       this.toolBadges[i].setText(badge > 0 ? String(badge) : '');
     });
     drawFrame(u, BACK_BOX.x, BACK_BOX.y + 4, BACK_BOX.w, BACK_BOX.h - 8, 'buttonWood');

@@ -94,6 +94,20 @@ describe('the corn', () => {
     for (const s of stages) expect(s.pixels.slice((s.height - 3) * s.width).some((c) => c !== TRANSPARENT)).toBe(true);
   });
 
+  it('reads at game scale: a short sprout, a knee-high plant, a tall plant, and a ripe one with a golden-brown tassel', () => {
+    const h = (i: number) => cornSprite(i).height - top(cornSprite(i));
+    expect(h(0)).toBeLessThanOrEqual(12);
+    expect(h(1)).toBeGreaterThanOrEqual(15);
+    expect(h(1)).toBeLessThanOrEqual(24);
+    expect(h(2)).toBeGreaterThanOrEqual(32);
+    expect(h(3)).toBe(h(2));
+    // Green tassel before, straw-brown after; the ripe plant carries far more yellow than the tall one.
+    const count = (i: number, c: number) => cornSprite(i).pixels.filter((x) => x === c).length;
+    expect(count(2, PAL.strawDark)).toBe(0);
+    expect(count(3, PAL.strawDark)).toBeGreaterThan(10);
+    expect(count(3, PAL.gold)).toBeGreaterThanOrEqual(40);
+  });
+
   it('shows golden ears only when ripe', () => {
     for (let i = 0; i < 3; i++) expect(cornSprite(i).pixels.includes(PAL.gold)).toBe(false);
     expect(cornSprite(3).pixels.includes(PAL.gold)).toBe(true);

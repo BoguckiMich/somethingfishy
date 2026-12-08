@@ -22,6 +22,7 @@ import {
   presetGarden,
   tapBed,
   tendAll,
+  toolWorkable,
   tendBed,
   toolReady,
   withGarden,
@@ -64,6 +65,33 @@ describe('the beds', () => {
     expect(bedNeed({ ...corn, prep: 2, watered: true })).toBeNull();
     expect(bedNeed({ ...corn, prep: 2, stage: 3 })).toBe('harvest');
     expect(bedNeed({ kind: 'worms', prep: 0, stage: 0, progress: 0, watered: false, fed: false })).toBe('feed');
+  });
+});
+
+describe('the first watering', () => {
+  it('a freshly sown plot and a freshly composted worm bed are dry and need water for their first stage', () => {
+    let p = stocked();
+    for (const tool of ['hoe', 'seeds'] as const) p = tendBed(p, 0, 0, tool, rng).state;
+    expect(gardenOf(p, 0).beds[0]).toMatchObject({ watered: false, stage: 0 });
+    expect(bedNeed(gardenOf(p, 0).beds[0])).toBe('can');
+    expect(gardenOf(p, 5000).beds[0]).toMatchObject({ stage: 0, progress: 0 });
+    p = tendBed(p, 0, 4, 'feed', rng).state;
+    expect(bedStatus(gardenOf(p, 0).beds[4])).toBe('dry');
+    expect(bedNeed(gardenOf(p, 0).beds[4])).toBe('can');
+  });
+});
+
+describe('the Feed tool in bulk', () => {
+  it('says which item ran out and lights up only for what it can really do', () => {
+    let p: PlayerState = { ...stocked(), gardenStock: { seeds: 4, compost: 4, fertiliser: 3 } };
+    p = tendAll(tendAll(p, 0, 'hoe', rng).state, 0, 'seeds', rng).state;
+    expect(toolWorkable(p, gardenOf(p, 0)).feed).toBe(4); // 3 plots by fertiliser + the worm box by compost
+    const fed = tendAll(p, 0, 'feed', rng);
+    expect(fed.done).toBe(4);
+    expect(fed.needStock).toBe(true);
+    expect(fed.missing).toBe('fertiliser');
+    expect(gardenStockOf(fed.state, 'compost')).toBe(2);
+    expect(toolWorkable(fed.state, gardenOf(fed.state, 0)).feed).toBe(0);
   });
 });
 
