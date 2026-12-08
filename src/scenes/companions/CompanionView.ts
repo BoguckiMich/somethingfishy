@@ -128,6 +128,15 @@ export class CompanionView {
     if (on) this.state.bubble = null;
   }
 
+  /** The pictures of Pajkel and Bestia (the Christmas clothes copy them each frame). */
+  get pajImage(): Phaser.GameObjects.Image {
+    return this.paj;
+  }
+
+  get dogImage(): Phaser.GameObjects.Image {
+    return this.dog;
+  }
+
   /** Swaps his red camp chair for the striped deck chair (or back). */
   setDeckChair(on: boolean): void {
     this.deck = on;

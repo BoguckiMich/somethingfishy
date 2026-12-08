@@ -8,6 +8,15 @@ import { GLINT_N, WeatherView, type Sparkle, type UnderWaterHook, type WeatherFr
 import { hourLocal, todayLocal } from '../localDate';
 import { boxAvailable, dailyOf, openBox, tierFor } from '../core/daily/daily';
 import { showBaitBoxCard } from '../ui/baitBoxCard';
+import { showAdventCard } from '../ui/adventCard';
+import { showWardrobeCard } from '../ui/wardrobeCard';
+import { OutfitView } from './OutfitView';
+import { PartyView } from './PartyView';
+import { XmasWorld } from './XmasWorld';
+import { adventDay, crossedNewYear, inSeason, isChristmasEve, isNewYearsEve } from '../core/christmas/season';
+import { openDoor } from '../core/christmas/advent';
+import { birthdayDue, fireworksDue, markBirthday, markFireworks, type FireworksKind } from '../core/christmas/moments';
+import { setWorn } from '../core/christmas/state';
 import { openRigPicker } from '../ui/baitPicker';
 import { showQuestPanel, type NoticeTab } from '../ui/questPanel';
 import { capLineDue, markCapSaid, storyCompass, type CompassRow } from '../core/story/compass';
@@ -377,6 +386,17 @@ export class LakeScene extends Phaser.Scene {
   /** Dev-only ?debug=look=left|right: freeze her gaze for screenshots. */
   private lookOverride: LookDir | null = null;
   private companions!: CompanionView;
+  /** Slice 48: the Christmas clothes, the season's world (snow, tree, lights) and the party (cake, fireworks). */
+  private outfit!: OutfitView;
+  private xmasWorld!: XmasWorld;
+  private party!: PartyView;
+  /** The date the scene saw last (to spot the real midnight of New Year's Eve while it stays open). */
+  private xmasPrevDate: string | null = null;
+  private xmasCalmMs = 0;
+  private xmasGreeted = false;
+  private fireworksWant: FireworksKind | null = null;
+  /** Dev: ?debug=birthday=alex|pajkel / fireworks start once the scene is calm. */
+  private xmasForce: DevFlags['xmasDebug'] = null;
   private profile: Profile = DEFAULT_PROFILE;
   private hintColor = '';
   private tags: { text: Phaser.GameObjects.Text; age: number }[] = [];
@@ -711,6 +731,7 @@ export class LakeScene extends Phaser.Scene {
     if (flags.species) this.ctx = { ...this.ctx, speciesOverride: flags.species };
     // Dev-only (slice 33): ?welcome=1|back|away makes Pajkel say the welcome line (yesterday's or the 3+ days away kind) about 3 s after the lake settles, whatever the date.
     this.welcomeForce = flags.welcome;
+    this.xmasForce = flags.xmasDebug === 'fireworks' || flags.xmasDebug === 'birthday-alex' || flags.xmasDebug === 'birthday-pajkel' ? flags.xmasDebug : null;
     // Dev-only (slice 23d, 25f): ?rare=goldenTench|mossback|silverGhost|lantern|barbelKing|ferryPike makes that fish bite on the next cast; ?trophies=all fills the board.
     if (flags.rare) this.rareDev = flags.rare;
     // Dev-only (slice 25f): ?ferry=1 holds the Ferryman's window open (the rope creaks by itself every few seconds, the current slows) whatever the clock says.
@@ -835,6 +856,10 @@ export class LakeScene extends Phaser.Scene {
       this.objDown = null;
       this.stoneDown = null;
       if (this.panel || this.sleepFade || this.travel || this.dance) return;
+      if (this.party?.tap()) {
+        this.swallowUp = true; // the tap blew the candles out
+        return;
+      }
       if (this.handleTap(pointer.worldX, pointer.worldY)) {
         this.swallowUp = true; // a pet or a button press never reaches the fishing state machine
         return;
@@ -967,6 +992,7 @@ export class LakeScene extends Phaser.Scene {
   /** The one way the player state changes: it is saved right after. */
   private setPlayer(p: PlayerState): void {
     this.player = recordMilestones(p);
+    this.outfit?.setPlayer(this.player);
     this.bagWarn = syncBagWarning(this.bagWarn, this.player, this.loc.id);
     this.persist();
   }
@@ -1071,6 +1097,7 @@ export class LakeScene extends Phaser.Scene {
       steamShows(timeOfDay(this.clock.minute)),
     );
     this.updateKitchen(deltaMs);
+    this.updateXmasMoments(deltaMs);
     this.render(deltaMs);
   }
 
@@ -1507,7 +1534,9 @@ export class LakeScene extends Phaser.Scene {
     this.swallowUp = false;
     const r = openBottle(this.player, this.clock.minute, Math.random);
     this.setPlayer(r.player);
-    this.panel = showBottleCard(r.contents, () => (this.panel = null));
+    // In the season some notes are Christmas notes (slice 48).
+    const xmasNote = inSeason(this.today) && Math.random() < 0.4 ? pickLine(trList('xmas.notes')) : null;
+    this.panel = showBottleCard(xmasNote ? { ...r.contents, text: xmasNote } : r.contents, () => (this.panel = null));
   }
 
   // ---- Story chapters (slice 21) ----------------------------------------------------------------
@@ -1974,6 +2003,8 @@ export class LakeScene extends Phaser.Scene {
       const page = gain.pages[0];
       this.sayAfterShowOff(page ? pickLine(trList('pajkel.masteredPage', { place: locationById(page).name })) : pickLine(trList('pajkel.masteredFish', { fish: species.name })));
     }
+    // Christmas Eve's fish of the day is the carp: Pajkel's Wigilia line (slice 48).
+    if (isChristmasEve(this.today) && hooked.speciesId === 'carp' && this.catchFotd && this.companions.state.mode !== 'bed') this.sayAfterShowOff(tr('xmas.eveCatch'));
   }
 
   /** Pajkel's line after a catch waits until the show-off card is gone: his bubble would cover Alex holding the fish up. */
@@ -2120,6 +2151,7 @@ export class LakeScene extends Phaser.Scene {
         sound.set(s);
         setHapticsEnabled(s.haptics);
       },
+      openWardrobe: () => this.openWardrobe(),
       sandbox: this.sandbox,
     };
   }
@@ -2156,6 +2188,14 @@ export class LakeScene extends Phaser.Scene {
 
   /** Dev-only: ?debug=log|shop|bag|bagfull open the panels with a filled bag (screenshots). */
   private setupDebugPanels(dbg: string): void {
+    if (dbg === 'advent') {
+      this.openBaitBox();
+      return;
+    }
+    if (dbg === 'wardrobe') {
+      this.openWardrobe();
+      return;
+    }
     if (dbg === 'sounds') {
       this.panel = openSoundBoard(this.clock.minute, () => (this.panel = null));
       return;
@@ -2381,7 +2421,10 @@ export class LakeScene extends Phaser.Scene {
 
   private refreshDate(): void {
     this.sinceDateCheck = 0;
+    const before = this.today;
     this.today = todayLocal();
+    // The real midnight of New Year's Eve with the game open: the fireworks wait for a calm moment.
+    if (crossedNewYear(before, this.today)) this.fireworksWant = 'midnight';
     this.hourNow = hourLocal();
     // A new real hour has a new weather; it waits for a calm moment (see updateWeather).
     const key = weatherHourKey(this.today, this.hourNow);
@@ -2547,7 +2590,7 @@ export class LakeScene extends Phaser.Scene {
   }
 
   private crateVisible(): boolean {
-    return boxAvailable(dailyOf(this.player), this.today);
+    return boxAvailable(dailyOf(this.player), this.today) || adventDay(this.today) > 0;
   }
 
   /** The crate card: offers the box; taking it grants the contents and saves. Only while idle. */
@@ -2556,6 +2599,44 @@ export class LakeScene extends Phaser.Scene {
     if (this.state.kind !== 'idle' || this.panel || !this.crateVisible()) return;
     this.swallowUp = false;
     this.markHint('crate');
+    // December 1-24 (slice 48): the crate holds the advent calendar, with the bait box one tap away inside it.
+    if (adventDay(this.today) > 0) {
+      this.panel = showAdventCard(
+        {
+          player: () => this.player,
+          today: () => this.today,
+          open: (n) => {
+            const r = openDoor(this.player, this.today, n);
+            if (r) this.setPlayer(r.player);
+            return r;
+          },
+          boxReady: () => boxAvailable(dailyOf(this.player), this.today),
+          openBox: () => {
+            this.panel?.close();
+            this.openBoxCard();
+          },
+        },
+        () => (this.panel = null),
+      );
+      return;
+    }
+    this.openBoxCard();
+  }
+
+  /** The wardrobe card (Settings > Wardrobe): owned Christmas things on and off. */
+  private openWardrobe(): void {
+    if (this.panel) return;
+    this.panel = showWardrobeCard(
+      {
+        player: () => this.player,
+        setWorn: (id, on) => this.setPlayer(setWorn(this.player, id, on)),
+      },
+      () => (this.panel = null),
+    );
+  }
+
+  private openBoxCard(): void {
+    if (this.panel || !boxAvailable(dailyOf(this.player), this.today)) return;
     const tier = tierFor(dailyOf(this.player), this.today);
     this.panel = showBaitBoxCard(
       tier,
@@ -2884,7 +2965,7 @@ export class LakeScene extends Phaser.Scene {
     if (c.dog.shape === 'sleep' || c.dog.shape === 'curl') dog.push('asleep');
     if (c.mode === 'play' || c.mode === 'leaving' || c.mode === 'returning') dog.push('fetching');
     if (fedToday(this.player, this.today) > 0) dog.push('fed');
-    return { clock: this.clock, lucky: luckyChargesOf(this.player) > 0, bagCount: this.player.bag.length, bagSlots: bagSlotsOf(this.player), weather: this.weatherId(), dog, place: this.loc.id === RIVER_BEND.id ? 'river' : this.loc.id === OLD_QUARRY.id ? 'quarry' : 'lake' };
+    return { clock: this.clock, lucky: luckyChargesOf(this.player) > 0, bagCount: this.player.bag.length, bagSlots: bagSlotsOf(this.player), weather: this.weatherId(), dog, place: this.loc.id === RIVER_BEND.id ? 'river' : this.loc.id === OLD_QUARRY.id ? 'quarry' : 'lake', xmas: inSeason(this.today) ? trList('xmas.chat') : undefined };
   }
 
   /** The welcome back (slice 33): once per launch, a few calm seconds in; saved as the real date so it is said on the first launch of each day. */
@@ -3235,6 +3316,21 @@ export class LakeScene extends Phaser.Scene {
     this.carFx = this.add.graphics().setDepth(Z.postFx - 0.2);
     this.carImg = this.add.image(this.carPos.x, this.carPos.y, carKey('closed')).setOrigin(0, 0).setDepth(Z.postFx);
     this.worldImgs.push(this.carImg);
+    this.outfit = new OutfitView(this, () => undefined);
+    this.outfit.setPlayer(this.player);
+    this.xmasWorld = new XmasWorld(this, { groundKey: this.bg.nearShore, groundTop: NEAR_SHORE_TOP, groundDepth: Z.nearShore + 0.02, background: this.loc.background, postBases: POST_BASES, addWorld: (i) => this.worldImgs.push(i) });
+    this.party = new PartyView(this, {
+      sayPajkel: (text) => this.companions.say(text),
+      sayAlex: () => undefined,
+      partyHats: () => this.outfit.partyOn(),
+      dogCheer: () => trophyCheer(this.companions.state),
+      dogHeart: () => this.companions.heart(),
+      dogAt: () => {
+        const d = this.companions.state.dog;
+        return { x: d.x, y: d.y, face: d.face };
+      },
+      alexHead: () => ({ x: ALEX_POS.x + 16, y: ALEX_POS.y + 2 }),
+    });
     this.camp.addLantern(this);
     this.crateImg = this.add.image(this.spots.crate.x, this.spots.crate.y, TEX.crate).setOrigin(0.5, 1).setDepth(Z.angler - 0.2);
     this.worldImgs.push(this.crateImg);
@@ -3634,6 +3730,7 @@ export class LakeScene extends Phaser.Scene {
     this.camp.drawLantern();
     this.companions.setDeckChair(hasCamp(this.player, 'deckchair'));
     this.camp.drawCamp();
+    this.drawXmas(look, _deltaMs);
     this.drawFade();
 
     // Labels.
@@ -3932,6 +4029,71 @@ export class LakeScene extends Phaser.Scene {
   }
 
   /** The crate shows while today's box is unopened, with a small twinkle to catch the eye. */
+  /** The Christmas layers of this frame (slice 48): the clothes copy their actors, then the world's snow and lights, then the party. */
+  private drawXmas(look: DayLook, deltaMs: number): void {
+    this.outfit.sync('alex', this.alexImg);
+    this.outfit.sync('car', this.carImg);
+    this.outfit.sync('paj', this.companions.pajImage);
+    this.outfit.sync('dog', this.companions.dogImage);
+    this.xmasWorld.update({
+      look,
+      minute: this.clock.minute,
+      elapsed: this.elapsed,
+      player: this.player,
+      season: inSeason(this.today),
+      heavy: this.weatherVis('rain') > 0.2,
+      calm: this.eerieCalm,
+      carPos: this.carPos,
+    });
+    this.party.update(deltaMs);
+  }
+
+  /**
+   * The season's moments (slice 48), each one only at a calm moment (idle or waiting, nothing open, nobody asleep): the New Year fireworks
+   * (the real midnight with the game open, or a small burst the first time on Jan 1), the birthday surprise, and Pajkel's Christmas greeting.
+   */
+  private updateXmasMoments(deltaMs: number): void {
+    const auto = !this.sandbox || this.flags.raw.has('date') || this.xmasForce !== null;
+    if (!auto) return;
+    const busy = this.party.birthdayOn || this.party.fireworksOn;
+    const calm = this.storyCalm() && this.state.kind === 'idle' && this.companions.state.mode === 'dock' && !this.nameCardOpen && !busy;
+    this.xmasCalmMs = calm ? this.xmasCalmMs + deltaMs : 0;
+    if (this.xmasPrevDate === null) {
+      const due = fireworksDue(this.player, null, this.today);
+      if (due) this.fireworksWant = due;
+    }
+    this.xmasPrevDate = this.today;
+    if (!calm || this.xmasCalmMs < 3000) return;
+    if (this.xmasForce) {
+      const f = this.xmasForce;
+      this.xmasForce = null;
+      if (f === 'fireworks') this.party.startFireworks('midnight');
+      else this.party.startBirthday(f === 'birthday-alex' ? 'alex' : 'pajkel');
+      return;
+    }
+    if (this.fireworksWant) {
+      const kind = this.fireworksWant;
+      this.fireworksWant = null;
+      this.setPlayer(markFireworks(this.player, this.today));
+      this.party.startFireworks(kind);
+      this.companions.say(pickLine(trList('xmas.fireworks')));
+      this.storyLineMs = Math.max(this.storyLineMs, 4000);
+      return;
+    }
+    const who = birthdayDue(this.player, this.today);
+    if (who) {
+      this.setPlayer(markBirthday(this.player, who, this.today));
+      this.party.startBirthday(who);
+      return;
+    }
+    if (!this.xmasGreeted && inSeason(this.today) && this.companions.state.bubble === null && this.pajCanSpeak()) {
+      this.xmasGreeted = true;
+      const line = isChristmasEve(this.today) ? pickLine(trList('xmas.eve')) : isNewYearsEve(this.today) ? tr('xmas.newYearsEve') : pickLine(trList('xmas.greet'));
+      this.companions.say(line);
+      this.storyLineMs = Math.max(this.storyLineMs, 4000);
+    }
+  }
+
   private drawCrate(): void {
     const on = this.crateVisible();
     this.crateImg.setVisible(on);
@@ -4033,6 +4195,7 @@ export class LakeScene extends Phaser.Scene {
     f.weatherId = this.weatherId();
     f.weatherBlend = this.weatherBlend;
     f.rainVis = this.weatherVis('rain');
+    f.snowy = inSeason(this.today);
     f.fogVis = this.weatherVis('fog');
     f.windyVis = this.weatherVis('windy');
     f.skyClear = this.skyClear();

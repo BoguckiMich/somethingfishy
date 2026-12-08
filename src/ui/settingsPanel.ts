@@ -33,6 +33,8 @@ export interface SettingsStore {
   setSoundSettings(s: SoundSettings): void;
   /** The dev flag ?catch=, when it overrides the choice for this session. */
   catchStyleFlag?(): string | null;
+  /** Opens the Christmas wardrobe (slice 48); the Settings row shows only when the scene offers it. */
+  openWardrobe?(): void;
   /** Dev sandbox: nothing here reaches storage. */
   sandbox: boolean;
 }
@@ -247,6 +249,19 @@ export function openSettingsPanel(store: SettingsStore, onClose: () => void): Pa
             const to = language() === 'en' ? 'pl' : 'en';
             store.setSoundSettings({ ...store.soundSettings(), lang: to });
             reloadInLanguage(to, store.sandbox);
+          }),
+        ),
+      );
+    }
+
+    // The wardrobe (slice 48): the Christmas clothes and decorations to put on and off.
+    if (store.openWardrobe) {
+      const open = store.openWardrobe.bind(store);
+      body.append(
+        row(
+          woodButton(tr('xmas.wardrobe.row'), () => {
+            panel.close();
+            open();
           }),
         ),
       );

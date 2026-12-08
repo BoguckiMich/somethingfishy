@@ -7,6 +7,7 @@ import { normalizeKitchen } from './cooking';
 import { normalizeDanceKit } from './dance';
 import { normalizeSpell } from './weatherSpell';
 import { normalizeGardenSave } from './garden';
+import { christmasIsEmpty, normalizeChristmas } from './christmas/state';
 import { normalizeTrophies } from './rare';
 import { NEW_GAME_CLOCK, MINUTES_PER_DAY, type GameClock } from './clock';
 import { BAITS, baitById } from './data/baits';
@@ -280,6 +281,8 @@ function normalizePlayer(v: unknown): PlayerState {
     ...(normalizeSpell(p.weatherSpell) ? { weatherSpell: normalizeSpell(p.weatherSpell)! } : {}),
     // The glasshouse (slice 47): the beds and the garden stock, each key only when there is something to keep.
     ...normalizeGardenSave(p),
+    // Christmas (slice 48): the cosmetics, advent doors and one-off moments; stored only when there is something to keep.
+    ...(christmasIsEmpty(normalizeChristmas(p.xmas)) ? {} : { xmas: normalizeChristmas(p.xmas) }),
   };
 }
 

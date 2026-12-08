@@ -31,6 +31,8 @@ import { locationOf } from '../core/place';
 import { questsOf } from '../core/quests/quests';
 import { firstSticks } from '../core/sticks';
 import { blinkLines, markSeen, storyOf, type StoryState } from '../core/story/story';
+import { seasonYear, yearOf } from '../core/christmas/season';
+import { ownEverything } from '../core/christmas/state';
 import { weeklyDevFlags } from './weeklyDev';
 import { luckyDevFlag } from './luckyStoneDev';
 import { spinDevFlags } from './RigChip';
@@ -65,6 +67,10 @@ export interface DevFlags {
   readonly timeGiven: boolean;
   /** `?debug=` ('' when absent). */
   readonly debug: string;
+  /** `?advent=all`: every door open, every Christmas thing owned and worn (slice 48). */
+  readonly adventAll: boolean;
+  /** `?debug=advent|wardrobe|fireworks|birthday=alex|pajkel` (slice 48). */
+  readonly xmasDebug: 'advent' | 'wardrobe' | 'fireworks' | 'birthday-alex' | 'birthday-pajkel' | null;
   /** `?debug=moment=<kind>` */
   readonly momentKind: MomentKind | undefined;
   /** `?debug=look=left|right` */
@@ -191,6 +197,8 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
     startHour: startHour >= 0 && startHour < 24 && !!time ? startHour : null,
     timeGiven: !!time,
     debug,
+    adventAll: get('advent') === 'all',
+    xmasDebug: debug === 'advent' || debug === 'wardrobe' || debug === 'fireworks' ? debug : debug === 'birthday=alex' ? 'birthday-alex' : debug === 'birthday=pajkel' ? 'birthday-pajkel' : null,
     momentKind: debug.startsWith('moment=') ? MOMENT_KINDS.find((k) => k === debug.slice(7)) : undefined,
     lookOverride: debug === 'look=left' || debug === 'look=right' ? (debug.slice(5) as 'left' | 'right') : null,
     toastMs: params.has('toast') ? Number(get('toast')) || 1000 : null,
@@ -322,6 +330,7 @@ export function devPlayerSteps(f: DevFlags, env: DevEnv): PlayerStep[] {
   add(f.gear.lead, (p) => ({ ...p, riverLead: true }));
   add(f.gear.glasses, (p) => ({ ...p, glasses: true }));
   add(f.gear.sinker, (p) => ({ ...p, sinker: true }));
+  add(f.adventAll || f.xmasDebug === 'advent' || f.xmasDebug === 'wardrobe', (p) => ownEverything(p, seasonYear(env.today) || yearOf(env.today)));
   add(f.debug === 'incar', (p) => ({ ...p, nightKit: true }));
   // Tackle and bait.
   add(f.rod, (p) => ({ ...p, rodId: f.rod! }));

@@ -1,4 +1,5 @@
 import type { TrophyState } from './rare';
+import type { ChristmasState } from './christmas/state';
 import { speciesById, type Species } from './data/fish';
 import { BAITS, WORM_ID, baitById, type Bait } from './data/baits';
 import { RODS } from './data/rods';
@@ -163,6 +164,8 @@ export interface PlayerState {
   /** The glasshouse (slice 47): the beds and what grows in them, and the seeds, fertiliser and compost (the fish scraps of Pajkel's dishes) she has. Read with gardenOf() / gardenStockOf() (core/garden.ts). */
   garden?: GardenState;
   gardenStock?: Partial<Record<GardenItemId, number>>;
+  /** Christmas (slice 48): the cosmetics owned and worn, the advent doors opened per year, the birthday surprises and fireworks seen. Read with christmasOf() (core/christmas/state.ts). */
+  xmas?: ChristmasState;
 }
 
 export function newPlayer(): PlayerState {

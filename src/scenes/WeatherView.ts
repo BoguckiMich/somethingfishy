@@ -47,6 +47,8 @@ export interface WeatherFrame {
   weatherId: WeatherId | undefined;
   weatherBlend: number;
   rainVis: number;
+  /** In the Christmas season rain falls as snow (the scene's snow layer draws it), so no streaks. */
+  snowy?: boolean;
   fogVis: number;
   windyVis: number;
   /** How much of the sun, moon and stars shows through the weather. */
@@ -268,7 +270,7 @@ export class WeatherView {
     const rainVis = f.rainVis;
     const fogVis = f.fogVis;
     if (!id && f.weatherBlend >= 1) return;
-    if (rainVis > 0) {
+    if (rainVis > 0 && !f.snowy) {
       const color = multiply(0xcfe3f2, look.worldTint);
       rg.fillStyle(color, 0.65 * calmLeft * rainVis);
       for (let i = 0; i < 70; i++) {
