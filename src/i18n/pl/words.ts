@@ -31,6 +31,7 @@ export const words = {
   // The bundle's name is still English data until B4 (and so is not inflected).
   'gate.finishBundle': 'Skończ: {bundle} ({where})',
   'gate.mainBundles': fish('Skończ główny zestaw {have}/{n} ({where})', 'Skończ {n} główne zestawy {have}/{n} ({where})', 'Skończ {n} głównych zestawów {have}/{n} ({where})'),
+  'gate.seaBundles': fish('Odblokuje się po {n} zestawie z listy morza ({have}/{n})', 'Odblokuje się po {n} zestawach z listy morza ({have}/{n})', 'Odblokuje się po {n} zestawach z listy morza ({have}/{n})'),
   'gate.quarryBundles': fish('Odblokuje się po {n} zestawie z listy kamieniołomu ({have}/{n})', 'Odblokuje się po {n} zestawach z listy kamieniołomu ({have}/{n})', 'Odblokuje się po {n} zestawach z listy kamieniołomu ({have}/{n})'),
   'gate.riverBundles': fish('Odblokuje się po {n} zestawie z listy rzeki ({have}/{n})', 'Odblokuje się po {n} zestawach z listy rzeki ({have}/{n})', 'Odblokuje się po {n} zestawach z listy rzeki ({have}/{n})'),
   'checklist.needMore': 'brakuje {n}',

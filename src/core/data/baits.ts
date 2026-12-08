@@ -12,6 +12,7 @@ import type { Rarity } from './fish';
  *   maggots  2 coins each, speeds up shallow fishing where fish sell for ~4-14
  *   strip    4 coins each, for pike / zander / asp / burbot / eel / catfish (22-170)
  * Glow bait is not sold (daily box and quests only).
+ * Lugworm (slice 51e) is not sold either: it is dug at the Sea pier's low tide with the bait spade (3-5 a dig). Sea fish bite x1.4 on it, and at the sea the bite countdown runs x1.4 too (`core/seaGear.ts`).
  * Live bait (slice 49) is not sold either: it only comes from the glasshouse's live-bait tank (5-8 per round). It is the best predator bait: 6x for
  * pike, zander, asp, burbot, catfish and perch (strip is 3x, and keeps the eel). Like every bait it never touches trophies or the legendary.
  */
@@ -57,6 +58,10 @@ export const BAITS: Bait[] = [
   {
     id: 'live', name: 'Live bait', effect: 'Pike, zander, asp, burbot, catfish and perch bite 6x as often', short: 'Predator fish x6',
     speciesBoost: { ids: ['pike', 'zander', 'asp', 'burbot', 'catfish', 'perch'], factor: 6 },
+  },
+  {
+    id: 'lugworm', name: 'Lugworm', effect: 'Sea fish bite 1.4x as often and a little sooner. Dug at low tide, never sold', short: 'Sea fish x1.4, dug at low tide',
+    speciesBoost: { ids: ['herring', 'mackerel', 'flounder', 'garfish', 'seabass', 'cod', 'conger'], factor: 1.4 },
   },
   {
     id: 'glow', name: 'Glow bait', effect: 'Rare fish bite 3x as often', short: 'Rare fish x3',

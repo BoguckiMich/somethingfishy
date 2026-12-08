@@ -7,6 +7,7 @@ import { TREATS } from './treats';
 import { LINES, REELS } from './tackle';
 import { RIVER_GEAR_ITEMS } from './riverGear';
 import { QUARRY_GEAR_ITEMS } from './quarryGear';
+import { SEA_GEAR_ITEMS } from './seaGear';
 import { LURES, SPIN_ROD_ID } from './spinning';
 import { SPICES } from './kitchen';
 import { DANCE_ITEM_IDS } from './dance';
@@ -71,16 +72,15 @@ export const OLD_QUARRY_STOCK: ShopStock = {
   gearTitle: 'Quarry tackle',
 };
 
-/** Sea pier (slice 51a): the basics, and sea salt (slice 51b). The "Sea tackle" section is there but empty until 51e (grip lead, bait spade). Camp items stay at the lake. */
+/** Sea pier (slice 51a): the basics, sea salt (slice 51b) and the "Sea tackle" section (grip lead, bait spade; slice 51e). Camp items stay at the lake. */
 export const SEA_PIER_STOCK: ShopStock = {
   bait: BASIC_BAIT,
-  gear: [],
+  gear: SEA_GEAR_ITEMS.map((g) => g.id),
   camp: [],
   bags: SHOP_BAG_IDS,
   spices: spicesAt('sea-pier'),
   dance: DANCE_ITEM_IDS,
   gearTitle: 'Sea tackle',
-  gearEmpty: 'The sea tackle comes later.',
 };
 
 /** Is this item id sold under this stock (any section)? */

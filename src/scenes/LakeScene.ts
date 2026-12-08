@@ -75,6 +75,7 @@ import { DanceView } from './DanceView';
 import { aimCastX, castDistance, chargePower } from '../core/casting';
 import { featurePlacements } from '../art/featureArt';
 import { QUARRY_GEAR, glassesOn } from '../core/quarryGear';
+import { SEA_GEAR, canDig, lowTideCycle } from '../core/seaGear';
 import { forceShadows, lureShadow, newShadows, releaseShadow, shadowField, sightAt, lureRadius, spookShadow, takeShadow, tickShadows, weatherClarity, castable, type Shadow, type ShadowEnv, type ShadowField } from '../core/shadows';
 import { ShadowView } from './ShadowView';
 import { advanceClock, formatClock, NEW_GAME_CLOCK, timeOfDay, type GameClock } from '../core/clock';
@@ -106,7 +107,7 @@ import { TRAVEL_MINUTES, canTravel, locationOf, withPlace } from '../core/place'
 import { showRoadCard, type RoadCardHandle } from '../ui/roadCard';
 import { QuarryView } from './QuarryView';
 import { SeaView, type SeaFrame } from './SeaView';
-import { onSeaWater } from '../art/seaArt';
+import { DIG_SPOT, onSeaWater } from '../art/seaArt';
 import { heldTide, tideAt, type Tide } from '../core/tide';
 import { onQuarryWater, WALL_TOP } from '../art/quarryArt';
 import { bandBendY, EDDY_X, onOpenWater, FERRY, FERRY_SIGN_FEET, HUT_FEET, JETTY, jettyBox, HUT_SIZE, RIGHT_BANK, RIVER_ROCKS, ROPE_POST_POS } from '../art/riverArt';
@@ -135,6 +136,8 @@ import {
   releasePending,
   riverGearOf,
   quarryGearOf,
+  seaGearOf,
+  digLugworms,
   takeLureReturn,
   toBagFish,
   type BagFish,
@@ -193,6 +196,8 @@ import { objectPressOutcome, type ShoreObject } from '../core/tapHold';
 import { enqueueToast, nextToast } from '../core/toastQueue';
 
 const NIBBLE_ANIM_MS = 260;
+/** The lugworm dig (slice 51e): how long the spade goes in and out. */
+const DIG_MS = 1600;
 const TOAST_MS = 1800;
 /** How long the 01:00 bedtime warning stays up. */
 const WARN_MS = 5000;
@@ -333,6 +338,7 @@ export class LakeScene extends Phaser.Scene {
     flow: () => this.riverFlowRate() * this.devFlow,
     riverGear: () => riverGearOf(this.player),
     quarryGear: () => quarryGearOf(this.player),
+    seaGear: () => seaGearOf(this.player),
     tide: () => (this.loc.id === SEA_PIER.id ? this.tideNow().state : undefined),
     catchStyle: () => this.catchStyleNow(),
     lucky: () => luckyChargesOf(this.player) > 0,
@@ -647,6 +653,8 @@ export class LakeScene extends Phaser.Scene {
   private shopDot = false;
   private gearToastTimer: Phaser.Time.TimerEvent | undefined;
   private objDown: { obj: ShoreObject; heldMs: number } | null = null;
+  /** The lugworm dig's animation clock in ms (slice 51e); null when nobody is digging. */
+  private digMs: number | null = null;
   /** A press that started on the skipping stones (slice 26): where, and the drag so far; null otherwise. */
   private stoneDown: { x: number; y: number; samples: FlickSample[] } | null = null;
   /** The pebble in the air (slice 26): how long it has flown, how many skips it makes, and where it starts and which way it drifts. */
@@ -1050,6 +1058,7 @@ export class LakeScene extends Phaser.Scene {
   update(_time: number, deltaMs: number): void {
     this.elapsed += deltaMs;
     this.stateAge += deltaMs;
+    this.updateDig(deltaMs);
     const minuteBefore = this.clock.minute;
     this.clock = advanceClock(this.clock, deltaMs);
     this.sinceClockSave += deltaMs;
@@ -2460,6 +2469,7 @@ export class LakeScene extends Phaser.Scene {
         } else {
           this.onRiverGearCast();
           this.onQuarryGearCast(e.distanceM);
+          this.onSeaGearCast(e.distanceM);
           this.onAimedPlaceCast();
         }
         // The state is still the charging one: a fuller charge makes a higher, louder whoosh.
@@ -2502,6 +2512,47 @@ export class LakeScene extends Phaser.Scene {
     if (!next) return;
     this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, next) });
     this.companions.say(next === 'glassesLine' ? tr('pajkel.glassesLine') : tr('pajkel.sinkerLine'));
+  }
+
+  /** The first cast into the open sea with the grip lead, Pajkel says so (saved like the hints; once). */
+  private onSeaGearCast(distanceM: number): void {
+    if (this.loc.id !== SEA_GEAR.placeId || !this.player.gripLead || isSeen(this.player.seen, 'gripLine')) return;
+    if (zoneAt(this.loc, distanceM).id !== SEA_GEAR.leadBandId || !this.pajCanSpeak() || this.companions.state.bubble !== null) return;
+    this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, 'gripLine') });
+    this.companions.say(tr('sea.gripLine'));
+  }
+
+  /** Is the lugworm dig spot open now (slice 51e)? The spade, low tide at the sea, this low tide not yet dug; `?dig=1` keeps it open. */
+  private digOpen(): boolean {
+    if (this.loc.id !== SEA_GEAR.placeId || this.digMs !== null) return false;
+    if (this.flags.dig) return true;
+    return canDig(seaGearOf(this.player), this.tideNow().state, this.player.lastDig, this.clock.day, this.clock.minute);
+  }
+
+  /** A tap on the dig spot: Alex digs (the spade goes in three times), 3-5 lugworms go into the bag and this low tide is marked dug. */
+  private tapDig(): void {
+    if (!this.digOpen() || this.panel || this.sleepFade) return;
+    const r = digLugworms(this.player, lowTideCycle(this.clock.day, this.clock.minute), this.ctx.rng);
+    this.setPlayer(this.flags.dig ? { ...r.state, lastDig: this.player.lastDig } : r.state);
+    this.digMs = 0;
+    sound.play('dig');
+    this.showToast(tr('sea.dug', { n: r.n }));
+    if (!isSeen(this.player.seen, 'digLine') && this.pajCanSpeak()) {
+      this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, 'digLine') });
+      this.companions.say(tr('sea.digDoneLine'));
+    }
+  }
+
+  /** Runs the dig animation and Pajkel's line the first time the spot opens (slice 51e). */
+  private updateDig(deltaMs: number): void {
+    if (this.digMs !== null) {
+      this.digMs += deltaMs;
+      if (this.digMs >= DIG_MS) this.digMs = null;
+      return;
+    }
+    if (!this.digOpen() || isSeen(this.player.seen, 'digSpot') || this.panel || this.travel || this.arriveMs !== null || this.companions.state.bubble !== null || !this.pajCanSpeak() || this.elapsed < 4000) return;
+    this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, 'digSpot') });
+    this.companions.say(tr('sea.digSpotLine'));
   }
 
   private addRipple(distanceM: number, big: boolean): void {
@@ -2981,6 +3032,7 @@ export class LakeScene extends Phaser.Scene {
     if (this.holdHit('bed', x, y)) return this.objectTouched('bed');
     // Her food bowl by the car (slice 30): a tap puts a treat in, a hold still casts. Petting her wins where she stands at it.
     if (this.holdHit('bowl', x, y)) return this.objectTouched('bowl');
+    if (this.holdHit('dig', x, y)) return this.objectTouched('dig');
     return false;
   }
 
@@ -3100,6 +3152,8 @@ export class LakeScene extends Phaser.Scene {
         return (k === 'idle' || k === 'charging') && hasCamp(this.player, 'dogbed') && this.hits.bed.contains(x, y);
       case 'bowl':
         return (on || k === 'casting') && this.hits.bowl.contains(x, y);
+      case 'dig':
+        return on && this.digOpen() && Math.hypot(x - DIG_SPOT.x, y - DIG_SPOT.y) <= DIG_SPOT.r;
     }
   }
 
@@ -3136,6 +3190,9 @@ export class LakeScene extends Phaser.Scene {
         break;
       case 'bowl':
         this.tapBowl();
+        break;
+      case 'dig':
+        this.tapDig();
         break;
       case 'chair': {
         const r = this.companions.chairRect();
@@ -4351,7 +4408,7 @@ export class LakeScene extends Phaser.Scene {
   /** The numbers the sea's view draws from this frame (slice 51a). */
   private seaFrame(look: DayLook): SeaFrame {
     const tide = this.tideNow();
-    return { elapsed: this.elapsed, minute: this.clock.minute, look, level: tide.level, tide: tide.state, windyVis: this.weatherVis('windy'), rainVis: this.weatherVis('rain'), fogVis: this.weatherVis('fog') };
+    return { elapsed: this.elapsed, minute: this.clock.minute, look, level: tide.level, tide: tide.state, digOpen: this.digOpen() || this.digMs !== null, ...(this.digMs !== null ? { dig: this.digMs / DIG_MS } : {}), windyVis: this.weatherVis('windy'), rainVis: this.weatherVis('rain'), fogVis: this.weatherVis('fog') };
   }
 
   /** "Tide: rising" under the coins, at the sea only; Pajkel explains the tide once on her first arrival (slice 51a). */

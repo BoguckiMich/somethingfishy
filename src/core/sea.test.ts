@@ -19,8 +19,8 @@ describe('the Sea pier as data (slice 51a)', () => {
     expect(SEA_PIER.momentsId).toBeNull();
     expect(SEA_PIER.fishPool.specials).toBe(false);
   });
-  it('sells no tackle yet', () => {
-    expect(SEA_PIER.shop.gear).toEqual([]);
+  it('sells the sea tackle (slice 51e: grip lead and bait spade)', () => {
+    expect(SEA_PIER.shop.gear).toEqual(['grip', 'spade']);
     expect(SEA_PIER.shop.gearTitle).toBe('Sea tackle');
   });
   it('its log page lists the eight fish of its pools (slice 51b) and the other pages keep their fish', () => {
