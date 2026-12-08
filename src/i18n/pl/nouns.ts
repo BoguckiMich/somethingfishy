@@ -74,6 +74,7 @@ export const PL_BAITS: Record<string, Counted> = {
   corn: { one: 'kukurydzy', few: 'kukurydzy', many: 'kukurydzy' },
   maggots: { one: 'biały robak', few: 'białe robaki', many: 'białych robaków' },
   strip: { one: 'pasek ryby', few: 'paski ryby', many: 'pasków ryby' },
+  live: { one: 'żywiec', few: 'żywce', many: 'żywców' },
   glow: { one: 'świecąca przynęta', few: 'świecące przynęty', many: 'świecących przynęt' },
 };
 
