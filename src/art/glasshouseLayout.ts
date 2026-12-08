@@ -106,9 +106,11 @@ export function toolRect(i: number): Box {
   return { x: Math.round((GH_W - total) / 2) + i * (TOOL_BAR.w + TOOL_BAR.gap), y: TOOL_BAR.y, w: TOOL_BAR.w, h: TOOL_BAR.h };
 }
 
-/** The Back button (top left) and the three stock chips (seeds, fertiliser, compost) beside it. */
+/** The Back button (top left), the three stock chips (seeds, fertiliser, compost) beside it and the Upgrades button at the end. */
 export const BACK_BOX: Box = { x: 4, y: 4, w: 72, h: 44 };
-export const CHIP_BOXES: readonly Box[] = [0, 1, 2].map((i) => ({ x: 82 + i * 92, y: 8, w: 88, h: 36 }));
+export const CHIP_BOXES: readonly Box[] = [0, 1, 2].map((i) => ({ x: 80 + i * 76, y: 8, w: 72, h: 36 }));
+/** The Upgrades button (slice 50), top right of the bar: a 46 x 44 finger target with the upgrade icon. */
+export const UPGRADE_BOX: Box = { x: 310, y: 4, w: 46, h: 44 };
 /** The line under the beds: the hint, a toast or Pajkel's words. */
 export const INFO_BOX: Box = { x: 8, y: 551, w: 262, h: 40 };
 /** The bay button right of the info line (slice 49): "Bay 1/2", it flips to the next bay. */
