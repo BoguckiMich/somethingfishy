@@ -24,7 +24,7 @@ import { showChecklistPanel, showRoadFixedCard } from '../ui/checklistPanel';
 import { allDone as checklistAllDone, bundleTotal, checklistRewardText, doneCount as checklistDone, fittingSlots, totalOf } from '../core/checklist/checklist';
 import { showBottleCard, showChapterCard, showStoryCard } from '../ui/bottleCard';
 import { showFossilCard } from '../ui/fossilCard';
-import { FOSSIL_TOTAL, STORY_FOSSIL_ID, findFossil, fossilTabVisible, fossilsOf } from '../core/fossils';
+import { FOSSIL_TOTAL, STORY_FOSSIL_ID, catchFindsFossil, findFossil, fossilTabVisible, fossilsOf } from '../core/fossils';
 import { FOSSIL_LINES } from '../core/data/pajkelLines';
 import { StoryView } from './StoryView';
 import { CHAPTERS, FERRYMAN_BEAT, IRONJAW_BEAT, PALE_BEAT, STORY_TUNING, type ChapterDef } from '../core/data/story';
@@ -2442,6 +2442,8 @@ export class LakeScene extends Phaser.Scene {
         vibrate(HAPTICS.caught);
         this.noteCatch({ speciesId: e.speciesId, lengthCm: e.lengthCm, weightG: e.weightG }, e.zone, true, e.perfect === true, (this.state as { distanceM?: number }).distanceM, e.lure !== undefined);
         sound.play(catchJingle({ outcome: this.catchOutcome.kind, star: this.catchStar, perfect: this.catchPerfect, trophy: this.catchTrophy !== 'none', slips: slipsAway(e.speciesId) }));
+        // A fossil comes up on the hook now and then at the quarry (2026-12-08: the glint alone was too rare); kept at once with a toast, like a glint tapped while fishing.
+        if (this.loc.id === OLD_QUARRY.id && catchFindsFossil(this.player, Math.random)) this.time.delayedCall(1600, () => this.openFossilCard(false));
         break;
       case 'follow':
       case 'followLost':
