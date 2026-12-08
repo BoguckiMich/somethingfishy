@@ -59,7 +59,7 @@ describe('table parity (EN vs PL)', () => {
     }
   });
   it('no value is empty or still English by accident (PL differs from EN unless it is a name or a symbol)', () => {
-    const same = new Set(['bar.log', 'reward.join', 'settings.languageName.en', 'settings.languageName.pl']);
+    const same = new Set(['bar.log', 'reward.join', 'xmas.who.alex', 'xmas.who.paj', 'xmas.who.dog', 'xmas.advent.bait', 'xmas.wardrobe.unknown', 'settings.languageName.en', 'settings.languageName.pl']);
     for (const [k, v] of Object.entries(EN_STRINGS)) {
       for (const t of textsOf(PL_STRINGS[k as keyof typeof PL_STRINGS])) expect(t.length, k).toBeGreaterThan(0);
       if (!same.has(k)) expect(JSON.stringify(PL_STRINGS[k as keyof typeof PL_STRINGS]), k).not.toBe(JSON.stringify(v));
