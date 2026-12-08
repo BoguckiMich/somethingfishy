@@ -17,6 +17,8 @@ import {
   type WormSoil,
 } from './glasshouseArt';
 import { bedRects } from './glasshouseLayout';
+import { bubbleSprite, flyBoxSprite, frySprite, tankFishSprite, tankSprite } from './baitFarmArt';
+import { TANK_FISH } from '../core/data/garden';
 import { Raster } from './raster';
 import { shopIconSprite } from './shopIconArt';
 import { addRaster } from './textures';
@@ -31,6 +33,12 @@ export const GH_TEX = {
   soil: (s: SoilState) => `gh:soil:${s}`,
   corn: (stage: number) => `gh:corn:${stage}`,
   worm: (soil: WormSoil, level: number) => `gh:worm:${soil}:${level}`,
+  /** The bait farm (slice 49): the fly box, the tank, the fish and fry in it and a bubble. */
+  fly: (soil: WormSoil, level: number) => `gh:fly:${soil}:${level}`,
+  tank: (water: 'low' | 'full') => `gh:tank:${water}`,
+  fish: (id: string) => `gh:fish:${id}`,
+  fry: 'gh:fry',
+  bubble: 'gh:bubble',
   /** The tool icons (hoe, can, harvest drawn here; seeds, feed and the stock chips from the shop icons). */
   tool: (id: string) => `gh:tool:${id}`,
 } as const;
@@ -44,6 +52,7 @@ const TOOL_SPRITES: Record<string, () => Sprite> = {
   feed: () => shopIconSprite('fertiliser')!,
   fertiliser: () => shopIconSprite('fertiliser')!,
   compost: () => shopIconSprite('compost')!,
+  fishfood: () => shopIconSprite('fishfood')!,
 };
 
 /** The HUD button's icon (made with the lake's textures). */
@@ -51,12 +60,21 @@ export function createGlasshouseHudTexture(scene: Phaser.Scene): void {
   addRaster(scene, GH_TEX.hud, () => Raster.fromSprite(glasshouseHudSprite()));
 }
 
-/** Everything the interior draws, baked once (a second visit finds them there). `kinds` is the bed list the backdrop casts shadows for. */
-export function createGlasshouseTextures(scene: Phaser.Scene, kinds: readonly BedKindId[]): void {
+/** The backdrop of one bay: the glass house with the shadows of `kinds` (the beds and the beds for sale standing in it). */
+export function ensureBackdrop(scene: Phaser.Scene, kinds: readonly BedKindId[]): void {
   addRaster(scene, GH_TEX.back(kinds), () => glasshouseBackdrop(bedRects(kinds)));
+}
+
+/** Everything else the interior draws, baked once (a second visit finds them there). */
+export function createGlasshouseTextures(scene: Phaser.Scene): void {
   for (const s of ['hard', 'dug', 'wet'] as const) addRaster(scene, GH_TEX.soil(s), () => Raster.fromSprite(soilPlotSprite(s)));
   for (let i = 0; i < CORN_STAGES; i++) addRaster(scene, GH_TEX.corn(i), () => Raster.fromSprite(cornSprite(i)));
   for (const soil of ['bare', 'rich', 'wet'] as const) for (let l = 0; l < WORM_LEVELS; l++) addRaster(scene, GH_TEX.worm(soil, l), () => Raster.fromSprite(wormBedSprite(soil, l)));
+  for (const soil of ['bare', 'rich', 'wet'] as const) for (let l = 0; l < WORM_LEVELS; l++) addRaster(scene, GH_TEX.fly(soil, l), () => Raster.fromSprite(flyBoxSprite(soil, l)));
+  for (const w of ['low', 'full'] as const) addRaster(scene, GH_TEX.tank(w), () => Raster.fromSprite(tankSprite(w)));
+  for (const id of TANK_FISH) addRaster(scene, GH_TEX.fish(id), () => Raster.fromSprite(tankFishSprite(id)));
+  addRaster(scene, GH_TEX.fry, () => Raster.fromSprite(frySprite()));
+  addRaster(scene, GH_TEX.bubble, () => Raster.fromSprite(bubbleSprite()));
   addRaster(scene, GH_TEX.drop, () => Raster.fromSprite(dropSprite()));
   addRaster(scene, GH_TEX.sparkle, () => Raster.fromSprite(sparkleSprite()));
   for (const [id, make] of Object.entries(TOOL_SPRITES)) addRaster(scene, GH_TEX.tool(id), () => Raster.fromSprite(make()));

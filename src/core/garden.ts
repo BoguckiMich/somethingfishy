@@ -1,9 +1,12 @@
 import { QUIET_LAKE_STOCK, sold, type ShopStock } from './data/shopStock';
 import {
   BED_KINDS,
+  EXTRA_BEDS,
   GARDEN_ITEM_IDS,
   GARDEN_STOCK_MAX,
   SCRAPS_PER_DISH,
+  TANK_FISH,
+  TANK_START_FISH,
   STARTER_BEDS,
   bedKindById,
   gardenItemById,
@@ -34,6 +37,8 @@ export interface Bed {
   watered: boolean;
   /** Fertilised this crop. */
   fed: boolean;
+  /** The tank's fish (species ids, `TANK_START_FISH` of them); they stay for good. Absent on every other bed. */
+  fish?: string[];
 }
 
 export interface GardenState {
@@ -45,7 +50,7 @@ export interface GardenState {
 /** What a bed is doing: waiting for a prep step, waiting for water, growing, or ripe. */
 export type BedStatus = 'prep' | 'dry' | 'growing' | 'ripe';
 
-export type GardenError = 'noBed' | 'wrongTool' | 'needStock' | 'notSold' | 'notSoldHere' | 'needCoins' | 'locked';
+export type GardenError = 'noBed' | 'wrongTool' | 'needStock' | 'notSold' | 'notSoldHere' | 'needCoins' | 'locked' | 'needFish';
 
 export interface Harvest {
   index: number;
@@ -54,6 +59,13 @@ export interface Harvest {
 }
 
 const freshBed = (kind: BedKindId): Bed => ({ kind, prep: 0, stage: 0, progress: 0, watered: false, fed: false });
+
+/** A bed after its harvest: bare again, or (the tank) back at the kind's `restart` prep step with its fish. */
+const restartBed = (bed: Bed): Bed => {
+  const kind = bedKindById(bed.kind);
+  if (kind?.restart === undefined || !bed.fish) return freshBed(bed.kind);
+  return { ...freshBed(bed.kind), prep: kind.restart, fish: bed.fish };
+};
 
 const kindOf = (bed: Bed): BedKind => bedKindById(bed.kind) ?? BED_KINDS[0];
 
@@ -156,12 +168,12 @@ export interface TendResult {
   state: PlayerState;
   ok: boolean;
   error?: GardenError;
-  /** With `needStock`: the garden item that was missing. */
+  /** For `needStock`: the item that ran out. */
   missing?: GardenItemId;
   harvest?: Harvest;
 }
 
-const fail = (state: PlayerState, error: GardenError): TendResult => ({ state, ok: false, error });
+const fail = (state: PlayerState, error: GardenError, missing?: GardenItemId): TendResult => ({ state, ok: false, error, missing });
 
 /**
  * Uses a tool on one bed. Right tools: the one the bed needs (`bedNeed`), and the Feed tool as fertiliser on a corn bed that is sown and
@@ -174,26 +186,28 @@ export function tendBed(p: PlayerState, now: number, index: number, tool: Garden
   if (!bed) return fail(p, 'noBed');
   const kind = kindOf(bed);
   const need = bedNeed(bed);
+  // The tank's fish come from the bag with a pick (`stockTank`), never from a plain tap.
+  if (tool === 'fish') return fail(p, need === 'fish' ? 'needFish' : 'wrongTool');
   const put = (b: Bed, from: PlayerState = p): PlayerState => withGarden(from, { ...g, beds: g.beds.map((x, i) => (i === index ? b : x)) });
 
   if (tool === need) {
     if (tool === 'harvest') {
       const base = randInt(rng, kind.yield.min, kind.yield.max);
       const n = bed.fed && kind.fertiliser ? Math.round(base * kind.fertiliser.yieldMult) : base;
-      return { ok: true, state: put(freshBed(bed.kind), addBait(p, kind.yield.bait, n)), harvest: { index, bait: kind.yield.bait, n } };
+      return { ok: true, state: put(restartBed(bed), addBait(p, kind.yield.bait, n)), harvest: { index, bait: kind.yield.bait, n } };
     }
     if (tool === 'can') return { ok: true, state: put({ ...bed, watered: true }) };
     const step = kind.prep[bed.prep];
     let from = p;
     if (step.use) {
-      if (gardenStockOf(p, step.use.item) < step.use.n) return { state: p, ok: false, error: 'needStock', missing: step.use.item };
+      if (gardenStockOf(p, step.use.item) < step.use.n) return fail(p, 'needStock', step.use.item);
       from = addGardenItem(p, step.use.item, -step.use.n);
     }
     return { ok: true, state: put({ ...bed, prep: bed.prep + 1 }, from) };
   }
   // Fertiliser: the Feed tool on a sown, unripe corn bed, once.
   if (tool === 'feed' && kind.fertiliser && prepDone(bed) && !isRipe(bed) && !bed.fed) {
-    if (gardenStockOf(p, 'fertiliser') < 1) return { state: p, ok: false, error: 'needStock', missing: 'fertiliser' };
+    if (gardenStockOf(p, 'fertiliser') < 1) return fail(p, 'needStock', 'fertiliser');
     return { ok: true, state: put({ ...bed, fed: true }, addGardenItem(p, 'fertiliser', -1)) };
   }
   return fail(p, 'wrongTool');
@@ -206,6 +220,41 @@ export function tapBed(p: PlayerState, now: number, index: number, rng: Rng): Te
   return need ? tendBed(p, now, index, need, rng) : fail(p, bed ? 'wrongTool' : 'noBed');
 }
 
+/** The indexes of the small fish in the bag that the tank takes (roach, rudd, bleak). */
+export const tankFishIn = (p: PlayerState): number[] => p.bag.map((f, i) => (TANK_FISH.includes(f.speciesId) ? i : -1)).filter((i) => i >= 0);
+
+/**
+ * Starts a tank: `bagIndexes` (exactly `TANK_START_FISH` different bag slots, all small fish) leave the bag and swim in the tank for good.
+ * `wrongTool` when the bed is not a tank waiting for fish; `needFish` when the pick is not two small fish from the bag.
+ */
+export function stockTank(p: PlayerState, now: number, index: number, bagIndexes: readonly number[]): TendResult {
+  const g = gardenOf(p, now);
+  const bed = g.beds[index];
+  if (!bed) return fail(p, 'noBed');
+  if (bedNeed(bed) !== 'fish') return fail(p, 'wrongTool');
+  const picks = [...new Set(bagIndexes)];
+  if (picks.length !== TANK_START_FISH || picks.length !== bagIndexes.length) return fail(p, 'needFish');
+  const fish = picks.map((i) => p.bag[i]);
+  if (fish.some((f) => !f || !TANK_FISH.includes(f.speciesId))) return fail(p, 'needFish');
+  const next: Bed = { ...bed, prep: bed.prep + 1, fish: fish.map((f) => f.speciesId) };
+  const bag = p.bag.filter((_, i) => !picks.includes(i));
+  return { ok: true, state: withGarden({ ...p, bag }, { ...g, beds: g.beds.map((x, i) => (i === index ? next : x)) }) };
+}
+
+/** The extra beds she does not own yet (kind ids, cheapest first). */
+export const unownedExtraBeds = (g: GardenState): BedKindId[] => EXTRA_BEDS.filter((k) => !g.beds.some((b) => b.kind === k.id)).map((k) => k.id);
+
+/** Buys an extra bed (the fly box, the tank) for the glasshouse: one of each. It is added at the end of the bed list. */
+export function buyBed(p: PlayerState, now: number, id: string): Outcome {
+  const kind = bedKindById(id);
+  if (!kind || kind.price === undefined) return { state: p, ok: false, error: 'notSold' };
+  if (!hasGlasshouse(p)) return { state: p, ok: false, error: 'locked' };
+  const g = gardenOf(p, now);
+  if (g.beds.some((b) => b.kind === kind.id)) return { state: p, ok: false, error: 'owned' };
+  if (p.coins < kind.price) return { state: p, ok: false, error: 'needCoins', missing: kind.price - p.coins };
+  return { ok: true, state: withGarden({ ...p, coins: p.coins - kind.price }, { ...g, beds: [...g.beds, freshBed(kind.id)] }) };
+}
+
 export interface TendAllResult {
   state: PlayerState;
   /** Beds the tool worked on. */
@@ -213,7 +262,7 @@ export interface TendAllResult {
   harvests: Harvest[];
   /** The first bed that needed the tool but had no stock for it. */
   needStock: boolean;
-  /** The item that ran out for that bed. */
+  /** The item the first such bed lacked. */
   missing?: GardenItemId;
 }
 
@@ -241,7 +290,7 @@ export function tendAll(p: PlayerState, now: number, tool: GardenTool, rng: Rng)
 
 /** How many beds each tool could work on right now (the tool bar lights up for the ones above 0; stock not checked). */
 export function toolReady(g: GardenState): Record<GardenTool, number> {
-  const out: Record<GardenTool, number> = { hoe: 0, seeds: 0, can: 0, feed: 0, harvest: 0 };
+  const out: Record<GardenTool, number> = { hoe: 0, seeds: 0, can: 0, feed: 0, harvest: 0, fish: 0 };
   for (const b of g.beds) {
     const need = bedNeed(b);
     if (need) out[need]++;
@@ -253,27 +302,28 @@ export function toolReady(g: GardenState): Record<GardenTool, number> {
 /** How many beds the tool could work on right now WITH the stock she has (the tool bar is gold only when this is above 0). */
 export function toolWorkable(p: PlayerState, g: GardenState): Record<GardenTool, number> {
   const ready = toolReady(g);
-  let seeds = gardenStockOf(p, 'seeds');
-  let fert = gardenStockOf(p, 'fertiliser');
-  let compost = gardenStockOf(p, 'compost');
-  // Feed works two ways: compost for a bed whose prep says so, fertiliser for a sown unripe bed that has not had it.
+  const left: Record<GardenItemId, number> = {
+    seeds: gardenStockOf(p, 'seeds'),
+    fertiliser: gardenStockOf(p, 'fertiliser'),
+    compost: gardenStockOf(p, 'compost'),
+    fishfood: gardenStockOf(p, 'fishfood'),
+  };
+  // Feed works two ways: the item a bed's prep step uses (compost for the worm and fly boxes, fish food for the tank), or fertiliser for a
+  // sown unripe corn bed that has not had it. Seeds are counted per sowing.
   let feed = 0;
   let seedBeds = 0;
   for (const b of g.beds) {
     const k = kindOf(b);
     const step = prepDone(b) ? null : k.prep[b.prep];
-    if (step?.tool === 'seeds' && seeds > 0) {
-      seeds--;
-      seedBeds++;
-    }
-    if (step?.tool === 'feed') {
-      const n = step.use?.item === 'compost' ? step.use.n : 0;
-      if (compost >= n) {
-        compost -= n;
-        feed++;
+    if (step?.tool === 'seeds' || step?.tool === 'feed') {
+      const need = step.use ?? { item: 'seeds' as GardenItemId, n: 0 };
+      if (left[need.item] >= need.n && (step.tool !== 'seeds' || left.seeds > 0)) {
+        left[need.item] -= need.n;
+        if (step.tool === 'seeds') seedBeds++;
+        else feed++;
       }
-    } else if (k.fertiliser && prepDone(b) && !isRipe(b) && !b.fed && fert > 0) {
-      fert--;
+    } else if (k.fertiliser && prepDone(b) && !isRipe(b) && !b.fed && left.fertiliser > 0) {
+      left.fertiliser--;
       feed++;
     }
   }
@@ -316,7 +366,13 @@ function normalizeBed(v: unknown): Bed | null {
   const ripe = stage >= kind.stages.length;
   const watered = !ripe && prep >= kind.prep.length && v.watered === true;
   const progress = watered ? num(v.progress, 0, kind.stages[stage].minutes - 0.001, 0) : 0;
-  return { kind: kind.id, prep, stage, progress, watered, fed: prep >= kind.prep.length && !!kind.fertiliser && v.fed === true };
+  const bed: Bed = { kind: kind.id, prep, stage, progress, watered, fed: prep >= kind.prep.length && !!kind.fertiliser && v.fed === true };
+  // The tank's fish: known small species only; a tank past its fish step without them starts over.
+  const fishStep = kind.prep.findIndex((st) => st.tool === 'fish');
+  if (fishStep < 0) return bed;
+  const fish = Array.isArray(v.fish) ? v.fish.filter((f): f is string => typeof f === 'string' && TANK_FISH.includes(f)).slice(0, TANK_START_FISH) : [];
+  if (fish.length === TANK_START_FISH) return { ...bed, fish };
+  return prep > fishStep ? freshBed(kind.id) : bed;
 }
 
 /** Anything saved -> a clean garden (or none): known kinds only, every number in range, at least the starter beds. */
@@ -345,11 +401,14 @@ export function normalizeGardenSave(p: Obj): Pick<PlayerState, 'garden' | 'garde
   return { ...(garden ? { garden } : {}), ...(Object.keys(stock).length > 0 ? { gardenStock: stock } : {}) };
 }
 
-/** `?garden=ripe|dry|empty|mixed` (dev): every bed in that state, at `now`. `mixed` shows one of each state. */
-export function presetGarden(kind: 'ripe' | 'dry' | 'empty' | 'mixed', now: number): GardenState {
-  const beds = STARTER_BEDS.map((id): Bed => {
+/** The two fish a dev tank holds. */
+const DEV_FISH = ['roach', 'rudd'];
+
+/** `?garden=ripe|dry|empty|mixed` (dev): every bed (the starter ones and the `extra` kinds, slice 49) in that state, at `now`. `mixed` shows one of each state. */
+export function presetGarden(kind: 'ripe' | 'dry' | 'empty' | 'mixed', now: number, extra: readonly BedKindId[] = []): GardenState {
+  const beds = [...STARTER_BEDS, ...extra].map((id): Bed => {
     const k = bedKindById(id)!;
-    const ripe: Bed = { kind: id, prep: k.prep.length, stage: k.stages.length, progress: 0, watered: false, fed: false };
+    const ripe: Bed = { kind: id, prep: k.prep.length, stage: k.stages.length, progress: 0, watered: false, fed: false, ...(id === 'tank' ? { fish: DEV_FISH } : {}) };
     const dry: Bed = { ...ripe, stage: 1, watered: false };
     if (kind === 'ripe') return ripe;
     if (kind === 'dry') return dry;
@@ -357,7 +416,10 @@ export function presetGarden(kind: 'ripe' | 'dry' | 'empty' | 'mixed', now: numb
   });
   if (kind === 'mixed') {
     const corn = (stage: number, watered: boolean, progress = 0, fed = false): Bed => ({ kind: 'corn', prep: 2, stage, progress, watered, fed });
-    return { at: now, beds: [corn(3, false), corn(1, true, 200, true), corn(2, false), freshBed('corn'), { kind: 'worms', prep: 1, stage: 1, progress: 100, watered: true, fed: false }] };
+    const more: Bed[] = extra.map((id) =>
+      id === 'flybox' ? { kind: id, prep: 1, stage: 1, progress: 120, watered: true, fed: false } : { kind: id, prep: 2, stage: 1, progress: 200, watered: true, fed: false, fish: DEV_FISH },
+    );
+    return { at: now, beds: [corn(3, false), corn(1, true, 200, true), corn(2, false), freshBed('corn'), { kind: 'worms', prep: 1, stage: 1, progress: 100, watered: true, fed: false }, ...more] };
   }
   return { at: now, beds };
 }

@@ -10,6 +10,7 @@ import {
   bedNeed,
   bedProgress,
   bedStatus,
+  buyBed,
   buyGardenItem,
   compostOf,
   gardenCalls,
@@ -20,6 +21,8 @@ import {
   normalizeGarden,
   normalizeGardenSave,
   presetGarden,
+  stockTank,
+  tankFishIn,
   tapBed,
   tendAll,
   toolWorkable,
@@ -266,7 +269,7 @@ describe('tending', () => {
 
   it('lights the tools that have work and counts the beds', () => {
     const g = presetGarden('mixed', 0);
-    expect(toolReady(g)).toEqual({ hoe: 1, seeds: 0, can: 1, feed: 1, harvest: 1 }); // feed: bed 2 can still be fertilised (bed 1 already is)
+    expect(toolReady(g)).toEqual({ hoe: 1, seeds: 0, can: 1, feed: 1, harvest: 1, fish: 0 }); // feed: bed 2 can still be fertilised (bed 1 already is)
     expect(gardenSummary(withGarden(stocked(), g), 0)).toEqual({ ripe: 1, dry: 1, prep: 1, growing: 2 });
   });
 });
@@ -300,7 +303,7 @@ describe('the stock and the shop', () => {
     expect(buyGardenItem(own, 'compost', OLD_QUARRY_STOCK).ok).toBe(true);
     expect(buyGardenItem({ ...own, coins: 3 }, 'fertiliser')).toMatchObject({ ok: false, error: 'needCoins', missing: 17 });
     expect(buyGardenItem(own, 'tractor')).toMatchObject({ ok: false, error: 'notSold' });
-    expect(GARDEN_ITEMS.map((i) => i.id)).toEqual(['seeds', 'fertiliser', 'compost']);
+    expect(GARDEN_ITEMS.map((i) => i.id)).toEqual(['seeds', 'fertiliser', 'compost', 'fishfood']);
   });
 
   it('comes with seeds and compost when the glasshouse is bought', () => {
@@ -347,5 +350,77 @@ describe('the saved garden', () => {
     const p = withGarden({ ...newPlayer(), camp: ['glasshouse'] }, presetGarden('dry', 0));
     expect(gardenCalls(p, 0)).toBe(true);
     expect(gardenCalls(withGarden(p, presetGarden('empty', 0)), 0)).toBe(false);
+  });
+});
+
+describe('the bait farm (slice 49)', () => {
+  const small = (id: string) => ({ speciesId: id, lengthCm: 12, weightG: 30, price: 4 });
+  const farm = (): PlayerState => {
+    const p = { ...stocked(), bag: [small('roach'), small('perch'), small('rudd'), small('bleak')], gardenStock: { compost: 6, fishfood: 6, seeds: 4 } };
+    return buyBed(buyBed(p, 0, 'flybox').state, 0, 'tank').state;
+  };
+  const idx = (p: PlayerState, kind: string) => gardenOf(p, 0).beds.findIndex((b) => b.kind === kind);
+
+  it('sells each extra bed once, for coins, after the glasshouse', () => {
+    const p = { ...newPlayer(), coins: 5000 };
+    expect(buyBed(p, 0, 'tank')).toMatchObject({ ok: false, error: 'locked' });
+    const own = { ...p, camp: ['glasshouse'] };
+    const r = buyBed(own, 0, 'flybox');
+    expect(r.ok).toBe(true);
+    expect(r.state.coins).toBe(4600);
+    expect(gardenOf(r.state, 0).beds.at(-1)?.kind).toBe('flybox');
+    expect(buyBed(r.state, 0, 'flybox')).toMatchObject({ ok: false, error: 'owned' });
+    expect(buyBed({ ...own, coins: 100 }, 0, 'tank')).toMatchObject({ ok: false, error: 'needCoins', missing: 700 });
+    expect(buyBed(own, 0, 'corn')).toMatchObject({ ok: false, error: 'notSold' });
+  });
+
+  it('grows maggots in the fly box: scraps, then water twice, then 10-15 maggots', () => {
+    let p = farm();
+    const i = idx(p, 'flybox');
+    p = tendBed(p, 0, i, 'feed', rng).state;
+    expect(gardenStockOf(p, 'compost')).toBe(3);
+    for (let n = 0; n < 2; n++) p = tendBed(p, n * 300, i, 'can', rng).state;
+    expect(bedStatus(gardenOf(p, 600).beds[i])).toBe('ripe');
+    const r = tendBed(p, 600, i, 'harvest', () => 0.999);
+    expect(r.harvest).toMatchObject({ bait: 'maggots', n: 15 });
+    expect(baitCount(r.state, 'maggots')).toBe(15);
+    expect(bedNeed(gardenOf(r.state, 600).beds[i])).toBe('feed');
+  });
+
+  it('takes two small fish from the bag for the tank, and keeps them for good', () => {
+    let p = farm();
+    const i = idx(p, 'tank');
+    expect(bedNeed(gardenOf(p, 0).beds[i])).toBe('fish');
+    expect(tapBed(p, 0, i, rng)).toMatchObject({ ok: false, error: 'needFish' });
+    expect(tankFishIn(p)).toEqual([0, 2, 3]);
+    expect(stockTank(p, 0, i, [0, 1])).toMatchObject({ ok: false, error: 'needFish' }); // a perch is not a small fish
+    expect(stockTank(p, 0, i, [0])).toMatchObject({ ok: false, error: 'needFish' });
+    expect(stockTank(p, 0, i, [0, 0])).toMatchObject({ ok: false, error: 'needFish' });
+    const r = stockTank(p, 0, i, [0, 2]);
+    expect(r.ok).toBe(true);
+    p = r.state;
+    expect(p.bag.map((f) => f.speciesId)).toEqual(['perch', 'bleak']);
+    expect(gardenOf(p, 0).beds[i].fish).toEqual(['roach', 'rudd']);
+    p = tendBed(p, 0, i, 'feed', rng).state;
+    expect(gardenStockOf(p, 'fishfood')).toBe(4);
+    for (let n = 0; n < 2; n++) p = tendBed(p, n * 480, i, 'can', rng).state;
+    const h = tendBed(p, 960, i, 'harvest', rng);
+    expect(h.harvest).toMatchObject({ bait: 'live', n: 5 });
+    const after = gardenOf(h.state, 960).beds[i];
+    expect(after.fish).toEqual(['roach', 'rudd']);
+    expect(bedNeed(after)).toBe('feed'); // fed again, no new fish
+  });
+
+  it('is not hurt by a bad saved tank', () => {
+    const bad = { at: 0, beds: [...STARTER_BEDS.map((kind) => ({ kind })), { kind: 'tank', prep: 2, stage: 0, fish: ['carp', 7] }] };
+    expect(normalizeGarden(bad)!.beds.at(-1)).toMatchObject({ kind: 'tank', prep: 0 });
+    const ok = normalizeGarden({ ...bad, beds: [...bad.beds.slice(0, -1), { kind: 'tank', prep: 2, fish: ['bleak', 'roach', 'rudd'] }] })!;
+    expect(ok.beds.at(-1)?.fish).toEqual(['bleak', 'roach']);
+  });
+
+  it('presets the extra beds too', () => {
+    const g = presetGarden('ripe', 0, ['flybox', 'tank']);
+    expect(g.beds.slice(-2).map(bedStatus)).toEqual(['ripe', 'ripe']);
+    expect(g.beds.at(-1)?.fish).toHaveLength(2);
   });
 });

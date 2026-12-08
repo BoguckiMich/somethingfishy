@@ -33,6 +33,8 @@ export const SFX_NAMES = [
   'hoe',
   'water',
   'harvest',
+  'buzz',
+  'bubble',
 ] as const;
 export type SfxName = (typeof SFX_NAMES)[number];
 
@@ -199,6 +201,19 @@ const PLAYERS: Record<SfxName, Player> = {
     bell(g, out, t, 0.04, C5, 0.2, 0.16, v);
     bell(g, out, t, 0.13, E5, 0.2, 0.16, v);
     bell(g, out, t, 0.22, G5, 0.45, 0.2, v);
+  },
+  // The fly box (slice 49): a little cloud of flies, a thin wobbling saw tone around 180 Hz with a breath of high noise, over about half a second.
+  buzz: (g, out, t, v) => {
+    [0, 0.17, 0.3].forEach((at, i) => {
+      tone(g, out, t, { type: 'sawtooth', f0: (170 + i * 14) * v.pitch, f1: (205 - i * 10) * v.pitch, at, dur: 0.17, attack: 0.02, peak: 0.05 * v.volume });
+      tone(g, out, t, { type: 'sawtooth', f0: (340 + i * 30) * v.pitch, f1: (410 - i * 20) * v.pitch, at, dur: 0.15, attack: 0.02, peak: 0.022 * v.volume });
+    });
+    burst(g, out, t, { filter: 'bandpass', f0: 3400 * v.pitch, q: 2, dur: 0.5, attack: 0.06, peak: 0.03 * v.volume });
+  },
+  // The tank's air stone (slice 49): three or four small round bubbles rising, each a short upward-bending sine.
+  bubble: (g, out, t, v) => {
+    [0, 0.09, 0.2, 0.27].forEach((at, i) => tone(g, out, t, { type: 'sine', f0: (480 + i * 90) * v.pitch, f1: (900 + i * 120) * v.pitch, at, dur: 0.06, attack: 0.004, peak: 0.1 * v.volume }));
+    burst(g, out, t, { filter: 'lowpass', f0: 900 * v.pitch, q: 0.6, dur: 0.3, attack: 0.04, peak: 0.03 * v.volume });
   },
   // A dog's boof in her sleep: lower, softer and slower than the awake one, with a sigh of breath.
   sleepyBoof: (g, out, t, v) => {

@@ -35,11 +35,12 @@ const share = (id: string, zone: 'shallow' | 'deep', time: 'dawn' | 'day' | 'dus
 };
 
 describe('bait data', () => {
-  it('has the four special baits with unique ids, effects and prices below the fish they attract', () => {
-    expect(BAITS.map((b) => b.id)).toEqual(['corn', 'maggots', 'strip', 'glow']);
+  it('has the five special baits with unique ids, effects and prices below the fish they attract', () => {
+    expect(BAITS.map((b) => b.id)).toEqual(['corn', 'maggots', 'strip', 'live', 'glow']);
     expect(new Set(BAITS.map((b) => b.id)).size).toBe(BAITS.length);
     expect(SHOP_BAITS.map((b) => b.id)).toEqual(['corn', 'maggots', 'strip']);
     expect(baitById('glow')?.pack).toBeUndefined();
+    expect(baitById('live')?.pack).toBeUndefined(); // only the tank gives it
     expect(baitById(WORM_ID)).toBeUndefined(); // worms are not a special bait
     for (const b of BAITS) expect(b.effect[0]).toBe(b.effect[0].toUpperCase());
     for (const b of SHOP_BAITS) {
@@ -363,5 +364,19 @@ describe('quest bait rewards', () => {
     const r = syncQuests(p, '2026-11-24');
     expect(r.paid?.baits).toEqual({ strip: 5 });
     expect(baitCount(r.player, 'strip')).toBe(5);
+  });
+});
+
+describe('live bait (slice 49)', () => {
+  it('is the best predator bait: 6x for the predators it names, never sold, no effect on trophies or the legendary', () => {
+    const live = baitById('live')!;
+    expect(live.pack).toBeUndefined();
+    expect(live.speciesBoost?.ids).toEqual(['pike', 'zander', 'asp', 'burbot', 'catfish', 'perch']);
+    expect(live.speciesBoost!.factor).toBeGreaterThan(baitById('strip')!.speciesBoost!.factor);
+    const pike = POOL_SPECIES.find((s) => s.id === 'pike')!;
+    expect(spawnWeight(pike, 'live')).toBe(spawnWeight(pike) * 6);
+    const eel = POOL_SPECIES.find((s) => s.id === "eel")!;
+    expect(spawnWeight(eel, 'live')).toBe(spawnWeight(eel));
+    for (const s of POOL_SPECIES.filter((x) => x.rarity === 'trophy' || x.rarity === 'legendary')) expect(spawnWeight(s, 'live')).toBe(spawnWeight(s));
   });
 });

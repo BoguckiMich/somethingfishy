@@ -1206,6 +1206,17 @@ Alex grows her own bait. The glasshouse is a **camp item** (1,500 coins, sold at
 
 Strings are in `i18n/en|pl/garden.ts` (the shop's item names still go through `fillText`). Dev flags: `?glasshouse=1`, `?debug=glasshouse`, `?garden=ripe|dry|empty|mixed` (see HANDOFF "Slice 47 flags"). Open for later slices: more bed kinds (slice 48: maggot fly box, live-bait fish tank), upgrades and decorations (slice 49), whether corn should also be cookable or sellable.
 
+### Slice 49: maggots and live bait (decided with the user 2026-12-07; details by the main session)
+
+The glasshouse grows bait for the fish she wants most. Two extra beds, bought inside the glasshouse (a dashed "for sale" place on the second bay; tap once for the price, tap again within 4.5 s to buy; one of each):
+
+- **Maggot fly box, 400 coins.** A wide wooden box with a mesh lid. Prep: Feed puts in 3 compost (Pajkel's fish scraps or the shop's bag). Then two growing stages of 5 game hours, each needing a watering ("misting"); ten hours from scraps to maggots. Harvest: 10-15 maggots. Flies buzz over the lid while it works (tiny dark dots) and the box buzzes now and then.
+- **Live-bait tank, 800 coins.** A glass tank on a wooden stand with gravel, weed and an air stone (bubbles rise from it). First step: tap it and pick **two small fish from the bag** (roach, rudd or bleak) in a small card; they leave the bag and swim in the tank for good (shown as tiny pixel fish). Then Feed gives 2 fish food (new shop item, 5 for 12 coins, sold with the garden items) and two growing stages of 8 game hours with a "top-up" watering each (the water sinks when it is thirsty); fry appear from stage 2 on. Harvest: 5-8 **live bait**. After the harvest the tank only wants feeding again: the fish stay.
+- **Live bait** (`live`, not sold, only the tank): 6x for pike, zander, asp, burbot, catfish and perch (strip is 3x and keeps the eel). Trophies and the legendary are untouched like for every bait. It uses one per catch; the picker shows a tiny silver fish; the log's "Bites best on" lists it through `speciesBoost`.
+- Layout: the first bay holds the corn and worm beds (full floor); the beds beyond it go on **bay 2**, flipped with the "Bay n/m" button right of the info line (a gold dot when the other bay has a ripe or thirsty bed). Stock chips show the items of the bay's beds. The tool bar is unchanged (Feed covers scraps and fish food per bed).
+- Pajkel: first maggot harvest "{player}, they're wriggling. That's the good news."; first live bait "Tiny fish, big appetites. The pike will love these." New sounds: `buzz`, `bubble`.
+- Numbers are tuning knobs in `src/core/data/garden.ts` and `data/baits.ts`.
+
 ## 5. Retention: daily & weekly content (future)
 
 Goal: a gentle reason to open the game every day. It should feel cozy and never punishing.

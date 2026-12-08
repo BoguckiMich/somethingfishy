@@ -35,6 +35,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,txt,png,svg,ico,webmanifest}'],
+        // The one JS bundle passed 2 MiB (slice 49); precache it all.
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
     }),
   ],

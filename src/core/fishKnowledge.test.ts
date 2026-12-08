@@ -40,7 +40,7 @@ describe('knowledgeRows', () => {
     const r = knowledgeRows(sp('carp'), 10)[1];
     expect(r.text).toBe('Bites best on: corn');
     expect(r.baitIds).toEqual(['corn']);
-    expect(knowledgeRows(sp('pike'), 10)[1].text).toBe('Bites best on: fish strip');
+    expect(knowledgeRows(sp('pike'), 10)[1].text).toBe('Bites best on: fish strip, live bait');
   });
 });
 

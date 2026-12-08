@@ -251,7 +251,7 @@ export function cornSprite(stage: number): Sprite {
 export type SoilState = 'hard' | 'dug' | 'wet';
 
 /** The wooden frame of a raised bed with soil room inside: returns the soil's box (x, y, w, h). */
-function bedFrame(p: Pix, w: number, h: number): Box {
+export function bedFrame(p: Pix, w: number, h: number): Box {
   const side = 6;
   const top = 6;
   const front = 12;
