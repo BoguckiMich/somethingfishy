@@ -82,5 +82,5 @@ export const garden = {
   'garden.decor.rocker.effect': 'A corner to sit in',
   'garden.upBought': '{name} is yours.',
   'garden.decorBought': '{name} is up.',
-  'garden.firstUpgrade': "{companion}: Now it's a proper garden. {dog} wants a cushion.",
+  'garden.firstUpgrade': "{companion}: A proper garden now!",
 } satisfies Record<string, Value>;
