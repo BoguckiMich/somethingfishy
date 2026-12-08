@@ -15,7 +15,8 @@ import { WEATHER_IDS, type WeatherId } from '../core/data/weather';
 import { allButPetrol, withBundlesDone } from '../core/checklist/checklist';
 import type { GameClock } from '../core/clock';
 import { allCamp } from '../core/camp';
-import { addGardenItem, gardenStockOf, presetGarden, withGarden } from '../core/garden';
+import { addGardenItem, buyBed, gardenOf, gardenStockOf, presetGarden, withGarden } from '../core/garden';
+import { EXTRA_BEDS, type BedKindId } from '../core/data/garden';
 import { allRecipes, allSpices, devDishes, gameMinute, startCooking } from '../core/cooking';
 import { giveDanceKit } from '../core/dance';
 import type { CookMethod } from '../core/data/kitchen';
@@ -109,6 +110,8 @@ export interface DevFlags {
   readonly glasshouse: boolean;
   /** `?garden=ripe|dry|empty|mixed`: every bed in that state (`mixed` shows one of each). */
   readonly garden: 'ripe' | 'dry' | 'empty' | 'mixed' | null;
+  /** `?bed=flybox,tank`: she owns those extra beds (slice 49; implies the glasshouse; `?garden=` presets them too). */
+  readonly extraBeds: BedKindId[];
   readonly spicesAll: boolean;
   readonly cooking: 'grill' | 'smoker' | 'both' | null;
   readonly dishes: number | undefined;
@@ -219,7 +222,8 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
     trophiesAll: get('trophies') === 'all',
     campAll: get('camp') === 'all' || debug === 'bedrest',
     kitchen: get('kitchen') === '1',
-    glasshouse: get('glasshouse') === '1' || ['ripe', 'dry', 'empty', 'mixed'].includes(get('garden') ?? '') || debug === 'glasshouse',
+    extraBeds: EXTRA_BEDS.map((k) => k.id).filter((id) => (get('bed') ?? '').split(',').includes(id)),
+    glasshouse: get('glasshouse') === '1' || (get('bed') ?? '') !== '' || ['ripe', 'dry', 'empty', 'mixed'].includes(get('garden') ?? '') || debug === 'glasshouse',
     garden: (['ripe', 'dry', 'empty', 'mixed'] as const).find((g) => g === get('garden')) ?? null,
     spicesAll: get('spices') === 'all',
     cooking: cooking === 'grill' || cooking === 'smoker' || cooking === 'both' ? cooking : null,
@@ -343,10 +347,22 @@ export function devPlayerSteps(f: DevFlags, env: DevEnv): PlayerStep[] {
   // The glasshouse (slice 47): owned with some stock to play with, and every bed in a preset state.
   add(f.glasshouse, (p) => {
     let q: PlayerState = { ...p, camp: [...new Set([...(p.camp ?? []), 'glasshouse'])] };
-    for (const [id, n] of [['seeds', 8], ['fertiliser', 3], ['compost', 6]] as const) q = addGardenItem(q, id, Math.max(0, n - gardenStockOf(q, id)));
+    for (const [id, n] of [['seeds', 8], ['fertiliser', 3], ['compost', 6], ['fishfood', 6]] as const) q = addGardenItem(q, id, Math.max(0, n - gardenStockOf(q, id)));
     return q;
   });
-  add(f.garden, (p) => withGarden(p, presetGarden(f.garden!, gameMinute(env.clock))));
+  add(f.garden, (p) => withGarden(p, presetGarden(f.garden!, gameMinute(env.clock), f.extraBeds)));
+  // The extra beds she owns (slice 49): added to whatever garden there is, unless the preset already made them.
+  add(f.extraBeds.length > 0, (p) => {
+    const now = gameMinute(env.clock);
+    let q = p;
+    for (const id of f.extraBeds) {
+      const g = gardenOf(q, now);
+      if (g.beds.some((b) => b.kind === id)) continue;
+      const bought = buyBed({ ...q, coins: q.coins + 10_000 }, now, id);
+      q = { ...bought.state, coins: q.coins };
+    }
+    return q;
+  });
   add(f.spicesAll, (p) => allSpices(p));
   add(f.dance || f.danceWeather, (p) => giveDanceKit(p));
   add(f.cooking, (p) => {
