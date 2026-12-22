@@ -4,7 +4,7 @@ import { newPlayer, type PlayerState } from '../inventory';
 import { RODS } from '../data/rods';
 import { normalizeSave } from '../save';
 import { snowCover, coverage } from '../../art/snowArt';
-import { DOORS, REPEAT_COINS, doorStates, doorsReady, openDoor } from './advent';
+import { DOORS, REPEAT_COINS, calendarUp, doorStates, doorsReady, openDoor } from './advent';
 import { BDAY, blowOut, candlesLit, startBirthday, tickBirthday, type BdayRun } from './birthdayRun';
 import { fireworksPlan, showLengthMs } from './fireworks';
 import { ITEM_IDS, itemById } from './items';
@@ -29,7 +29,11 @@ describe('season', () => {
   });
   it('knows the advent day, the eve, the birthdays and the midnight', () => {
     expect(adventDay('2026-12-09')).toBe(9);
-    expect(adventDay('2026-12-25')).toBe(0);
+    expect(adventDay('2026-12-24')).toBe(24);
+    expect(adventDay('2026-12-25')).toBe(24);
+    expect(adventDay('2027-01-06')).toBe(24);
+    expect(adventDay('2027-01-07')).toBe(0);
+    expect(adventDay('2026-11-30')).toBe(0);
     expect(isChristmasEve('2026-12-24')).toBe(true);
     expect(birthdayOn('2026-12-30')).toBe('alex');
     expect(birthdayOn('2027-01-01')).toBe('pajkel');
@@ -59,7 +63,7 @@ describe('advent calendar', () => {
   it('opens only doors up to today, once each', () => {
     expect(openDoor(p0, '2026-12-05', 6)).toBeNull();
     expect(openDoor(p0, '2026-11-30', 1)).toBeNull();
-    expect(openDoor(p0, '2026-12-25', 1)).toBeNull();
+    expect(openDoor(p0, '2027-01-07', 1)).toBeNull();
     const r = openDoor(p0, '2026-12-05', 1)!;
     expect(r.gift).toEqual({ kind: 'item', id: 'santaHat' });
     expect(isOwned(r.player, 'santaHat')).toBe(true);
@@ -73,6 +77,24 @@ describe('advent calendar', () => {
     expect(doorsReady(p0, '2026-12-05')).toBe(5);
     const r = openDoor(p0, '2026-12-20', 3)!;
     expect(r.gift).toEqual({ kind: 'item', id: 'antlers' });
+  });
+  it('keeps missed doors open until Jan 6, in the same season', () => {
+    const r = openDoor(p0, '2026-12-25', 24)!;
+    expect(r.gift).toEqual({ kind: 'item', id: 'campLights' });
+    expect(openDoor(r.player, '2027-01-06', 24)).toBeNull();
+    expect(doorsReady(r.player, '2027-01-06')).toBe(23);
+    expect(openDoor(r.player, '2027-01-06', 1)).not.toBeNull();
+  });
+  it('leaves the crate after Christmas Eve once every door is open', () => {
+    let p = p0;
+    for (let n = 1; n <= 23; n++) p = openDoor(p, '2026-12-24', n)!.player;
+    expect(calendarUp(p, '2026-12-25')).toBe(true);
+    p = openDoor(p, '2026-12-25', 24)!.player;
+    expect(calendarUp(p, '2026-12-24')).toBe(true);
+    expect(calendarUp(p, '2026-12-25')).toBe(false);
+    expect(calendarUp(p0, '2027-01-06')).toBe(true);
+    expect(calendarUp(p0, '2027-01-07')).toBe(false);
+    expect(calendarUp(p0, '2026-11-30')).toBe(false);
   });
   it('gives coins for a cosmetic already owned', () => {
     const owned = giveItem(p0, 'santaHat');

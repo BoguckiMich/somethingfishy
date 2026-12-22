@@ -43,7 +43,7 @@ const hitRectOf = (i: number) => {
 export const baitChipRect = (): Phaser.Geom.Rectangle => rectOf(ORDER.indexOf('bait'));
 
 /** The lucky stone pip's size (px). */
-const LUCKY_PIP = { w: 30, h: 17 };
+export const LUCKY_PIP = { w: 30, h: 17 };
 
 /** Top edge of the bar, so the hint can sit just above it. */
 export const BAR_TOP = BTN.y;

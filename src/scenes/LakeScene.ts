@@ -13,8 +13,8 @@ import { showWardrobeCard } from '../ui/wardrobeCard';
 import { OutfitView } from './OutfitView';
 import { PartyView } from './PartyView';
 import { XmasWorld } from './XmasWorld';
-import { adventDay, crossedNewYear, inSeason, isChristmasEve, isNewYearsEve } from '../core/christmas/season';
-import { openDoor } from '../core/christmas/advent';
+import { crossedNewYear, inSeason, isChristmasEve, isNewYearsEve } from '../core/christmas/season';
+import { calendarUp, openDoor } from '../core/christmas/advent';
 import { birthdayDue, fireworksDue, markBirthday, markFireworks, type FireworksKind } from '../core/christmas/moments';
 import { giveItem, setWorn } from '../core/christmas/state';
 import { PENDANT_ID } from '../core/christmas/items';
@@ -168,7 +168,7 @@ import { encodeSaveCode } from '../core/saveCode';
 import { showNameOverlay } from '../ui/nameOverlay';
 import { openSettingsPanel } from '../ui/settingsPanel';
 import type { PanelHandle } from '../ui/panel';
-import { BAR_TOP, BottomBar, baitChipRect } from './BottomBar';
+import { BAR_TOP, BottomBar, LUCKY_PIP, baitChipRect } from './BottomBar';
 import { BRING_GAP_MS, baitCueText, baitRunOutToast, lureLostToasts, nextBringAt, rigChipView } from './RigChip';
 import { SpinView } from './SpinView';
 import { SPIN_ROD, lureById } from '../core/data/spinning';
@@ -2896,7 +2896,7 @@ export class LakeScene extends Phaser.Scene {
   }
 
   private crateVisible(): boolean {
-    return boxAvailable(dailyOf(this.player), this.today) || adventDay(this.today) > 0;
+    return boxAvailable(dailyOf(this.player), this.today) || calendarUp(this.player, this.today);
   }
 
   /** The crate card: offers the box; taking it grants the contents and saves. Only while idle. */
@@ -2905,8 +2905,8 @@ export class LakeScene extends Phaser.Scene {
     if (this.state.kind !== 'idle' || this.panel || !this.crateVisible()) return;
     this.swallowUp = false;
     this.markHint('crate');
-    // December 1-24 (slice 48): the crate holds the advent calendar, with the bait box one tap away inside it.
-    if (adventDay(this.today) > 0) {
+    // December 1-24, and until January 6 while missed doors wait (slice 48): the crate holds the advent calendar, with the bait box one tap away inside it.
+    if (calendarUp(this.player, this.today)) {
       this.panel = showAdventCard(
         {
           player: () => this.player,
@@ -3787,7 +3787,7 @@ export class LakeScene extends Phaser.Scene {
     this.weatherIcon = this.add.image(0, 0, weatherKey('sunny')).setOrigin(0, 0).setScale(CLOCK_ICON_SCALE).setDepth(Z.uiText);
     const statStyle = { ...textStyle, padding: { ...textPad(8, 4), left: 27 } };
     this.coinLabel = this.add.text(8, 40, '', statStyle).setDepth(Z.uiText);
-    this.tideLabel = this.add.text(8, 72, '', { ...textStyle, padding: textPad(8, 4) }).setDepth(Z.uiText).setVisible(false);
+    this.tideLabel = this.add.text(8, 40, '', { ...textStyle, padding: textPad(8, 4) }).setDepth(Z.uiText).setVisible(false);
     this.coinIcon = this.add.image(0, 0, TEX.coin).setOrigin(0, 0).setDepth(Z.uiText);
     this.wormCue = this.add
       .text(0, 0, '-1 worm', { fontFamily: FONT, fontSize: `${FS.body}px`, color: '#ffb0a0', stroke: '#241a2e', strokeThickness: 3 })
@@ -4619,13 +4619,15 @@ export class LakeScene extends Phaser.Scene {
     return { elapsed: this.elapsed, minute: this.clock.minute, look, level: tide.level, tide: tide.state, lantern: this.lanternK, finale: this.finale?.flat ?? 0, digOpen: this.digOpen() || this.digMs !== null, ...(this.digMs !== null ? { dig: this.digMs / DIG_MS } : {}), windyVis: this.weatherVis('windy'), rainVis: this.weatherVis('rain'), fogVis: this.weatherVis('fog') };
   }
 
-  /** "Tide: rising" under the coins, at the sea only; Pajkel explains the tide once on her first arrival (slice 51a). */
+  /** "Tide: rising" beside the coins (and the lucky stone), at the sea only: under them it sat on the zone label and the toasts; Pajkel explains the tide once on her first arrival (slice 51a). */
   private updateTideLabel(): void {
     const sea = this.loc.id === SEA_PIER.id;
     this.tideLabel.setVisible(sea);
     if (!sea) return;
     const state = this.tideNow().state;
     this.tideLabel.setText(tr('tide.line', { state: tr(`tide.${state}`) }));
+    const lucky = luckyChargesOf(this.player) > 0 ? LUCKY_PIP.w + 4 : 0;
+    this.tideLabel.setX(Math.round(this.coinLabel.x + this.coinLabel.width) + 4 + lucky);
     if (isSeen(this.player.seen, 'seaTide') || this.panel || this.travel || this.arriveMs !== null || this.companions.state.bubble !== null || !this.pajCanSpeak() || this.elapsed < 2500) return;
     this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, 'seaTide') });
     this.companions.say(tr(`tide.first.${state}`));

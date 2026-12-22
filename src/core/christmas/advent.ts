@@ -1,7 +1,7 @@
 import { addBait, type PlayerState } from '../inventory';
 import { addTreats } from '../feeding';
 import { LUCKY_TUNING } from '../luckyStone';
-import { ADVENT_DOORS, adventDay, adventOpen, seasonYear } from './season';
+import { ADVENT_DOORS, adventCatchUp, adventDay, seasonYear } from './season';
 import { christmasOf, giveItem, isOwned } from './state';
 
 /** What is behind one door: a cosmetic, or a treat (coins, worms, a special bait, dog treats, a fresh lucky stone). */
@@ -56,7 +56,7 @@ export function openedDoors(p: Pick<PlayerState, 'xmas'>, today: string): number
 
 /**
  * Door states for the grid on `today`: `opened` (done), `ready` (up to today's number and not yet opened, so missed days can be caught up) or `locked`.
- * Outside Dec 1-24 nothing is ready.
+ * From Dec 25 to Jan 6 every unopened door is ready; outside the season nothing is.
  */
 export type DoorState = 'opened' | 'ready' | 'locked';
 export function doorStates(p: Pick<PlayerState, 'xmas'>, today: string): DoorState[] {
@@ -68,6 +68,9 @@ export function doorStates(p: Pick<PlayerState, 'xmas'>, today: string): DoorSta
 /** How many doors wait to be opened today (shown as a count on the card). */
 export const doorsReady = (p: Pick<PlayerState, 'xmas'>, today: string): number => doorStates(p, today).filter((s) => s === 'ready').length;
 
+/** Does the crate hold the calendar on `today`? Always on Dec 1-24; from Dec 25 to Jan 6 only while a missed door waits. */
+export const calendarUp = (p: Pick<PlayerState, 'xmas'>, today: string): boolean => (adventCatchUp(today) ? doorsReady(p, today) > 0 : adventDay(today) > 0);
+
 export interface DoorResult {
   player: PlayerState;
   /** What came out (a cosmetic she already had shows as `coins`; `repeat` says so). */
@@ -76,11 +79,11 @@ export interface DoorResult {
 }
 
 /**
- * Opens door `n` on `today`: only doors up to today's number, only inside Dec 1-24 and only once. Returns null when it cannot be opened (the player is
+ * Opens door `n` on `today`: only doors up to today's number (all of them from Dec 25 to Jan 6), only in the season and only once. Returns null when it cannot be opened (the player is
  * untouched then). The gift is added and the door recorded for the season's year.
  */
 export function openDoor(player: PlayerState, today: string, n: number): DoorResult | null {
-  if (!adventOpen(today) || !Number.isInteger(n) || n < 1 || n > adventDay(today)) return null;
+  if (!Number.isInteger(n) || n < 1 || n > adventDay(today)) return null;
   const year = String(seasonYear(today));
   const s = christmasOf(player);
   if ((s.doors[year] ?? []).includes(n)) return null;

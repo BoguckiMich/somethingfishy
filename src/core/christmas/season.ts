@@ -2,7 +2,7 @@ import { isValidDate } from '../daily/dates';
 
 /**
  * The Christmas season (slice 48). Pure: "today" is the device's real local date (`YYYY-MM-DD`), injected; nothing here reads a clock.
- * The season runs from Dec 1 to Jan 6. The advent calendar has one door a day, Dec 1 to Dec 24. Two characters have birthdays inside the season.
+ * The season runs from Dec 1 to Jan 6. The advent calendar has one door a day, Dec 1 to Dec 24; missed doors can be caught up until the season ends. Two characters have birthdays inside the season.
  */
 export const SEASON = { from: { month: 12, day: 1 }, to: { month: 1, day: 6 } } as const;
 export const ADVENT_DOORS = 24;
@@ -27,14 +27,15 @@ export function seasonYear(date: string): number {
   return p.m === 12 ? p.y : p.y - 1;
 }
 
-/** Today's door number, 1..24 (Dec 1..24); 0 on any other day (the calendar is closed from Dec 25). */
+/** The highest door that may be opened: the day's number on Dec 1..24, all 24 from Dec 25 to Jan 6 (catching up), 0 outside the season. */
 export function adventDay(date: string): number {
   const p = parts(date);
-  return p && p.m === 12 && p.d <= ADVENT_DOORS ? p.d : 0;
+  if (!p || !inSeason(date)) return 0;
+  return p.m === 12 ? Math.min(p.d, ADVENT_DOORS) : ADVENT_DOORS;
 }
 
-/** Is the calendar up (Dec 1 to Dec 24)? */
-export const adventOpen = (date: string): boolean => adventDay(date) > 0;
+/** Dec 25 to Jan 6: no new doors, only missed ones to catch up. */
+export const adventCatchUp = (date: string): boolean => inSeason(date) && (parts(date)!.m === 1 || parts(date)!.d > ADVENT_DOORS);
 
 /** Dec 24: Wigilia, the Christmas carp. */
 export const isChristmasEve = (date: string): boolean => parts(date)?.m === 12 && parts(date)?.d === 24;
