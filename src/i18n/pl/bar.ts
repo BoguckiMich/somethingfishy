@@ -13,6 +13,7 @@ export const bar = {
   'tabs.sticks': 'Patyki {n}/{m}',
   'tabs.fossils': 'Skamieniałości {n}/{m}',
   'tabs.recipes': 'Przepisy {n}/{m}',
+  'tabs.album': 'Zdjęcia {n}',
   'tabs.sell': 'Sprzedaj ({n})',
   'tabs.buy': 'Kup',
 } satisfies Record<string, Value>;

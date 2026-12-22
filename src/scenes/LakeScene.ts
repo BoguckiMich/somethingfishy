@@ -160,7 +160,9 @@ import { showBagWarnCard } from '../ui/bagWarnCard';
 import { ackBagWarning, bagSlotsOf, newBagWarning, nextBag, shouldWarnAtCast, syncBagWarning, type BagWarning } from '../core/bags';
 import { showOffGuardMs } from '../core/showOffGuard';
 import { openBagPanel, openShopPanel } from '../ui/bagShop';
-import { openLogPanel } from '../ui/logPanel';
+import { openLogPanel, type LogTab } from '../ui/logPanel';
+import { PhotoButton } from './PhotoButton';
+import { addPhoto, isAutoPhoto, removePhoto, takePhoto } from '../core/album';
 import { openSoundBoard } from '../ui/soundBoard';
 import { masteryGain, recordCatch, speciesCaught, type CatchOutcome, type LogNow } from '../core/fishLog';
 import { backupSave, clearSave, loadSave, startOver, writeSave, type SaveData } from '../core/save';
@@ -568,6 +570,9 @@ export class LakeScene extends Phaser.Scene {
   private caughtStarsBack!: Phaser.GameObjects.Graphics;
   private caughtStars!: Phaser.GameObjects.Image;
   private caughtFotd!: Phaser.GameObjects.Text;
+  /** The show-off's "Take a photo" button (slice 58), and whether this catch already has its photo. */
+  private photoBtn!: PhotoButton;
+  private catchPhoto: 'none' | 'taken' | 'auto' | 'full' = 'none';
   private caughtPerfect!: Phaser.GameObjects.Text;
   /** Dev flag ?fotd=<id>: forces today's fish. */
   private fotdOverride: string | undefined;
@@ -912,6 +917,15 @@ export class LakeScene extends Phaser.Scene {
       if (this.panel || this.sleepFade || this.travel || this.dance) return;
       if (this.party?.tap()) {
         this.swallowUp = true; // the tap blew the candles out
+        return;
+      }
+      // "Take a photo" in the show-off (slice 58): its tap never reaches the fishing state machine, so the fish stays up.
+      if (this.photoButtonOn() && this.state.kind === 'caught' && this.photoBtn.tap(pointer.worldX, pointer.worldY, this.catchPhoto === 'none')) {
+        if (this.catchPhoto === 'none') {
+          this.keepPhoto(this.state.hooked, false);
+          if ((this.catchPhoto as string) !== 'full') sound.play('tap');
+        }
+        this.swallowUp = true;
         return;
       }
       if (this.handleTap(pointer.worldX, pointer.worldY)) {
@@ -2164,6 +2178,8 @@ export class LakeScene extends Phaser.Scene {
     q.player = wk.player;
     this.setPlayer(zone === 'deep' && this.loc.id === QUIET_LAKE.id ? withFlag(q.player, 'deep') : this.loc.id === RIVER_BEND.id ? recordRiverCatch(q.player, distanceM === undefined ? 'riffle' : zoneAt(this.loc, distanceM).id) : this.loc.id === OLD_QUARRY.id ? recordQuarryCatch(q.player) : this.loc.id === SEA_PIER.id ? recordSeaCatch(q.player) : q.player);
     this.catchOutcome = r.outcome;
+    this.catchPhoto = 'none';
+    this.photoBtn.reset();
     // A rare trophy (slice 23d) goes on the board, not in the bag; its first catch gets the longest show-off and a special cheer.
     let trophyFirst = false;
     this.catchTrophy = 'none';
@@ -2173,6 +2189,8 @@ export class LakeScene extends Phaser.Scene {
       this.catchTrophy = t.first ? 'first' : t.improved ? 'better' : 'same';
       trophyFirst = t.first;
     }
+    // A trophy, a legendary or a gold star goes in the album by itself (slice 58).
+    if (isAutoPhoto(hooked.speciesId, this.catchStar)) this.keepPhoto(hooked, true);
     const showOffMs = slipsAway(hooked.speciesId) ? PALE_ONE.showOffMs : trophyFirst ? RARE_TUNING.showOffMs : r.outcome.kind === 'newSpecies' ? NEW_SPECIES_SHOW_OFF_MS : undefined;
     this.ctx = { ...this.ctx, showOffMs, showOffGuardMs: showOffGuardMs({ outcome: r.outcome.kind, tier: this.catchStar, unique: isUnique(species) }) };
     if (celebrate && r.outcome.kind !== 'normal') companionEvent(this.companions.state, 'fishCaught', true);
@@ -2201,6 +2219,25 @@ export class LakeScene extends Phaser.Scene {
     }
     // Christmas Eve's fish of the day is the carp: Pajkel's Wigilia line (slice 48).
     if (isChristmasEve(this.today) && hooked.speciesId === 'carp' && this.catchFotd && this.companions.state.mode !== 'bed') this.sayAfterShowOff(tr('xmas.eveCatch'));
+  }
+
+  /** A Polaroid of the fish in hand goes in the album (slice 58). One per catch; a full album of protected photos keeps them all. */
+  private keepPhoto(hooked: HookedFish, auto: boolean): void {
+    if (this.catchPhoto !== 'none') return;
+    const photo = takePhoto({ species: hooked.speciesId, cm: hooked.lengthCm, tier: this.catchStar, date: this.today, place: this.loc.id, minute: this.catchMinute, weather: this.weatherId() ?? 'sunny', snow: inSeason(this.today), auto }, Math.random);
+    const r = addPhoto(this.player.album ?? [], photo);
+    if (!r.added) {
+      this.catchPhoto = 'full';
+      this.pendingToasts = enqueueToast(this.pendingToasts, tr('album.fullToast'));
+      return;
+    }
+    this.catchPhoto = auto ? 'auto' : 'taken';
+    this.setPlayer({ ...this.player, album: r.album });
+  }
+
+  /** The button is live once the show-off ignores no more taps, so the thumb that ended the fight never presses it. */
+  private photoButtonOn(): boolean {
+    return this.state.kind === 'caught' && (this.freezeCaught || this.state.shownMs >= (this.ctx.showOffGuardMs ?? FIGHT_TUNING.showOffGuardMs));
   }
 
   /** Pajkel's line after a catch waits until the show-off card is gone: his bubble would cover Alex holding the fish up. */
@@ -2307,7 +2344,7 @@ export class LakeScene extends Phaser.Scene {
     );
   }
 
-  private openPlayerPanel(kind: 'bag' | 'shop' | 'log' | 'bait' | 'settings', startWith?: string, tab?: 'fish' | 'sticks' | 'fossils' | 'recipes', shopTab?: 'sell' | 'buy'): void {
+  private openPlayerPanel(kind: 'bag' | 'shop' | 'log' | 'bait' | 'settings', startWith?: string, tab?: LogTab, shopTab?: 'sell' | 'buy'): void {
     if (this.state.kind !== 'idle' || this.panel) return;
     this.swallowUp = false;
     if (kind === 'shop') {
@@ -2335,7 +2372,7 @@ export class LakeScene extends Phaser.Scene {
       : kind === 'shop' ? openShopPanel(store, onClose, shopTab, this.loc)
       : kind === 'bait' ? openRigPicker(store, onClose)
       : kind === 'settings' ? openSettingsPanel(this.settingsStore(), onClose)
-      : openLogPanel(() => this.player.log, onClose, startWith, { sticks: () => this.player.sticks ?? [], placeId: this.loc.id, startTab: tab, fossils: () => fossilsOf(this.player), fossilTab: () => fossilTabVisible(this.player, this.visitedQuarry()), recipes: () => recipesFound(this.player), recipeTab: () => hasCamp(this.player, 'grill') || hasCamp(this.player, 'smoker') || recipesFound(this.player).length > 0, facts: (id) => storyFactsFor(storyOf(this.player), id), factReplace: (id) => storyFactReplacement(storyOf(this.player), id) }, () => hasSpinRod(this.player), { open: () => openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend'), isSeen(this.player.seen, 'seaTide') || this.player.place === SEA_PIER.id), current: this.loc.id, startPage: this.flags.logpage, now: () => this.logNow() });
+      : openLogPanel(() => this.player.log, onClose, startWith, { sticks: () => this.player.sticks ?? [], placeId: this.loc.id, startTab: tab, album: () => this.player.album ?? [], deletePhoto: (i) => this.setPlayer({ ...this.player, album: removePhoto(this.player.album ?? [], i) }), fossils: () => fossilsOf(this.player), fossilTab: () => fossilTabVisible(this.player, this.visitedQuarry()), recipes: () => recipesFound(this.player), recipeTab: () => hasCamp(this.player, 'grill') || hasCamp(this.player, 'smoker') || recipesFound(this.player).length > 0, facts: (id) => storyFactsFor(storyOf(this.player), id), factReplace: (id) => storyFactReplacement(storyOf(this.player), id) }, () => hasSpinRod(this.player), { open: () => openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend'), isSeen(this.player.seen, 'seaTide') || this.player.place === SEA_PIER.id), current: this.loc.id, startPage: this.flags.logpage, now: () => this.logNow() });
   }
 
   /** What the settings panel may ask of the scene. */
@@ -2509,6 +2546,7 @@ export class LakeScene extends Phaser.Scene {
       this.openPlayerPanel('log', undefined, 'fossils');
       return;
     }
+    if (dbg === 'album') this.openPlayerPanel('log', undefined, 'album');
     if (dbg === 'recipes') {
       this.openPlayerPanel('log', undefined, 'recipes');
       return;
@@ -3867,6 +3905,7 @@ export class LakeScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(Z.uiText)
       .setVisible(false);
+    this.photoBtn = new PhotoButton(this);
     this.caughtFotd = this.add
       .text(W / 2, CATCH_FOTD_Y, 'Fish of the day! x2', { fontFamily: FONT, fontSize: `${FS.body}px`, color: FOTD_TEXT, stroke: '#241a2e', strokeThickness: 4 })
       .setOrigin(0.5)
@@ -4083,6 +4122,8 @@ export class LakeScene extends Phaser.Scene {
     this.caughtStarsBack.setVisible(s.kind === 'caught' && this.catchStar !== 'none');
     this.caughtBadge.setVisible(s.kind === 'caught' && this.caughtBadge.text !== '').setScale(popScale);
     this.caughtNote.setVisible(s.kind === 'caught' && this.catchOutcome.kind !== 'normal');
+
+    this.photoBtn.update(this.photoButtonOn() ? this.catchPhoto : null, _deltaMs);
 
     this.drawCrate();
     this.drawSign();

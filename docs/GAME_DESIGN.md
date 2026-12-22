@@ -1604,3 +1604,11 @@ The Idea "Aimed casting" said aiming only matters once the water has features wo
 - **Pajkel** explains once per place on the first cast after the update (`seen` ids `aimLake`, `aimRiver`): "Lily pads, reeds, that old log... fish have favourite spots. Aim with your thumb." The Log's fish card gets "Likes: lily pads" for every species with a favourite feature (from the data; `feature.*` strings in en and pl).
 - **At the river a cast that lands left of the eddy** (x < 104, the willow's bank) stays where it landed instead of drifting right to the eddy.
 - Sim (`src/sim/features.sim.test.ts`, numbers in HANDOFF row 54). Shots: `docs/shots/slice54/`.
+
+## Slice 58: the album (decided 2026-12-23 with the user, WINTER_BATCH; details by the building agent, user may veto)
+
+- **A Polaroid is data, not pixels:** species, length, star or medal, real date, place, time-of-day look, weather and snow, caption id, Bestia's pose, and whether the game took it. It is drawn each time from the game's sprites (68 x 66 picture: the place's backdrop, Alex holding the fish, small fish at 2x). The album is part of the save and of the save code (60 photos add about 11,700 characters).
+- **When:** trophies, legendaries and gold stars (medal too) go in by themselves. Any other catch has a "Take a photo" button in the show-off, live only once the tap guard is over; it never ends the show-off and sits below Alex and the fish. One photo per catch.
+- **Limit 60.** A full album drops its oldest ordinary automatic photo (gold star of a pool fish). Photos she took, trophies and legendaries are never dropped; when nothing can go, the new photo is not kept and she is told nothing was lost. The same rule serves her own button. She can delete any photo (with a confirm).
+- **Bestia** is on 25 % of photos: sitting beside 9 %, asleep behind 8 %, a blurred run-through 6 %, her nose in the lens 2 %. Pose and caption are chosen when the photo is taken and never change; half of her photos have a caption about her.
+- **Captions** by Pajkel (31): ordinary, trophy, legendary, gold star, tiny fish, big fish, and each of Bestia's poses.

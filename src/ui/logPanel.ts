@@ -27,6 +27,8 @@ import { normalizeFossils } from '../core/fossils';
 import { fossilIconSprite } from '../art/fossilArt';
 import { RECIPE_CARDS, dishName } from '../core/cooking';
 import { COOK } from '../core/data/kitchen';
+import { albumView, type AlbumViewState } from './albumView';
+import type { Photo } from '../core/album';
 
 /** A fish sprite on a canvas, scaled by whole pixels. */
 export function fishCanvas(sprite: Sprite, maxW: number, maxScale: number): HTMLCanvasElement {
@@ -317,11 +319,16 @@ function recipesView(body: HTMLElement, have: readonly string[]): void {
   body.append(col);
 }
 
+export type LogTab = 'fish' | 'sticks' | 'fossils' | 'recipes' | 'album';
+
 /** What the Sticks and Fossils tabs need: the sticks she has, which place's museum it is, the fossils (the tab shows once the quarry was visited or a fossil found), and the lines chapters add to a fish's page. */
 export interface LogSticks {
   sticks: () => readonly string[];
   placeId: string;
-  startTab?: 'fish' | 'sticks' | 'fossils' | 'recipes';
+  startTab?: LogTab;
+  /** The photo album (slice 58) and how to delete one (its index, oldest first). */
+  album?: () => readonly Photo[];
+  deletePhoto?: (index: number) => void;
   /** The recipes found (keys) and whether the Recipes tab shows at all (slice 40: once she owns a grill or smoker or found one). */
   recipes?: () => readonly string[];
   recipeTab?: () => boolean;
@@ -373,7 +380,8 @@ export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWi
   let selected: string | null = startWith ?? null;
   // The filter chip (slice 45): kept while the panel is open, back to All each time it is opened.
   let filter: LogFilter = 'all';
-  let tab: 'fish' | 'sticks' | 'fossils' | 'recipes' = museum && (museum.startTab === 'sticks' || (museum.startTab === 'fossils' && museum.fossilTab?.()) || (museum.startTab === 'recipes' && museum.recipeTab?.())) ? museum.startTab : 'fish';
+  const photos: AlbumViewState = { open: null, confirming: false };
+  let tab: LogTab = museum && (museum.startTab === 'sticks' || (museum.startTab === 'album' && museum.album) || (museum.startTab === 'fossils' && museum.fossilTab?.()) || (museum.startTab === 'recipes' && museum.recipeTab?.())) ? museum.startTab : 'fish';
   const openPlaces = (): readonly string[] => (pages ? pages.open() : []);
   let page = pages?.startPage && openPlaces().includes(pages.startPage) ? pages.startPage : pages?.current ?? 'quiet-lake';
   // Opened on a species: show the page it is on (this place's when it lives here too).
@@ -384,7 +392,7 @@ export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWi
       const log = getLog();
       const open = tab === 'fish' ? SPECIES.find((s) => s.id === selected) : undefined;
       // The tabs (Fish | Sticks), shown on the two main pages and not on a fish card.
-      if (museum && !open) {
+      if (museum && !open && !(tab === 'album' && photos.open !== null)) {
         const have = normalizeSticks(museum.sticks());
         const total = sticksAt(museum.placeId);
         const tabs = el('div', 'display:flex;gap:4px;margin:2px 0 6px');
@@ -396,24 +404,26 @@ export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWi
         const recipesHave = museum.recipes?.() ?? [];
         if (museum.fossilTab?.()) tabs.append(shopTab(tr('tabs.fossils', { n: fossilsHave.length, m: FOSSILS.length }), tab === 'fossils', () => { tab = 'fossils'; panel.refresh(true); }));
         if (museum.recipeTab?.()) tabs.append(shopTab(tr('tabs.recipes', { n: recipesHave.length, m: RECIPE_CARDS.length }), tab === 'recipes', () => { tab = 'recipes'; panel.refresh(true); }));
+        const albumHave = museum.album?.() ?? [];
+        // The album's tab sits third, before the place-bound museums.
+        if (museum.album) tabs.insertBefore(shopTab(tr('tabs.album', { n: albumHave.length }), tab === 'album', () => { tab = 'album'; photos.open = null; panel.refresh(true); }), tabs.children[2] ?? null);
         if (tabs.children.length > 2) {
-          // Three or four tabs on one line at 360 px: a smaller label that never wraps.
+          // Three or more tabs at 360 px: a smaller label that never wraps. Four go two by two, five three and two, so nothing is cut
+          // (B1 / slice 44: a long Polish label like "Skamieniałości" keeps its full width).
+          const count = tabs.children.length;
+          if (count > 3) tabs.style.flexWrap = 'wrap';
           for (const b of Array.from(tabs.children) as HTMLElement[]) {
             b.style.fontSize = `${Math.round(FS.body * 0.84)}px`;
             b.style.whiteSpace = 'nowrap';
             b.style.padding = '0 2px';
-            // Never cut (B1 / slice 44): no min-width:0 and no overflow:hidden, so a long Polish label ("Skamieniałości") keeps its
-            // full width (flex:1 shares the rest equally, so the English row looks as it always did).
-            if (tabs.children.length > 3) {
-              // Four tabs: the count goes on a second line so no label is cut or runs past the card.
-              b.style.fontSize = `${Math.round(FS.body * 0.72)}px`;
-              b.style.whiteSpace = 'pre-line';
-              b.style.lineHeight = '1.15';
-              b.textContent = (b.textContent ?? '').replace(/ (\d+\/\d+)$/, '\n$1');
-            }
+            if (count > 3) b.style.flex = count === 4 ? '1 0 45%' : '1 0 30%';
           }
         }
         pinned.append(tabs);
+        if (tab === 'album') {
+          albumView(body, albumHave, photos, (reset) => panel.refresh(reset), (i) => museum.deletePhoto?.(i));
+          return;
+        }
         if (tab === 'sticks') {
           sticksView(body, museum.placeId, have);
           return;
@@ -426,6 +436,11 @@ export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWi
           recipesView(body, recipesHave);
           return;
         }
+      }
+      // A photo shown big has no tabs over it.
+      if (tab === 'album' && museum) {
+        albumView(body, museum.album?.() ?? [], photos, (reset) => panel.refresh(reset), (i) => museum.deletePhoto?.(i));
+        return;
       }
       // The place tabs (slice 34): only once there is a second place to turn to; shown on the page, not on a fish card.
       const places = openPlaces();

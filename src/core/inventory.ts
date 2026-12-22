@@ -1,3 +1,4 @@
+import type { Photo } from './album';
 import type { TrophyState } from './rare';
 import type { TideState } from './tide';
 import type { ChristmasState } from './christmas/state';
@@ -159,6 +160,8 @@ export interface PlayerState {
   luckyStone?: number;
   /** Treasure chests found in fights (slice 53), a lifetime counter; missing = none. Read with chestsOf() (core/treasure.ts). */
   chests?: number;
+  /** The photo album (slice 58), oldest first, at most PHOTO_LIMIT; missing = empty. Rules in core/album.ts. */
+  album?: Photo[];
   /** Pajkel's welcome back (slice 33): the real date (YYYY-MM-DD) of the last launch he welcomed her on; missing = never. */
   welcomeDay?: string;
   /** The weekly quest (slice 33): this week's goal, its progress and whether it was claimed; missing = none rolled yet. Read with weeklyOf() (core/quests/weekly.ts). */

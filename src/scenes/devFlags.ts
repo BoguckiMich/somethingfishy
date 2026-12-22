@@ -38,6 +38,9 @@ import { seasonYear, yearOf } from '../core/christmas/season';
 import { giveItem, ownEverything } from '../core/christmas/state';
 import { PENDANT_ID } from '../core/christmas/items';
 import { weeklyDevFlags } from './weeklyDev';
+import { CAPTIONS, PHOTO_LIMIT, POSES, captionKind, isAutoPhoto, takePhoto, type Photo } from '../core/album';
+import { tierFor } from '../core/data/stars';
+import { seededRng } from '../core/random';
 import { luckyDevFlag } from './luckyStoneDev';
 import { spinDevFlags } from './RigChip';
 
@@ -110,6 +113,8 @@ export interface DevFlags {
   readonly rare: string | undefined;
   readonly ferry: boolean;
   readonly noon: boolean;
+  /** `?album=N|all|protected` fills the photo album with varied samples (slice 58; `all` = 60, `protected` = 60 she "took", so a full album keeps them all). */
+  readonly album: number | 'protected' | null;
   /** `?pendant=1` owns and wears the Pale Scale pendant (slice 51f). */
   readonly pendant: boolean;
   /** `?lantern=1` holds the Other Angler's lantern window open at the sea (slice 51d). */
@@ -244,6 +249,7 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
     ferry: get('ferry') === '1',
     noon: get('noon') === '1',
     lantern: get('lantern') === '1',
+    album: get('album') === 'protected' ? 'protected' : get('album') === 'all' ? PHOTO_LIMIT : params.has('album') ? Math.min(PHOTO_LIMIT, Math.max(0, whole(params, 'album'))) : null,
     pendant: get('pendant') === '1',
     flow: flow > 0 ? flow : undefined,
     gear: { float: gear.includes('float'), lead: gear.includes('lead'), glasses: gear.includes('glasses'), sinker: gear.includes('sinker'), grip: gear.includes('grip'), spade: gear.includes('spade') || get('dig') === '1' },
@@ -334,6 +340,26 @@ export function debugLog(which: 'half' | 'all'): FishLog {
     log[sp.id] = { count: 1 + ((i * 5) % 9), bestLengthCm: lengthCm, bestWeightG: Math.round(sp.bodyFactor * lengthCm ** 3) };
   });
   return log;
+}
+
+/** Made-up photos for `?album=`: the newest (last) ones show each of Bestia's poses; places, times, weathers and fish vary. */
+export function devAlbum(n: number, today: string, allHers = false): Photo[] {
+  const rng = seededRng(58);
+  const poses = [undefined, ...POSES] as const;
+  return Array.from({ length: n }, (_, i) => {
+    const back = n - 1 - i; // 0 = the newest
+    const sp = SPECIES[(back * 7 + 3) % SPECIES.length];
+    const cm = Math.round(sp.lengthCm[0] + (sp.lengthCm[1] - sp.lengthCm[0]) * ((back % 9) / 8));
+    const tier = tierFor(sp, cm, back % 11 === 5);
+    const photo = takePhoto(
+      { species: sp.id, cm, tier, date: addDays(today, -back), place: LOCATIONS[(back + Math.floor(back / 4)) % LOCATIONS.length].id, minute: [720, 1140, 1380, 375][back % 4], weather: WEATHER_IDS[back % WEATHER_IDS.length], snow: back % 6 === 5, auto: !allHers && isAutoPhoto(sp.id, tier) },
+      rng,
+    );
+    const pose = poses[back % poses.length];
+    const kind = pose && back % 2 === 0 ? pose : captionKind(sp.id, cm, photo.tier);
+    const list = CAPTIONS[kind];
+    return { ...photo, pose, caption: list[back % list.length] };
+  }).map(({ pose, ...p }) => (pose ? { ...p, pose } : p));
 }
 
 /** The first-launch story chapters ?journal=all marks as seen. */
@@ -443,6 +469,8 @@ export function devPlayerSteps(f: DevFlags, env: DevEnv): PlayerStep[] {
     const done = Object.fromEntries(JOURNAL_IDS.map((id, i) => [id, `2026-11-${String(i + 1).padStart(2, '0')}`]));
     return { ...p, story: { done, queue: [], pale: true, paleOn: '2026-11-04', blinkNight: true, eyeNight: true, ferryman: true, ferrymanOn: '2026-11-12' } };
   });
+  // The photo album (slice 58).
+  add(f.album !== null, (p) => ({ ...p, album: devAlbum(f.album === 'protected' ? PHOTO_LIMIT : f.album!, env.today, f.album === 'protected') }));
   // The fish log.
   add(f.debug === 'log', (p) => ({ ...p, log: debugLog('half') }));
   add(f.log === 'all', (p) => ({ ...p, log: debugLog('all') }));
