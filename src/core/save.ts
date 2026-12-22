@@ -1,3 +1,4 @@
+import { normalizeAlbum } from './album';
 import { normalizeCamp } from './camp';
 import { normalizePlace } from './place';
 import { normalizeFossils } from './fossils';
@@ -296,6 +297,8 @@ function normalizePlayer(v: unknown): PlayerState {
     ...normalizeGardenSave(p),
     // Glasshouse upgrades and decorations (slice 50): each key only when there is something to keep (older saves have none).
     ...normalizeUpgradeSave(p),
+    // The photo album (slice 58): stored only when there is a photo (older saves have none).
+    ...(normalizeAlbum(p.album).length > 0 ? { album: normalizeAlbum(p.album) } : {}),
     // Christmas (slice 48): the cosmetics, advent doors and one-off moments; stored only when there is something to keep.
     ...(christmasIsEmpty(normalizeChristmas(p.xmas)) ? {} : { xmas: normalizeChristmas(p.xmas) }),
   };
