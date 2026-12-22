@@ -73,7 +73,7 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 const intAtLeast = (v: unknown, min: number, fallback: number): number => (isNum(v) ? Math.max(min, Math.floor(v)) : fallback);
 
 /** Generous caps (slice 38): a corrupted or hand-edited save can never make a number absurd; far above anything play reaches. */
-export const SAVE_LIMITS = { coins: 9_999_999, worms: 99_999, day: 99_999, counter: 999_999, bagLength: 1_000, bagWeight: 1_000_000, bagPrice: 1_000_000, target: 999 } as const;
+export const SAVE_LIMITS = { coins: 9_999_999, worms: 99_999, day: 99_999, counter: 999_999, bagLength: 1_000, bagWeight: 1_000_000, bagPrice: 1_000_000, target: 9_999 } as const;
 
 /** Integer in [min, max], or the fallback for anything that is not a finite number (Infinity, NaN, strings...). */
 export const clampInt = (v: unknown, min: number, max: number, fallback: number): number => (isNum(v) ? Math.min(max, Math.max(min, Math.floor(v))) : fallback);

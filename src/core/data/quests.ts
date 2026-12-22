@@ -55,6 +55,14 @@ export const QUEST_TUNING = {
 } as const;
 
 /**
+ * Slice 55: the daily quests' coins (the reward and the `sellCoins` target, not worms or bait) are multiplied by this for the FURTHEST place she has
+ * unlocked (core/place.ts `furthestPlace`), not where she stands. Quiet Lake is 1, so a lake-only player keeps the old numbers. The others are set so
+ * that an average quest (37.5 coins before scaling) is worth 3-4 average ordinary fish of that place (river about 30 coins a fish, quarry 35,
+ * pier 28; core/quests/questIncome.test.ts computes them from the price rules and fails if a multiplier leaves that band). Unknown places count 1.
+ */
+export const QUEST_PLACE_COIN_MUL: Record<string, number> = { 'quiet-lake': 1, 'river-bend': 2.8, 'old-quarry': 2.9, 'sea-pier': 2.9 };
+
+/**
  * Tunables for the weekly quest (slice 33): one bigger, relaxed goal per Monday-to-Sunday week (local real date), shown as a wide card at the top of
  * the notice board. About 1.5-3 hours of normal play across the week (a catch is ~35-50 s of real play, ~1.2 a minute, so 30-40 fish is half an
  * hour of pure fishing; the gold stars, records and different species are what stretches it). Targets are inclusive ranges rolled from the week.

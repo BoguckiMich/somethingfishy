@@ -56,7 +56,7 @@ export const LOOT_TUNING = {
 };
 
 /** The coin range scales a little with the place (the harder water pays a bit more). Unknown places count 1. */
-export const PLACE_COIN_MUL: Record<string, number> = { 'quiet-lake': 1, 'river-bend': 1.15, 'old-quarry': 1.3 };
+export const PLACE_COIN_MUL: Record<string, number> = { 'quiet-lake': 1, 'river-bend': 1.15, 'old-quarry': 1.3, 'sea-pier': 1.45 };
 
 /** Pajkel's line the first time she ever finds a chest (a `seen` id). */
 export const TREASURE_SEEN_ID = 'chest';

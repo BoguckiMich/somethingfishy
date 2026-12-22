@@ -2,13 +2,14 @@ import type { TimeOfDay } from '../clock';
 import { isValidDate } from '../daily/dates';
 import { isUnique, POOL_SPECIES, speciesById, type Species } from '../data/fish';
 import { locationById } from '../data/locations';
-import { QUEST_TUNING as T } from '../data/quests';
+import { QUEST_PLACE_COIN_MUL, QUEST_TUNING as T } from '../data/quests';
 import { RODS } from '../data/rods';
 import { SHOP_BAITS, baitById } from '../data/baits';
 import { addBait, type PlayerState } from '../inventory';
 import { canBiteWithin, reachableFishZones, type ZoneId } from '../location';
 import { randInt, seededRng, type Rng } from '../random';
 import { speciesCaught } from '../fishLog';
+import { furthestPlace } from '../place';
 import { grammarOf } from '../../i18n/grammar';
 import { tr } from '../../i18n';
 
@@ -102,10 +103,13 @@ const pickInRange = (rng: Rng, r: Range): number => randInt(rng, r[0], r[1]);
 /** 0 at the low end of the range, 1 at the high end (0.5 for a one-value range). */
 const share = (target: number, r: Range): number => (r[1] === r[0] ? 0.5 : (target - r[0]) / (r[1] - r[0]));
 
-function rewardFor(key: keyof typeof T.rewards, s: number): QuestReward {
+/** How much the coins of today's quests are scaled: by the furthest place she has unlocked (slice 55). */
+export const questCoinMul = (p: PlayerState): number => QUEST_PLACE_COIN_MUL[furthestPlace(p)] ?? 1;
+
+function rewardFor(key: keyof typeof T.rewards, s: number, coinMul: number): QuestReward {
   const r = T.rewards[key];
   const lerp = (x: Range) => Math.round(x[0] + (x[1] - x[0]) * s);
-  return { coins: lerp(r.coins), worms: lerp(r.worms) };
+  return { coins: Math.round(lerp(r.coins) * coinMul), worms: lerp(r.worms) };
 }
 
 const make = (kind: QuestKind, params: Quest['params'], reward: QuestReward): Quest => ({ kind, params, progress: 0, done: false, claimed: false, reward });
@@ -122,6 +126,7 @@ function pickWeighted<A>(rng: Rng, items: A[], weight: (a: A) => number): A {
 
 /** Rolls one quest of the given kind for this gear. */
 export function rollQuest(kind: QuestKind, p: PlayerState, rng: Rng): Quest {
+  const mul = questCoinMul(p);
   switch (kind) {
     case 'catchSpecies': {
       // Only a fish that can bite where her rod lands at this place (a river species at the river, a lake one at the lake).
@@ -131,33 +136,34 @@ export function rollQuest(kind: QuestKind, p: PlayerState, rng: Rng): Quest {
       const sp = pickWeighted(rng, pool, (s) => T.speciesWeight[s.rarity]);
       const range = T.catchSpecies[sp.rarity as 'common' | 'uncommon' | 'rare'];
       const target = pickInRange(rng, range);
-      return make(kind, { target, speciesId: sp.id }, rewardFor(`catchSpecies.${sp.rarity as 'common' | 'uncommon' | 'rare'}`, share(target, range)));
+      return make(kind, { target, speciesId: sp.id }, rewardFor(`catchSpecies.${sp.rarity as 'common' | 'uncommon' | 'rare'}`, share(target, range), mul));
     }
     case 'catchAny': {
       const target = pickInRange(rng, T.catchAny);
-      return make(kind, { target }, rewardFor('catchAny', share(target, T.catchAny)));
+      return make(kind, { target }, rewardFor('catchAny', share(target, T.catchAny), mul));
     }
     case 'catchAtTime': {
       const timeOfDay = QUEST_TIMES[randInt(rng, 0, QUEST_TIMES.length - 1)];
       const range = T.catchAtTime[timeOfDay];
       const target = pickInRange(rng, range);
-      return make(kind, { target, timeOfDay }, rewardFor('catchAtTime', share(target, range)));
+      return make(kind, { target, timeOfDay }, rewardFor('catchAtTime', share(target, range), mul));
     }
     case 'catchDeep': {
       const target = pickInRange(rng, T.catchDeep);
-      return make(kind, { target }, rewardFor('catchDeep', share(target, T.catchDeep)));
+      return make(kind, { target }, rewardFor('catchDeep', share(target, T.catchDeep), mul));
     }
     case 'sellCoins': {
       const range = reachesDeep(p) ? T.sellCoins.deepRod : T.sellCoins.shallowRod;
       // Round to a tidy multiple of 10.
-      const target = Math.round(pickInRange(rng, range) / 10) * 10;
-      return make(kind, { target }, rewardFor('sellCoins', share(target, range)));
+      const base = Math.round(pickInRange(rng, range) / 10) * 10;
+      // The reward follows where the unscaled target sits; the target then scales like the coins (slice 55).
+      return make(kind, { target: Math.round((base * mul) / 10) * 10 }, rewardFor('sellCoins', share(base, range), mul));
     }
     case 'beatRecord':
-      return make(kind, { target: 1 }, rewardFor('beatRecord', 0.5));
+      return make(kind, { target: 1 }, rewardFor('beatRecord', 0.5, mul));
     case 'catchOnLure': {
       const target = pickInRange(rng, T.catchOnLure);
-      return make(kind, { target }, rewardFor('catchOnLure', share(target, T.catchOnLure)));
+      return make(kind, { target }, rewardFor('catchOnLure', share(target, T.catchOnLure), mul));
     }
   }
 }

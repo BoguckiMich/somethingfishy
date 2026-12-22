@@ -375,6 +375,7 @@ be tweaked without touching logic.
   it opens a wood panel with the 3 quests, progress bars and Claim buttons.
 - **One free reroll per day** for one unfinished quest; it swaps in a quest of a different kind.
 - The Pale One never appears in quests.
+- **Coins scale with the furthest unlocked place** (slice 55), wherever she stands: rewards and `sell N coins` targets x1 at Quiet Lake, x2.8 once the River bend is open, x2.9 from the Old quarry on (`QUEST_PLACE_COIN_MUL`), so an average quest (37.5 coins before scaling) is worth about 3-4 ordinary fish of that place (mean fish price: lake 29.6, but 12.2 in the shallows; river 30.5, quarry 35.1, pier 27.6). Worms and bait are not scaled; a board already saved keeps its numbers. The weekly quest (400-700) is unchanged.
 - Dev flag `?debug=quests` opens the panel.
 
 **Slice 14: lake moments (decided 2026-11-23)** — small random ambient scenes on the lake. Art,
@@ -1584,7 +1585,7 @@ A small chest turns up in about 12 % of fights of ordinary fish (never trophies 
 - **Classic:** the chest sits at a random spot on the bar. The ring around it fills while the green zone covers it; 1.5 s in total (not in one go) grabs it. It shows 1.5-3 s into the fight and **stays 4.5 s** (blinks in its last second), then sinks.
 - **Line:** a twinkling glint drifts on the water by the fish, ring around it. It fills while the needle is in the gold band; 1.2 s in total grabs it. It shows 0.3-1.0 s into the fight and stays 12 s (effectively the whole fight).
 - **Paid even if the fish gets away** (chosen, cozy: a grabbed chest is never wasted; the fish is the only thing a lost fight costs).
-- **Contents** (`core/data/treasure.ts`): coins 20-80 to 5 (x1.15 river, x1.3 quarry) 50 %, 3-5 of a special bait her shop here sells 28 %, 3-5 dog treats 11 %, a lucky stone (5 charges; coins instead if she already has 5) 8 %, 3 % jackpot: 150-250 coins (at the Old quarry a fossil she still lacks). No bottle note (no clean slot for one).
+- **Contents** (`core/data/treasure.ts`): coins 20-80 to 5 (x1.15 river, x1.3 quarry, x1.45 sea pier) 50 %, 3-5 of a special bait her shop here sells 28 %, 3-5 dog treats 11 %, a lucky stone (5 charges; coins instead if she already has 5) 8 %, 3 % jackpot: 150-250 coins (at the Old quarry a fossil she still lacks). No bottle note (no clean slot for one).
 - **Card:** after the catch screen a "Treasure!" card: the chest closed, the lid hops open, the loot fades in. Pajkel on the very first chest: "Is that... a CHEST? In a fish?!" (`seen` id `chest`). Counter `PlayerState.chests` ("Chests found" on the card; no Log spot).
 - **Deviations from the first brief, with reasons** (numbers in ECONOMY_SIM "Treasure"): Classic's chest does not stay to the end (a bot that detours grabbed 93 %), it stays 4.5 s (73 % decent bot, 62 % sloppy). Line needs 1.2 s not 2 s and shows sooner: Line fights are short and every surge (2-3 s) pushes the needle above the gold whatever the thumb does; with 2 s the bot got 13 %.
 

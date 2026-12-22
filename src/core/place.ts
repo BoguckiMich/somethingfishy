@@ -1,4 +1,5 @@
 import { LOCATIONS, QUIET_LAKE, locationById } from './data/locations';
+import { allDone as checklistAllDone } from './checklist/checklist';
 import type { Location } from './location';
 import type { PlayerState } from './inventory';
 
@@ -9,6 +10,18 @@ export function normalizePlace(v: unknown): string {
 
 export const placeOf = (p: PlayerState): string => normalizePlace(p.place);
 export const locationOf = (p: PlayerState): Location => locationById(placeOf(p));
+
+/**
+ * The furthest place she has unlocked (slice 55): the road map's rule (ui/mapPanel.ts). A place opens when the checklist of the one before it is
+ * done; the place she stands at is open too. Locations are listed in the order the road opens them.
+ */
+export function furthestPlace(p: PlayerState): string {
+  const here = placeOf(p);
+  for (let i = LOCATIONS.length - 1; i > 0; i--) {
+    if (LOCATIONS[i].id === here || checklistAllDone(p, LOCATIONS[i - 1].id)) return LOCATIONS[i].id;
+  }
+  return QUIET_LAKE.id;
+}
 
 /** The player, moved to a place (Quiet Lake is stored as no key, like a new game). */
 export function withPlace(p: PlayerState, id: string): PlayerState {
