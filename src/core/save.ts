@@ -5,6 +5,7 @@ import { isTideState } from './tide';
 import { normalizeSticks } from './sticks';
 import { normalizeFeeding } from './feeding';
 import { normalizeKitchen } from './cooking';
+import { normalizeCraving } from './craving';
 import { normalizeDanceKit } from './dance';
 import { normalizeSpell } from './weatherSpell';
 import { normalizeGardenSave } from './garden';
@@ -286,6 +287,8 @@ function normalizePlayer(v: unknown): PlayerState {
     ...normalizeFeeding(p),
     // Pajkel's kitchen (slice 40): spices, dishes in the pans, finished dishes, recipes and misses; each key only when there is something to keep.
     ...normalizeKitchen(p),
+    // Pajkel's craving (slice 57).
+    ...normalizeCraving(p),
     // The weather dance (slice 46): the ingredients and the spell it cast; each key only when there is something to keep.
     ...(Object.keys(normalizeDanceKit(p.danceKit)).length > 0 ? { danceKit: normalizeDanceKit(p.danceKit) } : {}),
     ...(normalizeSpell(p.weatherSpell) ? { weatherSpell: normalizeSpell(p.weatherSpell)! } : {}),

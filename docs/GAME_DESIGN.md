@@ -1140,6 +1140,18 @@ The user's idea: Pajkel grills or smokes fish so they sell for more, and special
   hints, the third reveals, a plain "No spice" dish is no try; hints and recipes come when the dish is finished; a dish counts against the 20 cap from the
   moment it goes in; sell-coins quests count dish sales; Salt & pepper is also sold at the lake (20) beside the free jar.
 
+### Slice 57: Pajkel's craving (winter batch, 2026-12-23)
+
+- **One wish a day** (local date). A dish = species + method (any spice or none). Only feasible ones: cookable, caught, living at a place she can fish at today,
+  in a method she owns. No kitchen = no craving. The roll comes from the date and her state at that moment and is saved, so it holds all day. It avoids
+  yesterday's fish when another is possible, else yesterday's method. Skipping costs nothing. No species has a season of its own today; a place closed for the
+  season must simply be left out of the open places (slice 60).
+- **Giving:** a "Give to Pajkel" button under a matching dish in the Shop's Sell tab, showing the double pay before the tap. He eats it, comments once the panel
+  is shut; the pay counts for the sell-coins quests. "Sell dishes" leaves the most valuable wanted dish out and says so; its own Sell button still works.
+- **Where it shows:** his bubble once a day, the cook card, the top of the Sell tab (the dishes move above the fish while the wanted one is ready).
+- **Every fifth** craving given: a hint (taste family) for a recipe not yet found of a fish she has caught, preferring a method she owns; it stays on that card
+  in the Recipes tab. Nothing left to hint: 60 coins instead.
+
 ### Slice 37: Comfort batch (decided by the main session, user may veto)
 
 - **Sell all protects keepers.** A fish is a *keeper* if it fits an open slot of the current place's checklist (the "Fits the checklist!" rule), or is a trophy or the legendary (gold and medal fish were keepers until 2026-12-07; the user wants Sell all to sell them, and they can be cooked). "Sell all +N" sells only the ordinary fish and shows their value; keepers stay in the bag and carry a tag on their row (wood "Fits the checklist!" or a gold "Keep: trophy"). Each keeper can still be sold with its own Sell button. When only keepers are left the button is greyed: "Only keepers left". Sales count for the sell-coins quests as before. Code: `src/core/keepers.ts`.

@@ -26,6 +26,7 @@ import { FOSSILS } from '../core/data/fossils';
 import { normalizeFossils } from '../core/fossils';
 import { fossilIconSprite } from '../art/fossilArt';
 import { RECIPE_CARDS, dishName } from '../core/cooking';
+import { spiceById } from '../core/data/kitchen';
 import { COOK } from '../core/data/kitchen';
 
 /** A fish sprite on a canvas, scaled by whole pixels. */
@@ -291,7 +292,7 @@ function fossilsView(body: HTMLElement, have: readonly string[]): void {
 }
 
 /** One card of the recipe book (slice 40): the fish and its dish with the favourite spice, or "???" until Pajkel's recipe is found. */
-function recipeRow(card: (typeof RECIPE_CARDS)[number], found: boolean): HTMLElement {
+function recipeRow(card: (typeof RECIPE_CARDS)[number], found: boolean, hinted: boolean): HTMLElement {
   const row = el('div', `box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 8px;min-height:44px;background:${found ? COLORS.woodLight : '#2a1a12'};color:${COLORS.text}`);
   row.className = 'rb-box';
   row.dataset.recipe = card.key;
@@ -302,18 +303,18 @@ function recipeRow(card: (typeof RECIPE_CARDS)[number], found: boolean): HTMLEle
   if (found) {
     text.append(el('div', `font:${FS.small}px/${LINE} ${FONT};color:${COLORS.cream}`, fillText("{companion}'s recipe")), el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.gold}`, dishName({ speciesId: card.speciesId, method: card.method, spice: card.spice })));
   } else {
-    text.append(el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.dim}`, `${COOK[card.method].verb} ${sp.name.toLowerCase()}: ???`), el('div', `font:${FS.small}px/${LINE} ${FONT};color:${COLORS.dim}`, 'Cook it with the right spice.'));
+    text.append(el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.dim}`, `${COOK[card.method].verb} ${sp.name.toLowerCase()}: ???`), el('div', `font:${FS.small}px/${LINE} ${FONT};color:${hinted ? COLORS.gold : COLORS.dim}`, hinted ? tr('craving.hint', { family: tr(`craving.family.${spiceById(card.spice)!.family}`) }) : 'Cook it with the right spice.'));
   }
   row.append(pic, text);
   return row;
 }
 
 /** The Recipes tab: every species x method, found ones with their spice; "Found n/m" on top. */
-function recipesView(body: HTMLElement, have: readonly string[]): void {
+function recipesView(body: HTMLElement, have: readonly string[], hints: readonly string[]): void {
   body.append(el('div', `text-align:center;margin-bottom:8px;font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream}`, `Found ${have.length}/${RECIPE_CARDS.length}`));
   if (have.length === 0) body.append(el('div', `text-align:center;margin-bottom:8px;font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream};opacity:0.75`, fillText('Cook a fish with the spice it loves and {companion} writes the recipe down. Miss, and you get a hint.')));
   const col = el('div', 'display:flex;flex-direction:column;gap:6px');
-  for (const c of RECIPE_CARDS) col.append(recipeRow(c, have.includes(c.key)));
+  for (const c of RECIPE_CARDS) col.append(recipeRow(c, have.includes(c.key), hints.includes(c.key)));
   body.append(col);
 }
 
@@ -324,6 +325,8 @@ export interface LogSticks {
   startTab?: 'fish' | 'sticks' | 'fossils' | 'recipes';
   /** The recipes found (keys) and whether the Recipes tab shows at all (slice 40: once she owns a grill or smoker or found one). */
   recipes?: () => readonly string[];
+  /** The recipes Pajkel hinted at (slice 57). */
+  recipeHints?: () => readonly string[];
   recipeTab?: () => boolean;
   /** The fossils found, and whether the Fossils tab shows at all (slice 35d). */
   fossils?: () => readonly string[];
@@ -423,7 +426,7 @@ export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWi
           return;
         }
         if (tab === 'recipes') {
-          recipesView(body, recipesHave);
+          recipesView(body, recipesHave, museum.recipeHints?.() ?? []);
           return;
         }
       }

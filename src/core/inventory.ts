@@ -20,6 +20,7 @@ import { FOTD_TUNING } from './data/fotd';
 import type { GameEvent } from './events';
 import { sizeShare, type HookedFish } from './fish';
 import { newFishLog, type FishLog } from './fishLog';
+import type { Craving } from './craving';
 import type { BarGear, Line, Reel, Rod } from './gear';
 import type { Rng } from './random';
 import { newDaily, type DailyState } from './daily/daily';
@@ -173,6 +174,10 @@ export interface PlayerState {
   cooking?: CookJob[];
   dishes?: Dish[];
   recipes?: string[];
+  /** Pajkel's craving (slice 57): the day's wish, how many were fulfilled and the recipe keys he hinted at. Rules in core/craving.ts. */
+  craving?: Craving;
+  cravingsMet?: number;
+  recipeHints?: string[];
   cookMiss?: Record<string, number>;
   /** The dishes started today per method (the daily limit): the game day they count for and the counts; missing = none. Read with cooksLeft(). */
   cookDay?: { day: number; grill: number; smoker: number };
