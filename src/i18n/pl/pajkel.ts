@@ -33,4 +33,12 @@ export const pajkel = {
   'craving.family.warm': 'cieplejszego',
   'craving.family.sharp': 'ostrzejszego',
   'craving.family.briny': 'słonego',
+  'winter.chat': [
+    'Rześko tu. Herbata pomaga.',
+    'Lód przy brzegu. Rybom to nie szkodzi.',
+    'Para z ust robi własną mgłę.',
+    'Śnieg na wszystkim. Ale cisza.',
+    '{dog} znów tarza się w śniegu.',
+    'Zimne palce. Ale bierze nieźle.',
+  ],
 } satisfies Record<string, Value>;

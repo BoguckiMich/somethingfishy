@@ -1616,3 +1616,11 @@ The Idea "Aimed casting" said aiming only matters once the water has features wo
 - **Pajkel** explains once per place on the first cast after the update (`seen` ids `aimLake`, `aimRiver`): "Lily pads, reeds, that old log... fish have favourite spots. Aim with your thumb." The Log's fish card gets "Likes: lily pads" for every species with a favourite feature (from the data; `feature.*` strings in en and pl).
 - **At the river a cast that lands left of the eddy** (x < 104, the willow's bank) stays where it landed instead of drifting right to the eddy.
 - Sim (`src/sim/features.sim.test.ts`, numbers in HANDOFF row 54). Shots: `docs/shots/slice54/`.
+
+## Slice 59: Winter look (winter batch, 2026-12-23)
+
+- **Two seasons.** `inWinter(date)` (Dec 1 to the last day of February, `core/christmas/season.ts`) drives the landscape, the snowfall and rain-as-snow. `inSeason` (Dec 1 to Jan 6) stays for everything Christmas. Real local date; `?date=` to test.
+- **Repaint, not redraw.** `art/winterArt.ts` (pure) makes a winter twin of every scenery picture from the same pixels: snowy far trees, hills, cliffs and headland (and their reflections), white ground without flowers, snow on planks, posts, rocks, roofs and the quarry's ledges, frosted pads without blooms, straw reeds, thin broken ice at the shore (not at the sea). `applyWinterTextures` (`art/textures.ts`) swaps them into the textures in place and puts the summer pixels back; each is built once.
+- **Bands:** the letterbox band below the game takes the average colour of the snowy ground's bottom rows, tinted by the time of day.
+- **Pajkel:** from Jan 7 to the end of February his chat has plain winter lines (`winter.chat`); rain lines are the snow ones all winter.
+- Shots: `docs/shots/slice59/`.

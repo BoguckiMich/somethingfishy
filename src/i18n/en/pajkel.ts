@@ -44,4 +44,13 @@ export const pajkel = {
   'craving.family.warm': 'warmer',
   'craving.family.sharp': 'sharper',
   'craving.family.briny': 'saltier',
+  // Slice 59: plain winter lines, from Jan 7 to the end of February (no Christmas in them).
+  'winter.chat': [
+    'Crisp out here. Tea helps.',
+    'Ice at the edge. Fish don\'t mind.',
+    'My breath makes its own fog.',
+    'Snow on everything. Very quiet.',
+    '{dog} keeps rolling in the snow.',
+    'Cold fingers. Good fishing though.',
+  ],
 } satisfies Record<string, Value>;

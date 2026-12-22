@@ -20,6 +20,12 @@ export function inSeason(date: string): boolean {
   return p.m === 12 || (p.m === 1 && p.d <= SEASON.to.day);
 }
 
+/** Winter for the landscape (slice 59): December, January and February (leap days too). Apart from the Christmas season above. */
+export function inWinter(date: string): boolean {
+  const p = parts(date);
+  return !!p && (p.m === 12 || p.m <= 2);
+}
+
 /** The year the season started in: Dec 2026 and Jan 2027 are both season 2026 (the advent calendar and its doors belong to that year). 0 outside the season. */
 export function seasonYear(date: string): number {
   const p = parts(date);

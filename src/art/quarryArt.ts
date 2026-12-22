@@ -166,7 +166,7 @@ export const quarryBoulderSeed = (size: BoulderSize): number => (size === 'l' ? 
 // ---- The far wall --------------------------------------------------------------------------------
 
 /** Terrace plateaus of the wall, back to front: x range, the top row (local) and the rock family. Higher = farther = hazier. */
-interface Terrace {
+export interface Terrace {
   x0: number;
   x1: number;
   top: number;
@@ -174,7 +174,7 @@ interface Terrace {
   haze: number;
 }
 
-const TERRACES: readonly Terrace[] = [
+export const TERRACES: readonly Terrace[] = [
   { x0: -4, x1: 364, top: 44, kind: 'slate', haze: 0.55 },
   { x0: -4, x1: 168, top: 58, kind: 'slate', haze: 0.3 },
   { x0: 248, x1: 364, top: 52, kind: 'slate', haze: 0.3 },
@@ -207,7 +207,7 @@ function footWobble(x: number): number {
 }
 
 /** The wall as a column profile: for every x, the top row of the frontmost terrace that covers it. */
-function wallTopAt(x: number, t: Terrace): number {
+export function wallTopAt(x: number, t: Terrace): number {
   // A ragged plateau edge.
   return t.top + Math.round(1.6 * Math.sin(x / 9 + t.top) + 1.2 * Math.sin(x / 3.7 + t.x0));
 }

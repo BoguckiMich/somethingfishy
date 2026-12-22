@@ -13,7 +13,7 @@ export interface Ground {
   data: Uint8ClampedArray | Uint8Array;
 }
 
-const hash = (x: number, y: number): number => {
+export const hash = (x: number, y: number): number => {
   let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
@@ -35,7 +35,7 @@ function valueNoise(x: number, y: number): number {
 }
 
 /** Drifts: big soft patches with a finer grain on top (squashed vertically, like snow lying on a perspective lawn). */
-const drift = (x: number, y: number): number => 0.62 * valueNoise(x / 9, y / 5) + 0.28 * valueNoise(x / 4, y / 2.5) + 0.1 * hash(x, y);
+export const drift = (x: number, y: number): number => 0.62 * valueNoise(x / 9, y / 5) + 0.28 * valueNoise(x / 4, y / 2.5) + 0.1 * hash(x, y);
 
 type Kind = 'none' | 'grass' | 'sand' | 'stone';
 

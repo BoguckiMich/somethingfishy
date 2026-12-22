@@ -20,7 +20,8 @@ export interface ChatSceneInputs {
   dog: readonly DogMood[];
   place: 'lake' | 'river' | 'quarry' | 'sea';
   /** The season's lines (slice 48): given only inside the Christmas season. */
-  xmas?: readonly string[];
+  seasonal?: readonly string[];
+  snowing?: boolean;
 }
 
 export class PajkelChat {
@@ -52,7 +53,8 @@ export class PajkelChat {
       dog: i.dog,
       tod: timeOfDay(i.clock.minute),
       place: i.place,
-      ...(i.xmas ? { xmas: i.xmas } : {}),
+      ...(i.seasonal ? { seasonal: i.seasonal } : {}),
+      ...(i.snowing ? { snowing: true } : {}),
     };
   }
 

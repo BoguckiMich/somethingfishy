@@ -3,7 +3,6 @@ import { lerpColor, type DayLook } from '../art/dayCycle';
 import { H, W } from '../art/layout';
 import { PAL } from '../art/palette';
 import { Raster } from '../art/raster';
-import { snowCover } from '../art/snowArt';
 import { addRaster } from '../art/textures';
 import { BULBS, CAR_BULBS, TREE_BULBS, TREE_SIZE, XM, snowmanSprite, treeSprite } from '../art/xmasArt';
 import { lanternGlow } from '../core/bedtime';
@@ -25,9 +24,9 @@ export interface XmasWorldFrame {
   minute: number;
   elapsed: number;
   player: PlayerState;
-  /** Dec 1 - Jan 6. */
-  season: boolean;
-  /** The weather is rain (it falls as snow in the season). */
+  /** Dec 1 to the end of February: snow falls (rain falls as snow). The snow on the ground is in the winter textures (slice 59). */
+  winter: boolean;
+  /** The weather is rain (it falls as snow in winter). */
   heavy: boolean;
   /** No snow while the eerie calm holds. */
   calm: number;
@@ -36,10 +35,6 @@ export interface XmasWorldFrame {
 }
 
 export interface XmasWorldSetup {
-  /** The texture of the place's near shore (grass, sand, stone) and where it is drawn. */
-  groundKey: string;
-  groundTop: number;
-  groundDepth: number;
   background: 'lake' | 'river' | 'quarry' | 'sea';
   /** Dock posts of the place (the lake's), for the string lights. */
   postBases: readonly (readonly [number, number])[];
@@ -47,15 +42,14 @@ export interface XmasWorldSetup {
 }
 
 const FLAKES = 70;
-/** Rain in the season: this many bigger flakes. */
+/** Rain in winter: this many bigger flakes. */
 const HEAVY_FLAKES = 230;
 
 /**
- * The Christmas world (slice 48): the snow on the ground and the frost on the shore of this place, the snowflakes, the camp's tree and snowman, and
- * the string lights (on the car, the dock posts and the tree) that glow from dusk. All of it only in season / when worn.
+ * The Christmas world (slice 48): the snowflakes, the camp's tree and snowman, and the string lights (on the car, the dock posts and the tree) that
+ * glow from dusk. The snow falls in winter; the camp things show when worn.
  */
 export class XmasWorld {
-  private snow: Phaser.GameObjects.Image | null = null;
   private tree: Phaser.GameObjects.Image | null = null;
   private snowman: Phaser.GameObjects.Image | null = null;
   private readonly flakes: Phaser.GameObjects.Graphics;
@@ -67,28 +61,6 @@ export class XmasWorld {
   ) {
     this.flakes = scene.add.graphics().setDepth(Z.fireflies + 0.05);
     this.lights = scene.add.graphics().setDepth(Z.angler + 0.45);
-  }
-
-  /** The snow overlay of this place's ground, made from the ground's own pixels the first time the season shows. */
-  private ensureSnow(): Phaser.GameObjects.Image | null {
-    if (this.snow) return this.snow;
-    const key = `xmas:snow:${this.setup.groundKey}`;
-    const tex = this.scene.textures.get(this.setup.groundKey);
-    const src = tex.getSourceImage() as CanvasImageSource & { width: number; height: number };
-    if (!src || !src.width) return null;
-    if (!this.scene.textures.exists(key)) {
-      const canvas = document.createElement('canvas');
-      canvas.width = src.width;
-      canvas.height = src.height;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return null;
-      ctx.drawImage(src, 0, 0);
-      const px = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      addRaster(this.scene, key, () => snowCover({ width: px.width, height: px.height, data: px.data }));
-    }
-    this.snow = this.scene.add.image(0, this.setup.groundTop, key).setOrigin(0, 0).setDepth(this.setup.groundDepth);
-    this.setup.addWorld(this.snow);
-    return this.snow;
   }
 
   private ensureCamp(): void {
@@ -103,8 +75,6 @@ export class XmasWorld {
   }
 
   update(f: XmasWorldFrame): void {
-    const snow = f.season ? this.ensureSnow() : this.snow;
-    snow?.setVisible(f.season).setTint(lerpColor(f.look.worldTint, 0xe0eaff, 0.55)); // snow stays cool-white at golden hour
     const lake = this.setup.background === 'lake';
     const tree = lake && isWorn(f.player, 'tree');
     const snowman = lake && isWorn(f.player, 'snowman');
@@ -120,12 +90,12 @@ export class XmasWorld {
   private drawFlakes(f: XmasWorldFrame): void {
     const g = this.flakes;
     g.clear();
-    if (!f.season) return;
+    if (!f.winter) return;
     const amount = snowfall(f.elapsed, f.heavy) * (1 - f.calm);
     if (amount <= 0.01) return;
     const t = f.elapsed / 1000;
     const color = lerpColor(f.look.worldTint, 0xffffff, 0.45);
-    // Rain in the season is snowfall: many more, bigger, faster flakes than the light spell, drifting with a slight slant.
+    // Rain in winter is snowfall: many more, bigger, faster flakes than the light spell, drifting with a slight slant.
     const n = f.heavy ? HEAVY_FLAKES : Math.ceil(FLAKES * amount);
     for (let i = 0; i < n; i++) {
       const speed = (f.heavy ? 46 : 20) + hash01(i * 3.1) * (f.heavy ? 34 : 16);

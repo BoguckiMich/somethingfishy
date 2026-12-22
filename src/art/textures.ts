@@ -18,6 +18,7 @@ import { FAR_SHORE_Y, W } from './layout';
 import { chestSprite } from './treasureArt';
 import { coinSprite, gearSprite, wormSprite, zSprite } from './iconArt';
 import { MOMENT_SPRITES } from './momentArt';
+import { bottomColor, winterRecipes } from './winterArt';
 import { Raster } from './raster';
 import { PAL } from './palette';
 import { sprite } from './pixelGrid';
@@ -367,3 +368,42 @@ function createCharacterTextures(scene: Phaser.Scene): void {
   addRaster(scene, TEX.stickCarry, () => Raster.fromSprite(stickCarrySprite()));
   for (let v = 0; v < STICK_VARIANTS; v++) addRaster(scene, stickGroundKey(v as StickVariant), () => Raster.fromSprite(stickGroundSprite(v as StickVariant)));
 }
+
+const RECIPES = winterRecipes();
+/** Winter pictures are built once and kept; the summer pixels of a swapped texture are kept to put back. */
+const winterCache = new Map<string, Raster>();
+const summerPixels = new WeakMap<Phaser.Textures.Texture, ImageData>();
+
+function winterRaster(key: string): Raster {
+  let r = winterCache.get(key);
+  if (!r) winterCache.set(key, (r = RECIPES[key]()));
+  return r;
+}
+
+/**
+ * The winter look (slice 59): repaints the scenery textures that exist in place (so every image using them follows), or puts the summer pixels back.
+ * Call after the place's textures are made, and when the date turns; cheap when nothing changes.
+ */
+export function applyWinterTextures(scene: Phaser.Scene, on: boolean): void {
+  for (const key of Object.keys(RECIPES)) {
+    if (!scene.textures.exists(key)) continue;
+    const tex = scene.textures.get(key) as Phaser.Textures.CanvasTexture;
+    const summer = summerPixels.get(tex);
+    if (on === (summer !== undefined)) continue;
+    const ctx = tex.getContext();
+    if (on) {
+      const r = winterRaster(key);
+      summerPixels.set(tex, ctx.getImageData(0, 0, tex.width, tex.height));
+      ctx.clearRect(0, 0, tex.width, tex.height);
+      ctx.putImageData(new ImageData(new Uint8ClampedArray(r.data), r.width, r.height), 0, 0);
+    } else {
+      ctx.clearRect(0, 0, tex.width, tex.height);
+      ctx.putImageData(summer!, 0, 0);
+      summerPixels.delete(tex);
+    }
+    tex.refresh();
+  }
+}
+
+/** The colour of the snowy ground along the bottom edge of a place (for the letterbox band under the game). */
+export const winterBottomColor = (nearShoreKey: string): number => bottomColor(winterRaster(nearShoreKey));
