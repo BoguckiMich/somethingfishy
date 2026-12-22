@@ -13,7 +13,7 @@ import { showWardrobeCard } from '../ui/wardrobeCard';
 import { OutfitView } from './OutfitView';
 import { PartyView } from './PartyView';
 import { XmasWorld } from './XmasWorld';
-import { crossedNewYear, inSeason, isChristmasEve, isNewYearsEve } from '../core/christmas/season';
+import { crossedNewYear, inSeason, inWinter, isChristmasEve, isNewYearsEve } from '../core/christmas/season';
 import { calendarUp, openDoor } from '../core/christmas/advent';
 import { birthdayDue, fireworksDue, markBirthday, markFireworks, type FireworksKind } from '../core/christmas/moments';
 import { giveItem, setWorn } from '../core/christmas/state';
@@ -64,7 +64,7 @@ import { ALEX_FEET_Y, ALEX_HANDS_KEY, DOG_SIZE, ALEX_HAND, SHOW_OFF_FISH_ANCHOR,
 import { crankFrame, lureScreenPos } from '../art/spinFx';
 import { lookEvent, newLook, tickLook, type LookDir, type LookState } from './anglerLook';
 import { fishHugKey, fishKey, fishSizeClass, isHugged } from '../art/fishArt';
-import { boulderKey, createFeatureTextures, createQuarryTextures, createRiverTextures, createSeaTextures, createTextures, ensureSignTexture, repaintSky, TEX, weatherKey } from '../art/textures';
+import { applyWinterTextures, boulderKey, createFeatureTextures, createQuarryTextures, createRiverTextures, createSeaTextures, createTextures, ensureSignTexture, repaintSky, TEX, weatherKey, winterBottomColor } from '../art/textures';
 import { SIGN_GLINT, SIGN_SIZE, signNoteCenter, signSlots, type SignLook } from '../art/signArt';
 import { activeGlints, allSeen, GLINTS, glintPhase, isSeen, markCast, markSeen as markHintSeen, markSpinCast, spinCastCount, pickTip, signAction, TIP_TUNING, type Glint, type Tip } from '../core/tips';
 import { CAR_PARTS, CAR_SIZE, carKey } from '../art/carArt';
@@ -853,6 +853,7 @@ export class LakeScene extends Phaser.Scene {
       }
     }
     this.buildScenery();
+    applyWinterTextures(this, inWinter(this.today));
     this.buildUi();
     if (devCatch) this.noteCatch(devCatch.hooked, devCatch.zone, false, devCatch.perfect); // the dev catch goes through the log like a real one
     sharpenTexts(this); // every Phaser text rasterises at device resolution
@@ -1791,7 +1792,7 @@ export class LakeScene extends Phaser.Scene {
     const wid = this.weatherId();
     if (wid && this.elapsed > 3500 && calmKind && !this.panel && !this.nameCardOpen && !this.sleepFade && this.companions.state.bubble === null && this.pajCanSpeak() && weatherLineDue(this.player.weatherSeen, this.weatherKey)) {
       this.setPlayer({ ...this.player, weatherSeen: this.weatherKey });
-      this.companions.say(pickLine(wid === 'rain' && inSeason(this.today) ? SNOW_LINES : weatherLinesFor(wid, this.clock.minute)));
+      this.companions.say(pickLine(wid === 'rain' && inWinter(this.today) ? SNOW_LINES : weatherLinesFor(wid, this.clock.minute)));
       this.storyLineMs = Math.max(this.storyLineMs, 4000);
     }
     // A trophy's weather and time are right now (2026-11-29, nobody found the Barbel King): Pajkel says plainly what to do, once per window.
@@ -2728,6 +2729,10 @@ export class LakeScene extends Phaser.Scene {
     this.sinceDateCheck = 0;
     const before = this.today;
     this.today = todayLocal();
+    if (inWinter(before) !== inWinter(this.today)) {
+      applyWinterTextures(this, inWinter(this.today));
+      this.lastSkyKey = -1; // repaints the bands too
+    }
     // The real midnight of New Year's Eve with the game open: the fireworks wait for a calm moment.
     if (crossedNewYear(before, this.today)) this.fireworksWant = 'midnight';
     this.hourNow = hourLocal();
@@ -3304,7 +3309,7 @@ export class LakeScene extends Phaser.Scene {
     if (c.dog.shape === 'sleep' || c.dog.shape === 'curl') dog.push('asleep');
     if (c.mode === 'play' || c.mode === 'leaving' || c.mode === 'returning') dog.push('fetching');
     if (fedToday(this.player, this.today) > 0) dog.push('fed');
-    return { clock: this.clock, lucky: luckyChargesOf(this.player) > 0, bagCount: this.player.bag.length, bagSlots: bagSlotsOf(this.player), weather: this.weatherId(), dog, place: this.loc.id === RIVER_BEND.id ? 'river' : this.loc.id === OLD_QUARRY.id ? 'quarry' : this.loc.id === SEA_PIER.id ? 'sea' : 'lake', xmas: inSeason(this.today) ? trList('xmas.chat') : undefined };
+    return { clock: this.clock, lucky: luckyChargesOf(this.player) > 0, bagCount: this.player.bag.length, bagSlots: bagSlotsOf(this.player), weather: this.weatherId(), dog, place: this.loc.id === RIVER_BEND.id ? 'river' : this.loc.id === OLD_QUARRY.id ? 'quarry' : this.loc.id === SEA_PIER.id ? 'sea' : 'lake', seasonal: inSeason(this.today) ? trList('xmas.chat') : inWinter(this.today) ? trList('winter.chat') : undefined, snowing: inWinter(this.today) };
   }
 
   /** The welcome back (slice 33): once per launch, a few calm seconds in; saved as the real date so it is said on the first launch of each day. */
@@ -3667,7 +3672,7 @@ export class LakeScene extends Phaser.Scene {
     this.worldImgs.push(this.carImg);
     this.outfit = new OutfitView(this, () => undefined);
     this.outfit.setPlayer(this.player);
-    this.xmasWorld = new XmasWorld(this, { groundKey: this.bg.nearShore, groundTop: NEAR_SHORE_TOP, groundDepth: Z.nearShore + 0.02, background: this.loc.background, postBases: POST_BASES, addWorld: (i) => this.worldImgs.push(i) });
+    this.xmasWorld = new XmasWorld(this, { background: this.loc.background, postBases: POST_BASES, addWorld: (i) => this.worldImgs.push(i) });
     this.party = new PartyView(this, {
       sayPajkel: (text) => this.companions.say(text),
       sayAlex: () => undefined,
@@ -4416,7 +4421,7 @@ export class LakeScene extends Phaser.Scene {
       minute: this.clock.minute,
       elapsed: this.elapsed,
       player: this.player,
-      season: inSeason(this.today),
+      winter: inWinter(this.today),
       heavy: this.weatherVis('rain') > 0.2,
       calm: this.eerieCalm,
       carPos: this.carPos,
@@ -4486,7 +4491,7 @@ export class LakeScene extends Phaser.Scene {
    */
   private paintBands(look: DayLook): void {
     try {
-      const b = letterboxBands(look);
+      const b = letterboxBands(look, inWinter(this.today) ? winterBottomColor(this.bg.nearShore) : undefined);
       const css = `linear-gradient(to bottom, ${cssColor(b.top)} 50%, ${cssColor(b.bottom)} 50%)`;
       document.documentElement.style.background = css;
       document.body.style.background = css;
@@ -4572,7 +4577,7 @@ export class LakeScene extends Phaser.Scene {
     f.weatherId = this.weatherId();
     f.weatherBlend = this.weatherBlend;
     f.rainVis = this.weatherVis('rain');
-    f.snowy = inSeason(this.today);
+    f.snowy = inWinter(this.today);
     f.fogVis = this.weatherVis('fog');
     f.windyVis = this.weatherVis('windy');
     f.skyClear = this.skyClear();

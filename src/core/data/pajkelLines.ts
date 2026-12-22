@@ -32,7 +32,7 @@ export const WEATHER_LINES: Record<WeatherLineId, readonly string[]> = {
   fog: ['Fog on the water. Spooky.', 'Misty out. Odd fish?', "Can't see the far shore."],
 };
 
-/** The rain line in the Christmas season (slice 48), when the rain falls as snow: it still bites like rain. */
+/** The rain line in winter (slices 48, 59), when the rain falls as snow: it still bites like rain. */
 export const SNOW_LINES: readonly string[] = ['Snowing! Faster bites.', 'Snow on the water. Cosy.', 'Proper snow. Carp time.'];
 
 /** Said at dusk and at night instead of the day lines for the weathers that read as daytime ones. */

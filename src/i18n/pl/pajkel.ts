@@ -17,4 +17,12 @@ export const pajkel = {
   'pajkel.story.o6': 'Samotny. Hm. Zostawimy mu kanapkę?',
   'pajkel.masteredFish': ['{fish}: mistrzostwo. Patrz na siebie!', 'Znasz już {fish} na pamięć.', '{fish}? Opanowane. Łatwizna.', 'Korona dla ryby: {fish}. Zasłużona.'],
   'pajkel.masteredPage': ['{place}: wszystkie ryby opanowane!', '{place}: korona na każdej rybie.'],
+  'winter.chat': [
+    'Rześko tu. Herbata pomaga.',
+    'Lód przy brzegu. Rybom to nie szkodzi.',
+    'Para z ust robi własną mgłę.',
+    'Śnieg na wszystkim. Ale cisza.',
+    '{dog} znów tarza się w śniegu.',
+    'Zimne palce. Ale bierze nieźle.',
+  ],
 } satisfies Record<string, Value>;

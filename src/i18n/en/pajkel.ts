@@ -27,4 +27,13 @@ export const pajkel = {
   /** Slice 45: the first time a species is mastered (gold + 25 catches), and when a whole page is. `{fish}` is the species name; `{place}` the page's place. */
   'pajkel.masteredFish': ['{fish}: mastered. Look at you!', 'You know {fish} by heart now.', '{fish}? Mastered. Easy for you.', 'A crown for {fish}. Well earned.'],
   'pajkel.masteredPage': ['Every fish at {place} mastered!', 'A crown on every fish at {place}.'],
+  // Slice 59: plain winter lines, from Jan 7 to the end of February (no Christmas in them).
+  'winter.chat': [
+    'Crisp out here. Tea helps.',
+    'Ice at the edge. Fish don\'t mind.',
+    'My breath makes its own fog.',
+    'Snow on everything. Very quiet.',
+    '{dog} keeps rolling in the snow.',
+    'Cold fingers. Good fishing though.',
+  ],
 } satisfies Record<string, Value>;
