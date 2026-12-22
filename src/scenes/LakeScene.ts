@@ -94,7 +94,7 @@ import { BOAT_NOTE, HINT_GAP_MS, PAJKEL_HINT_FISH, PAJKEL_HINT_LINES, RARE_TUNIN
 import { addTrophy, boardIds, boardShows, trophyBaitMiss, trophyWindowNow } from '../core/rare';
 import { showTrophyCard } from '../ui/trophyCard';
 import { ensureTrophyBoardTexture } from '../art/textures';
-import { collectDone, dishName, gameMinute, isCooking, jobsOf, recipesFound, type CookEvent } from '../core/cooking';
+import { collectDone, dishName, gameMinute, isCooking, jobsOf, methodsOwned, recipesFound, type CookEvent } from '../core/cooking';
 import { BOWL_SIZE } from '../art/bowlArt';
 import { checkFeed, feedDog, fedToday } from '../core/feeding';
 import { shoreHitBoxes } from '../art/hitBoxes';
@@ -182,6 +182,7 @@ import { noteSkips, skipText, throwFor, type FlickSample } from '../core/skippin
 import { pebbleRoute } from './pebbleRoute';
 import { PajkelChat, type ChatSceneInputs } from './PajkelChat';
 import type { DogMood, WelcomeKind } from '../core/pajkelChat';
+import { ensureCraving, openCraving } from '../core/craving';
 import { LUCKY_TOAST } from './luckyStoneDev';
 import { luckyBarGear, luckyChargesOf, spendLucky } from '../core/luckyStone';
 import { chestsOf, openChest, planTreasure, type Loot } from '../core/treasure';
@@ -501,6 +502,9 @@ export class LakeScene extends Phaser.Scene {
   private camp!: CampView;
   /** Pajkel's kitchen lines waiting for a free bubble (slice 40). */
   private kitchenCheckMs = 0;
+  private cravingCheckMs = 0;
+  /** He ate the craved dish and has not said so yet. */
+  private cravingEaten = false;
   private kitchenLines: string[] = [];
   private carZs: { img: Phaser.GameObjects.Image; age: number }[] = [];
   private sinceAutoZ = 0;
@@ -1168,6 +1172,7 @@ export class LakeScene extends Phaser.Scene {
 
   /** A few times a second: finished dishes go to the dish list; Pajkel calls dinner (grill), the hints and recipes follow as toasts and lines. */
   private updateKitchen(deltaMs: number): void {
+    this.updateCraving(deltaMs);
     this.kitchenCheckMs += deltaMs;
     if (this.kitchenCheckMs >= 400 && jobsOf(this.player).length > 0) {
       this.kitchenCheckMs = 0;
@@ -1179,6 +1184,30 @@ export class LakeScene extends Phaser.Scene {
     // One line at a time, once the bubble is free and Pajkel is up and about.
     const c = this.companions.state;
     if (this.kitchenLines.length > 0 && c.bubble === null && c.mode !== 'bed' && (this.state.kind === 'idle' || this.state.kind === 'waiting')) this.companions.say(this.kitchenLines.shift()!);
+  }
+
+  /** Pajkel's craving (slice 57): rolled once a day, said once a day, and his word after he ate. Waits for a calm moment to speak. */
+  private updateCraving(deltaMs: number): void {
+    // The sandbox only has one with ?craving=, so other dev runs are not talked over.
+    if (this.sandbox && this.flags.craving === null) return;
+    this.cravingCheckMs += deltaMs;
+    if (this.cravingCheckMs < 400) return;
+    this.cravingCheckMs = 0;
+    if (methodsOwned(this.player).length === 0) return;
+    const places = openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend'), isSeen(this.player.seen, 'seaTide') || this.player.place === SEA_PIER.id);
+    const rolled = ensureCraving(this.player, this.today, places);
+    if (rolled !== this.player) this.setPlayer(rolled);
+    const c = this.companions.state;
+    if (c.bubble !== null || this.panel || this.nameCardOpen || this.sleepFade || !this.pajCanSpeak() || this.storyLineMs > 0 || (this.state.kind !== 'idle' && this.state.kind !== 'waiting')) return;
+    if (this.cravingEaten) {
+      this.cravingEaten = false;
+      this.companions.say(pickLine(trList('craving.eat')));
+      return;
+    }
+    const wish = openCraving(this.player, this.today);
+    if (!wish || wish.said || this.elapsed < 7000) return;
+    this.setPlayer({ ...this.player, craving: { ...wish, said: true } });
+    this.companions.say(pickLine(trList('craving.ask', { dish: dishName({ speciesId: wish.speciesId, method: wish.method }) })));
   }
 
   private onDishDone(e: CookEvent): void {
@@ -2322,6 +2351,8 @@ export class LakeScene extends Phaser.Scene {
     const store = {
       get: () => this.player,
       now: () => gameMinute(this.clock),
+      today: () => this.today,
+      cravingFed: () => (this.cravingEaten = true),
       set: (p: PlayerState) => {
         const hadRod = hasSpinRod(this.player);
         this.setPlayer(p);
@@ -2335,7 +2366,7 @@ export class LakeScene extends Phaser.Scene {
       : kind === 'shop' ? openShopPanel(store, onClose, shopTab, this.loc)
       : kind === 'bait' ? openRigPicker(store, onClose)
       : kind === 'settings' ? openSettingsPanel(this.settingsStore(), onClose)
-      : openLogPanel(() => this.player.log, onClose, startWith, { sticks: () => this.player.sticks ?? [], placeId: this.loc.id, startTab: tab, fossils: () => fossilsOf(this.player), fossilTab: () => fossilTabVisible(this.player, this.visitedQuarry()), recipes: () => recipesFound(this.player), recipeTab: () => hasCamp(this.player, 'grill') || hasCamp(this.player, 'smoker') || recipesFound(this.player).length > 0, facts: (id) => storyFactsFor(storyOf(this.player), id), factReplace: (id) => storyFactReplacement(storyOf(this.player), id) }, () => hasSpinRod(this.player), { open: () => openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend'), isSeen(this.player.seen, 'seaTide') || this.player.place === SEA_PIER.id), current: this.loc.id, startPage: this.flags.logpage, now: () => this.logNow() });
+      : openLogPanel(() => this.player.log, onClose, startWith, { sticks: () => this.player.sticks ?? [], placeId: this.loc.id, startTab: tab, fossils: () => fossilsOf(this.player), fossilTab: () => fossilTabVisible(this.player, this.visitedQuarry()), recipes: () => recipesFound(this.player), recipeHints: () => this.player.recipeHints ?? [], recipeTab: () => hasCamp(this.player, 'grill') || hasCamp(this.player, 'smoker') || recipesFound(this.player).length > 0, facts: (id) => storyFactsFor(storyOf(this.player), id), factReplace: (id) => storyFactReplacement(storyOf(this.player), id) }, () => hasSpinRod(this.player), { open: () => openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend'), isSeen(this.player.seen, 'seaTide') || this.player.place === SEA_PIER.id), current: this.loc.id, startPage: this.flags.logpage, now: () => this.logNow() });
   }
 
   /** What the settings panel may ask of the scene. */

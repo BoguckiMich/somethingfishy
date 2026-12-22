@@ -292,11 +292,12 @@ export function sellDish(p: PlayerState, index: number): SellDishOutcome {
   return { ok: true, state, coins: d.price };
 }
 
-export function sellAllDishes(p: PlayerState): SellDishOutcome {
-  const dishes = dishesOf(p);
+/** Sells every dish but the one at `keep` (slice 57: the one Pajkel is waiting for; -1 = none). */
+export function sellAllDishes(p: PlayerState, keep = -1): SellDishOutcome {
+  const dishes = dishesOf(p).filter((_, i) => i !== keep);
   if (dishes.length === 0) return { ok: false, state: p, error: 'noDishes' };
   const coins = dishesValue(dishes);
-  return { ok: true, state: withSale({ ...withDishes(p, []), coins: p.coins + coins }, coins), coins };
+  return { ok: true, state: withSale({ ...withDishes(p, dishesOf(p).filter((_, i) => i === keep)), coins: p.coins + coins }, coins), coins };
 }
 
 /** `n` finished dishes of the first cookable fish (dev flag ?dishes=N); a mix of methods and spices so the Sell tab shows the names. */

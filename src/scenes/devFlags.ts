@@ -20,6 +20,7 @@ import { grantDecor, grantUpgrade } from '../core/gardenUpgrades';
 import { addGardenItem, buyBed, gardenOf, gardenStockOf, presetGarden, withGarden } from '../core/garden';
 import { EXTRA_BEDS, type BedKindId } from '../core/data/garden';
 import { allRecipes, allSpices, devDishes, gameMinute, startCooking } from '../core/cooking';
+import { forceCraving, parseCravingFlag } from '../core/craving';
 import { giveDanceKit } from '../core/dance';
 import type { CookMethod } from '../core/data/kitchen';
 import { addDays } from '../core/daily/dates';
@@ -135,6 +136,10 @@ export interface DevFlags {
   readonly spicesAll: boolean;
   readonly cooking: 'grill' | 'smoker' | 'both' | null;
   readonly dishes: number | undefined;
+  /** `?craving=<species>[:grill|smoker]` forces today's craving; any other value (`?craving=1`) lets the sandbox roll one (slice 57). */
+  readonly craving: string | null;
+  /** `?cravingsmet=N`: cravings already fulfilled (4 = the next one is the recipe hint). */
+  readonly cravingsMet: number | undefined;
   readonly recipesAll: boolean;
   readonly sticks: number | undefined;
   readonly coins: number | undefined;
@@ -259,6 +264,8 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
     spicesAll: get('spices') === 'all',
     cooking: cooking === 'grill' || cooking === 'smoker' || cooking === 'both' ? cooking : null,
     dishes: params.has('dishes') ? Math.max(0, whole(params, 'dishes')) : undefined,
+    craving: get('craving'),
+    cravingsMet: params.has('cravingsmet') ? Math.max(0, whole(params, 'cravingsmet')) : undefined,
     recipesAll: get('recipes') === 'all',
     sticks: params.has('sticks') ? (get('sticks') === 'all' ? Infinity : Math.max(0, whole(params, 'sticks'))) : undefined,
     coins: params.has('coins') && Number.isFinite(coins) ? Math.max(0, Math.floor(coins)) : undefined,
@@ -422,6 +429,9 @@ export function devPlayerSteps(f: DevFlags, env: DevEnv): PlayerStep[] {
   });
   add(f.dishes !== undefined, (p) => devDishes(p, f.dishes!));
   add(f.recipesAll, (p) => allRecipes(p));
+  const wish = parseCravingFlag(f.craving);
+  add(wish !== null, (p) => forceCraving(p, wish!.speciesId, wish!.method, env.today));
+  add(f.cravingsMet !== undefined, (p) => ({ ...p, cravingsMet: f.cravingsMet! }));
   // The purse and the museums.
   add(f.sticks !== undefined, (p) => ({ ...p, sticks: firstSticks(env.locId, f.sticks!) }));
   add(f.coins !== undefined, (p) => ({ ...p, coins: f.coins! }));

@@ -65,8 +65,9 @@ import {
   type BagFish,
   type PlayerState,
 } from '../core/inventory';
-import { COOK, SPICES, SPICE_JAR_USES, spiceById, type CookMethod, type SpiceId } from '../core/data/kitchen';
+import { COOK, SPICES, SPICE_JAR_USES, spiceById, type CookMethod, type SpiceId, favouriteSpice } from '../core/data/kitchen';
 import { buySpice, cooksLeft, cookCheck, cookable, dishName, dishesOf, dishesValue, jobLeft, jobsOf, jobsOn, methodsOwned, sellAllDishes, sellDish, slotsFree, spiceCount, startCooking, ownedSpices } from '../core/cooking';
+import { CRAVING, giveCraving, isWanted, openCraving, reservedDishIndex, type Craving } from '../core/craving';
 import { DAY_LENGTH_REAL_MS, MINUTES_PER_DAY } from '../core/clock';
 import { DANCE_ITEMS } from '../core/data/dance';
 import { buyDanceItem, danceCount } from '../core/dance';
@@ -83,7 +84,20 @@ export interface PlayerStore {
   set(p: PlayerState): void;
   /** The game clock in minutes since day 1 00:00 (cooking times); missing = cooking is not offered. */
   now?(): number;
+  /** The real date (Pajkel's craving, slice 57); missing = no craving is shown. */
+  today?(): string;
+  /** He just ate a dish she gave him: the scene says his line once the panel is closed. */
+  cravingFed?(): void;
 }
+
+/** Today's craving while he waits for it (slice 57). */
+const wishOf = (store: PlayerStore) => (store.today ? openCraving(store.get(), store.today()) : undefined);
+const wishText = (c: Craving, key: 'craving.wants' | 'craving.match' = 'craving.wants') => tr(key, { dish: dishName({ speciesId: c.speciesId, method: c.method }) });
+const wishLine = (text: string) => {
+  const line = el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.gold};margin:0 0 6px`, text);
+  line.dataset.craving = '1';
+  return line;
+};
 
 export const fishName = (f: BagFish): string => speciesById(f.speciesId)?.name ?? f.speciesId;
 const sizeText = (f: BagFish): string => `${f.lengthCm} cm`;
@@ -307,6 +321,8 @@ export function openCookCard(store: PlayerStore, index: number, place: Location,
     (body, _pinned, footer) => {
       const p = store.get();
       body.append(fishRow(fish));
+      const wish = wishOf(store);
+      if (wish) body.append(wishLine(wishText(wish, wish.speciesId === fish.speciesId && wish.method === method ? 'craving.match' : 'craving.wants')));
       body.append(sectionTitle('How'));
       for (const m of methodsOwned(p)) {
         const free = slotsFree(p, m);
@@ -448,6 +464,8 @@ export function shopTab(label: string, active: boolean, onPick: () => void): HTM
 export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?: 'sell' | 'buy', place: Location = QUIET_LAKE): PanelHandle {
   const stock = place.shop;
   let ownerNote = '';
+  /** What happened when she gave Pajkel his dish (slice 57); stays until the panel closes. */
+  let fed: HTMLElement | undefined;
   let tab: 'sell' | 'buy' = startTab ?? shopStartTab(store.get());
   const apply = (r: { ok: boolean; state: PlayerState }, boughtId?: string) => {
     store.set(r.state);
@@ -485,6 +503,27 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
 
       if (tab === 'sell') {
         const dishes = dishesOf(p);
+        const wish = wishOf(store);
+        const reserved = store.today ? reservedDishIndex(p, store.today()) : -1;
+        const give = (i: number) => {
+          const r = giveCraving(store.get(), i, store.today!());
+          if (!r.ok) return;
+          store.set(r.state);
+          store.cravingFed?.();
+          fed = el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.gold};margin:0 0 6px`);
+          fed.dataset.cravingFed = '1';
+          const paid = el('div', 'display:flex;align-items:center;flex-wrap:wrap;gap:6px', tr('craving.ate'));
+          paid.append(coinAmount(r.coins));
+          fed.append(paid);
+          if (r.reward?.kind === 'hint') {
+            const [speciesId, method] = r.reward.key.split(':') as [string, CookMethod];
+            const family = tr(`craving.family.${spiceById(favouriteSpice(speciesId, method))!.family}`);
+            fed.append(el('div', '', tr('craving.newHint', { dish: dishName({ speciesId, method }), family })));
+          } else if (r.reward) fed.append(el('div', '', tr('craving.extra', { n: r.reward.coins })));
+          panel.refresh(true);
+        };
+        if (fed) body.append(fed);
+        else if (wish) body.append(wishLine(wishText(wish)));
         const dishBlock = () => {
           if (dishes.length === 0) return;
           body.append(sectionTitle(`Dishes (${dishes.length})`));
@@ -497,21 +536,35 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
               panel.refresh();
             }, { small: true, sfx: 'coin', variant: 'wood' }));
             body.append(row);
+            if (isWanted(wish, d)) {
+              const b = woodButton(tr('craving.give'), () => give(i), { sfx: 'coin' });
+              b.style.cssText += ';width:100%;margin:4px 0 6px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 8px';
+              const pay = el('span', 'display:inline-flex;align-items:center;gap:4px', tr('craving.pays'));
+              pay.append(spriteCanvas(coinSprite(), 16), String(d.price * CRAVING.payMultiplier));
+              b.append(pay);
+              b.dataset.give = '1';
+              body.append(b);
+            }
           });
         };
-        if (dishes.length > 0) {
+        const bulk = dishes.filter((_, i) => i !== reserved);
+        if (bulk.length > 0) {
           const allDishes = woodButton('Sell dishes', () => {
-            const r = sellAllDishes(store.get());
+            const r = sellAllDishes(store.get(), store.today ? reservedDishIndex(store.get(), store.today()) : -1);
             if (r.ok) store.set(r.state);
             panel.refresh();
           }, { sfx: 'coin', variant: 'wood' });
-          coinButtonLabel(allDishes, 'Sell dishes +', dishesValue(dishes));
+          coinButtonLabel(allDishes, 'Sell dishes +', dishesValue(bulk));
           allDishes.style.cssText += ';width:100%;margin-bottom:4px';
           pinned.append(allDishes);
+          if (reserved >= 0) pinned.append(el('div', `font-size:${FS.small}px;color:${COLORS.cream};margin-bottom:4px`, tr('craving.kept')));
         }
+        // The dish he is waiting for goes above the fish, where she sees it.
+        const dishesFirst = reserved >= 0;
+        if (dishesFirst) dishBlock();
         if (p.bag.length === 0) {
           if (dishes.length === 0) body.append(emptyNote('Nothing to sell.'));
-          dishBlock();
+          if (!dishesFirst) dishBlock();
           return;
         }
         // "Sell all" is pinned above the list; each row's own Sell is wood so it is the only gold button.
@@ -539,7 +592,7 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
             ),
           );
         });
-        dishBlock();
+        if (!dishesFirst) dishBlock();
         return;
       }
 
