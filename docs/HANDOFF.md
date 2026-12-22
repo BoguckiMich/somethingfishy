@@ -1,5 +1,7 @@
 # Handoff — read this first in a new session
 
+> **2026-12-23:** current work is `docs/WINTER_BATCH.md` (slices 55-61, all decisions settled with the user; merge + push each after review).
+
 Something Fishy (working title Rybki, still used in code) is a cozy pixel-art fishing game (PWA, portrait) made by the developer (Pajkel) as a gift
 for his wife (Alex), a Stardew Valley / Terraria fan. **All design decisions live in
 [GAME_DESIGN.md](GAME_DESIGN.md)**, milestones in [ROADMAP.md](ROADMAP.md), the story in [STORY.md](STORY.md); this file is about *state and how we work*.
