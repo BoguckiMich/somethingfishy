@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ALL_LOCATIONS } from './data/locations';
 import { STICKS, sticksAt } from './data/sticks';
 import { newPlayer, type PlayerState } from './inventory';
 import { normalizeSave } from './save';
@@ -22,7 +23,8 @@ describe('the stick data', () => {
   it('has 10 sticks at Quiet Lake and 3 kept for the River bend, with unique ids and one-line reviews', () => {
     expect(sticksAt('quiet-lake')).toHaveLength(10);
     expect(sticksAt('river-bend')).toHaveLength(3);
-    expect(sticksAt('old-quarry')).toHaveLength(5);
+    // Every other place has five, the side places too: none may be left without (the Log would show 0/0).
+    for (const l of ALL_LOCATIONS.slice(2)) expect(sticksAt(l.id), l.id).toHaveLength(5);
     expect(new Set(STICKS.map((s) => s.id)).size).toBe(STICKS.length);
     for (const s of STICKS) {
       expect(s.name.length).toBeGreaterThan(2);

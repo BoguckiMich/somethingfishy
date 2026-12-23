@@ -10,7 +10,7 @@ export interface StickDef {
   /** Which of the three ground-stick shapes it is drawn with. */
   variant: 0 | 1 | 2;
   /** The place it is found at (a Location id). */
-  place: 'quiet-lake' | 'river-bend' | 'old-quarry';
+  place: 'quiet-lake' | 'river-bend' | 'old-quarry' | 'sea-pier' | 'frozen-pond' | 'underground-lake';
 }
 
 export const STICKS: readonly StickDef[] = [
@@ -34,6 +34,22 @@ export const STICKS: readonly StickDef[] = [
   { id: 'pick-handle', name: 'The Pick Handle', review: 'Retired miner. Still works hard.', variant: 2, place: 'old-quarry' },
   { id: 'echo-stick', name: 'The Echo', review: 'Barked at it. It barked back. Weird.', variant: 0, place: 'old-quarry' },
   { id: 'gravel-gus', name: 'Gravel Gus', review: 'Crunchy. Gritty. Great teeth feel.', variant: 1, place: 'old-quarry' },
+  // The Sea pier, the Frozen pond and the Underground lake (2026-12-23, user: they had none).
+  { id: 'salty-walter', name: 'Salty Walter', review: 'Licked once. Licked again. Needs water.', variant: 2, place: 'sea-pier' },
+  { id: 'the-plank', name: 'Walk the Plank', review: 'Was part of the pier. Say nothing.', variant: 1, place: 'sea-pier' },
+  { id: 'gull-bait', name: "The Gull's Regret", review: 'A gull had it first. Not any more.', variant: 0, place: 'sea-pier' },
+  { id: 'captain-knot', name: 'Captain Knot', review: 'One big knot. Runs a tight ship.', variant: 2, place: 'sea-pier' },
+  { id: 'low-tide', name: 'Low Tide Larry', review: 'Only shows up twice a day.', variant: 1, place: 'sea-pier' },
+  { id: 'brrr-anch', name: 'The Brrr-anch', review: 'Tongue got stuck. Worth it.', variant: 0, place: 'frozen-pond' },
+  { id: 'snowmans-arm', name: "The Snowman's Arm", review: 'He was not using it. Probably.', variant: 1, place: 'frozen-pond' },
+  { id: 'stick-on-the-rocks', name: 'Stick on the Rocks', review: 'Served cold. Slides beautifully.', variant: 2, place: 'frozen-pond' },
+  { id: 'pine-dine', name: 'Pine and Dine', review: 'Smells like a car. Tastes worse.', variant: 0, place: 'frozen-pond' },
+  { id: 'the-thaw', name: 'The Long Thaw', review: 'Buried for later. Later is spring.', variant: 1, place: 'frozen-pond' },
+  { id: 'root-of-it', name: 'The Root of It', review: 'Came through the ceiling. Brave root.', variant: 1, place: 'underground-lake' },
+  { id: 'glow-stick', name: 'The Glow Stick', review: 'Easy to find. Hard to hide.', variant: 2, place: 'underground-lake' },
+  { id: 'how-did-it', name: 'How Did It Get Here', review: 'No trees down here. No questions.', variant: 0, place: 'underground-lake' },
+  { id: 'drip-dry', name: 'Drip Dry', review: 'It is neither. Good crunch, though.', variant: 1, place: 'underground-lake' },
+  { id: 'older-than-us', name: 'Older Than Us', review: 'Very old. Chewed with respect.', variant: 2, place: 'underground-lake' },
 ];
 
 export const stickById = (id: string): StickDef | undefined => STICKS.find((s) => s.id === id);
