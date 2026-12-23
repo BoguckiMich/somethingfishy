@@ -22,7 +22,7 @@ const f = (nom: string, acc: string, few: string, many: string): Noun => ({ g: '
 export const PL_SPECIES: Record<string, Noun> = {
   roach: f('płoć', 'płoć', 'płocie', 'płoci'),
   rudd: f('wzdręga', 'wzdręgę', 'wzdręgi', 'wzdręg'),
-  bleak: f('ukleja', 'ukleję', 'ukleje', 'ukleii'),
+  bleak: f('ukleja', 'ukleję', 'ukleje', 'uklei'),
   perch: m('okoń', 'okonia', 'okonie', 'okoni'),
   crucian: m('karaś', 'karasia', 'karasie', 'karasi'),
   eel: m('węgorz', 'węgorza', 'węgorze', 'węgorzy'),
@@ -44,7 +44,7 @@ export const PL_SPECIES: Record<string, Noun> = {
   orfe: m('jaź złocisty', 'jazia złocistego', 'jazie złociste', 'jazi złocistych'),
   ruffe: m('jazgarz', 'jazgarza', 'jazgarze', 'jazgarzy'),
   vendace: f('sielawa', 'sielawę', 'sielawy', 'sielaw'),
-  whitefish: f('sieja', 'sieję', 'sieje', 'sieji'),
+  whitefish: f('sieja', 'sieję', 'sieje', 'siei'),
   lamprey: m('minóg', 'minoga', 'minogi', 'minogów'),
   herring: m('śledź', 'śledzia', 'śledzie', 'śledzi'),
   mackerel: f('makrela', 'makrelę', 'makrele', 'makreli'),

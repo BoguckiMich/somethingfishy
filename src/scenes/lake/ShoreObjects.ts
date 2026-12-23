@@ -10,7 +10,7 @@ import { checkFeed, feedDog } from '../../core/feeding';
 import { hasCamp } from '../../core/camp';
 import { isSidePlace, SEA_PIER } from '../../core/data/locations';
 import { canCast } from '../../core/inventory';
-import { tr } from '../../i18n';
+import { tr, tx } from '../../i18n';
 import { treatInBowl, feedRequest, chairEmpty, companionPress, fetchStickNow, pebblesAllowed, stickAt, dogVisible, isInCar, pajVisible } from '../companions/behaviour';
 import { finishFetchRound } from '../../core/sticks';
 import { MorningFindView } from '../MorningFindView';
@@ -103,7 +103,7 @@ export class ShoreObjects {
         break;
       case 'chair': {
         const r = this.h.companions.chairRect();
-        this.h.hud.showTag(1, `${this.h.panels.profile.companion}'s chair`, r.centerX, r.y - 2);
+        this.h.hud.showTag(1, tx("{0}'s chair", this.h.panels.profile.companion), r.centerX, r.y - 2);
         break;
       }
       default:
@@ -158,7 +158,7 @@ export class ShoreObjects {
       this.roundsSeen++;
       const r = finishFetchRound(this.h.player, this.h.loc.id, this.h.today);
       this.h.setPlayer(r.player);
-      if (r.found) this.h.hud.showToast(`${this.h.panels.profile.dog} found: ${r.found.name}`);
+      if (r.found) this.h.hud.showToast(tx('{0} found: {1}', this.h.panels.profile.dog, r.found.name));
     }
   }
 
@@ -244,7 +244,7 @@ export class ShoreObjects {
       this.h.companions.pet();
       sound.play('boof');
       this.h.hud.showTag(2, this.h.panels.profile.dog, dog.centerX, dog.bottom + 26); // below her: above her it covers Alex and Pajkel on the dock
-      this.h.hud.showToast(`${this.h.panels.profile.dog} wags happily`);
+      this.h.hud.showToast(tx('{0} wags happily', this.h.panels.profile.dog));
       return true;
     }
     const paj = this.h.companions.pajRect();

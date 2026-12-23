@@ -11,7 +11,7 @@ import { findRockPool } from '../../core/rockPools';
 import { sound } from '../../audio/sound';
 import { OLD_QUARRY } from '../../core/data/locations';
 import type { PlayerState } from '../../core/inventory';
-import { fillText, trList } from '../../i18n';
+import { fillText, trList, tx } from '../../i18n';
 import { pickLine } from '../companions/behaviour';
 import type { LakeScene } from '../LakeScene';
 
@@ -97,7 +97,7 @@ export class LakeMoments {
       this.h.setPlayer(this.withGlintFlag(f.player));
       sound.play('dig');
       this.h.time.delayedCall(420, () => sound.play(f.fossil ? 'trophy' : 'coin'));
-      this.h.hud.showToast(f.fossil ? `Fossil found: ${f.fossil.name}!` : `+${f.coins} coins`);
+      this.h.hud.showToast(f.fossil ? tx('Fossil found: {0}!', f.fossil.name) : tx('+{0} coins', f.coins));
       if (f.fossil && this.h.talk.pajCanSpeak()) this.h.companions.say(pickLine(FOSSIL_LINES));
       return true;
     }

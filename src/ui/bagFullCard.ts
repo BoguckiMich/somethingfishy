@@ -1,3 +1,4 @@
+import { tx } from '../i18n';
 import { FS, LINE } from '../font';
 import type { BagFish } from '../core/inventory';
 import { coinAmount, fishName } from './bagShop';
@@ -17,23 +18,23 @@ export function showBagFullCard(
   cheapestIsKeeper = false,
 ): PanelHandle {
   const panel: PanelHandle = openPanel(
-    'Bag is full',
+    tx('Bag is full'),
     (body) => {
       const line = el('div', `display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;font-size:${FS.body}px;line-height:${LINE};color:${COLORS.text}`, `${fishName(fish)}, ${fish.lengthCm} cm ·`);
       line.append(coinAmount(fish.price));
-      body.append(line, el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream};margin-bottom:10px`, 'No room in the bag.'));
+      body.append(line, el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream};margin-bottom:10px`, tx('No room in the bag.')));
       const col = el('div', 'display:flex;flex-direction:column;gap:8px');
       col.append(
-        woodButton(`Swap for ${fishName(cheapest)} ${cheapest.lengthCm} cm`, () => {
+        woodButton(tx('Swap for {0} {1} cm', fishName(cheapest), cheapest.lengthCm), () => {
           panel.close();
           onSwap();
         }),
-        woodButton('Release', () => {
+        woodButton(tx('Release'), () => {
           panel.close();
           onRelease();
         }, { variant: 'wood' }),
       );
-      const note = el('div', `display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;font-size:${FS.small}px;color:${COLORS.cream};margin-top:8px`, `${cheapestIsKeeper ? 'It is a keeper, and every fish in the bag is. ' : ''}Swapping lets the ${fishName(cheapest)} go:`);
+      const note = el('div', `display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;font-size:${FS.small}px;color:${COLORS.cream};margin-top:8px`, tx('{0}Swapping lets the {1} go:', cheapestIsKeeper ? tx('It is a keeper, and every fish in the bag is. ') : '', fishName(cheapest)));
       note.append(coinAmount(cheapest.price, COLORS.cream));
       body.append(col, note);
     },

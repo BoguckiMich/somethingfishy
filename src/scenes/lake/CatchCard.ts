@@ -9,7 +9,7 @@ import { speciesById } from '../../core/data/fish';
 import { TROPHY_TEXT } from '../../core/data/rare';
 import { OTHER_ANGLER } from '../../core/data/legendary';
 import { formatCatchSize } from '../../core/fish';
-import { fillText, tr } from '../../i18n';
+import { fillText, tr, tx } from '../../i18n';
 import { softGlow } from '../NightLight';
 import { PhotoButton } from '../PhotoButton';
 import { isGoldOrBetter } from '../../core/data/stars';
@@ -78,7 +78,7 @@ export class CatchCard {
     this.trophyGlint = this.h.add.graphics().setDepth(Z.uiText + 0.1);
     this.lampGlow = softGlow(this.h, 0, 0, 40, 30, 0xffffff, Z.uiText + 0.05).setBlendMode(0); // over a bright sky, added light would only turn white
     this.caughtText = this.h.add
-      .text(W / 2, CATCH_TITLE_Y, 'Caught!', { fontFamily: FONT, fontSize: `${FS.heading}px`, color: ALERT, stroke: '#241a2e', strokeThickness: 5 })
+      .text(W / 2, CATCH_TITLE_Y, tx('Caught!'), { fontFamily: FONT, fontSize: `${FS.heading}px`, color: ALERT, stroke: '#241a2e', strokeThickness: 5 })
       .setOrigin(0.5)
       .setDepth(Z.uiText)
       .setVisible(false);
@@ -104,20 +104,20 @@ export class CatchCard {
     // "Fits the checklist!" is a small wood tag at the bottom of the stack (slice 22b).
     this.caughtFitsBack = this.h.add.graphics().setDepth(Z.uiText).setVisible(false);
     this.caughtFits = this.h.add
-      .text(W / 2, 0, 'Fits the checklist!', { fontFamily: FONT, fontSize: `${FS.small}px`, color: '#f3e3bf', padding: textPad(0, 0, FS.small) })
+      .text(W / 2, 0, tx('Fits the checklist!'), { fontFamily: FONT, fontSize: `${FS.small}px`, color: '#f3e3bf', padding: textPad(0, 0, FS.small) })
       .setOrigin(0.5)
       .setDepth(Z.uiText)
       .setVisible(false);
     this.caughtStarsBack = this.h.add.graphics().setDepth(Z.uiText).setVisible(false);
     this.caughtStars = this.h.add.image(0, CATCH_SUB_Y, starKey('bronze')).setOrigin(0, 0.5).setScale(2).setDepth(Z.uiText).setVisible(false);
     this.caughtPerfect = this.h.add
-      .text(W / 2, CATCH_FOTD_Y, 'Perfect catch! +1 star', { fontFamily: FONT, fontSize: `${FS.body}px`, color: ALERT, stroke: '#241a2e', strokeThickness: 4 })
+      .text(W / 2, CATCH_FOTD_Y, tx('Perfect catch! +1 star'), { fontFamily: FONT, fontSize: `${FS.body}px`, color: ALERT, stroke: '#241a2e', strokeThickness: 4 })
       .setOrigin(0.5)
       .setDepth(Z.uiText)
       .setVisible(false);
     this.photoBtn = new PhotoButton(this.h);
     this.caughtFotd = this.h.add
-      .text(W / 2, CATCH_FOTD_Y, 'Fish of the day! x2', { fontFamily: FONT, fontSize: `${FS.body}px`, color: FOTD_TEXT, stroke: '#241a2e', strokeThickness: 4 })
+      .text(W / 2, CATCH_FOTD_Y, tx('Fish of the day! x2'), { fontFamily: FONT, fontSize: `${FS.body}px`, color: FOTD_TEXT, stroke: '#241a2e', strokeThickness: 4 })
       .setOrigin(0.5)
       .setDepth(Z.uiText)
       .setVisible(false);
@@ -131,13 +131,13 @@ export class CatchCard {
     this.caughtText.setVisible(s.kind === 'caught').setScale(popScale);
     this.caughtSub.setVisible(s.kind === 'caught').setScale(popScale);
     if (s.kind === 'caught') {
-      this.caughtText.setText(speciesById(s.hooked.speciesId)?.name ?? 'Caught!');
+      this.caughtText.setText(speciesById(s.hooked.speciesId)?.name ?? tx('Caught!'));
       this.caughtSub.setText(formatCatchSize(s.hooked.lengthCm, s.hooked.weightG));
       const o = this.h.catches.catchOutcome;
-      const badge = o.kind === 'newSpecies' ? 'New species!' : o.kind === 'newRecord' ? tr('common.newRecord') : '';
-      this.caughtBadge.setText(isGoldOrBetter(this.h.catches.catchStar) ? (badge ? `${badge} Gold!` : 'Gold!') : badge);
+      const badge = o.kind === 'newSpecies' ? tx('New species!') : o.kind === 'newRecord' ? tr('common.newRecord') : '';
+      this.caughtBadge.setText(isGoldOrBetter(this.h.catches.catchStar) ? (badge ? tx('{0} Gold!', badge) : tx('Gold!')) : badge);
       this.caughtNote.setText(
-        this.h.catches.catchTrophy === 'first' ? TROPHY_TEXT.firstLine : o.kind === 'newSpecies' ? (speciesById(s.hooked.speciesId)?.fact ?? '') : o.kind === 'newRecord' ? `was ${o.previousCm} cm` : '',
+        this.h.catches.catchTrophy === 'first' ? TROPHY_TEXT.firstLine : o.kind === 'newSpecies' ? (speciesById(s.hooked.speciesId)?.fact ?? '') : o.kind === 'newRecord' ? tx('was {0} cm', o.previousCm) : '',
       );
     }
     if (s.kind === 'caught') {
@@ -184,7 +184,7 @@ export class CatchCard {
     this.caughtFotd.setVisible(s.kind === 'caught' && this.h.catches.catchFotd).setScale(popScale);
     // "Perfect catch! +1 star" sits above the fish-of-the-day line when both show (slice 23f).
     this.caughtPerfect
-      .setText(this.h.catches.catchStar === 'medal' ? 'Perfect catch! Medal!' : this.h.catches.catchStar === 'none' ? 'Perfect catch!' : 'Perfect catch! +1 star')
+      .setText(this.h.catches.catchStar === 'medal' ? tx('Perfect catch! Medal!') : this.h.catches.catchStar === 'none' ? tx('Perfect catch!') : tx('Perfect catch! +1 star'))
       .setVisible(s.kind === 'caught' && this.h.catches.catchPerfect)
       .setScale(popScale);
     this.caughtFits.setVisible(s.kind === 'caught' && this.h.catches.catchFits).setScale(popScale);

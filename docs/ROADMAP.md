@@ -148,6 +148,8 @@ fixed pixel widths (Polish words are longer).
 (bed buried under the dog, quarry trophy over crate and sign, map pins, gear button), `prefers-reduced-motion`
 for the 7-11 Hz flashes and shakes, catch-screen stack clear of the HUD, medal icon background.
 
+*B4 and B5 are done (slice 64, 2026-12-23): the whole game is in Polish; a proofread by the user is still welcome.*
+
 **B4 · String migration (M, 2-3 slices).** Move the ~2,500 hard-coded strings into the tables: UI panels, then
 scenes and Pajkel lines, then data (fish facts, story, checklist, recipes). While moving them: rewrite the 8 dry
 Quiet Lake fish facts, cut 3 of the 5 "has opinions", drop duplicate weather lines and dead `FOG_LIFTED_LINES`,

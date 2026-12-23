@@ -2,6 +2,7 @@
  * Shared look for the DOM panels (bag, shop, choice card): pixel-art wood, cream text, brown and
  * gold borders and a pixel frame drawn in code (see frames.ts), in the same style as the name card.
  */
+import { tx } from '../i18n';
 import { sound, type SfxName } from '../audio/sound';
 import { FONT, FS, LINE } from '../font';
 import { installFrameStyles } from './frames';
@@ -168,7 +169,7 @@ export function openPanel(
     // The X looks 34 x 34 but its hit box is 44 x 44 (transparent padding around it).
     const hit = el('button', 'flex:none;width:44px;height:44px;margin:-5px -5px -5px 0;padding:0;border:0;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center');
     hit.type = 'button';
-    hit.setAttribute('aria-label', 'Close');
+    hit.setAttribute('aria-label', tx('Close'));
     const x = el('div', `font:${FS.heading}px/${LINE} ${FONT};width:34px;height:34px;display:flex;align-items:center;justify-content:center;color:${COLORS.cream}`, 'X');
     x.className = 'rb-btn rb-wood';
     hit.append(x);

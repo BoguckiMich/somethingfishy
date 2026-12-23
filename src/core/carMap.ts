@@ -1,3 +1,4 @@
+import { tx } from '../i18n';
 import { formatCooldown } from './bedtime';
 /**
  * The car is always tappable (fix/board-and-car). Pure rules: the scene reads its own state into these plain values.
@@ -54,9 +55,9 @@ export interface NapStatus {
 /** A nap is possible only with Alex idle and both companions idle on the dock (the same rule as the nap card). */
 export function napAvailable(f: NapFacts): NapStatus {
   // Asleep in the car already (the 02:00 bedtime): she may still nap, straight into the fade (user, 2026-11-29).
-  if (f.mode === 'bed' && !f.asleepInCar) return { available: false, reason: "They're heading to the car" };
+  if (f.mode === 'bed' && !f.asleepInCar) return { available: false, reason: tx("They're heading to the car") };
   if (f.mode !== 'dock' && !f.asleepInCar) return { available: false, reason: '{companion} is busy playing' };
-  if (f.fishing !== 'idle') return { available: false, reason: 'Reel in first' };
-  if ((f.cooldownLeftMs ?? 0) > 0) return { available: false, reason: `Still waking up (${formatCooldown(f.cooldownLeftMs!)})` };
+  if (f.fishing !== 'idle') return { available: false, reason: tx('Reel in first') };
+  if ((f.cooldownLeftMs ?? 0) > 0) return { available: false, reason: tx('Still waking up ({0})', formatCooldown(f.cooldownLeftMs!)) };
   return { available: true, reason: '' };
 }

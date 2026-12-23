@@ -26,7 +26,7 @@ import {
   equippedLine, equippedReel, hasNightKit, hasPlaceGear, hasSpinRod, lureCount, nextLine, nextReel, nextRod, nightKitForSale, ownedPlaceGear,
   type PlayerState,
 } from '../core/inventory';
-import { fillText, tr, type LineKey } from '../i18n';
+import { fillText, tr, type LineKey, tx } from '../i18n';
 
 /**
  * What the shop of a place shows a player, as plain data: departments of shelves of items, each with its own way to buy it. The panel
@@ -63,13 +63,13 @@ export interface ShopShelf {
 }
 
 /** What the spinning rod does, for its card (slice 32). */
-const SPIN_ROD_EFFECT = `Casts lures up to ${SPIN_ROD.maxCastM} m. Predators follow, then strike`;
+const SPIN_ROD_EFFECT = tx('Casts lures up to {0} m. Predators follow, then strike', SPIN_ROD.maxCastM);
 
 /** A rod's red core as a share of its catch zone: "20%" (slice 23f). */
 const coreText = (rod: Rod): string => `${Math.round((rod.barGear.coreShare ?? 0) * 100)}%`;
 
 const rodEffect = (current: Rod, next: Rod): string =>
-  `Reach ${current.maxCastM} to ${next.maxCastM} m${next.maxCastM > 15 && current.maxCastM <= 15 ? ' (deep water)' : ''}, catch zone ${Math.round(current.barGear.zoneSize * 100)}% to ${Math.round(next.barGear.zoneSize * 100)}%, red core ${coreText(current)} to ${coreText(next)}`;
+  tx('Reach {0} to {1} m{2}, catch zone {3}% to {4}%, red core {5} to {6}', current.maxCastM, next.maxCastM, next.maxCastM > 15 && current.maxCastM <= 15 ? tx(' (deep water)') : '', Math.round(current.barGear.zoneSize * 100), Math.round(next.barGear.zoneSize * 100), coreText(current), coreText(next));
 
 export const rodInHand = (p: PlayerState): Rod => RODS.find((r) => r.id === p.rodId) ?? RODS[0];
 
@@ -84,12 +84,12 @@ export function shopCatalogue(p: PlayerState, stock: ShopStock, today?: string):
   const gate = (id: string): string | undefined => (gearUnlocked(id, p) ? undefined : gateText(id, p));
   /** Bought once: owned (no price), or for sale. */
   const once = (item: { id: string; name: string; effect: string; price: number }, owned: boolean, buy: ShopItem['buy'], locked = gate(item.id)): ShopItem =>
-    owned ? { id: item.id, name: item.name, effect: item.effect, note: 'Owned' } : { id: item.id, name: item.name, effect: item.effect, price: item.price, locked, buy };
+    owned ? { id: item.id, name: item.name, effect: item.effect, note: tx('Owned') } : { id: item.id, name: item.name, effect: item.effect, price: item.price, locked, buy };
 
   const bait: ShopItem[] = [
-    { id: 'worms', name: 'Worm pack', have: p.worms, price: SHOP.wormPackPrice, effect: `${SHOP.wormPackSize} worms for bait`, buy: (s) => buyWorms(s, stock) },
+    { id: 'worms', name: tx('Worm pack'), have: p.worms, price: SHOP.wormPackPrice, effect: tx('{0} worms for bait', SHOP.wormPackSize), buy: (s) => buyWorms(s, stock) },
     // The special baits (slice 15c), packs of 10; glow bait is not sold.
-    ...here(SHOP_BAITS).map((b) => ({ id: b.id, name: b.name, have: baitCount(p, b.id), price: b.pack!.price, effect: `${b.pack!.size} per pack. ${b.effect}`, buy: (s: PlayerState) => buyBait(s, b.id, stock) })),
+    ...here(SHOP_BAITS).map((b) => ({ id: b.id, name: b.name, have: baitCount(p, b.id), price: b.pack!.price, effect: tx('{0} per pack. {1}', b.pack!.size, b.effect), buy: (s: PlayerState) => buyBait(s, b.id, stock) })),
   ];
 
   const treats: ShopItem[] = here([TREATS]).map((t) => ({
@@ -99,13 +99,13 @@ export function shopCatalogue(p: PlayerState, stock: ShopStock, today?: string):
   // Jars of five, by place; shown once she owns a grill or a smoker (slice 40).
   const spices: ShopItem[] = (methodsOwned(p).length > 0 ? here(SPICES) : []).map((x) => {
     const t = buySpice(p, x.id, stock);
-    return { id: x.id, name: x.name, have: spiceCount(p, x.id), price: x.price, effect: `${SPICE_JAR_USES} uses. ${x.effect}`, blocked: !t.ok && t.error === 'jarFull' ? 'jar is full' : undefined, buy: (s) => buySpice(s, x.id, stock) };
+    return { id: x.id, name: x.name, have: spiceCount(p, x.id), price: x.price, effect: tx('{0} uses. {1}', SPICE_JAR_USES, x.effect), blocked: !t.ok && t.error === 'jarFull' ? tx('jar is full') : undefined, buy: (s) => buySpice(s, x.id, stock) };
   });
 
   // Seeds, fertiliser and compost, once she owns the glasshouse (slice 47).
   const garden: ShopItem[] = (hasCamp(p, 'glasshouse') ? here(GARDEN_ITEMS) : []).map((x) => {
     const have = gardenStockOf(p, x.id);
-    return { id: x.id, name: `${x.name} x${x.pack}`, have, price: x.price, effect: fillText(x.effect), blocked: have >= GARDEN_STOCK_MAX ? 'stock is full' : undefined, buy: (s) => buyGardenItem(s, x.id, stock) };
+    return { id: x.id, name: `${x.name} x${x.pack}`, have, price: x.price, effect: fillText(x.effect), blocked: have >= GARDEN_STOCK_MAX ? tx('stock is full') : undefined, buy: (s) => buyGardenItem(s, x.id, stock) };
   });
 
   // One of each makes one weather dance (slice 46).
@@ -118,8 +118,8 @@ export function shopCatalogue(p: PlayerState, stock: ShopStock, today?: string):
   return {
     bait: shelf(bait),
     gear: [...gearShelf(p, stock, once, gate), ...shelf(bagItems(p, stock, once), tr('common.bagsHeading'))],
-    camp: [...shelf(treats, tr('common.feedHeading')), ...shelf(here(CAMP_ITEMS).map((x) => once(x, hasCamp(p, x.id), (s) => buyCampItem(s, x.id, stock))), 'Camp')],
-    spices: shelf(spices, 'Spices'),
+    camp: [...shelf(treats, tr('common.feedHeading')), ...shelf(here(CAMP_ITEMS).map((x) => once(x, hasCamp(p, x.id), (s) => buyCampItem(s, x.id, stock))), tx('Camp'))],
+    spices: shelf(spices, tx('Spices')),
     garden: shelf(garden, tr('garden.shopHeading')),
     clothes: today === undefined ? [] : clothesShelves(p, today),
     dance: shelf(dance, tr('dance.shopHeading'), tr('dance.shopNote')),
@@ -150,7 +150,7 @@ function gearShelf(p: PlayerState, stock: ShopStock, once: Once, gate: (id: stri
     items.push(
       rod
         ? { id: rod.id, name: rod.name, price: rod.price, effect: rodEffect(now, rod), locked: gate(rod.id), buy: (s) => buyRod(s, stock) }
-        : { id: now.id, name: now.name, note: tr('shop.best'), effect: `Reach ${now.maxCastM} m, catch zone ${Math.round(now.barGear.zoneSize * 100)}%, red core ${coreText(now)}` },
+        : { id: now.id, name: now.name, note: tr('shop.best'), effect: tx('Reach {0} m, catch zone {1}%, red core {2}', now.maxCastM, Math.round(now.barGear.zoneSize * 100), coreText(now)) },
     );
     // The next line and reel up, or the best ones owned.
     const track = (owned: Line | Reel | undefined, next: Line | Reel | undefined, buy: ShopItem['buy']) => {
@@ -166,18 +166,18 @@ function gearShelf(p: PlayerState, stock: ShopStock, once: Once, gate: (id: stri
   for (const lure of LURES) {
     if (!sold(stock, lure.id)) continue;
     const have = lureCount(p, lure.id);
-    items.push({ id: lure.id, name: lure.name, price: lure.price, effect: lure.effect, ...(have > 0 ? { note: `Owned: ${have}` } : {}), locked: hasSpinRod(p) ? gate(lure.id) : `Needs the ${SPIN_ROD.name}`, buy: (s) => buyLure(s, lure.id, stock) });
+    items.push({ id: lure.id, name: lure.name, price: lure.price, effect: lure.effect, ...(have > 0 ? { note: tx('Owned: {0}', have) } : {}), locked: hasSpinRod(p) ? gate(lure.id) : tx('Needs the {0}', SPIN_ROD.name), buy: (s) => buyLure(s, lure.id, stock) });
   }
   // The night kit (slice 16) waits for the fiberglass rod or better.
-  if (sold(stock, NIGHT_KIT.id)) items.push(once(NIGHT_KIT, hasNightKit(p), (s) => buyNightKit(s, stock), nightKitForSale(p) ? undefined : `Needs the ${RODS.find((r) => r.id === NIGHT_KIT.needsRodId)?.name ?? 'Fiberglass Rod'}`));
-  return [{ heading: lake ? 'Upgrades' : stock.gearTitle ?? 'River gear', items, empty: stock.gear.length === 0 ? stock.gearEmpty ?? 'Nothing for sale here yet.' : undefined }];
+  if (sold(stock, NIGHT_KIT.id)) items.push(once(NIGHT_KIT, hasNightKit(p), (s) => buyNightKit(s, stock), nightKitForSale(p) ? undefined : tx('Needs the {0}', RODS.find((r) => r.id === NIGHT_KIT.needsRodId)?.name ?? 'Fiberglass Rod')));
+  return [{ heading: lake ? tx('Upgrades') : stock.gearTitle ?? tx('River gear'), items, empty: stock.gear.length === 0 ? stock.gearEmpty ?? tx('Nothing for sale here yet.') : undefined }];
 }
 
 /** Bags (slice 36): each replaces the last, in order; the ones she has outgrown show as owned. */
 function bagItems(p: PlayerState, stock: ShopStock, once: Once): ShopItem[] {
   return BAGS.filter((b) => sold(stock, b.id)).map((bag) => {
     const before = BAGS[BAGS.findIndex((b) => b.id === bag.id) - 1];
-    const locked = gearUnlocked(bag.id, p) ? (nextBag(p)?.id === bag.id ? undefined : `Buy the ${before?.name ?? 'smaller bag'} first`) : gateText(bag.id, p);
+    const locked = gearUnlocked(bag.id, p) ? (nextBag(p)?.id === bag.id ? undefined : tx('Buy the {0} first', before?.name ?? tx('smaller bag'))) : gateText(bag.id, p);
     return once(bag, bag.slots <= bagSlotsOf(p), (s) => buyBag(s, bag.id, stock), locked);
   });
 }

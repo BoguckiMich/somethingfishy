@@ -12,7 +12,7 @@ import { COUNTED_SPECIES } from '../../core/data/fish';
 import { GH_TEX } from '../../art/glasshouseTextures';
 import { slipsAway } from '../../core/legendary';
 import { zoneAt } from '../../core/location';
-import { fillText, tr } from '../../i18n';
+import { fillText, tr, tx } from '../../i18n';
 import { bagSlotsOf } from '../../core/bags';
 import { speciesCaught } from '../../core/fishLog';
 import { BAR_TOP, BottomBar, LUCKY_PIP, baitChipRect } from '../BottomBar';
@@ -29,7 +29,7 @@ const WARN_MS = 5000;
 /** How long the "it slips away" line stays where the hint speaks. */
 const SLIP_NOTE_MS = 4500;
 
-const SLIP_NOTE = 'It slips back into the dark water…';
+const SLIP_NOTE = tx('It slips back into the dark water…');
 
 /** The first few line fights of a session show the "Hold to reel" hint. */
 const LINE_HINT_FIGHTS = 3;
@@ -90,14 +90,14 @@ export class Hud {
     this.tideLabel = this.h.add.text(8, 40, '', { ...textStyle, padding: textPad(8, 4) }).setDepth(Z.uiText).setVisible(false);
     this.coinIcon = this.h.add.image(0, 0, TEX.coin).setOrigin(0, 0).setDepth(Z.uiText);
     this.h.wormCue = this.h.add
-      .text(0, 0, '-1 worm', { fontFamily: FONT, fontSize: `${FS.body}px`, color: '#ffb0a0', stroke: '#241a2e', strokeThickness: 3 })
+      .text(0, 0, tx('-1 worm'), { fontFamily: FONT, fontSize: `${FS.body}px`, color: '#ffb0a0', stroke: '#241a2e', strokeThickness: 3 })
       .setOrigin(0.5, 0)
       .setDepth(Z.uiText)
       .setVisible(false);
     this.bottomBar = new BottomBar(this.h, Z.uiText);
     this.h.glass.glassIcon = this.h.add.image(GLASS_BTN.x + GLASS_BTN.w / 2, GLASS_BTN.y + GLASS_BTN.h / 2, GH_TEX.hud).setScale(2).setDepth(Z.uiText).setVisible(false);
     this.questCue = this.h.add
-      .text(W / 2, 150, 'Quest done!', { fontFamily: FONT, fontSize: `${FS.heading}px`, color: '#ffd35a', stroke: '#241a2e', strokeThickness: 4 })
+      .text(W / 2, 150, tx('Quest done!'), { fontFamily: FONT, fontSize: `${FS.heading}px`, color: '#ffd35a', stroke: '#241a2e', strokeThickness: 4 })
       .setOrigin(0.5)
       .setDepth(Z.uiText)
       .setVisible(false);
@@ -225,7 +225,7 @@ export class Hud {
   drawLabels(deltaMs: number): void {
     const s = this.h.state;
     // Labels.
-    this.clockLabel.setText(`Day ${this.h.clock.day} · ${formatClock(this.h.clock.minute)}`);
+    this.clockLabel.setText(tx('Day {0} · {1}', this.h.clock.day, formatClock(this.h.clock.minute)));
     const tod = timeOfDay(this.h.clock.minute);
     const wid = this.h.weather.weatherId();
     this.weatherIcon.setVisible(!!wid);
@@ -270,12 +270,12 @@ export class Hud {
       : s.kind === 'idle' && this.h.loc.ice ? (this.h.talk.tip && !this.h.talk.tip.id.startsWith('cast') ? this.h.talk.tipText() || tr('pond.idle') : tr('pond.idle'))
       : s.kind === 'jigging' ? tr('pond.lower')
       : s.kind === 'idle' ? this.h.talk.tipText()
-      : s.kind === 'charging' ? 'Release to cast!'
-      : s.kind === 'waiting' ? 'Wait for the bobber to go under…'
-      : s.kind === 'bite' ? 'TAP NOW!'
+      : s.kind === 'charging' ? tx('Release to cast!')
+      : s.kind === 'waiting' ? tx('Wait for the bobber to go under…')
+      : s.kind === 'bite' ? tx('TAP NOW!')
       : s.kind === 'spinning' ? this.h.spin.hint(s)
-      : s.kind === 'fighting' ? (s.line ? (this.h.rig.lineFights <= LINE_HINT_FIGHTS ? this.h.rig.lineHintText() : '') : 'Hold to raise the bar')
-      : s.kind === 'caught' ? (slipsAway(s.hooked.speciesId) ? 'Tap to let it go' : 'Tap to continue')
+      : s.kind === 'fighting' ? (s.line ? (this.h.rig.lineFights <= LINE_HINT_FIGHTS ? this.h.rig.lineHintText() : '') : tx('Hold to raise the bar'))
+      : s.kind === 'caught' ? (slipsAway(s.hooked.speciesId) ? tx('Tap to let it go') : tx('Tap to continue'))
       : '';
     if (this.hint.text !== hintText) this.hint.setText(hintText);
     // setColor re-rasterises the text every call: only when the colour changed.

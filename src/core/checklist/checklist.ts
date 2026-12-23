@@ -6,7 +6,7 @@ import { fossilCount } from '../fossils';
 import { rockPoolsOf } from '../rockPools';
 import { payReward, type QuestReward } from '../quests/quests';
 import { grammarOf } from '../../i18n/grammar';
-import { tr } from '../../i18n';
+import { tr, tx } from '../../i18n';
 
 /**
  * The Quiet Lake checklist (slice 20), pure. The saved state is, per bundle id, which slots are
@@ -205,9 +205,9 @@ export function giveWarning(p: PlayerState, bundleId: string, slot: number, fotd
   const gold = isGoldOrBetter(tier);
   const fotd = fotdId !== undefined && fish.speciesId === fotdId;
   if (!gold && !fotd) return undefined;
-  const goldWord = tier === 'medal' ? 'a medal fish' : 'a gold fish';
-  const what = gold && fotd ? `${goldWord}, and the fish of the day` : gold ? goldWord : 'the fish of the day';
-  return { fish, gold, fotd, text: `Gives your ${fish.lengthCm} cm ${sp.name.toLowerCase()}, ${what}` };
+  const goldWord = tier === 'medal' ? tx('a medal fish') : tx('a gold fish');
+  const what = gold && fotd ? tx('{0}, and the fish of the day', goldWord) : gold ? goldWord : tx('the fish of the day');
+  return { fish, gold, fotd, text: tx('Gives your {0} cm {1}, {2}', fish.lengthCm, sp.name.toLowerCase(), what) };
 }
 
 /** Why a slot's button is off ("not in bag", "need 120 more"), or undefined when it can be filled. */

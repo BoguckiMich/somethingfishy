@@ -1,3 +1,4 @@
+import { tx } from '../i18n';
 import Phaser from 'phaser';
 import type { SfxName } from '../audio/sound';
 import { W } from '../art/layout';
@@ -329,7 +330,7 @@ export class StoryView {
     if (a.kind === 'eye') {
       this.hooks.sfx('plop');
       for (let i = 0; i < 3; i++) this.rings.push({ x: a.x, y: a.y, age: -i * 320, ms: 1900, rx: 52, ry: 14 });
-      this.showFloat('...it twitched.', a.x, a.y + 34);
+      this.showFloat(tx('...it twitched.'), a.x, a.y + 34);
       return true;
     }
     if (a.kind === 'stick') {
@@ -345,7 +346,7 @@ export class StoryView {
   private sink(a: Active): void {
     this.hooks.sfx('plop');
     this.rings.push({ x: a.x, y: a.y + 2, age: 0, ms: 1500, rx: 14, ry: 4 });
-    this.showFloat('...it blinked.', a.x, a.y + 30);
+    this.showFloat(tx('...it blinked.'), a.x, a.y + 30);
   }
 
   private showFloat(text: string, x: number, y: number): void {

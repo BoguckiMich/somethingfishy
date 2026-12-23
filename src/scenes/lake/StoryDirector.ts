@@ -15,7 +15,7 @@ import { HINT_GAP_MS, PAJKEL_HINT_FISH, PAJKEL_HINT_LINES, TROPHY_BAIT_LINE, TRO
 import { trophyBaitMiss, trophyWindowNow } from '../../core/rare';
 import { QUIET_LAKE, SEA_PIER } from '../../core/data/locations';
 import { chosenBait, seaGearOf, type PlayerState } from '../../core/inventory';
-import { tr, trList } from '../../i18n';
+import { tr, trList, tx, localText } from '../../i18n';
 import { baitById } from '../../core/data/baits';
 import { companionPress, isInCar, pickLine } from '../companions/behaviour';
 import { SNOW_LINES, weatherLinesFor } from '../../core/data/pajkelLines';
@@ -235,7 +235,7 @@ export class StoryDirector {
       } else if (id && miss && `${key}:${bait ?? 'worm'}` !== this.trophyBaitKey && this.h.state.kind === 'waiting') {
         // Fishing in the window with the wrong bait: he names the right one, once per window and bait.
         this.trophyBaitKey = `${key}:${bait ?? 'worm'}`;
-        this.h.companions.say(TROPHY_BAIT_LINE.replace('{bait}', baitById(miss)?.name ?? miss).replace('{fish}', TROPHY_SHORT[id] ?? 'It'));
+        this.h.companions.say(localText(TROPHY_BAIT_LINE).replace('{bait}', baitById(miss)?.name ?? miss).replace('{fish}', TROPHY_SHORT[id] ?? tx('It')));
         this.storyLineMs = Math.max(this.storyLineMs, 5000);
       }
     }

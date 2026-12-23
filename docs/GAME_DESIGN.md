@@ -756,6 +756,7 @@ _Decided by the main session; the user may veto any of it._
 - **Plurals.** `{ one, few, many, other }` picked by `Intl.PluralRules` from `{n}`; PL must give all four.
 - **Grammar.** Dish names, quest species phrases and bait words are built per language (`src/i18n/grammar`, Polish noun table `src/i18n/pl/nouns.ts`: gender and the forms used).
 - **Language setting.** `lang` in the device settings, English by default for everyone. `?lang=pl|en` overrides for a session (dev). The Settings "Language" row saves the choice and the game, then reloads; it shows only in dev builds or with `?lang=` until B5.
+- **Slice 64: everything in Polish.** The row in Settings is for every player. English stays the default, except on a new device whose phone is set to Polish. Pajkel speaks as a man, {player} is a woman, W. never shows a gender, and names are never inflected.
 - **Bottom bar.** Widths come from the worst-case labels (`src/ui/barLayout.ts`); Polish bar words are short ("Wór", "Sklep", "Log") so they fit 352 px with two-digit counts.
 
 ## 4. Roadmap

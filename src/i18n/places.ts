@@ -40,6 +40,11 @@ export function placeLabel(id: string, englishName: string, lang: Lang = languag
   return lang === 'pl' ? PL_PLACES[id]?.nom ?? englishName : englishName;
 }
 
+/** The name under a place's pin on the road map: the Polish names are too long to stand side by side there. */
+export function mapLabel(id: string, name: string, lang: Lang = language()): string {
+  return lang === 'pl' ? { 'old-quarry': 'Kamieniołom', 'frozen-pond': 'Staw' }[id] ?? name : name;
+}
+
 /** The text context for the player's names and the place she is at, in a language. */
 export function buildTextContext(profile: Profile, place: PlaceInfo, lang: Lang): TextContext {
   if (lang === 'pl') {

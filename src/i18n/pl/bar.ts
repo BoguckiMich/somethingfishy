@@ -20,7 +20,7 @@ export const bar = {
   'shop.have': 'Masz: {n}',
   'shop.short': 'Brakuje {n}',
   'shop.best': 'Lepszego nie ma',
-  'shop.cat.bait': 'Przynęty',
+  'shop.cat.bait': 'Robaki',
   'shop.cat.gear': 'Sprzęt',
   'shop.cat.camp': 'Obóz',
   'shop.cat.dog': 'Pies',

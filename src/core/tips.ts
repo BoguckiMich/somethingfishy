@@ -1,3 +1,4 @@
+import { tx } from '../i18n';
 /**
  * Gentle hints (slice 22c), pure. The idle hint line picks ONE line by priority and is hidden when nothing
  * applies; the first-time glints say which things on the shore still wait for their first tap. The "seen"
@@ -87,16 +88,16 @@ export const TIP_MAX_CHARS = 33;
 /** The idle hint line, by priority; null when nothing applies (no line, no frame). */
 export function pickTip(f: TipFacts): Tip | null {
   if (!f.canCast) {
-    const text = f.baitTotal > 0 ? 'Out of worms, choose another bait' : 'Out of worms, visit the Shop';
+    const text = f.baitTotal > 0 ? tx('Out of worms, choose another bait') : tx('Out of worms, visit the Shop');
     return { id: 'bait', text, once: false };
   }
-  if (castCount(f.seen) < HINT_CASTS) return { id: 'cast', text: 'Hold to charge, release to cast', once: false };
-  if (f.bagFull) return { id: 'bagFull', text: 'Bag is full: sell at the Shop', once: true };
-  if (f.boxWaiting && !isSeen(f.seen, 'crate')) return { id: 'box', text: 'A package! Tap the crate', once: true };
-  if (f.questReady) return { id: 'quest', text: 'A quest is done: see the board', once: true };
-  if (f.storyWaiting) return { id: 'story', text: 'A new note on the notice board', once: true };
+  if (castCount(f.seen) < HINT_CASTS) return { id: 'cast', text: tx('Hold to charge, release to cast'), once: false };
+  if (f.bagFull) return { id: 'bagFull', text: tx('Bag is full: sell at the Shop'), once: true };
+  if (f.boxWaiting && !isSeen(f.seen, 'crate')) return { id: 'box', text: tx('A package! Tap the crate'), once: true };
+  if (f.questReady) return { id: 'quest', text: tx('A quest is done: see the board'), once: true };
+  if (f.storyWaiting) return { id: 'story', text: tx('A new note on the notice board'), once: true };
   // The car's road map was never found: the lowest of the one-off lines, after the first casts.
-  if (!isSeen(f.seen, 'car')) return { id: 'car', text: 'Tap the car for the road map', once: true };
+  if (!isSeen(f.seen, 'car')) return { id: 'car', text: tx('Tap the car for the road map'), once: true };
   return null;
 }
 

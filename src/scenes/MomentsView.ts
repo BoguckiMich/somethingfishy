@@ -1,3 +1,4 @@
+import { tx } from '../i18n';
 import Phaser from 'phaser';
 import type { SfxName } from '../audio/sound';
 import { W } from '../art/layout';
@@ -426,7 +427,7 @@ export class MomentsView {
         const coins = this.hooks.claimStar();
         this.hooks.sfx('sparkle');
         this.burst = { x: a.x, y: a.y, age: 0 };
-        this.showFloat(`Make a wish!\n+${coins} coins`, a.x, a.y + 44, true);
+        this.showFloat(tx('Make a wish!\n+{0} coins', coins), a.x, a.y + 44, true);
         break;
       }
       case 'wink': {
@@ -452,7 +453,7 @@ export class MomentsView {
       case 'kingfisher':
         // It is off at once, chirping, without its fish.
         this.hooks.sfx('chirp');
-        this.showFloat('Tsee!', a.x, a.y + 26, false);
+        this.showFloat(tx('Tsee!'), a.x, a.y + 26, false);
         a.stage = 1;
         a.tappedAge = 0;
         a.leftAt = a.age;
@@ -471,12 +472,12 @@ export class MomentsView {
       case 'paperBoat': {
         const { worms, note } = this.hooks.claimBoat();
         this.hooks.sfx(worms > 0 ? 'sparkle' : 'tap');
-        this.showFloat(worms > 0 ? `+${worms} worms!` : note ? 'A folded note!' : 'Only a boat.', a.x, a.y + 26, false);
+        this.showFloat(worms > 0 ? tx('+{0} worms!', worms) : note ? tx('A folded note!') : tx('Only a boat.'), a.x, a.y + 26, false);
         break;
       }
       case 'heron':
         this.hooks.sfx('boof');
-        this.showFloat('Hmph.', a.x, a.y - 52, false);
+        this.showFloat(tx('Hmph.'), a.x, a.y - 52, false);
         a.stage = 1;
         a.leftAt = a.age;
         break;
@@ -494,7 +495,7 @@ export class MomentsView {
         this.hooks.sfx('boof');
         a.stage = 1;
         a.leftAt = a.age;
-        this.showFloat('Whoosh!', BAT_LOOP.x, BAT_LOOP.y - 40, false);
+        this.showFloat(tx('Whoosh!'), BAT_LOOP.x, BAT_LOOP.y - 40, false);
         break;
       case 'steam':
         this.showFloat('...', a.x, a.y - 24, false);

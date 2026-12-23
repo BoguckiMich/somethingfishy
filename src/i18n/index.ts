@@ -1,6 +1,7 @@
 import { DEFAULT_PROFILE, type Profile } from '../core/profile';
 import { EN_STRINGS } from './en';
 import { PL_STRINGS } from './pl';
+import { PL_TEXT } from './pl/text';
 import { DEFAULT_LANG, type Case, type Lang, type ListKey, type LineKey, type Plural, type StringKey, type Strings, type Value } from './types';
 
 export { DEFAULT_LANG, LANGS, isLang, type Case, type Lang, type Plural, type Value, type StringKey, type LineKey, type ListKey } from './types';
@@ -18,7 +19,9 @@ export { DEFAULT_LANG, LANGS, isLang, type Case, type Lang, type Plural, type Va
  * every case. The names (`{player} {companion} {dog}`) are never inflected: a case suffix on them is ignored.
  * Unknown placeholders are left as they are, so a typo shows up on screen instead of vanishing.
  *
- * Text that is not a key yet (about 2,500 hard-coded English strings, migrated in B4) still goes through `fillText(template)`.
+ * Text written in the code or the game data (fish facts, story, Pajkel's lines, panel labels) is its own key: `tx('Reach {0} m', n)` and
+ * `fillText(text)` look the English up in `pl/text` (slice 64), and `localizeData` (`data.ts`) swaps the names in the data tables at boot.
+ * A test fails when an English text has no Polish.
  */
 
 // ---- Language ----------------------------------------------------------------------------------
@@ -89,8 +92,21 @@ export function fill(template: string, ctx: Partial<TextContext>): string {
   return fillWith(template, ctx);
 }
 
-/** Fills a template that is not a key (the raw English text still in the code) from the current context and the optional params. */
-export const fillText = (template: string, params?: Params): string => fillWith(template, current, params);
+/** The Polish of an English text of the code or the data; the text itself in English or when it has none. A plural entry goes by `n`. */
+export function localText(text: string, n?: unknown): string {
+  if (lang === 'en') return text;
+  const v = Object.prototype.hasOwnProperty.call(PL_TEXT, text) ? PL_TEXT[text] : undefined;
+  return v === undefined ? text : typeof v === 'string' ? v : pluralForm(v, n);
+}
+
+/** Text of the code or the data in the current language, filled from the current context and the optional params. */
+export const fillText = (template: string, params?: Params): string => fillWith(localText(template), current, params);
+
+/** Text written in the code, in the current language: `{0}`, `{1}` are the arguments (the first one also picks the plural form). */
+export function tx(text: string, ...args: readonly (string | number)[]): string {
+  const t = localText(text, args[0]).replace(/\{(\d)\}/g, (whole, i: string) => String(args[Number(i)] ?? whole));
+  return fillWith(t, current);
+}
 
 // ---- Lookup ------------------------------------------------------------------------------------
 

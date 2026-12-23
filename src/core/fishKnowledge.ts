@@ -1,3 +1,4 @@
+import { tx } from '../i18n';
 import { BAITS, type Bait } from './data/baits';
 import { isUnique, type Species } from './data/fish';
 import { KNOWLEDGE_TIERS, NOT_FUSSY } from './data/fishKnowledge';
@@ -59,7 +60,7 @@ export function goldFromCm(species: Species): number {
 /** `withLures` (she owns the spinning rod, slice 32) adds the "Likes: <lure>" row of a predator, unlocked with the favourite bait's catches and hidden until then. */
 export function knowledgeRows(species: Species, count: number, withLures = false): KnowledgeRow[] {
   if (isUnique(species)) return [];
-  const lock = (need: number) => `??? · catch ${need} to learn`;
+  const lock = (need: number) => tx('??? · catch {0} to learn', need);
   const baits = favouriteBaits(species);
   const likes = species.likes ?? [];
   const lures = withLures ? favouriteLureIds(species.id, LURES) : [];
@@ -68,18 +69,18 @@ export function knowledgeRows(species: Species, count: number, withLures = false
     {
       kind: 'bait',
       need: KNOWLEDGE_TIERS.bait,
-      text: baits.length ? `Bites best on: ${baits.map((b) => b.name.toLowerCase()).join(', ')}` : NOT_FUSSY,
+      text: baits.length ? tx('Bites best on: {0}', baits.map((b) => b.name.toLowerCase()).join(', ')) : tx(NOT_FUSSY),
       baitIds: baits.map((b) => b.id),
       weatherIds: [],
     },
     // The weather it likes comes with the favourite bait; a species with none has no such line, and it stays hidden until learned.
     ...(likes.length > 0 && count >= KNOWLEDGE_TIERS.bait
-      ? [{ kind: 'weather' as const, need: KNOWLEDGE_TIERS.bait, text: `Likes: ${likes.map((w) => WEATHER_WORDS[w]).join(', ')}`, baitIds: [], weatherIds: likes }]
+      ? [{ kind: 'weather' as const, need: KNOWLEDGE_TIERS.bait, text: tx('Likes: {0}', likes.map((w) => tx(WEATHER_WORDS[w])).join(', ')), baitIds: [], weatherIds: likes }]
       : []),
     ...(lures.length > 0 && count >= KNOWLEDGE_TIERS.bait
-      ? [{ kind: 'lure' as const, need: KNOWLEDGE_TIERS.bait, text: `Likes: ${lures.map((id) => LURES.find((l) => l.id === id)!.name.toLowerCase()).join(', ')}`, baitIds: [], weatherIds: [], lureIds: lures }]
+      ? [{ kind: 'lure' as const, need: KNOWLEDGE_TIERS.bait, text: tx('Likes: {0}', lures.map((id) => LURES.find((l) => l.id === id)!.name.toLowerCase()).join(', ')), baitIds: [], weatherIds: [], lureIds: lures }]
       : []),
-    { kind: 'gold', need: KNOWLEDGE_TIERS.gold, text: `Gold from ${goldFromCm(species)} cm`, baitIds: [], weatherIds: [] },
+    { kind: 'gold', need: KNOWLEDGE_TIERS.gold, text: tx('Gold from {0} cm', goldFromCm(species)), baitIds: [], weatherIds: [] },
   ];
   return rows.map((r) => {
     const unlocked = count >= r.need;

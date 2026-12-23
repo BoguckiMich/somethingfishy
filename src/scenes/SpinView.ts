@@ -1,3 +1,4 @@
+import { tx } from '../i18n';
 import Phaser from 'phaser';
 import { PAL } from '../art/palette';
 import { lerpColor } from '../art/dayCycle';
@@ -158,7 +159,7 @@ export class SpinView {
       case 'snag':
         this.snagMs = SNAG_HOLD_MS;
         this.onLine = false;
-        this.host.toast('Snagged on a root...');
+        this.host.toast(tx('Snagged on a root...'));
         vibrate(HAPTICS.lineRed);
         sound.play('creak');
         break;
@@ -166,7 +167,7 @@ export class SpinView {
         this.onLine = false;
         break;
       case 'lureSpat':
-        this.host.queueToast('It spat the lure out.');
+        this.host.queueToast(tx('It spat the lure out.'));
         break;
     }
   }
@@ -218,9 +219,9 @@ export class SpinView {
   hint(state: FishingState): string {
     if (state.kind !== 'spinning') return '';
     const s = state.spin;
-    if (s.strikeWindowMs !== undefined) return 'Reel now!';
-    if (this.lieMs >= LIE_HINT_MS) return 'Reel it in or switch to the float.';
-    if (this.castIndex < HINT_SPIN_CASTS) return Math.floor(this.spinMs / 3500) % 2 === 0 ? 'Hold to reel, let go to pause' : 'Watch for a shadow...';
+    if (s.strikeWindowMs !== undefined) return tx('Reel now!');
+    if (this.lieMs >= LIE_HINT_MS) return tx('Reel it in or switch to the float.');
+    if (this.castIndex < HINT_SPIN_CASTS) return Math.floor(this.spinMs / 3500) % 2 === 0 ? tx('Hold to reel, let go to pause') : tx('Watch for a shadow...');
     return '';
   }
 

@@ -1,3 +1,4 @@
+import { tx } from '../i18n';
 import { MINUTES_PER_DAY, TIME_OF_DAY_NAMES, TIME_OF_DAY_STARTS, timeOfDay, type GameClock } from './clock';
 
 /**
@@ -48,7 +49,7 @@ export const inWarnHour = (minute: number): boolean => minute >= WARN_MINUTE && 
 
 /** The warning toast's lines; the hint about the lantern only when the shop sells it to her. */
 export function warningLines(kitForSale: boolean): string[] {
-  return kitForSale ? ['Bedtime at 02:00 - one more hour', 'A lantern would let you stay up'] : ['Bedtime at 02:00 - one more hour'];
+  return kitForSale ? [tx('Bedtime at 02:00 - one more hour'), tx('A lantern would let you stay up')] : [tx('Bedtime at 02:00 - one more hour')];
 }
 
 /** A save loaded without the night kit between 02:00 and 05:00 wakes at 05:00 (no sequence). */
@@ -84,7 +85,7 @@ const napOf = (id: 'dawn' | 'day' | 'dusk' | 'night'): NapOption => ({
 /** The buttons of the nap card, in order; "Deep night" is only for the night kit. */
 export function napOptions(kit: boolean): NapOption[] {
   const list = [napOf('dawn'), napOf('day'), napOf('dusk'), napOf('night')];
-  if (kit) list.push({ id: 'deep', label: `Deep night (${hhmm(BEDTIME_MINUTE)})`, minute: BEDTIME_MINUTE });
+  if (kit) list.push({ id: 'deep', label: tx('Deep night ({0})', hhmm(BEDTIME_MINUTE)), minute: BEDTIME_MINUTE });
   return list;
 }
 
@@ -119,7 +120,7 @@ export function formatCooldown(ms: number): string {
 /** What the screen says when they wake up at this time of day. */
 export function wakeGreeting(minute: number): string {
   const t = timeOfDay(((minute % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY);
-  return t === 'dawn' || t === 'day' ? 'Good morning!' : t === 'dusk' ? 'Good evening!' : 'Good night!';
+  return t === 'dawn' || t === 'day' ? tx('Good morning!') : t === 'dusk' ? tx('Good evening!') : tx('Good night!');
 }
 
 /** How lit the lantern is: 0 by day, ramping up over half an hour from 20:00, full all night, easing out until 05:00. */

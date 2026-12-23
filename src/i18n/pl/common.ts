@@ -10,7 +10,7 @@ export const common = {
   'common.noPagesYet': 'Jeszcze żadnych kartek. Wypatruj butelek i dziwnych rzeczy na {water:loc}.',
   'common.roadFixedLines': ['Droga do rzeki jest naprawiona.', '{companion} pakuje auto.', '{dog} pakuje patyk.'],
   'common.newRecord': 'Nowy rekord!',
-  'common.lineHintHold': 'Trzymaj, by zwijać · puść, gdy ciągnie',
+  'common.lineHintHold': 'Trzymaj: zwijasz · ciągnie: puść',
   'common.lineHintLean': 'Przesuń palec w bok, przeciw rybie',
   'common.newGearInShop': 'Nowy sprzęt w sklepie!',
   'common.reelInForBait': 'Zwiń żyłkę, żeby zmienić przynętę',

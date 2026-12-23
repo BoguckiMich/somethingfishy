@@ -31,3 +31,6 @@ type KeysOfKind<T> = { [K in StringKey]: Strings[K] extends T ? K : never }[Stri
 export type LineKey = KeysOfKind<string | Plural>;
 /** Keys whose value is a pool of lines (read with `trList`). */
 export type ListKey = KeysOfKind<readonly string[]>;
+
+/** Polish of a text that is its own key (`pl/text`): a line, or plural forms picked by the first argument. */
+export type Text = string | Plural;

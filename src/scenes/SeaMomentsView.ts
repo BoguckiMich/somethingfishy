@@ -1,3 +1,4 @@
+import { tx } from '../i18n';
 import Phaser from 'phaser';
 import type { SfxName } from '../audio/sound';
 import { W } from '../art/layout';
@@ -227,13 +228,13 @@ export class SeaMomentsView {
           const px = a.x - a.hw + (i / 33) * a.hw * 2;
           a.sparks.push({ x: px, y: a.y - Math.round(3 * Math.cos((Math.PI * (px - a.x)) / (2 * a.hw))), age: -i * 28, vx: randRange(this.rng, -6, 6), vy: randRange(this.rng, -26, -10) });
         }
-        this.showFloat('Ooh.', a.x, a.y - 24);
+        this.showFloat(tx('Ooh.'), a.x, a.y - 24);
         break;
       case 'tentacle':
         // Alex waves back: the tentacle waves faster, then sinks.
         a.tappedAge = 0;
         this.hooks.sfx('plop');
-        this.showFloat('(Alex waves back.)', 180, a.y + 30);
+        this.showFloat(tx('({player} waves back.)'), 180, a.y + 30);
         break;
       case 'rockPool': {
         const f = a.finds.find((fd) => fd.tappedAge < 0 && this.box(fd.x, fd.y - 5, 40, 36).contains(x, y));
@@ -241,7 +242,7 @@ export class SeaMomentsView {
         f.tappedAge = 0;
         const coins = this.hooks.claimRockFind(f.kind);
         this.hooks.sfx('sparkle');
-        this.showFloat(`+${coins} coins`, f.x, f.y - 28);
+        this.showFloat(tx('+{0} coins', coins), f.x, f.y - 28);
         break;
       }
       default:

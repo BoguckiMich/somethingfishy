@@ -1,5 +1,5 @@
 import { FONT, FS, LINE } from '../font';
-import { fillText, trList } from '../i18n';
+import { fillText, trList, tx } from '../i18n';
 import { fishIconSprite } from '../art/fishArt';
 import { coinSprite } from '../art/iconArt';
 import { fossilIconSprite } from '../art/fossilArt';
@@ -51,7 +51,7 @@ function slotLook(slot: ChecklistSlot): { pic: HTMLElement; text: string } {
     const row = starRow(slot.min, 2);
     if (row) pic.append(row);
     pic.style.width = '58px';
-    return { pic, text: slot.min === 'gold' ? 'any gold fish' : 'any fish, silver or better' };
+    return { pic, text: slot.min === 'gold' ? tx('any gold fish') : tx('any fish, silver or better') };
   }
   if (slot.kind === 'anyOf') {
     for (const id of slot.ids) pic.append(fishCanvas(fishIconSprite(id), 26, 1));
@@ -94,7 +94,7 @@ function slotLook(slot: ChecklistSlot): { pic: HTMLElement; text: string } {
     return { pic, text: fillText(slot.label) };
   }
   pic.append(spriteCanvas(coinSprite(), 32));
-  return { pic, text: `${slot.amount} coins` };
+  return { pic, text: tx('{0} coins', slot.amount) };
 }
 
 function slotRow(store: ChecklistStore, bundle: ChecklistBundle, i: number, act: (r: HandIn) => void): HTMLElement {
@@ -111,7 +111,7 @@ function slotRow(store: ChecklistStore, bundle: ChecklistBundle, i: number, act:
     const isFossil = slot.kind === 'fossil' || slot.kind === 'pool';
     const ok = canFill(p, bundle.id, i);
     const btn = woodButton(
-      isCoins ? 'Pay' : isFossil ? 'Show' : 'Give',
+      isCoins ? tx('Pay') : isFossil ? tx('Show') : tx('Give'),
       () => act(isCoins ? payCoins(store.get(), bundle.id, i) : isFossil ? showFind(store.get(), bundle.id, i) : giveFish(store.get(), bundle.id, i)),
       { small: true, sfx: isCoins ? 'coin' : 'tap', ...(ok ? {} : { disabledReason: '' }) },
     );
@@ -173,8 +173,8 @@ function bundleSection(
     const inner = el('div', 'padding:0 0 6px');
     inner.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:#b9a589;font-style:italic`, fillText(bundle.flavour)));
     const reward = el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.gold};margin-bottom:2px;display:flex;align-items:center;gap:6px`);
-    if (checklistRewardText(bundle.reward)) reward.append('Reward:', rewardLine(bundle.reward));
-    else reward.append('No reward, just the road');
+    if (checklistRewardText(bundle.reward)) reward.append(tx('Reward:'), rewardLine(bundle.reward));
+    else reward.append(tx('No reward, just the road'));
     inner.append(reward);
     bundle.slots.forEach((_, i) => inner.append(slotRow(store, bundle, i, (r) => act(r, bundle))));
     box.append(inner);
@@ -185,11 +185,11 @@ function bundleSection(
 /** The card for the last bundle: the road to the river is fixed. */
 export function showRoadFixedCard(onClose: () => void): PanelHandle {
   const panel: PanelHandle = openPanel(
-    'Road fixed!',
+    tx('Road fixed!'),
     (body) => {
       for (const t of trList('common.roadFixedLines')) body.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.text};padding:2px 0`, t));
       const col = el('div', 'display:flex;flex-direction:column;gap:8px;margin-top:12px');
-      col.append(woodButton('Close', () => panel.close()));
+      col.append(woodButton(tx('Close'), () => panel.close()));
       body.append(col);
     },
     onClose,
@@ -224,7 +224,7 @@ export function showChecklistPanel(store: ChecklistStore, onClose: () => void): 
         );
       }
       const col = el('div', 'display:flex;flex-direction:column;gap:8px;margin-top:10px');
-      col.append(woodButton('Close', () => panel.close(), { variant: 'wood' }));
+      col.append(woodButton(tx('Close'), () => panel.close(), { variant: 'wood' }));
       body.append(col);
     },
     onClose,

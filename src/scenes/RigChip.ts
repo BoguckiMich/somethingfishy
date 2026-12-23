@@ -1,3 +1,4 @@
+import { tx } from '../i18n';
 import { WORM_ID, baitById } from '../core/data/baits';
 import { LURES, lureById } from '../core/data/spinning';
 import { activeRig, addLure, baitCount, chooseLure, chosenBait, chosenLure, lureCount, type PlayerState } from '../core/inventory';
@@ -38,7 +39,7 @@ export function baitRunOutToast(before: PlayerState, after: PlayerState): string
   const was = chosenBait(before);
   const now = chosenBait(after);
   if (now === was || baitCount(after, was) > 0) return undefined;
-  return now === WORM_ID && after.worms <= 0 ? `Out of ${baitName(was)}` : `Out of ${baitName(was)}, using ${baitName(now)}`;
+  return now === WORM_ID && after.worms <= 0 ? tx('Out of {0}', baitName(was)) : tx('Out of {0}, using {1}', baitName(was), baitName(now));
 }
 
 /**
@@ -49,10 +50,10 @@ export function baitRunOutToast(before: PlayerState, after: PlayerState): string
 export function lureLostToasts(before: PlayerState, after: PlayerState, lureId: string, cause: 'snapped' | 'snag'): string[] {
   const out: string[] = [];
   const name = lureName(lureId);
-  if (cause === 'snapped') out.push(`The ${name} went with it.`);
+  if (cause === 'snapped') out.push(tx('The {0} went with it.', name));
   if (lureCount(after, lureId) <= 0) {
     const next = activeRig(after) === 'spin' ? chosenLure(after) : undefined;
-    if (activeRig(before) === 'spin' || chosenLure(before) === lureId) out.push(next ? `Lost your last ${name}, using the ${lureName(next)}.` : `Lost your last ${name}.`);
+    if (activeRig(before) === 'spin' || chosenLure(before) === lureId) out.push(next ? tx('Lost your last {0}, using the {1}.', name, lureName(next)) : tx('Lost your last {0}.', name));
   }
   return out;
 }

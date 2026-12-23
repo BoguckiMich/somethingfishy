@@ -4,7 +4,7 @@ import { isSeen } from '../../core/tips';
 import { openPlaceIds } from '../../core/carMap';
 import { collectDone, dishName, gameMinute, jobsOf, methodsOwned, type CookEvent } from '../../core/cooking';
 import { SEA_PIER } from '../../core/data/locations';
-import { fillText, trList } from '../../i18n';
+import { fillText, trList, tx } from '../../i18n';
 import { pickLine } from '../companions/behaviour';
 import { ensureCraving, openCraving } from '../../core/craving';
 import { enqueueToast } from '../../core/toastQueue';
@@ -72,10 +72,10 @@ export class KitchenLines {
     const awake = this.h.companions.state.mode !== 'bed';
     const name = dishName(e.dish);
     if (e.method === 'grill' && awake) {
-      this.kitchenLines.unshift("Dinner's ready!");
+      this.kitchenLines.unshift(tx("Dinner's ready!"));
       sound.play('dinner');
     } else {
-      this.h.hud.pendingToasts = enqueueToast(this.h.hud.pendingToasts, `${name} is ready`);
+      this.h.hud.pendingToasts = enqueueToast(this.h.hud.pendingToasts, tx('{0} is ready', name));
       sound.play('dinner');
     }
     if (e.line && awake) this.kitchenLines.push(e.line);

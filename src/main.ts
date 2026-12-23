@@ -1,6 +1,7 @@
+import './i18n/boot'; // first: the language is set before any other file keeps a text
 import Phaser from 'phaser';
 import { langFlag, pageParams } from './urlParams';
-import { setLanguage } from './i18n';
+import { language } from './i18n';
 import { sound } from './audio/sound';
 import { isSandbox } from './core/save';
 import { installHarness } from './devHarness';
@@ -33,10 +34,8 @@ try {
 }
 sound.init(storage, !isSandbox([...pageParams().keys()]));
 
-// The language (slice 44): the saved choice, or the dev flag ?lang= for this session (never saved). Set before any scene or text exists.
-const bootLang = langFlag() ?? sound.current.lang;
-setLanguage(bootLang);
-document.documentElement.lang = bootLang;
+// A new device took the phone's language (`i18n/boot.ts`): keep it, so a later change of the volume does not switch it back.
+if (!langFlag() && sound.current.lang !== language()) sound.set({ ...sound.current, lang: language() });
 
 // Phaser draws text on a canvas, so the pixel font must be ready before any text is created.
 setupUpdateToast();

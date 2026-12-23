@@ -12,7 +12,7 @@ import { QUIET_LAKE } from '../core/data/locations';
 import type { Location } from '../core/location';
 import { bagTier } from '../core/data/stars';
 import { keeperReason, ordinaryValue, sellAllOrdinary, type KeeperReason } from '../core/keepers';
-import { fillText, tr } from '../i18n';
+import { fillText, tr, tx } from '../i18n';
 import { bagValue, freeWormsIfStuck, sellOne, shopStartTab, type BagFish, type PlayerState } from '../core/inventory';
 import { COOK, spiceById, type CookMethod, type SpiceId, favouriteSpice } from '../core/data/kitchen';
 import { cooksLeft, cookCheck, cookable, dishName, dishesOf, dishesValue, jobLeft, jobsOf, jobsOn, methodsOwned, sellAllDishes, sellDish, slotsFree, startCooking, ownedSpices } from '../core/cooking';
@@ -75,7 +75,7 @@ function coinButtonLabel(button: HTMLButtonElement, prefix: string, n: number): 
 /** The little tag on a keeper's row (slice 37): the wood "Fits the checklist!" one, or a gold "Keep" pip for gold, medal and trophy fish. */
 function keeperPip(reason: KeeperReason): HTMLElement {
   const checklist = reason === 'checklist';
-  const label = checklist ? 'Fits the checklist!' : 'Keep: trophy';
+  const label = checklist ? tx('Fits the checklist!') : tx('Keep: trophy');
   const colors = checklist ? `background:${COLORS.woodLight};color:#f3e3bf;border:1px solid ${COLORS.outline}` : `background:${COLORS.gold};color:${COLORS.wood};border:1px solid ${COLORS.outline}`;
   const pip = el('span', `font-size:${FS.small}px;padding:0 4px;white-space:nowrap;${colors}`, label);
   pip.dataset.keeper = reason;
@@ -182,7 +182,7 @@ function itemCard(o: ShopItem, coins: number, onBuy: () => void): HTMLElement {
   const left = off ?? o.note ?? (o.have ? tr('shop.have', { n: o.have }) : '');
   foot.append(el('div', `flex:1;min-width:0;color:${missing > 0 ? COLORS.amber : COLORS.cream}`, left));
   if (o.buy && o.price !== undefined) {
-    const b = woodButton('Buy', onBuy, { small: true, disabledReason: off === undefined ? undefined : '', sfx: 'coin' });
+    const b = woodButton(tx('Buy'), onBuy, { small: true, disabledReason: off === undefined ? undefined : '', sfx: 'coin' });
     coinButtonLabel(b, tr('tabs.buy'), o.price);
     b.style.cssText += ';flex:none;min-width:112px;min-height:44px';
     b.setAttribute('aria-label', tr('shop.buyAria', { name: fillText(o.name), n: o.price }));
@@ -221,7 +221,7 @@ const emptyNote = (text: string) => el('div', `font-size:${FS.body}px;color:${CO
 /** Real seconds a stretch of game minutes takes ("50 s", "3 min 20 s"). */
 export function realTimeText(gameMinutes: number): string {
   const sec = Math.max(1, Math.round((gameMinutes * DAY_LENGTH_REAL_MS) / MINUTES_PER_DAY / 1000));
-  return sec < 90 ? `${sec} s` : `${Math.floor(sec / 60)} min${sec % 60 ? ` ${sec % 60} s` : ''}`;
+  return sec < 90 ? tx('{0} s', sec) : sec % 60 ? tx('{0} min {1} s', Math.floor(sec / 60), sec % 60) : tx('{0} min', Math.floor(sec / 60));
 }
 
 /** A selectable box (a method, a spice) on the cook card: gold edge when picked, dim when it cannot be chosen. */
@@ -251,35 +251,35 @@ export function openCookCard(store: PlayerStore, index: number, place: Location,
   let method: CookMethod = methodsOwned(store.get()).find((m) => slotsFree(store.get(), m) > 0 && cooksLeft(store.get(), m, now()) > 0) ?? methodsOwned(store.get())[0] ?? 'grill';
   let spice: SpiceId | undefined;
   const panel: PanelHandle = openPanel(
-    'Cook',
+    tx('Cook'),
     (body, _pinned, footer) => {
       const p = store.get();
       body.append(fishRow(fish));
       const wish = wishOf(store);
       if (wish) body.append(wishLine(wishText(wish, wish.speciesId === fish.speciesId && wish.method === method ? 'craving.match' : 'craving.wants')));
-      body.append(sectionTitle('How'));
+      body.append(sectionTitle(tx('How')));
       for (const m of methodsOwned(p)) {
         const free = slotsFree(p, m);
         const first = jobsOn(p, m).map((j) => jobLeft(j, now())).sort((x, y) => x - y)[0];
         const left = cooksLeft(p, m, now());
-        const status = left <= 0 ? (m === 'grill' ? fillText("{companion}'s done grilling for today.") : fillText("{companion}'s done smoking for today.")) : free > 0 ? `${left} left today, takes ${realTimeText(COOK[m].minutes)}` : `Full, next in ${realTimeText(first ?? 0)}`;
-        body.append(pickBox(`${COOK[m].name} (${COOK[m].slots === 1 ? '1 fish' : `${COOK[m].slots} fish`})`, status, method === m, free > 0 && left > 0, () => { method = m; panel.refresh(); }, m));
+        const status = left <= 0 ? (m === 'grill' ? fillText("{companion}'s done grilling for today.") : fillText("{companion}'s done smoking for today.")) : free > 0 ? tx('{0} left today, takes {1}', left, realTimeText(COOK[m].minutes)) : tx('Full, next in {0}', realTimeText(first ?? 0));
+        body.append(pickBox(tx('{1} ({0} fish)', COOK[m].slots, COOK[m].name), status, method === m, free > 0 && left > 0, () => { method = m; panel.refresh(); }, m));
       }
-      body.append(sectionTitle('Spice'));
-      body.append(pickBox('No spice', 'Just the fish', spice === undefined, true, () => { spice = undefined; panel.refresh(); }));
+      body.append(sectionTitle(tx('Spice')));
+      body.append(pickBox(tx('No spice'), tx('Just the fish'), spice === undefined, true, () => { spice = undefined; panel.refresh(); }));
       for (const o of ownedSpices(p)) {
         body.append(pickBox(`${spiceById(o.id)!.name} (${o.count})`, spiceById(o.id)!.effect, spice === o.id, true, () => { spice = o.id; panel.refresh(); }, o.id));
       }
-      if (ownedSpices(p).length === 0) body.append(el('div', `font-size:${FS.small}px;color:${COLORS.cream};padding:2px 0`, 'No spices yet. The shop sells them in the Buy tab.'));
+      if (ownedSpices(p).length === 0) body.append(el('div', `font-size:${FS.small}px;color:${COLORS.cream};padding:2px 0`, tx('No spices yet. The shop sells them in the Buy tab.')));
       const err = cookCheck(p, index, method, spice, place.checklistId, now());
-      const go = woodButton('Start cooking', () => {
+      const go = woodButton(tx('Start cooking'), () => {
         const r = startCooking(store.get(), index, method, spice, now(), place.checklistId);
         if (!r.ok) return;
         sound.play(method === 'grill' ? 'sizzle' : 'tap');
         store.set(r.state);
         panel.close();
         onDone();
-      }, err ? { disabledReason: err === 'full' ? 'full' : err === 'doneToday' ? 'done for today' : err === 'dishesFull' ? 'too many dishes' : '' } : { sfx: null });
+      }, err ? { disabledReason: err === 'full' ? tx('full') : err === 'doneToday' ? tx('done for today') : err === 'dishesFull' ? tx('too many dishes') : '' } : { sfx: null });
       go.style.cssText += ';width:100%;margin-top:8px';
       footer.append(go);
     },
@@ -293,7 +293,7 @@ function kitchenList(p: PlayerState, now: number): HTMLElement | undefined {
   const jobs = jobsOf(p);
   if (jobs.length === 0) return undefined;
   const wrap = el('div', '');
-  wrap.append(sectionTitle('In the kitchen'));
+  wrap.append(sectionTitle(tx('In the kitchen')));
   jobs.forEach((j, n) => {
     const row = el('div', `display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid ${COLORS.woodLight};font-size:${FS.body}px`);
     const left = el('div', `color:${COLORS.cream};white-space:nowrap`, realTimeText(jobLeft(j, now)));
@@ -328,28 +328,28 @@ export function openBagPanel(store: PlayerStore, onClose: () => void, goShop?: (
     });
   };
   const panel: PanelHandle = openPanel(
-    () => `Bag (${store.get().bag.length}/${bagSlotsOf(store.get())})`,
+    () => tx('Bag ({0}/{1})', store.get().bag.length, bagSlotsOf(store.get())),
     (body, _pinned, footer) => {
       const { bag } = store.get();
       jobsShown = jobsOf(store.get()).length;
       if (jobsShown > 0 && store.now) timer ??= setInterval(tick, 1000);
       else stopTimer();
-      if (bag.length === 0) body.append(emptyNote('The bag is empty. Go catch something!'));
+      if (bag.length === 0) body.append(emptyNote(tx('The bag is empty. Go catch something!')));
       bag.forEach((f, i) => {
         const cook = store.now && cookable(store.get(), i, place.checklistId)
-          ? woodButton('Cook', () => { openCookCard(store, i, place, () => panel.refresh()); }, { small: true, variant: 'wood' })
+          ? woodButton(tx('Cook'), () => { openCookCard(store, i, place, () => panel.refresh()); }, { small: true, variant: 'wood' })
           : undefined;
         body.append(fishRow(f, cook, keeperReason(store.get(), f, place.checklistId)));
       });
-      const total = el('div', `margin-top:10px;font:${FS.body}px/${LINE} ${FONT};color:${COLORS.gold};display:flex;justify-content:flex-end;align-items:center;gap:6px`, 'Total value:');
+      const total = el('div', `margin-top:10px;font:${FS.body}px/${LINE} ${FONT};color:${COLORS.gold};display:flex;justify-content:flex-end;align-items:center;gap:6px`, tx('Total value:'));
       total.append(coinAmount(bagValue(bag)));
       body.append(total);
       const kitchen = store.now ? kitchenList(store.get(), store.now()) : undefined;
       if (kitchen) body.append(kitchen);
       if (bag.length > 0 && goShop) {
         const go = el('div', `display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:2px solid ${COLORS.woodLight}`);
-        go.append(el('div', `flex:1;min-width:0;font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream}`, 'Sell fish at the Shop'));
-        const b = woodButton('Go to Shop', goShop, { small: true, variant: 'wood' });
+        go.append(el('div', `flex:1;min-width:0;font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream}`, tx('Sell fish at the Shop')));
+        const b = woodButton(tx('Go to Shop'), goShop, { small: true, variant: 'wood' });
         b.style.flex = 'none';
         go.append(b);
         footer.append(go);
@@ -406,13 +406,13 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
     if (r.ok && boughtId) popId = boughtId;
   };
   const panel: PanelHandle = openPanel(
-    `Shop · ${place.name}`,
+    tx('Shop · {0}', place.name),
     (body, pinned) => {
       // Soft-lock guard: runs every time the shop is (re)drawn.
       const guard = freeWormsIfStuck(store.get());
       if (guard.granted) {
         store.set(guard.state);
-        ownerNote = 'The bait shop owner slips you a few worms';
+        ownerNote = tx('The bait shop owner slips you a few worms');
       }
       // One height for every tab, so the tabs stay under the finger.
       body.style.height = '80vh';
@@ -462,11 +462,11 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
         else if (wish) body.append(wishLine(wishText(wish)));
         const dishBlock = () => {
           if (dishes.length === 0) return;
-          body.append(sectionTitle(`Dishes (${dishes.length})`));
+          body.append(sectionTitle(tx('Dishes ({0})', dishes.length)));
           dishes.forEach((d, i) => {
             const row = rowTile();
             row.append(iconSlot(d.method, 32), el('div', `flex:1;min-width:0;font-size:${FS.body}px;color:${COLORS.text}`, dishName(d)), coinAmount(d.price));
-            row.append(woodButton('Sell', () => {
+            row.append(woodButton(tx('Sell'), () => {
               const r = sellDish(store.get(), i);
               if (r.ok) store.set(r.state);
               panel.refresh();
@@ -485,12 +485,12 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
         };
         const bulk = dishes.filter((_, i) => i !== reserved);
         if (bulk.length > 0) {
-          const allDishes = woodButton('Sell dishes', () => {
+          const allDishes = woodButton(tx('Sell dishes'), () => {
             const r = sellAllDishes(store.get(), store.today ? reservedDishIndex(store.get(), store.today()) : -1);
             if (r.ok) store.set(r.state);
             panel.refresh();
           }, { sfx: 'coin', variant: 'wood' });
-          coinButtonLabel(allDishes, 'Sell dishes +', dishesValue(bulk));
+          coinButtonLabel(allDishes, tx('Sell dishes +'), dishesValue(bulk));
           allDishes.style.cssText += ';width:100%;margin-bottom:4px';
           pinned.append(allDishes);
           if (reserved >= 0) pinned.append(el('div', `font-size:${FS.small}px;color:${COLORS.cream};margin-bottom:4px`, tr('craving.kept')));
@@ -499,28 +499,28 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
         const dishesFirst = reserved >= 0;
         if (dishesFirst) dishBlock();
         if (p.bag.length === 0) {
-          if (dishes.length === 0) body.append(emptyNote('Nothing to sell.'));
+          if (dishes.length === 0) body.append(emptyNote(tx('Nothing to sell.')));
           if (!dishesFirst) dishBlock();
           return;
         }
         // "Sell all" is pinned above the list; each row's own Sell is wood so it is the only gold button.
         const ordinary = ordinaryValue(p, place.checklistId);
         const onlyKeepers = ordinary === 0 && sellAllOrdinary(p, place.checklistId).ok === false;
-        const all = woodButton('Sell all', () => {
+        const all = woodButton(tx('Sell all'), () => {
           apply(sellAllOrdinary(store.get(), place.checklistId));
           panel.refresh();
-        }, onlyKeepers ? { disabledReason: 'Only keepers left' } : { sfx: 'coin' });
-        if (!onlyKeepers) coinButtonLabel(all, 'Sell all +', ordinary);
+        }, onlyKeepers ? { disabledReason: tx('Only keepers left') } : { sfx: 'coin' });
+        if (!onlyKeepers) coinButtonLabel(all, tx('Sell all +'), ordinary);
         all.style.cssText += ';width:100%;margin-bottom:4px';
         pinned.append(all);
         if (!onlyKeepers && p.bag.some((f) => keeperReason(p, f, place.checklistId))) {
-          pinned.append(el('div', `font-size:${FS.small}px;color:${COLORS.cream};margin-bottom:4px`, 'Keepers stay. Sell them one by one.'));
+          pinned.append(el('div', `font-size:${FS.small}px;color:${COLORS.cream};margin-bottom:4px`, tx('Keepers stay. Sell them one by one.')));
         }
         p.bag.forEach((f, i) => {
           body.append(
             fishRow(
               f,
-              woodButton('Sell', () => {
+              woodButton(tx('Sell'), () => {
                 apply(sellOne(store.get(), i));
                 panel.refresh();
               }, { small: true, sfx: 'coin', variant: 'wood' }),
@@ -559,7 +559,7 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
           }));
         }
       }
-      if (shown.id === 'gear') body.append(sectionTitle('Your tackle'), tackleStrip(tackleOf(p)));
+      if (shown.id === 'gear') body.append(sectionTitle(tx('Your tackle')), tackleStrip(tackleOf(p)));
       // A department that opens with a heading needs no gap above it.
       const first = body.firstElementChild as HTMLElement | null;
       if (first) first.style.marginTop = '0';

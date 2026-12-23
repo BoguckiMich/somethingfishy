@@ -12,7 +12,7 @@ import { TRAVEL_MINUTES, canTravel, withPlace } from '../../core/place';
 import { showRoadCard, type RoadCardHandle } from '../../ui/roadCard';
 import { setHandoff } from '../travelHandoff';
 import type { Profile } from '../../core/profile';
-import { tr } from '../../i18n';
+import { tr, tx } from '../../i18n';
 import { POND_ID } from '../../core/data/ice';
 import { POND_SEEN, buyIceDrill, pondStatus, type PondStatus } from '../../core/pond';
 import { isInCar } from '../companions/behaviour';
@@ -96,9 +96,9 @@ export class Roads {
 
   /** Can she drive now? Only with the line out of the water and nothing else going on (companions just fade with the screen). */
   private travelStatus(): { available: boolean; reason: string } {
-    if (this.h.state.kind !== 'idle') return { available: false, reason: this.h.restKind() === 'waiting' ? 'Reel in first' : 'Not now' };
+    if (this.h.state.kind !== 'idle') return { available: false, reason: this.h.restKind() === 'waiting' ? tx('Reel in first') : tx('Not now') };
     const ok = canTravel({ fishing: this.h.state.kind, panelOpen: false, fading: !!this.h.sleep.sleepFade, busy: this.travel !== null || this.h.chapters.storyRun !== null });
-    return ok ? { available: true, reason: '' } : { available: false, reason: 'Not now' };
+    return ok ? { available: true, reason: '' } : { available: false, reason: tx('Not now') };
   }
 
   /** "Drive there": the car rolls off the left edge, the screen goes dark, the road card shows, then the new place is built. */

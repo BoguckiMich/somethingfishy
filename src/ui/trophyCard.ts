@@ -1,7 +1,7 @@
 import { CAVE_ID } from '../core/data/cave';
 import { FS, LINE } from '../font';
 import { POND_ID } from '../core/data/ice';
-import { tr } from '../i18n';
+import { tr, tx } from '../i18n';
 import { fishSprite } from '../art/fishArt';
 import { speciesById } from '../core/data/fish';
 import { TROPHY_TEXT } from '../core/data/rare';
@@ -17,7 +17,7 @@ import { COLORS, el, openPanel, woodButton, type PanelHandle } from './panel';
 export function trophyDate(date: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (!m) return '';
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const months = [tx('Jan'), tx('Feb'), tx('Mar'), tx('Apr'), tx('May'), tx('Jun'), tx('Jul'), tx('Aug'), tx('Sep'), tx('Oct'), tx('Nov'), tx('Dec')];
   return `${Number(m[3])} ${months[Number(m[2]) - 1] ?? ''} ${m[1]}`;
 }
 
@@ -50,7 +50,7 @@ export function showTrophyCard(trophies: TrophyState | undefined, log: FishLog, 
         body.append(row);
       }
       const close = el('div', 'margin-top:10px');
-      close.append(woodButton('Close', () => panel.close(), { variant: 'wood' }));
+      close.append(woodButton(tx('Close'), () => panel.close(), { variant: 'wood' }));
       body.append(close);
     },
     onClose,

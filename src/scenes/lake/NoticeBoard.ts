@@ -15,7 +15,7 @@ import { signAction } from '../../core/tips';
 import { showTrophyCard } from '../../ui/trophyCard';
 import { OLD_QUARRY, QUIET_LAKE } from '../../core/data/locations';
 import { addBait } from '../../core/inventory';
-import { tr } from '../../i18n';
+import { tr, tx } from '../../i18n';
 import type { PanelHandle } from '../../ui/panel';
 import { gearOpenedBy } from '../../core/gearGates';
 import { enqueueToast } from '../../core/toastQueue';
@@ -52,7 +52,7 @@ export class NoticeBoard {
     this.h.hud.seenDone = doneCount(questsOf(this.h.player));
     if (r.paid) {
       const bait = Object.values(r.paid.baits).reduce((a, b) => a + b, 0);
-      this.h.hud.showToast(`Yesterday's quests paid: +${r.paid.coins} coins, +${r.paid.worms} worms${bait > 0 ? `, +${bait} bait` : ''}`);
+      this.h.hud.showToast(tx("Yesterday's quests paid: +{0} coins, +{1} worms{2}", r.paid.coins, r.paid.worms, bait > 0 ? tx(', +{0} bait', bait) : ''));
     }
     this.questPanel?.refresh();
   }
@@ -62,7 +62,7 @@ export class NoticeBoard {
     const w = syncWeekly(this.h.player, this.h.today);
     if (!w.rolled) return;
     this.h.setPlayer(w.player);
-    if (w.paid) this.h.hud.pendingToasts = enqueueToast(this.h.hud.pendingToasts, `Last week's quest paid: ${rewardText(w.paid)}`);
+    if (w.paid) this.h.hud.pendingToasts = enqueueToast(this.h.hud.pendingToasts, tx("Last week's quest paid: {0}", rewardText(w.paid)));
     this.questPanel?.refresh();
   }
 
@@ -186,13 +186,13 @@ export class NoticeBoard {
           if (allFixed && this.h.loc.id !== QUIET_LAKE.id) {
             sound.play('coin');
             const text = r.reward ? checklistRewardText(r.reward) : '';
-            this.h.hud.showToast(text ? `${bundle.name} done! ${text}` : `${bundle.name} done!`);
+            this.h.hud.showToast(text ? tx('{0} done! {1}', bundle.name, text) : tx('{0} done!', bundle.name));
             this.h.chapters.storyTimerMs = Math.min(this.h.chapters.storyTimerMs, 6000);
             return;
           }
           sound.play('coin');
           const text = r.reward ? checklistRewardText(r.reward) : '';
-          this.h.hud.showToast(text ? `${bundle.name} done! ${text}` : `${bundle.name} done!`);
+          this.h.hud.showToast(text ? tx('{0} done! {1}', bundle.name, text) : tx('{0} done!', bundle.name));
           // This bundle opened some gear in the shop (A3): a dot on the Shop button until she opens it, and a second toast.
           if (gearOpenedBy(bundle.id, this.h.player).length > 0) {
             this.h.gear.shopDot = true;

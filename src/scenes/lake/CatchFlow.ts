@@ -17,7 +17,7 @@ import type { TideState } from '../../core/tide';
 import type { HookedFish } from '../../core/fish';
 import { addCatch, releasePending, toBagFish, type BagFish } from '../../core/inventory';
 import { FIGHT_TUNING } from '../../core/fishingSession';
-import { tr, trList } from '../../i18n';
+import { tr, trList, tx } from '../../i18n';
 import { cheapestSwappable, swapForCheapestOrdinary } from '../../core/keepers';
 import { showBagFullCard } from '../../ui/bagFullCard';
 import { showBagWarnCard } from '../../ui/bagWarnCard';
@@ -105,7 +105,7 @@ export class CatchFlow {
     });
     // ...and the weekly quest (slice 33).
     const wk = this.h.loc.cave ? { player: q.player, completed: false } : applyWeeklyCatch(q.player, { speciesId: hooked.speciesId, timeOfDay: timeOfDay(this.h.clock.minute), isRecord: r.outcome.kind === 'newRecord', gold: isGoldOrBetter(this.catchStar), placeId: this.h.loc.id, lure });
-    if (wk.completed) this.h.hud.pendingToasts = enqueueToast(this.h.hud.pendingToasts, 'Weekly quest done! Claim it on the board');
+    if (wk.completed) this.h.hud.pendingToasts = enqueueToast(this.h.hud.pendingToasts, tx('Weekly quest done! Claim it on the board'));
     q.player = wk.player;
     this.h.setPlayer(zone === 'deep' && this.h.loc.id === QUIET_LAKE.id ? withFlag(q.player, 'deep') : this.h.loc.id === RIVER_BEND.id ? recordRiverCatch(q.player, distanceM === undefined ? 'riffle' : zoneAt(this.h.loc, distanceM).id) : this.h.loc.id === OLD_QUARRY.id ? recordQuarryCatch(q.player) : this.h.loc.id === SEA_PIER.id ? recordSeaCatch(q.player) : q.player);
     this.h.derby.caught(hooked); // the weekend derby (slice 62b)
@@ -200,14 +200,14 @@ export class CatchFlow {
     }
     // A trophy goes straight to the board (it was put there when it was caught): no bag slot, no coins.
     if (isTrophy(speciesById(hooked.speciesId))) {
-      if (this.catchTrophy === 'better') this.h.hud.showToast('A bigger one for the board!');
+      if (this.catchTrophy === 'better') this.h.hud.showToast(tx('A bigger one for the board!'));
       else if (this.catchTrophy === 'same') this.h.hud.showToast(TROPHY_TEXT.backInLake);
       return;
     }
     const r = addCatch(this.h.player, hooked, this.h.fotdId(), this.catchPerfect, this.catchMinute, this.catchCtx());
     if (r.result === 'added') {
       this.h.setPlayer(r.state);
-      this.h.hud.showToast(`${speciesById(hooked.speciesId)?.name ?? 'Fish'} goes in the bag`);
+      this.h.hud.showToast(tx('{0} goes in the bag', speciesById(hooked.speciesId)?.name ?? tx('Fish')));
       return;
     }
     this.askBagFull(r.fish);
@@ -254,7 +254,7 @@ export class CatchFlow {
       () => {
         this.h.setPlayer(swapForCheapestOrdinary(this.h.player, fish, this.h.loc.checklistId).state);
         this.h.panel = null;
-        this.h.hud.showToast('Swapped');
+        this.h.hud.showToast(tx('Swapped'));
       },
       swap.keeper,
     );

@@ -3,7 +3,7 @@ import { sound } from '../../audio/sound';
 import { isLegendary, speciesById } from '../../core/data/fish';
 import { IRONJAW, LANTERN_WINDOW, NOON_WINDOW } from '../../core/data/legendary';
 import { eerieLevel, eerieLook, ferryCreak, ferryWindowOpen, lanternWindowOpen, noonWindowOpen, type FerryCreak } from '../../core/eerie';
-import { tr } from '../../i18n';
+import { tr, tx } from '../../i18n';
 import type { LakeScene } from '../LakeScene';
 
 /** Time constant (ms) of the eerie look easing in and out. */
@@ -82,7 +82,7 @@ export class RareWindows {
       // The first time the window opens: a quiet hint that something is going on (once per session).
       if (!this.ferryToasted) {
         this.ferryToasted = true;
-        this.h.hud.showToast('The ferry rope creaks... with no wind.');
+        this.h.hud.showToast(tx('The ferry rope creaks... with no wind.'));
       }
     }
   }

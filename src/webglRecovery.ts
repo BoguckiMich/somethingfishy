@@ -4,6 +4,7 @@
  * game is saved, and reload the page once the context is back (Phaser cannot rebuild its textures reliably).
  * If it does not come back within a while the overlay offers a manual reload.
  */
+import { tx } from './i18n';
 import { FONT, FS, LINE } from './font';
 import { logError } from './errorLog';
 import { COLORS, el } from './ui/panel';
@@ -33,7 +34,7 @@ export function installWebglRecovery(canvas: HTMLCanvasElement, reload: () => vo
     show();
     giveUp = setTimeout(() => {
       if (!overlay) return;
-      overlay.textContent = 'The picture was lost. Tap to reload.';
+      overlay.textContent = tx('The picture was lost. Tap to reload.');
       overlay.style.cursor = 'pointer';
       overlay.addEventListener('click', reload);
     }, GIVE_UP_MS);

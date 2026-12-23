@@ -22,7 +22,7 @@ export const garden = {
   'garden.live': '+{n} żywca',
   'garden.shopHeading': 'Ogród',
   /** The bait farm (slice 49). B5: proofread. */
-  'garden.bay': 'Sekcja {n}/{max}',
+  'garden.bay': 'Cz. {n}/{max}',
   'garden.kind.flybox': 'Pudło na białe robaki',
   'garden.kind.tank': 'Akwarium na żywca',
   'garden.forSale': '{name}: {price} monet',

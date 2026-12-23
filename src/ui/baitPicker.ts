@@ -1,3 +1,4 @@
+import { tx } from '../i18n';
 import { FS, LINE } from '../font';
 import { wormSprite } from '../art/iconArt';
 import { shopIconSprite } from '../art/shopIconArt';
@@ -10,7 +11,7 @@ import { COLORS, el, openPanel, type PanelHandle } from './panel';
 import type { Sprite } from '../art/pixelGrid';
 import { spriteCanvas } from './spriteCanvas';
 
-const WORM_EFFECT = 'Catches everything';
+const WORM_EFFECT = tx('Catches everything');
 
 /**
  * The rig picker (slice 15c, rig tabs in slice 32): Float lists the worms and every bait she has; Spin lists the lures she owns, with counts (the
@@ -20,18 +21,18 @@ export function openRigPicker(store: PlayerStore, onClose: () => void): PanelHan
   installFrameStyles();
   let tab: 'float' | 'spin' = activeRig(store.get()) === 'spin' ? 'spin' : 'float';
   const panel: PanelHandle = openPanel(
-    'Choose rig',
+    tx('Choose rig'),
     (body, pinned) => {
       const p = store.get();
       if (!hasSpinRod(p)) tab = 'float';
       if (hasSpinRod(p)) {
         const tabs = el('div', 'display:flex;gap:4px;margin:0 0 6px');
         tabs.append(
-          shopTab('Float', tab === 'float', () => {
+          shopTab(tx('Float'), tab === 'float', () => {
             tab = 'float';
             panel.refresh(true);
           }),
-          shopTab('Spin', tab === 'spin', () => {
+          shopTab(tx('Spin'), tab === 'spin', () => {
             tab = 'spin';
             panel.refresh(true);
           }),
@@ -45,10 +46,10 @@ export function openRigPicker(store: PlayerStore, onClose: () => void): PanelHan
       const current = activeRig(p) === 'float' ? chosenBait(p) : undefined;
       for (const { id, count } of ownedBaits(p)) {
         const bait = baitById(id);
-        const name = bait?.name ?? 'Worms';
+        const name = bait?.name ?? tx('Worms');
         const effect = bait?.short ?? bait?.effect ?? WORM_EFFECT;
         const usable = count > 0;
-        const row = pickRow(id, id === WORM_ID ? wormSprite() : shopIconSprite(id), name, usable ? effect : 'None left', count, id === current, usable);
+        const row = pickRow(id, id === WORM_ID ? wormSprite() : shopIconSprite(id), name, usable ? effect : tx('None left'), count, id === current, usable);
         if (usable) {
           row.addEventListener('click', () => {
             const r = chooseBait(store.get(), id);
@@ -60,7 +61,7 @@ export function openRigPicker(store: PlayerStore, onClose: () => void): PanelHan
         }
         body.append(row);
       }
-      body.append(el('div', `font-size:${FS.small}px;line-height:1.1;color:${COLORS.dim};margin-top:4px`, 'Bait is used up one per catch. When it runs out, worms are used.'));
+      body.append(el('div', `font-size:${FS.small}px;line-height:1.1;color:${COLORS.dim};margin-top:4px`, tx('Bait is used up one per catch. When it runs out, worms are used.')));
     },
     onClose,
   );
@@ -95,7 +96,7 @@ function spinRows(body: HTMLElement, store: PlayerStore, close: () => void): voi
   const p = store.get();
   const owned = ownedLures(p);
   if (owned.length === 0) {
-    body.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream};padding:6px 0`, 'No lures yet. The River bend shop sells them.'));
+    body.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream};padding:6px 0`, tx('No lures yet. The River bend shop sells them.')));
     return;
   }
   const current = activeRig(p) === 'spin' ? chosenLure(p) : undefined;
@@ -110,5 +111,5 @@ function spinRows(body: HTMLElement, store: PlayerStore, close: () => void): voi
     });
     body.append(row);
   }
-  body.append(el('div', `font-size:${FS.small}px;line-height:1.1;color:${COLORS.dim};margin-top:4px`, 'Hold to reel, let go to pause. A lure is kept until it is lost.'));
+  body.append(el('div', `font-size:${FS.small}px;line-height:1.1;color:${COLORS.dim};margin-top:4px`, tx('Hold to reel, let go to pause. A lure is kept until it is lost.')));
 }

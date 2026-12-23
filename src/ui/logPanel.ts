@@ -1,5 +1,5 @@
 import { FONT, FS, LINE } from '../font';
-import { fillText, tr } from '../i18n';
+import { fillText, tr, tx } from '../i18n';
 import { fishSizeClass, fishSprite } from '../art/fishArt';
 import { fishSilhouette } from '../art/fishVariants';
 import { spriteToRgba, TRANSPARENT, type Sprite } from '../art/pixelGrid';
@@ -211,11 +211,11 @@ function detail(s: Species, log: FishLog, onBack: () => void, spinRod = false, s
     art,
     el('div', `font:${FS.heading}px/${LINE} ${FONT};color:${COLORS.text}`, s.name),
     ...(s.odd ? [el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream};letter-spacing:1px`, ODD_TAG)] : []),
-    el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.gold}`, `Record: ${formatCatchSize(entry.bestLengthCm, entry.bestWeightG)}`),
+    el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.gold}`, tx('Record: {0}', formatCatchSize(entry.bestLengthCm, entry.bestWeightG))),
     ...[starRow(bestStar(log, s), 2)].filter((x): x is HTMLCanvasElement => !!x),
     ...[masteryLine(s, log)].filter((x): x is HTMLElement => !!x),
     // "Caught xN" only where the mastery line does not already say "n/25 caught".
-    ...(canMaster(s) && !masteryProgress(log, s).mastered && entry.count < masteryProgress(log, s).need ? [] : [el('div', `font-size:${FS.body}px;color:${COLORS.cream}`, `Caught x${entry.count}`)]),
+    ...(canMaster(s) && !masteryProgress(log, s).mastered && entry.count < masteryProgress(log, s).need ? [] : [el('div', `font-size:${FS.body}px;color:${COLORS.cream}`, tx('Caught x{0}', entry.count))]),
     el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.text}`, factText ?? s.fact),
     // A line a chapter added (slice 35d: the Pale One's page after O3).
     ...storyFacts.map((f) => el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.gold}`, f)),
@@ -275,18 +275,18 @@ function fossilRow(def: { id: string; name: string; fact: string }, found: boole
   art.append(pic);
   const text = el('div', 'flex:1;min-width:0;display:flex;flex-direction:column;gap:1px');
   if (found) text.append(el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.gold}`, def.name), el('div', `font:${FS.small}px/${LINE} ${FONT};color:${COLORS.cream}`, def.fact));
-  else text.append(el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.dim}`, '???'), el('div', `font:${FS.small}px/${LINE} ${FONT};color:${COLORS.dim}`, 'Look for a glint in the quarry wall.'));
+  else text.append(el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.dim}`, '???'), el('div', `font:${FS.small}px/${LINE} ${FONT};color:${COLORS.dim}`, tx('Look for a glint in the quarry wall.')));
   row.append(art, text);
   return row;
 }
 
 /** Shown on an empty Fossils page: they come with the quarry's story and, by day, a glint in the cliff. */
-const FOSSIL_HINT = 'None yet. The quarry story gets to them in a few days; by day, watch the cliff for a glint.';
+const FOSSIL_HINT = tx('None yet. The quarry story gets to them in a few days; by day, watch the cliff for a glint.');
 
 /** The Fossils tab (slice 35d): the six fossils in their order, found ones with their fact; "Found n/6" on top. */
 function fossilsView(body: HTMLElement, have: readonly string[]): void {
   const n = FOSSILS.filter((f) => have.includes(f.id)).length;
-  body.append(el('div', `text-align:center;margin-bottom:8px;font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream}`, `Found ${n}/${FOSSILS.length}`));
+  body.append(el('div', `text-align:center;margin-bottom:8px;font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream}`, tx('Found {0}/{1}', n, FOSSILS.length)));
   // None yet (2026-11-29, user): say where they come from, so an empty page does not look broken.
   if (n === 0) body.append(el('div', `text-align:center;margin-bottom:8px;font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream};opacity:0.75`, FOSSIL_HINT));
   const col = el('div', 'display:flex;flex-direction:column;gap:6px');
@@ -306,7 +306,7 @@ function recipeRow(card: (typeof RECIPE_CARDS)[number], found: boolean, hinted: 
   if (found) {
     text.append(el('div', `font:${FS.small}px/${LINE} ${FONT};color:${COLORS.cream}`, fillText("{companion}'s recipe")), el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.gold}`, dishName({ speciesId: card.speciesId, method: card.method, spice: card.spice })));
   } else {
-    text.append(el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.dim}`, `${COOK[card.method].verb} ${sp.name.toLowerCase()}: ???`), el('div', `font:${FS.small}px/${LINE} ${FONT};color:${hinted ? COLORS.gold : COLORS.dim}`, hinted ? tr('craving.hint', { family: tr(`craving.family.${spiceById(card.spice)!.family}`) }) : 'Cook it with the right spice.'));
+    text.append(el('div', `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.dim}`, tx('{0} {1}: ???', COOK[card.method].verb, sp.name.toLowerCase())), el('div', `font:${FS.small}px/${LINE} ${FONT};color:${hinted ? COLORS.gold : COLORS.dim}`, hinted ? tr('craving.hint', { family: tr(`craving.family.${spiceById(card.spice)!.family}`) }) : tx('Cook it with the right spice.')));
   }
   row.append(pic, text);
   return row;
@@ -314,7 +314,7 @@ function recipeRow(card: (typeof RECIPE_CARDS)[number], found: boolean, hinted: 
 
 /** The Recipes tab: every species x method, found ones with their spice; "Found n/m" on top. */
 function recipesView(body: HTMLElement, have: readonly string[], hints: readonly string[]): void {
-  body.append(el('div', `text-align:center;margin-bottom:8px;font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream}`, `Found ${have.length}/${RECIPE_CARDS.length}`));
+  body.append(el('div', `text-align:center;margin-bottom:8px;font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream}`, tx('Found {0}/{1}', have.length, RECIPE_CARDS.length)));
   if (have.length === 0) body.append(el('div', `text-align:center;margin-bottom:8px;font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream};opacity:0.75`, fillText('Cook a fish with the spice it loves and {companion} writes the recipe down. Miss, and you get a hint.')));
   const col = el('div', 'display:flex;flex-direction:column;gap:6px');
   for (const c of RECIPE_CARDS) col.append(recipeRow(c, have.includes(c.key), hints.includes(c.key)));
@@ -365,7 +365,7 @@ function filterChip(label: string, active: boolean, onPick: () => void): HTMLBut
 }
 
 /** Short tab labels, so four places fit on one line at 360 px ("Old quarry" wrapped). */
-const PLACE_TAB: Record<string, string> = { 'quiet-lake': 'Lake', 'river-bend': 'River', 'old-quarry': 'Quarry', 'sea-pier': 'Sea' };
+const PLACE_TAB: Record<string, string> = { 'quiet-lake': tx('Lake'), 'river-bend': tx('River'), 'old-quarry': tx('Quarry'), 'sea-pier': tx('Sea') };
 /** The pond's tab (slice 60) is in the strings. */
 const tabName = (placeId: string): string => (placeId === 'frozen-pond' ? tr('pond.tab') : placeId === 'underground-lake' ? tr('cave.tab') : PLACE_TAB[placeId] ?? locationById(placeId).name);
 
@@ -393,7 +393,7 @@ export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWi
   // Opened on a species: show the page it is on (this place's when it lives here too).
   if (selected && !speciesAtPlace(page).some((s) => s.id === selected)) page = openPlaces().find((p) => speciesAtPlace(p).some((s) => s.id === selected)) ?? page;
   const panel: PanelHandle = openPanel(
-    `${speciesCaught(getLog())}/${COUNTED_SPECIES.length} species`,
+    tx('{0}/{1} species', speciesCaught(getLog()), COUNTED_SPECIES.length),
     (body, pinned) => {
       const log = getLog();
       const open = tab === 'fish' ? SPECIES.find((s) => s.id === selected) : undefined;
@@ -494,9 +494,9 @@ export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWi
       const prog = pageProgress(log, page);
       const crowns = pageMastery(log, page);
       const head = el('div', `display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 6px;margin-bottom:8px;white-space:nowrap;font-size:${Math.round(FS.body * 0.66)}px;line-height:${LINE};color:${COLORS.cream}`);
-      const found = el('span', '', `Found ${prog.found}/${prog.total}`);
+      const found = el('span', '', tx('Found {0}/{1}', prog.found, prog.total));
       const gold = el('span', `display:flex;align-items:center;gap:6px;color:${COLORS.gold}`);
-      gold.append('Gold', spriteCanvas(starSprite('gold'), 18), `${goldCount(log)}/${POOL_SPECIES.length}`);
+      gold.append(tx('Gold'), spriteCanvas(starSprite('gold'), 18), `${goldCount(log)}/${POOL_SPECIES.length}`);
       const crown = el('span', `display:flex;align-items:center;gap:6px;color:${COLORS.gold}`);
       crown.append(tr('log.crowns', { n: crowns.mastered, m: crowns.total }), spriteCanvas(crownSprite(), 18));
       head.append(found, gold, crown);

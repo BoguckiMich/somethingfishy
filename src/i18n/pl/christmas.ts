@@ -53,7 +53,7 @@ export const christmas = {
   'xmas.who.car': 'Auto',
   'xmas.who.camp': 'Obóz',
 
-  'xmas.advent.title': 'Kalendarz adwentowy',
+  'xmas.advent.title': 'Kalendarz',
   'xmas.advent.intro': 'Jedne drzwiczki dziennie do Wigilii. Ominął Cię dzień? Drzwiczki poczekają.',
   'xmas.advent.ready': { one: '{n} drzwiczki do otwarcia', few: '{n} drzwiczki do otwarcia', many: '{n} drzwiczek do otwarcia', other: '{n} drzwiczek do otwarcia' },
   'xmas.advent.allOpen': 'Wszystkie dotychczasowe drzwiczki otwarte. Do jutra!',

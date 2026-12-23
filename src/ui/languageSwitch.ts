@@ -2,10 +2,9 @@ import { langFlag } from '../urlParams';
 import type { Lang } from '../i18n/types';
 
 /**
- * The "Language" row of the settings (slice 44, B1). Until the Polish is proofread (B5) the row only shows in dev builds or
- * when `?lang=` is on. B5 flips this one constant to put it in front of every player.
+ * The "Language" row of the settings (slice 44), in front of every player since the whole game speaks Polish (slice 64).
  */
-export const LANGUAGE_SWITCH_PUBLIC = false;
+export const LANGUAGE_SWITCH_PUBLIC = true;
 
 export const languageSwitchVisible = (): boolean => LANGUAGE_SWITCH_PUBLIC || import.meta.env.DEV || langFlag() !== null;
 

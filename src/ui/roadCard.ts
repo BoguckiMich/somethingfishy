@@ -1,3 +1,4 @@
+import { tx } from '../i18n';
 import { hereCarSprite, mapSprite } from '../art/mapArt';
 import { spriteToRgba, type Sprite } from '../art/pixelGrid';
 import { MAP_PLACES, POND_MAP_PLACE, MAP_SIZE } from '../core/data/locations';
@@ -59,8 +60,8 @@ export function showRoadCard(fromId: string, toId: string, onDone: () => void): 
     g.drawImage(car, Math.round(p.x - car.width / 2), Math.round(p.y - car.height));
   };
   draw(0);
-  const label = el('div', `font-size:${FS.heading}px;line-height:${LINE};color:${COLORS.gold};text-align:center;padding:0 12px`, `Driving to ${toPlace?.name ?? 'the next place'}...`);
-  const hint = el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.dim}`, 'Tap to skip');
+  const label = el('div', `font-size:${FS.heading}px;line-height:${LINE};color:${COLORS.gold};text-align:center;padding:0 12px`, tx('Driving to {0}...', toPlace?.name ?? tx('the next place')));
+  const hint = el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.dim}`, tx('Tap to skip'));
   root.append(canvas, label, hint);
   document.body.append(root);
   requestAnimationFrame(() => (root.style.opacity = '1'));

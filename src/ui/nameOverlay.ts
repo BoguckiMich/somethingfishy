@@ -1,3 +1,4 @@
+import { tx } from '../i18n';
 import { FONT, FS, LINE } from '../font';
 import { installFrameStyles } from './frames';
 import { DEFAULT_PROFILE, MAX_NAME_LENGTH, normalizeProfile, type Profile } from '../core/profile';
@@ -8,9 +9,9 @@ import { DEFAULT_PROFILE, MAX_NAME_LENGTH, normalizeProfile, type Profile } from
  */
 export function nameFields(initial: Profile): { nodes: HTMLElement[]; read: () => Profile } {
   const fields: { key: keyof Profile; label: string }[] = [
-    { key: 'player', label: 'You' },
-    { key: 'companion', label: 'Your fishing buddy' },
-    { key: 'dog', label: 'The dog' },
+    { key: 'player', label: tx('You') },
+    { key: 'companion', label: tx('Your fishing buddy') },
+    { key: 'dog', label: tx('The dog') },
   ];
 
   const nodes: HTMLElement[] = [];
@@ -87,10 +88,10 @@ export function showNameOverlay(initial: Profile, firstLaunch: boolean, onDone: 
   ].join(';');
 
   const title = document.createElement('div');
-  title.textContent = firstLaunch ? 'Welcome to the lake' : 'Names';
+  title.textContent = firstLaunch ? tx('Welcome to the lake') : tx('Names');
   title.style.cssText = `font-size:${FS.heading}px;color:#ffd35a;text-align:center;margin-bottom:4px`;
   const sub = document.createElement('div');
-  sub.textContent = firstLaunch ? 'Who is fishing today? (stored on this device only)' : 'Change who is who';
+  sub.textContent = firstLaunch ? tx('Who is fishing today? (stored on this device only)') : tx('Change who is who');
   sub.style.cssText = `font-size:${FS.body}px;color:#f3e3bf;text-align:center;margin-bottom:14px;line-height:${LINE}`;
   card.append(title, sub);
 
@@ -99,7 +100,7 @@ export function showNameOverlay(initial: Profile, firstLaunch: boolean, onDone: 
 
   const button = document.createElement('button');
   button.type = 'submit';
-  button.textContent = "Let's fish!";
+  button.textContent = tx("Let's fish!");
   button.className = 'rb-btn rb-gold';
   button.style.cssText = [
     'display:block',

@@ -47,7 +47,7 @@ import { RODS } from '../core/data/rods';
 import type { GameEvent } from '../core/events';
 import { applyEvent, activeRig, canCast, chosenBait, chosenLure, effectiveBarGear, equippedRod, hasNightKit, newPlayer, riverGearOf, quarryGearOf, seaGearOf, type PlayerState } from '../core/inventory';
 import { FIGHT_TUNING, INITIAL_STATE, step, type FishingInput, type FishingState, type SessionContext } from '../core/fishingSession';
-import { tr } from '../i18n';
+import { tr, tx } from '../i18n';
 import { syncBagWarning } from '../core/bags';
 import type { LogNow } from '../core/fishLog';
 import type { PanelHandle } from '../ui/panel';
@@ -298,7 +298,7 @@ export class LakeScene extends Phaser.Scene {
     this.shore.buildMorningFind();
     if (devCatch) this.catches.noteCatch(devCatch.hooked, devCatch.zone, false, devCatch.perfect); // the dev catch goes through the log like a real one
     sharpenTexts(this); // every Phaser text rasterises at device resolution
-    if (saveStatus === 'broken') this.hud.showToast("Your save couldn't be read, starting fresh");
+    if (saveStatus === 'broken') this.hud.showToast(tx("Your save couldn't be read, starting fresh"));
     if (handoff?.toast) this.hud.showToast(handoff.toast);
 
     this.panels.setupProfile(flags, handoff?.profile);
@@ -546,7 +546,7 @@ export class LakeScene extends Phaser.Scene {
     this.fishShadows.updateShadows(deltaMs);
     if (this.debugToastInMs !== null && (this.debugToastInMs -= deltaMs) <= 0) {
       this.debugToastInMs = null;
-      this.hud.showToast('Quest done! +40 coins, +5 worms');
+      this.hud.showToast(tx('Quest done! +40 coins, +5 worms'));
     }
     if (this.debugBubbleInMs !== null && (this.debugBubbleInMs -= deltaMs) <= 0) {
       this.companions.say(pickLine(RECORD_LINES));
@@ -631,7 +631,7 @@ export class LakeScene extends Phaser.Scene {
     if (prev.kind === 'jigging' && next.kind === 'jigging') this.jigFeedback(prev.jig, next.jig);
     this.fightToasts = next.kind === 'fighting';
     // A release that was too short for a cast: say how it works.
-    if (prev.kind === 'charging' && next.kind === 'idle' && input.type === 'release') this.hud.showToast('Hold to charge, release to cast');
+    if (prev.kind === 'charging' && next.kind === 'idle' && input.type === 'release') this.hud.showToast(tx('Hold to charge, release to cast'));
     for (const e of events) this.onEvent(e);
     if (next === prev) return;
     // The Firstborn's one visit of the night is used the moment it bites (slice 61): a missed hook or a reload gives no other.
@@ -750,7 +750,7 @@ export class LakeScene extends Phaser.Scene {
         sound.play('hook');
         break;
       case 'fishEscaped':
-        this.hud.showToast(e.reason === 'tooEarly' ? 'Too early, you scared it off' : 'Too slow, it got away…');
+        this.hud.showToast(e.reason === 'tooEarly' ? tx('Too early, you scared it off') : tx('Too slow, it got away…'));
         vibrate(HAPTICS.escaped);
         sound.play('slack');
         break;
@@ -773,7 +773,7 @@ export class LakeScene extends Phaser.Scene {
         break;
       case 'fishLost':
         this.chat.noteLost(this.clock);
-        this.hud.showToast(e.snapped ? 'The line snapped!' : e.slipped ? 'It slipped the hook!' : 'It got away…');
+        this.hud.showToast(e.snapped ? tx('The line snapped!') : e.slipped ? tx('It slipped the hook!') : tx('It got away…'));
         vibrate(e.snapped ? HAPTICS.snapped : HAPTICS.escaped);
         sound.play(e.snapped ? 'snap' : 'slack');
         break;

@@ -1,3 +1,4 @@
+import { tx } from '../i18n';
 import { isValidDate } from './daily/dates';
 import type { PlayerState } from './inventory';
 import { LUCKY_TUNING, gainLucky, givesLucky, luckyChargesOf } from './luckyStone';
@@ -86,7 +87,7 @@ export function skipPlan(skips: number): number[] {
 }
 
 /** "4 skips!" */
-export const skipText = (skips: number): string => `${skips} skip${skips === 1 ? '' : 's'}!`;
+export const skipText = (skips: number): string => tx(skips === 1 ? '{0} skip!' : '{0} skips!', skips);
 
 export const skipsBestOf = (p: PlayerState): number =>
   typeof p.skipsBest === 'number' && p.skipsBest >= 0 ? Math.min(SKIP_TUNING.maxSkips, Math.floor(p.skipsBest)) : 0;

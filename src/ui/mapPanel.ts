@@ -1,3 +1,4 @@
+import { mapLabel } from '../i18n/places';
 import { BARRIER_SIZE, HERE_SIZE, PIN_SIZE, RING_SIZE, barrierSprite, hereCarSprite, mapSprite, pinSprite, selectRingSprite } from '../art/mapArt';
 import { spriteToRgba, type Sprite } from '../art/pixelGrid';
 import type { NapStatus } from '../core/carMap';
@@ -5,7 +6,7 @@ import { ICE_DRILL_COST, POND_ID } from '../core/data/ice';
 import { MAP_PLACES, MAP_SIZE, POND_MAP_PLACE } from '../core/data/locations';
 import type { PondStatus } from '../core/pond';
 import { FS, LINE } from '../font';
-import { fillText, tr } from '../i18n';
+import { fillText, tr, tx } from '../i18n';
 import { COLORS, el, openPanel, woodButton, type PanelHandle } from './panel';
 
 /** A sprite as a canvas the map canvas can draw from. */
@@ -67,10 +68,10 @@ export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle
       : p.id === 'sea-pier' ? quarryDone || opts.travelAny
       : p.status === 'open';
   const blurbOf = (p: (typeof MAP_PLACES)[number]): string => {
-    if (p.id === 'river-bend' && !isOpen(p)) return `Finish the Quiet Lake checklist to fix the road (${checklist.done}/${checklist.total})`;
+    if (p.id === 'river-bend' && !isOpen(p)) return tx('Finish the Quiet Lake checklist to fix the road ({0}/{1})', checklist.done, checklist.total);
     // The Old quarry opens when the River checklist is done (slice 25e hint, slice 35a opening; R6 hands her the gate tag).
     if (p.id === 'old-quarry' && !isOpen(p)) {
-      return isOpen(MAP_PLACES.find((q) => q.id === 'river-bend')!) ? `Past the River bend, behind a gate. Finish the River bend checklist (${opts.river.done}/${opts.river.total})` : p.blurb;
+      return isOpen(MAP_PLACES.find((q) => q.id === 'river-bend')!) ? tx('Past the River bend, behind a gate. Finish the River bend checklist ({0}/{1})', opts.river.done, opts.river.total) : p.blurb;
     }
     // The Sea pier opens when the Quarry checklist is done (slice 51a); until then the blurb says what is missing.
     if (p.id === 'sea-pier' && !isOpen(p)) return `${p.blurb} ${tr('map.seaPier.locked', { done: opts.quarry.done, total: opts.quarry.total })}`;
@@ -85,7 +86,7 @@ export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle
   const base = asCanvas(mapSprite());
 
   const panel: PanelHandle = openPanel(
-    'Road map',
+    tx('Road map'),
     (body) => {
       const map = el('div', `position:relative;width:100%;max-width:${MAP_SIZE.w * 2}px;margin:0 auto 8px;aspect-ratio:${MAP_SIZE.w}/${MAP_SIZE.h}`);
       const canvas = document.createElement('canvas');
@@ -122,7 +123,7 @@ export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle
             `color:${on ? COLORS.gold : COLORS.text}`,
             `text-shadow:${SHADOW}`,
           ].join(';'),
-          p.name,
+          mapLabel(p.id, p.name),
         );
         const hit = el(
           'button',
@@ -156,7 +157,7 @@ export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle
         el(
           'div',
           `font-size:${FS.body}px;line-height:${LINE};color:${isOpen(place) ? COLORS.cream : COLORS.amber}`,
-          place.id === opts.current ? 'You are here' : isOpen(place) ? 'Open' : place.id !== POND_ID ? 'Coming soon' : pondNow() === 'thawed' ? tr('pond.map.frozenTag') : tr('pond.map.winterOnly'),
+          place.id === opts.current ? tx('You are here') : isOpen(place) ? tx('Open') : place.id !== POND_ID ? tx('Coming soon') : pondNow() === 'thawed' ? tr('pond.map.frozenTag') : tr('pond.map.winterOnly'),
         ),
         el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream};margin-top:2px`, blurbOf(place)),
       );
@@ -167,7 +168,7 @@ export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle
       if (place.id !== opts.current && isOpen(place)) {
         const t = opts.travel();
         nap.append(
-          woodButton('Drive there', () => {
+          woodButton(tx('Drive there'), () => {
             panel.close();
             opts.onTravel(place.id);
           }, t.available ? {} : { disabledReason: fillText(t.reason) }),
@@ -187,7 +188,7 @@ export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle
       // The Sea pier has no checklist yet (slice 51c), so no button there.
       if (opts.current !== 'sea-pier' && opts.current !== POND_ID) nap.append(
         woodButton(
-          atQuarry ? `Quarry checklist ${opts.quarry.done}/${opts.quarry.total}` : atRiver ? `River bend checklist ${opts.river.done}/${opts.river.total}` : `Quiet Lake checklist ${checklist.done}/${checklist.total}`,
+          atQuarry ? tx('Quarry checklist {0}/{1}', opts.quarry.done, opts.quarry.total) : atRiver ? tx('River bend checklist {0}/{1}', opts.river.done, opts.river.total) : tx('Quiet Lake checklist {0}/{1}', checklist.done, checklist.total),
           () => {
             panel.close();
             onChecklist();
@@ -195,14 +196,14 @@ export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle
         ),
       );
       nap.append(
-        woodButton('Nap in the car...', () => {
+        woodButton(tx('Nap in the car...'), () => {
           panel.close();
           onNap();
         }, napNow.available ? { variant: 'wood' } : { variant: 'wood', disabledReason: fillText(napNow.reason) }),
       );
       body.append(
         nap,
-        el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.dim};text-align:center;margin-top:8px`, 'New places are on the way. Check back soon!'),
+        el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.dim};text-align:center;margin-top:8px`, tx('New places are on the way. Check back soon!')),
       );
     },
     onClose,

@@ -1,3 +1,4 @@
+import { tx } from '../../i18n';
 import Phaser from 'phaser';
 import { Z } from '../layers';
 import { pixelEllipse } from '../fxMath';
@@ -97,7 +98,7 @@ export class PebbleThrow {
     const r = noteSkips(this.h.player, skips, this.h.today);
     if (r.player !== this.h.player) this.h.setPlayer(r.player);
     const five = pebbleLanded(this.h.companions.state, skips).five;
-    this.h.hud.showToast(r.record && (!r.speak || five) ? `${skipText(skips)} New best!` : skipText(skips));
+    this.h.hud.showToast(r.record && (!r.speak || five) ? tx('{0} New best!', skipText(skips)) : skipText(skips));
     if (r.lucky) this.h.hud.pendingToasts = enqueueToast(this.h.hud.pendingToasts, LUCKY_TOAST); // the lucky stone (slice 33), after the count
     if (r.speak && !five && this.h.talk.pajCanSpeak()) this.h.companions.say(pickLine(SKIP_RECORD_LINES));
     if (five && (this.h.state.kind === 'idle' || this.h.state.kind === 'waiting')) {

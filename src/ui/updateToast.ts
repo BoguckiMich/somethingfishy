@@ -2,13 +2,14 @@
  * "New version - tap to reload": registers the service worker (production only) and shows a small
  * pixel-framed toast when an update is waiting. It never reloads by itself, so no fight gets cut off.
  */
+import { tx } from '../i18n';
 import { registerSW } from 'virtual:pwa-register';
 import { FONT, FS, LINE } from '../font';
 import { H } from '../art/layout';
 import { HUD_BUTTON } from '../art/glasshouseLayout';
 import { installFrameStyles } from './frames';
 
-export const UPDATE_TOAST_TEXT = 'New version — tap to reload';
+export const UPDATE_TOAST_TEXT = tx('New version — tap to reload');
 
 /** If the service worker hand-over has not reloaded the page by then, reload it ourselves. */
 const RELOAD_FALLBACK_MS = 1500;

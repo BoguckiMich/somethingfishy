@@ -1,3 +1,4 @@
+import { tx } from '../i18n';
 import { CAVE_ID } from './data/cave';
 import { POND_ID } from './data/ice';
 import { timeOfDay } from './clock';
@@ -177,7 +178,7 @@ export function fullBoard(date: string): TrophyState {
 }
 
 /** Old Flat's hint grows a tail until the bait spade is owned (slice 51d): lugworms are only dug, so she cannot catch it before. */
-export const SPADE_HINT_TAIL = ' ...if only you had a spade.';
+export const SPADE_HINT_TAIL = tx(' ...if only you had a spade.');
 const NEEDS_SPADE: readonly string[] = ['oldFlat'];
 
 /** The trophy hints of a place (default Quiet Lake) not yet caught, in board order: the notice board's rumours. `hasSpade` false adds Old Flat's "...if only you had a spade". */

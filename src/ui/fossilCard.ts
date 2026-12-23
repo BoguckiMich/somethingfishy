@@ -1,3 +1,4 @@
+import { tx } from '../i18n';
 import { FONT, FS, LINE } from '../font';
 import { fossilIconSprite } from '../art/fossilArt';
 import type { FossilDef } from '../core/data/fossils';
@@ -28,7 +29,7 @@ export interface FossilCardInfo {
  */
 export function showFossilCard(info: FossilCardInfo, onClose: () => void): PanelHandle {
   const panel: PanelHandle = openPanel(
-    info.fossil ? 'Fossil found!' : 'Another glint!',
+    info.fossil ? tx('Fossil found!') : tx('Another glint!'),
     (body) => {
       const col = el('div', 'display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center');
       if (info.fossil) {
@@ -36,16 +37,16 @@ export function showFossilCard(info: FossilCardInfo, onClose: () => void): Panel
           fossilPicture(info.fossil.id),
           el('div', `font:${FS.heading}px/${LINE} ${FONT};color:${COLORS.gold}`, info.fossil.name),
           el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.text}`, info.fossil.fact),
-          el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream}`, `Fossils ${info.have}/${info.total}`),
+          el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream}`, tx('Fossils {0}/{1}', info.have, info.total)),
         );
       } else {
         col.append(
-          el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.text}`, 'Only pebbles this time, and a few coins under them.'),
-          el('div', `font:${FS.heading}px/${LINE} ${FONT};color:${COLORS.gold}`, `+${info.coins} coins`),
-          el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream}`, `Fossils ${info.have}/${info.total}, all found`),
+          el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.text}`, tx('Only pebbles this time, and a few coins under them.')),
+          el('div', `font:${FS.heading}px/${LINE} ${FONT};color:${COLORS.gold}`, tx('+{0} coins', info.coins)),
+          el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream}`, tx('Fossils {0}/{1}, all found', info.have, info.total)),
         );
       }
-      const close = woodButton('Close', () => panel.close());
+      const close = woodButton(tx('Close'), () => panel.close());
       close.style.cssText += ';width:100%;margin-top:4px';
       col.append(close);
       body.append(col);

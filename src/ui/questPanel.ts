@@ -19,7 +19,7 @@ import { derbyCard } from './derbyPanels';
 import { hourLocal } from '../localDate';
 import { unknownHints } from '../core/rare';
 import { locationOf } from '../core/place';
-import { fillText, tr } from '../i18n';
+import { fillText, tr, tx } from '../i18n';
 import { placeLabel } from '../i18n/places';
 import { compassLine, type CompassRow } from '../core/story/compass';
 
@@ -59,9 +59,9 @@ function fotdRow(id: string): HTMLElement | undefined {
   pic.append(fishCanvas(fishIconSprite(id), 40, 2));
   nameRow.append(pic, el('div', `color:${COLORS.text}`, sp.name));
   row.append(
-    el('div', `color:${COLORS.gold}`, 'Fish of the day'),
+    el('div', `color:${COLORS.gold}`, tx('Fish of the day')),
     nameRow,
-    el('div', `font-size:${FS.small}px;color:${COLORS.cream}`, 'bites more, sells x2'),
+    el('div', `font-size:${FS.small}px;color:${COLORS.cream}`, tx('bites more, sells x2')),
   );
   return row;
 }
@@ -78,11 +78,11 @@ function questRow(p: PlayerState, i: number, today: string, act: (next: PlayerSt
   reward.style.cssText += ';flex:1;min-width:0';
   foot.append(reward);
   if (q.claimed) {
-    foot.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.dim}`, 'Done'));
+    foot.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.dim}`, tx('Done')));
   } else if (q.done) {
-    foot.append(woodButton('Claim', () => act(claimQuest(p, i).player), { small: true, sfx: 'coin' }));
+    foot.append(woodButton(tx('Claim'), () => act(claimQuest(p, i).player), { small: true, sfx: 'coin' }));
   } else if (canReroll(quests, i, today)) {
-    foot.append(woodButton('Reroll', () => act(rerollQuest(p, i, today).player), { small: true, variant: 'wood' }));
+    foot.append(woodButton(tx('Reroll'), () => act(rerollQuest(p, i, today).player), { small: true, variant: 'wood' }));
   }
   row.append(foot);
   return row;
@@ -125,24 +125,24 @@ export function showQuestPanel(store: QuestStore, onClose: () => void, startTab:
   // Decided once when the board opens, so claiming the last quest does not fold it under her finger.
   let folded = foldChoice ?? defaultFolded(questsOf(store.get()).list);
   const panel: PanelHandle = openPanel(
-    'Notice board',
+    tx('Notice board'),
     (body, pinned) => {
       // The tabs; a dot on Story while a page is new (opening the tab reads it).
       const road = store.roadFixed();
       if (tab === 'story' && journalHasNew(storyOf(store.get()), road)) store.set({ ...store.get(), story: markJournalLooked(storyOf(store.get()), road) });
       const fresh = tab !== 'story' && journalHasNew(storyOf(store.get()), road);
       const tabs = el('div', 'display:flex;gap:4px;margin:2px 0 6px');
-      const storyTab = shopTab('Story', tab === 'story', () => {
+      const storyTab = shopTab(tx('Story'), tab === 'story', () => {
         tab = 'story';
         panel.refresh(true);
       });
       if (fresh) {
         storyTab.style.position = 'relative';
         storyTab.append(el('span', `position:absolute;top:6px;right:8px;width:8px;height:8px;background:${COLORS.gold};border:2px solid ${COLORS.outline}`));
-        storyTab.setAttribute('aria-label', 'Story, new page');
+        storyTab.setAttribute('aria-label', tx('Story, new page'));
       }
       tabs.append(
-        shopTab('Quests', tab === 'quests', () => {
+        shopTab(tx('Quests'), tab === 'quests', () => {
           tab = 'quests';
           panel.refresh(true);
         }),
@@ -165,7 +165,7 @@ export function showQuestPanel(store: QuestStore, onClose: () => void, startTab:
           g.entries.forEach((e) => body.append(journalRow(e, names)));
         }
         const close = el('div', 'margin-top:10px');
-        close.append(woodButton('Close', () => panel.close(), { variant: 'wood' }));
+        close.append(woodButton(tx('Close'), () => panel.close(), { variant: 'wood' }));
         body.append(close);
         return;
       }
@@ -203,8 +203,8 @@ export function showQuestPanel(store: QuestStore, onClose: () => void, startTab:
       );
       head.type = 'button';
       head.setAttribute('aria-expanded', String(!folded));
-      head.append(el('span', `color:${COLORS.gold}`, folded ? '>' : 'v'), el('span', 'flex:1', `Daily quests (${claimed}/${quests.list.length})`));
-      if (ready) head.append(el('span', `color:${COLORS.gold}`, 'Claim!'));
+      head.append(el('span', `color:${COLORS.gold}`, folded ? '>' : 'v'), el('span', 'flex:1', tx('Daily quests ({0}/{1})', claimed, quests.list.length)));
+      if (ready) head.append(el('span', `color:${COLORS.gold}`, tx('Claim!')));
       head.addEventListener('click', () => {
         folded = !folded;
         foldChoice = folded;
@@ -213,12 +213,12 @@ export function showQuestPanel(store: QuestStore, onClose: () => void, startTab:
       body.append(head);
       if (!folded) {
         if (quests.list.length === 0) {
-          body.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream};padding:6px 0`, 'No quests today.'));
+          body.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream};padding:6px 0`, tx('No quests today.')));
         }
         quests.list.forEach((_, i) => body.append(questRow(p, i, today, act)));
-        const rerollNote = quests.list.some((_, i) => canReroll(quests, i, today)) ? '1 free reroll today' : quests.rerollUsed ? 'Reroll used today' : '';
+        const rerollNote = quests.list.some((_, i) => canReroll(quests, i, today)) ? tx('1 free reroll today') : quests.rerollUsed ? tx('Reroll used today') : '';
         if (rerollNote) body.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream};margin-top:8px`, rerollNote));
-        body.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.dim};margin-top:${rerollNote ? 2 : 8}px`, 'New quests at midnight'));
+        body.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.dim};margin-top:${rerollNote ? 2 : 8}px`, tx('New quests at midnight')));
       }
       // The weekend derby (slice 62b), with the ribbons kept: after the day's quests, so they are never pushed out of sight.
       const derby = derbyCard(p, today, hourLocal(), () => panel.refresh());
@@ -228,18 +228,18 @@ export function showQuestPanel(store: QuestStore, onClose: () => void, startTab:
       const rumours = unknownHints(p.log, here.id, p.baitSpade === true);
       if (rumours.length > 0) {
         const note = el('div', `margin-top:12px;padding:8px;border:2px solid ${COLORS.woodLight};background:${COLORS.outline}`);
-        note.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.gold};margin-bottom:4px`, 'Rumours'));
+        note.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.gold};margin-bottom:4px`, tx('Rumours')));
         for (const h of rumours) note.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream};padding:2px 0`, `- ${h.text}`));
         body.append(note);
       }
       // W.'s note from the hut about the spinning rod (slice 32): the River bend's board carries it (the hut has no tappable note).
       if (here.id === 'river-bend') {
         const w = el('div', `margin-top:12px;padding:8px;border:2px solid ${COLORS.woodLight};background:${COLORS.outline}`);
-        w.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.gold};margin-bottom:4px`, 'Pinned by the hut'), el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream}`, tr('common.spinNoteW')));
+        w.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.gold};margin-bottom:4px`, tx('Pinned by the hut')), el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream}`, tr('common.spinNoteW')));
         body.append(w);
       }
       const close = el('div', 'margin-top:10px');
-      close.append(woodButton('Close', () => panel.close(), { variant: 'wood' }));
+      close.append(woodButton(tx('Close'), () => panel.close(), { variant: 'wood' }));
       body.append(close);
     },
     onClose,
@@ -247,7 +247,7 @@ export function showQuestPanel(store: QuestStore, onClose: () => void, startTab:
     () => {
       if (tab !== 'story') return '';
       const place = locationOf(store.get()).storyPlaceId ?? 'quiet-lake';
-      return `${locationById(place).name}: chapter ${journalChapterCount(storyOf(store.get()), store.roadFixed(), place)} of ${journalTotal(place)}`;
+      return tx('{0}: chapter {1} of {2}', locationById(place).name, journalChapterCount(storyOf(store.get()), store.roadFixed(), place), journalTotal(place));
     },
   );
   return panel;

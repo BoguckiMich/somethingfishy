@@ -1,3 +1,4 @@
+import { tx } from '../../i18n';
 import Phaser from 'phaser';
 import { napCooldownLeftMs, crossedCompanionBedtime, crossedWarning, inCarWindow, inSleepWindow, inWarnHour, morningClock, napWakeClock, wakeGreeting, warningLines, type NapOption } from '../../core/bedtime';
 import { newSleepFade, tickSleepFade, type SleepFade } from '../../core/sleepFade';
@@ -94,7 +95,7 @@ export class SleepCycle {
     }
     const kit = hasNightKit(this.h.player);
     const wakeAt = kind === 'nap' && this.napTarget ? napWakeClock(this.h.clock, this.napTarget.minute, kit) : morningClock(this.h.clock);
-    this.sleepFade = newSleepFade(kind === 'nap' ? 'Nap time...' : 'Time for bed...', kind === 'nap' ? wakeGreeting(wakeAt.minute) : 'Good morning!');
+    this.sleepFade = newSleepFade(kind === 'nap' ? tx('Nap time...') : tx('Time for bed...'), kind === 'nap' ? wakeGreeting(wakeAt.minute) : tx('Good morning!'));
     this.fadeWoke = false;
   }
 
@@ -160,7 +161,7 @@ export class SleepCycle {
         else {
           startNap(cs);
           // The walk to the car takes a while before the screen fades: say so (balance A2).
-          this.h.hud.showToast('Off to nap...');
+          this.h.hud.showToast(tx('Off to nap...'));
         }
       },
       () => {

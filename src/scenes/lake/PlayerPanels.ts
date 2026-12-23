@@ -14,7 +14,7 @@ import { SEA_PIER } from '../../core/data/locations';
 import { freeWormsIfStuck, hasSpinRod, totalBait, type PlayerState } from '../../core/inventory';
 import type { SoundSettings } from '../../core/soundSettings';
 import { clearProfile, DEFAULT_PROFILE, loadProfile, normalizeProfile, saveProfile, type Profile } from '../../core/profile';
-import { fillText, language, setTextContext, tr } from '../../i18n';
+import { fillText, language, setTextContext, tr, tx } from '../../i18n';
 import { buildTextContext } from '../../i18n/places';
 import { openBagPanel, openShopPanel } from '../../ui/bagShop';
 import { openLogPanel, type LogTab } from '../../ui/logPanel';
@@ -104,7 +104,7 @@ export class PlayerPanels {
     this.h.clock = save.clock;
     this.h.setPlayer(save.player);
     // Always a fresh scene: no transient state (story run, pending cards, naps, moments) survives from the old game.
-    this.h.roads.remount(false, undefined, { toast: 'Game loaded', profile });
+    this.h.roads.remount(false, undefined, { toast: tx('Game loaded'), profile });
   }
 
   /** Start over: everything but the names resets (the old save is kept as a backup). */
@@ -113,7 +113,7 @@ export class PlayerPanels {
     const fresh = startOver(this.h.saving.currentSave());
     this.h.clock = fresh.clock;
     this.h.setPlayer(fresh.player);
-    this.h.roads.remount(false, undefined, { toast: 'A fresh start', profile: this.profile });
+    this.h.roads.remount(false, undefined, { toast: tx('A fresh start'), profile: this.profile });
   }
 
   /** A press while out of worms: the soft-lock guard may help, otherwise point to the shop. */
@@ -121,9 +121,9 @@ export class PlayerPanels {
     const guard = freeWormsIfStuck(this.h.player);
     if (guard.granted) {
       this.h.setPlayer(guard.state);
-      this.h.hud.showToast('The bait shop owner slips you a few worms');
+      this.h.hud.showToast(tx('The bait shop owner slips you a few worms'));
     } else {
-      this.h.hud.showToast(totalBait(this.h.player) > 0 ? 'Out of worms, choose another bait' : 'Out of worms, visit the shop');
+      this.h.hud.showToast(totalBait(this.h.player) > 0 ? tx('Out of worms, choose another bait') : tx('Out of worms, visit the shop'));
     }
   }
 

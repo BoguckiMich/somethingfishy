@@ -2,24 +2,24 @@ import { sound } from '../audio/sound';
 import { FS, LINE } from '../font';
 import type { BottleContents } from '../core/moments/moments';
 import type { ChapterCard } from '../core/data/story';
-import { fillText } from '../i18n';
+import { fillText, tx } from '../i18n';
 import { COLORS, el, openPanel, woodButton, type PanelHandle } from './panel';
 
 /**
  * The wood card for a message in a bottle: the note, and, when there were any, the worms tucked
  * inside. Like the bait-box card it is only a view; the scene already granted the worms.
  */
-export function showBottleCard(contents: BottleContents, onClose: () => void, title = 'Bottle note'): PanelHandle {
+export function showBottleCard(contents: BottleContents, onClose: () => void, title = tx('Bottle note')): PanelHandle {
   sound.play('page'); // slice 52: paper rustling as the card opens
   const panel: PanelHandle = openPanel(
     title,
     (body) => {
       body.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.text};padding:4px 0 6px`, keepSignature(contents.text)));
       if (contents.worms > 0) {
-        body.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.gold};margin-top:6px`, `A few worms were tucked inside (+${contents.worms})`));
+        body.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.gold};margin-top:6px`, tx('A few worms were tucked inside (+{0})', contents.worms)));
       }
       const col = el('div', 'display:flex;flex-direction:column;gap:8px;margin-top:12px');
-      col.append(woodButton('Close', () => panel.close()));
+      col.append(woodButton(tx('Close'), () => panel.close()));
       body.append(col);
     },
     onClose,
@@ -63,7 +63,7 @@ export function showChapterCard(card: ChapterCard, onClose: () => void): PanelHa
         } else body.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.text};padding:2px 0`, t));
       });
       const col = el('div', 'display:flex;flex-direction:column;gap:8px;margin-top:12px');
-      col.append(woodButton('Close', () => panel.close()));
+      col.append(woodButton(tx('Close'), () => panel.close()));
       body.append(col);
     },
     onClose,
@@ -85,7 +85,7 @@ export function showStoryCard(title: string, lines: readonly string[], onClose: 
       }
       for (const t of lines) body.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.text};padding:2px 0`, t));
       const col = el('div', 'display:flex;flex-direction:column;gap:8px;margin-top:12px');
-      col.append(woodButton('Close', () => panel.close()));
+      col.append(woodButton(tx('Close'), () => panel.close()));
       body.append(col);
     },
     onClose,

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { isSeen, markSeen as markHintSeen, type Glint } from '../../core/tips';
 import { lureReturnsOf, takeLureReturn } from '../../core/inventory';
-import { tr } from '../../i18n';
+import { tr, tx } from '../../i18n';
 import { BRING_GAP_MS, nextBringAt } from '../RigChip';
 import { lureById } from '../../core/data/spinning';
 import { bringRequest } from '../companions/behaviour';
@@ -48,7 +48,7 @@ export class GearMoments {
       const r = takeLureReturn(this.h.player);
       if (!r.lure) continue;
       this.h.setPlayer(r.state);
-      this.h.hud.showToast(`{dog} brought back your ${lureById(r.lure)?.name.toLowerCase() ?? 'lure'}.`);
+      this.h.hud.showToast(tx('{dog} brought back your {0}.', lureById(r.lure)?.name.toLowerCase() ?? tx('lure')));
       if (this.h.talk.pajCanSpeak()) this.h.companions.say(tr('pajkel.spinBringBack'));
     }
   }

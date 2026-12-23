@@ -1,4 +1,4 @@
-import { tr } from '../i18n';
+import { tr, tx } from '../i18n';
 import { FS, LINE } from '../font';
 import { DAILY_BOX } from '../core/data/daily';
 import { tierHint, type BoxContents } from '../core/daily/daily';
@@ -31,16 +31,16 @@ function streakRow(tier: number): HTMLElement {
 export function showBaitBoxCard(tier: number, take: () => BoxContents | null, onClose: () => void): PanelHandle {
   let opened: BoxContents | null = null;
   const panel: PanelHandle = openPanel(
-    'Bait box',
+    tx('Bait box'),
     (body) => {
       if (!opened) {
         body.append(
-          el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream}`, 'The bait shop left a package on the dock'),
+          el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream}`, tx('The bait shop left a package on the dock')),
           streakRow(tier),
         );
         const col = el('div', 'display:flex;flex-direction:column;gap:8px;margin-top:12px');
         col.append(
-          woodButton('Take it', () => {
+          woodButton(tx('Take it'), () => {
             opened = take();
             if (opened) sound.play('coin');
             panel.refresh();
@@ -50,10 +50,10 @@ export function showBaitBoxCard(tier: number, take: () => BoxContents | null, on
         return;
       }
       if (opened.lucky) {
-        body.append(el('div', `font-size:${FS.heading}px;line-height:${LINE};color:${COLORS.gold};text-shadow:0 0 6px ${COLORS.amber};margin-bottom:4px`, '* Lucky box! *'));
+        body.append(el('div', `font-size:${FS.heading}px;line-height:${LINE};color:${COLORS.gold};text-shadow:0 0 6px ${COLORS.amber};margin-bottom:4px`, tx('* Lucky box! *')));
       }
-      body.append(el('div', `font-size:${FS.heading}px;line-height:${LINE};color:${COLORS.text}`, `+${opened.worms} worms`));
-      if (opened.coins > 0) body.append(el('div', `font-size:${FS.heading}px;line-height:${LINE};color:${COLORS.gold}`, `+${opened.coins} coins`));
+      body.append(el('div', `font-size:${FS.heading}px;line-height:${LINE};color:${COLORS.text}`, tx('+{0} worms', opened.worms)));
+      if (opened.coins > 0) body.append(el('div', `font-size:${FS.heading}px;line-height:${LINE};color:${COLORS.gold}`, tx('+{0} coins', opened.coins)));
       // Special baits (slice 15c): a line each with the bait's icon.
       for (const [id, n] of Object.entries(opened.baits)) {
         const bait = baitById(id);
@@ -66,7 +66,7 @@ export function showBaitBoxCard(tier: number, take: () => BoxContents | null, on
       }
       body.append(streakRow(opened.tier));
       const col = el('div', 'display:flex;flex-direction:column;gap:8px;margin-top:12px');
-      col.append(woodButton('Close', () => panel.close(), { variant: 'wood' }));
+      col.append(woodButton(tx('Close'), () => panel.close(), { variant: 'wood' }));
       body.append(col);
     },
     onClose,

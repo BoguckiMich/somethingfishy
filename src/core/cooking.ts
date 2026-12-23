@@ -1,3 +1,4 @@
+import { tx } from '../i18n';
 import type { GameClock } from './clock';
 import { MINUTES_PER_DAY } from './clock';
 import { hasCamp } from './camp';
@@ -194,14 +195,14 @@ export interface CookEvent {
 export function hintLine(speciesId: string, method: CookMethod): string {
   const sp = speciesById(speciesId);
   const fav = spiceById(favouriteSpice(speciesId, method));
-  return `Not bad. ${sp?.name ?? 'It'} wants something ${fav ? FAMILY_HINT[fav.family] : 'else'}, I think.`;
+  return tx('Not bad. {0} wants something {1}, I think.', sp?.name ?? tx('It'), fav ? FAMILY_HINT[fav.family] : 'else');
 }
 
 /** The answer, after three misses: "Juniper. It has to be juniper." */
 export function revealLine(speciesId: string, method: CookMethod): string {
   const fav = spiceById(favouriteSpice(speciesId, method));
   const name = fav ? fav.name : 'something';
-  return `${name}. It has to be ${name.toLowerCase()}.`;
+  return tx('{0}. It has to be {1}.', name, name.toLowerCase());
 }
 
 /**

@@ -7,7 +7,7 @@ import { saveSummary, type SaveData } from '../core/save';
 import { decodeSaveCode, type DecodeResult } from '../core/saveCode';
 import { COUNTED_SPECIES } from '../core/data/fish';
 import { buildDiagnosticText, copyText } from '../errorLog';
-import { language, tr, type LineKey } from '../i18n';
+import { language, tr, type LineKey, tx } from '../i18n';
 import { languageSwitchVisible, reloadInLanguage } from './languageSwitch';
 import { nameFields } from './nameOverlay';
 import { COLORS, el, openPanel, woodButton as baseButton, type ButtonOptions, type PanelHandle } from './panel';
@@ -40,10 +40,10 @@ export interface SettingsStore {
 }
 
 const IMPORT_ERRORS: Record<Extract<DecodeResult, { ok: false }>['reason'], string> = {
-  notACode: "That doesn't look like a Something Fishy save code",
-  incomplete: 'That code looks incomplete',
-  tooNew: 'That code is from a newer version of the game',
-  unreadable: "That code couldn't be read",
+  notACode: tx("That doesn't look like a Something Fishy save code"),
+  incomplete: tx('That code looks incomplete'),
+  tooNew: tx('That code is from a newer version of the game'),
+  unreadable: tx("That code couldn't be read"),
 };
 
 const sectionTitle = (text: string) =>
@@ -123,9 +123,9 @@ const volumeRow = (label: string, initial: number, onInput: (v: number) => void,
   slider.max = '100';
   slider.step = '5';
   slider.value = String(initial);
-  slider.setAttribute('aria-label', `${label} volume`);
+  slider.setAttribute('aria-label', tx('{0} volume', label));
   const value = el('div', `font-size:${FS.body}px;color:${COLORS.cream};width:44px;flex:none;text-align:right;padding-right:4px;box-sizing:border-box`);
-  const paint = () => (value.textContent = Number(slider.value) === 0 ? 'Off' : `${slider.value}%`);
+  const paint = () => (value.textContent = Number(slider.value) === 0 ? tx('Off') : `${slider.value}%`);
   slider.addEventListener('input', () => {
     paint();
     onInput(Number(slider.value));
@@ -147,7 +147,7 @@ export function openSettingsPanel(store: SettingsStore, onClose: () => void): Pa
   let saveOpen = false;
 
   const panel: PanelHandle = openPanel(
-    'Settings',
+    tx('Settings'),
     (body) => {
       if (pending) return buildConfirm(body, pending);
       buildMain(body);
@@ -156,16 +156,16 @@ export function openSettingsPanel(store: SettingsStore, onClose: () => void): Pa
   );
 
   function buildConfirm(body: HTMLElement, p: Pending): void {
-    const cancel = woodButton('Cancel', () => {
+    const cancel = woodButton(tx('Cancel'), () => {
       pending = null;
       panel.refresh();
     });
     if (p.kind === 'import') {
       const { species, coins } = saveSummary(p.save);
-      body.append(note(`This replaces your current game (${species}/${COUNTED_SPECIES.length} species, ${coins} coins). Continue?`, COLORS.text));
+      body.append(note(tx('This replaces your current game ({0}/{1} species, {2} coins). Continue?', species, COUNTED_SPECIES.length, coins), COLORS.text));
       body.append(
         row(
-          woodButton('Yes, load it', () => {
+          woodButton(tx('Yes, load it'), () => {
             store.applyImport(p.save, p.profile);
             panel.close();
           }, { variant: 'gold' }),
@@ -173,10 +173,10 @@ export function openSettingsPanel(store: SettingsStore, onClose: () => void): Pa
         ),
       );
     } else {
-      body.append(note('Start over? Your fish log, coins and rods will be gone.', COLORS.text));
+      body.append(note(tx('Start over? Your fish log, coins and rods will be gone.'), COLORS.text));
       body.append(
         row(
-          woodButton('Yes, start over', () => {
+          woodButton(tx('Yes, start over'), () => {
             store.startOver();
             panel.close();
           }, { variant: 'gold' }),
@@ -188,56 +188,56 @@ export function openSettingsPanel(store: SettingsStore, onClose: () => void): Pa
 
   function buildMain(body: HTMLElement): void {
     if (store.sandbox) body.append(note('DEV sandbox: changes here are not saved', COLORS.amber));
-    else if (!store.canSave()) body.append(note("Can't save on this device; use Export to keep your progress.", COLORS.amber));
+    else if (!store.canSave()) body.append(note(tx("Can't save on this device; use Export to keep your progress."), COLORS.amber));
 
-    body.append(sectionTitle('Sound'));
+    body.append(sectionTitle(tx('Sound')));
     const sounds = store.soundSettings();
     const vibeResult = note('', COLORS.dim);
     body.append(
       volumeRow(
-        'Sounds',
+        tx('Sounds'),
         sounds.sfx,
         (v) => store.setSoundSettings({ ...store.soundSettings(), sfx: v }),
         () => sound.play('coin'), // a sample at the new level
       ),
       volumeRow(
-        'Ambience',
+        tx('Ambience'),
         sounds.ambience,
         (v) => store.setSoundSettings({ ...store.soundSettings(), ambience: v }),
         () => undefined, // the ambience itself is the sample
       ),
       // Vibration (A3): on by default; a short buzz confirms it when switched on.
       row(
-        woodButton(`Vibration: ${sounds.haptics ? 'On' : 'Off'}`, () => {
+        woodButton(tx('Vibration: {0}', sounds.haptics ? tx('On') : tx('Off')), () => {
           const on = !store.soundSettings().haptics;
           store.setSoundSettings({ ...store.soundSettings(), haptics: on });
           if (on) vibrate(HAPTICS.hooked);
           panel.refresh();
         }),
-        woodButton('Test', () => {
+        woodButton(tx('Test'), () => {
           const r = testVibration();
           vibeResult.textContent =
             r === 'missing'
-              ? 'This browser has no vibration (iPhone, Firefox and some others).'
+              ? tx('This browser has no vibration (iPhone, Firefox and some others).')
               : r === 'refused'
-                ? 'The browser refused to vibrate. Check its site settings.'
-                : 'Sent a buzz. Nothing felt? Check the phone\'s vibration settings.';
+                ? tx('The browser refused to vibrate. Check its site settings.')
+                : tx('Sent a buzz. Nothing felt? Check the phone\'s vibration settings.');
         }),
       ),
       vibeResult,
     );
 
     // Catch style (slice 28): the classic catch bar or the feel-the-line fight; read when a fight starts, saved with the device settings.
-    body.append(sectionTitle('Fishing'));
+    body.append(sectionTitle(tx('Fishing')));
     const line = sounds.catchStyle === 'line';
     body.append(
       row(
-        woodButton(`Catch style: ${line ? 'Line' : 'Classic'}`, () => {
+        woodButton(tx('Catch style: {0}', line ? tx('Line') : tx('Classic')), () => {
           store.setSoundSettings({ ...store.soundSettings(), catchStyle: line ? 'classic' : 'line', catchStylePicked: true });
           panel.refresh();
         }),
       ),
-      note(line ? 'Line: hold to reel, let go when the fish pulls. Keep the line out of the red.' : 'Classic: hold to raise the bar and keep the fish inside it.', COLORS.dim),
+      note(line ? tx('Line: hold to reel, let go when the fish pulls. Keep the line out of the red.') : tx('Classic: hold to raise the bar and keep the fish inside it.'), COLORS.dim),
     );
     if (store.catchStyleFlag?.()) body.append(note(`The dev flag ?catch=${store.catchStyleFlag()} is on for this session.`, COLORS.amber));
 
@@ -267,16 +267,16 @@ export function openSettingsPanel(store: SettingsStore, onClose: () => void): Pa
       );
     }
 
-    body.append(sectionTitle('Names'));
+    body.append(sectionTitle(tx('Names')));
     // The three fields of the first-launch card, plus a button that keeps the typing (nothing is lost on a refresh).
     const names = nameFields(store.profile());
     const saved = note('', COLORS.gold);
     body.append(...names.nodes);
     body.append(
       row(
-        woodButton('Save names', () => {
+        woodButton(tx('Save names'), () => {
           store.saveNames(names.read());
-          saved.textContent = 'Names saved';
+          saved.textContent = tx('Names saved');
         }, { variant: 'wood' }),
       ),
       saved,
@@ -284,21 +284,21 @@ export function openSettingsPanel(store: SettingsStore, onClose: () => void): Pa
 
     // The code boxes are the scariest thing in the game: folded behind a wood button until asked for.
     const saveBox = el('div', '');
-    saveBox.append(sectionTitle('Export'));
-    saveBox.append(note('Copy this code to keep your game or move it to another device.'));
+    saveBox.append(sectionTitle(tx('Export')));
+    saveBox.append(note(tx('Copy this code to keep your game or move it to another device.')));
     const code = store.exportCode();
     const out = textArea(true);
     out.value = code;
     saveBox.append(out);
     const copied = () => {
-      copyBtn.textContent = 'Copied!';
+      copyBtn.textContent = tx('Copied!');
       status.textContent = '';
     };
-    const copyBtn = woodButton('Copy', () => {
+    const copyBtn = woodButton(tx('Copy'), () => {
       // Last resort: select the text so a long-press shows the system Copy menu.
       const manual = () => {
         selectAll(out);
-        copyNote = 'Press and hold the code, then Copy';
+        copyNote = tx('Press and hold the code, then Copy');
         status.textContent = copyNote;
       };
       const legacy = () => (execCopy(out) ? copied() : manual());
@@ -309,16 +309,16 @@ export function openSettingsPanel(store: SettingsStore, onClose: () => void): Pa
     const status = note(copyNote, COLORS.gold);
     saveBox.append(row(copyBtn), status);
 
-    saveBox.append(sectionTitle('Import'));
+    saveBox.append(sectionTitle(tx('Import')));
     const inp = textArea(false);
-    inp.placeholder = 'Paste a code here';
+    inp.placeholder = tx('Paste a code here');
     inp.value = importText;
     inp.addEventListener('input', () => (importText = inp.value));
     saveBox.append(inp);
     const msg = note(importMessage, COLORS.amber);
     saveBox.append(
       row(
-        woodButton('Load', () => {
+        woodButton(tx('Load'), () => {
           const r = decodeSaveCode(inp.value);
           if (!r.ok) {
             importMessage = IMPORT_ERRORS[r.reason];
@@ -334,11 +334,11 @@ export function openSettingsPanel(store: SettingsStore, onClose: () => void): Pa
       msg,
     );
 
-    body.append(sectionTitle('Save code'));
+    body.append(sectionTitle(tx('Save code')));
     if (saveOpen) body.append(saveBox);
     body.append(
       row(
-        woodButton(saveOpen ? 'Hide save code' : 'Save code...', () => {
+        woodButton(saveOpen ? tx('Hide save code') : tx('Save code...'), () => {
           saveOpen = !saveOpen;
           panel.refresh();
         }, { variant: 'wood' }),
@@ -346,21 +346,21 @@ export function openSettingsPanel(store: SettingsStore, onClose: () => void): Pa
     );
 
     // Something wrong? A text block (version, device, errors) for the developer; stays on the device until she pastes it.
-    body.append(sectionTitle('Trouble?'));
+    body.append(sectionTitle(tx('Trouble?')));
     const diagStatus = note('', COLORS.gold);
     body.append(
       row(
-        woodButton('Copy diagnostic log', () => {
-          void copyText(buildDiagnosticText()).then((ok) => (diagStatus.textContent = ok ? 'Copied' : "Couldn't copy on this device"));
+        woodButton(tx('Copy diagnostic log'), () => {
+          void copyText(buildDiagnosticText()).then((ok) => (diagStatus.textContent = ok ? tx('Copied') : tx("Couldn't copy on this device")));
         }),
       ),
       diagStatus,
     );
 
-    body.append(sectionTitle('Start over'));
+    body.append(sectionTitle(tx('Start over')));
     body.append(
       row(
-        woodButton('Start over…', () => {
+        woodButton(tx('Start over…'), () => {
           pending = { kind: 'startOver' };
           panel.refresh();
         }),
