@@ -2,14 +2,20 @@
 export const FONT_NAME = 'VT323';
 export const FONT = `'${FONT_NAME}', monospace`;
 
-/** Loads the font (with Polish glyphs) so canvas text measures correctly; never rejects, never waits long. */
-export async function loadFonts(timeoutMs = 3000): Promise<void> {
+/**
+ * Loads the font (with Polish glyphs) so canvas text measures correctly; never rejects, never waits long. On a slow start the
+ * game goes on without it, and `onLate` is called when it does arrive.
+ */
+export async function loadFonts(onLate?: () => void, timeoutMs = 3000): Promise<void> {
   if (typeof document === 'undefined' || !document.fonts) return;
+  let late = false;
   const load = document.fonts.load(`400 10px '${FONT_NAME}'`, 'Aa Ąćęłńóśźż').then(
-    () => undefined,
+    (faces) => {
+      if (late && faces.length > 0) onLate?.();
+    },
     () => undefined,
   );
-  await Promise.race([load, new Promise<void>((r) => setTimeout(r, timeoutMs))]);
+  await Promise.race([load, new Promise<void>((r) => setTimeout(() => ((late = true), r()), timeoutMs))]);
 }
 
 /**

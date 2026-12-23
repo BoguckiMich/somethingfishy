@@ -41,9 +41,15 @@ document.documentElement.lang = bootLang;
 // Phaser draws text on a canvas, so the pixel font must be ready before any text is created.
 setupUpdateToast();
 
-if (!bootErrorFlag) void loadFonts().then(() => {
+/** The font came after the game had started: the text already on the canvas is drawn again with it. */
+let game: Phaser.Game | undefined;
+function redrawTexts(): void {
+  for (const scene of game?.scene.getScenes(true) ?? []) for (const o of scene.children.list) if (o instanceof Phaser.GameObjects.Text) o.style.update(true); // measures the line height again too
+}
+
+if (!bootErrorFlag) void loadFonts(redrawTexts).then(() => {
   const k = pickRenderScale();
-  const game = new Phaser.Game({
+  game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   width: GAME_WIDTH * k, // backing store at device resolution; LakeScene zooms its camera by k
@@ -58,13 +64,13 @@ if (!bootErrorFlag) void loadFonts().then(() => {
   scene: [LakeScene, GlasshouseScene],
   });
   game.events.on(Phaser.Core.Events.POST_STEP, () => bootGuard.frame());
-  game.events.once(Phaser.Core.Events.READY, () => installWebglRecovery(game.canvas));
-  game.events.once(Phaser.Core.Events.READY, () => installHarness(game));
+  game.events.once(Phaser.Core.Events.READY, () => installWebglRecovery(game!.canvas));
+  game.events.once(Phaser.Core.Events.READY, () => installHarness(game!));
   // pixelArt makes the canvas nearest-neighbour; when the CSS size is not the backing size (non-integer
   // phone scale) a smooth resample keeps the hi-res text clean instead of dropping pixels.
   game.events.once(Phaser.Core.Events.READY, () => {
     const exact = Math.abs(Math.min(window.innerWidth / GAME_WIDTH, window.innerHeight / GAME_HEIGHT) * (window.devicePixelRatio || 1) - k) < 0.02;
-    if (!exact) game.canvas.style.imageRendering = 'auto';
+    if (!exact) game!.canvas.style.imageRendering = 'auto';
   });
 }).catch((e: unknown) => {
   // The game could not be created at all (WebGL missing, a bad scene, ...).
