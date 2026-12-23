@@ -1685,3 +1685,15 @@ Classic is untouched. In a Line fight the thumb still holds to reel and lifts to
 - **The shelf** ("Bestia's treasures"): found ones with the date first taken, silhouettes for the rest. Opened from the find's card, or from a button on
   the Log's Sticks tab (also reached by tapping her bed). No new bottom-bar button.
 - Needs one caught species, so a brand new game is left alone. A clock moved backwards makes nothing new.
+
+## Table contest (slice 65)
+
+For a family round a table: one phone passed on, 1 to 8 names, 1 to 3 rounds, 45 seconds a turn, one finger. Started from the notice board (at the top in the Christmas season, at the bottom for the rest of the year).
+
+- **The turn.** A hook under a hole in the ice, seen from the side. Hold: it sinks. Let go: it comes up. What it touches hangs on it (three at most, each slows the way up); it counts only once it is up. Two fish at once pay x1.5, three x2. Deeper fish are worth more: bleak 5, roach 10, perch 15, bream 25, zander 40, catfish 60, golden carp 100. A boot is worth 1 and takes a place. A present gives 5 seconds.
+- **The pike** eats the whole catch; on an empty hook it is caught (50). It is announced at the edge of the screen. Pikes, presents and the two golden carp come at the same times for everybody.
+- **The unexpected guest.** The free place at the Christmas Eve table: the game fishes for them (about 325 a turn), so one person can play too.
+- **The end.** Standings, the winner, and a small task for the last person (a carol, the dishes...). The best turn ever is remembered.
+- **The save is never touched**, and the lake stands still meanwhile.
+
+**Christmas Eve:** animals speak that night. On December 24 Bestia answers when she is petted.

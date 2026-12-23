@@ -12,7 +12,7 @@ const shots = process.argv.includes('--shots') ? process.argv[process.argv.index
 if (shots) mkdirSync(shots, { recursive: true });
 const FULL = 'time=12&camp=all&log=all&travel=1&finale=1&drill=1&coins=99999&kit=1&spices=all&cl=done&milestones=all&fossils=all&album=9&dishes=3&craving=perch:grill&kitchen=1&glasshouse=1&recipes=all&sticks=all';
 const PLACES = ['quiet-lake', 'river-bend', 'old-quarry', 'sea-pier', 'frozen-pond', 'underground-lake'];
-const PANELS = ['shop', 'bag', 'bagfull', 'log', 'quests', 'weekly', 'settings', 'baits', 'box', 'advent', 'wardrobe', 'checklist', 'treasure', 'nap', 'map', 'sounds'];
+const PANELS = ['shop', 'bag', 'bagfull', 'log', 'quests', 'weekly', 'settings', 'baits', 'box', 'advent', 'wardrobe', 'checklist', 'treasure', 'nap', 'map', 'sounds', 'table'];
 const jobs = [
   ...['en', 'pl'].flatMap((lang) => PANELS.map((p) => ({ name: `${p}-${lang}`, url: `${FULL}&lang=${lang}&debug=${p}` }))),
   ...['en', 'pl'].flatMap((lang) => ['checklist', 'shop'].flatMap((p) => PLACES.slice(1).map((place) => ({ name: `${p}-${place}-${lang}`, url: `${FULL}&lang=${lang}&debug=${p}&place=${place}`, buy: p === 'shop' && lang === 'en' })))),

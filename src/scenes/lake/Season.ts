@@ -92,7 +92,7 @@ export class Season {
     }
     if (!this.xmasGreeted && inSeason(this.h.today) && this.h.companions.state.bubble === null && this.h.talk.pajCanSpeak()) {
       this.xmasGreeted = true;
-      const line = isChristmasEve(this.h.today) ? pickLine(trList('xmas.eve')) : isNewYearsEve(this.h.today) ? tr('xmas.newYearsEve') : pickLine(trList('xmas.greet'));
+      const line = isChristmasEve(this.h.today) ? tr('xmas.eveTalk') : isNewYearsEve(this.h.today) ? tr('xmas.newYearsEve') : pickLine(trList('xmas.greet'));
       this.h.companions.say(line);
       this.h.chapters.storyLineMs = Math.max(this.h.chapters.storyLineMs, 4000);
     }

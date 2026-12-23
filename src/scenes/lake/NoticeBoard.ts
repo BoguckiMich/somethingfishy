@@ -19,12 +19,14 @@ import { tr, tx } from '../../i18n';
 import type { PanelHandle } from '../../ui/panel';
 import { gearOpenedBy } from '../../core/gearGates';
 import { enqueueToast } from '../../core/toastQueue';
+import { TABLE_SCENE, type TableLink } from '../TableScene';
+import type { SetupChoice } from '../../ui/tableCards';
 import type { LakeScene } from '../LakeScene';
 
 /** What this part reads and calls on the lake scene. */
 type Host = Phaser.Scene & Pick<
   LakeScene,
-  | 'chapters' | 'flags' | 'fotdId' | 'gear' | 'hud' | 'loc' | 'panel' | 'panels' | 'player' | 'roads' | 'setPlayer' | 'state' | 'story' | 'swallowUp'
+  | 'chapters' | 'flags' | 'fotdId' | 'gear' | 'hud' | 'loc' | 'panel' | 'panels' | 'player' | 'roads' | 'sandbox' | 'setPlayer' | 'state' | 'story' | 'swallowUp'
   | 'today'
 >;
 
@@ -77,6 +79,7 @@ export class NoticeBoard {
         today: () => this.h.today,
         fotdId: () => this.h.fotdId(),
         openChecklist: () => this.openChecklist(),
+        openTable: () => this.openTable(),
         checklist: () => ({ done: checklistDone(this.h.player, this.h.loc.checklistId ?? undefined), total: totalOf(this.h.loc.checklistId ?? undefined) }),
         roadFixed: () => this.h.roads.roadFixed(),
         compass: () => this.h.chapters.compassRows(),
@@ -90,6 +93,26 @@ export class NoticeBoard {
     );
     this.h.panel = handle;
     this.questPanel = handle;
+  }
+
+  /** The table contest (slice 65), over the lake: the lake stands still until it is over, so her day and her fish wait. */
+  openTable(auto?: SetupChoice): void {
+    if (this.h.panel) return;
+    this.h.swallowUp = false;
+    const { player, companion } = this.h.panels.profile;
+    const link: TableLink = {
+      storage: this.h.sandbox ? undefined : this.h.panels.safeStorage(),
+      names: { player, companion },
+      onClose: () => {
+        this.h.panel = null;
+        this.h.scene.resume();
+      },
+      auto,
+    };
+    this.h.panel = { close: () => this.h.scene.stop(TABLE_SCENE), refresh: () => undefined };
+    this.h.scene.launch(TABLE_SCENE, link);
+    this.h.scene.bringToTop(TABLE_SCENE);
+    this.h.scene.pause();
   }
 
   /** She has been to the Old quarry (the Fossils tab of the Log shows then, slice 35d). */

@@ -226,6 +226,10 @@ export class DevStart {
       this.h.glass.openGlasshouse(true);
       return;
     }
+    if (dbg === 'table' || dbg === 'tableplay') {
+      this.h.notices.openTable(dbg === 'tableplay' ? { names: ['Babcia', 'Tata'], rounds: 1, guest: true } : undefined);
+      return;
+    }
     if (dbg === 'map') {
       this.h.roads.openMap();
       return;

@@ -35,8 +35,11 @@ export function installHarness(game: Phaser.Game): void {
         const scene = lake();
         if (scene?.sys.isActive()) scene.sys.step(now, dt); // PRE_UPDATE/UPDATE events (input plugin, tweens, time) then scene.update
         // The glasshouse (slice 47) runs over the lake: its tweens and timers advance too while it is open.
-        const gh = game.scene.getScene('Glasshouse');
-        if (gh?.sys.isActive()) gh.sys.step(now, dt);
+        // The table contest (slice 65) the same, with the lake paused.
+        for (const key of ['Glasshouse', 'Table']) {
+          const over = game.scene.getScene(key);
+          if (over?.sys.isActive()) over.sys.step(now, dt);
+        }
       }
       draw();
     },
@@ -46,7 +49,7 @@ export function installHarness(game: Phaser.Game): void {
   // compares runs), and from then on only the harness advances time.
   const onStep = () => {
     const s = lake();
-    if (!s?.sys.isActive() || !s.children?.length) return;
+    if (!(s?.sys.isActive() || s?.sys.isPaused()) || !s.children?.length) return;
     game.events.off(Phaser.Core.Events.POST_STEP, onStep);
     window.setTimeout(() => {
       (window as unknown as { __rybki: RybkiHarness }).__rybki = h;

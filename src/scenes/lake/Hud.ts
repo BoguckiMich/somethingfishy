@@ -118,8 +118,8 @@ export class Hud {
       .setDepth(Z.uiText)
       .setVisible(false);
     this.h.toast = this.h.add
-      .text(W / 2, 120, '', { ...textStyle, ...pad, color: ALERT })
-      .setOrigin(0.5)
+      .text(W / 2, 106, '', { ...textStyle, ...pad, color: ALERT, align: 'center', wordWrap: { width: W - 28 } }) // a long line wraps and grows down
+      .setOrigin(0.5, 0)
       .setDepth(Z.uiText)
       .setVisible(false);
     this.h.rig.alertMark = this.h.add

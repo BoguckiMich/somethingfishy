@@ -1,3 +1,4 @@
+import { inSeason } from '../core/christmas/season';
 import { FS, LINE } from '../font';
 import { journalIconSprite } from '../art/journalIconArt';
 import { journalChapterCount, journalEntries, journalGroups, journalHasNew, journalTotal, markJournalLooked, storyOf, type JournalEntry } from '../core/story/story';
@@ -30,6 +31,8 @@ export interface QuestStore extends PlayerStore {
   fotdId(): string | undefined;
   /** Opens the Quiet Lake checklist (the quest panel closes first); `done` of `total` bundles shows on the button. */
   openChecklist(): void;
+  /** Starts the table contest (slice 65). */
+  openTable(): void;
   checklist(): { done: number; total: number };
   /** The road to the river is fixed (the checklist is done): the last journal page. */
   roadFixed(): boolean;
@@ -169,6 +172,14 @@ export function showQuestPanel(store: QuestStore, onClose: () => void, startTab:
         body.append(close);
         return;
       }
+      // The table contest (slice 65) comes first at Christmas, when the phone goes round the table, and last for the rest of the year.
+      const contest = woodButton(tr('table.open'), () => {
+        panel.close();
+        store.openTable();
+      }, { variant: 'wood' });
+      contest.style.cssText += ';width:100%;margin:2px 0 8px';
+      const festive = inSeason(store.today());
+      if (festive) body.append(contest);
       const p = store.get();
       const quests = questsOf(p);
       const today = store.today();
@@ -238,6 +249,7 @@ export function showQuestPanel(store: QuestStore, onClose: () => void, startTab:
         w.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.gold};margin-bottom:4px`, tx('Pinned by the hut')), el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream}`, tr('common.spinNoteW')));
         body.append(w);
       }
+      if (!festive) body.append(contest);
       const close = el('div', 'margin-top:10px');
       close.append(woodButton(tx('Close'), () => panel.close(), { variant: 'wood' }));
       body.append(close);

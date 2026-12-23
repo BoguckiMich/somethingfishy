@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { inWinter } from '../../core/christmas/season';
+import { inWinter, isChristmasEve } from '../../core/christmas/season';
 import { birthdayDue } from '../../core/christmas/moments';
 import { allDone as checklistAllDone } from '../../core/checklist/checklist';
 import { sound } from '../../audio/sound';
@@ -10,7 +10,7 @@ import { checkFeed, feedDog } from '../../core/feeding';
 import { hasCamp } from '../../core/camp';
 import { isSidePlace, SEA_PIER } from '../../core/data/locations';
 import { canCast } from '../../core/inventory';
-import { tr, tx } from '../../i18n';
+import { tr, trList, tx } from '../../i18n';
 import { treatInBowl, feedRequest, chairEmpty, companionPress, fetchStickNow, pebblesAllowed, stickAt, dogVisible, isInCar, pajVisible } from '../companions/behaviour';
 import { finishFetchRound } from '../../core/sticks';
 import { MorningFindView } from '../MorningFindView';
@@ -40,7 +40,17 @@ export class ShoreObjects {
   /** The bowl was tapped with the line out: she eats as soon as it is back (slice 30). */
   private feedLater = false;
 
+  /** Bestia's lines said this Christmas Eve. */
+  private dogLines = 0;
+
   constructor(private readonly h: Host) {}
+
+  /** On Christmas Eve animals speak with a human voice: she answers a pat, one line after another, and Pajkel hears it once. */
+  private dogTalks(): void {
+    const lines = trList('xmas.dogTalk');
+    this.h.hud.showToast(`${this.h.panels.profile.dog}: "${lines[this.dogLines % lines.length]}"`);
+    if (this.dogLines++ === 0 && pajVisible(this.h.companions.state) && this.h.companions.state.mode === 'dock') window.setTimeout(() => this.h.companions.say(tr('xmas.dogTalkPaj')), 2600);
+  }
 
   /** Does this point hit the shore object, and can it be touched in the current state? */
   holdHit(obj: ShoreObject, x: number, y: number): boolean {
@@ -244,7 +254,8 @@ export class ShoreObjects {
       this.h.companions.pet();
       sound.play('boof');
       this.h.hud.showTag(2, this.h.panels.profile.dog, dog.centerX, dog.bottom + 26); // below her: above her it covers Alex and Pajkel on the dock
-      this.h.hud.showToast(tx('{0} wags happily', this.h.panels.profile.dog));
+      if (isChristmasEve(this.h.today)) this.dogTalks();
+      else this.h.hud.showToast(tx('{0} wags happily', this.h.panels.profile.dog));
       return true;
     }
     const paj = this.h.companions.pajRect();

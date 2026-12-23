@@ -159,7 +159,7 @@ export class CompanionView {
     const p = this.state.paj;
     const alpha = bubbleAlpha(b);
     // Out on the left shore (the pebble outing) the bubble wraps to two lines so it stays clear of Alex on the dock (slice 26b).
-    this.bubbleText.setWordWrapWidth(p.x < SHORE_BUBBLE_X ? SHORE_BUBBLE_W : BUBBLE_VIEW_W - 2 * BUBBLE_MARGIN);
+    this.bubbleText.setWordWrapWidth(p.x < SHORE_BUBBLE_X ? SHORE_BUBBLE_W : BUBBLE_VIEW_W - 2 * BUBBLE_MARGIN - 14); // the 7 px padding each side is not counted by the wrap
     const shown = fillText(b.text); // the lines hold {player} {dog} {water} placeholders
     if (this.bubbleText.text !== shown) this.bubbleText.setText(shown);
     const w = Math.round(this.bubbleText.width);

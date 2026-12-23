@@ -9,6 +9,7 @@ import { loadFonts } from './font';
 import { pickRenderScale } from './renderScale';
 import { LakeScene } from './scenes/LakeScene';
 import { GlasshouseScene } from './scenes/GlasshouseScene';
+import { TableScene } from './scenes/TableScene';
 import { setupUpdateToast } from './ui/updateToast';
 import { createBootGuard } from './core/errorLog';
 import { installErrorLog, logError } from './errorLog';
@@ -60,7 +61,7 @@ if (!bootErrorFlag) void loadFonts(redrawTexts).then(() => {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [LakeScene, GlasshouseScene],
+  scene: [LakeScene, GlasshouseScene, TableScene],
   });
   game.events.on(Phaser.Core.Events.POST_STEP, () => bootGuard.frame());
   game.events.once(Phaser.Core.Events.READY, () => installWebglRecovery(game!.canvas));

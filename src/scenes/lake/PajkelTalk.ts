@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { inSeason, inWinter } from '../../core/christmas/season';
+import { inSeason, isChristmasEve, inWinter } from '../../core/christmas/season';
 import { claimableCount, questsOf } from '../../core/quests/quests';
 import { weeklyClaimable } from '../../core/quests/weekly';
 import { isSeen, markSeen as markHintSeen, pickTip, TIP_TUNING, type Tip } from '../../core/tips';
@@ -68,7 +68,7 @@ export class PajkelTalk {
     if (c.dog.shape === 'sleep' || c.dog.shape === 'curl') dog.push('asleep');
     if (c.mode === 'play' || c.mode === 'leaving' || c.mode === 'returning') dog.push('fetching');
     if (fedToday(this.h.player, this.h.today) > 0) dog.push('fed');
-    return { clock: this.h.clock, lucky: luckyChargesOf(this.h.player) > 0, bagCount: this.h.player.bag.length, bagSlots: bagSlotsOf(this.h.player), weather: this.h.weather.weatherId(), dog, place: this.h.loc.id === RIVER_BEND.id ? 'river' : this.h.loc.id === OLD_QUARRY.id || this.h.loc.cave ? 'quarry' : this.h.loc.id === SEA_PIER.id ? 'sea' : 'lake', seasonal: this.h.loc.cave ? trList('cave.chat') : this.h.loc.ice ? trList('pond.chat') : inSeason(this.h.today) ? trList('xmas.chat') : inWinter(this.h.today) ? trList('winter.chat') : undefined, snowing: !this.h.loc.cave && inWinter(this.h.today) };
+    return { clock: this.h.clock, lucky: luckyChargesOf(this.h.player) > 0, bagCount: this.h.player.bag.length, bagSlots: bagSlotsOf(this.h.player), weather: this.h.weather.weatherId(), dog, place: this.h.loc.id === RIVER_BEND.id ? 'river' : this.h.loc.id === OLD_QUARRY.id || this.h.loc.cave ? 'quarry' : this.h.loc.id === SEA_PIER.id ? 'sea' : 'lake', seasonal: this.h.loc.cave ? trList('cave.chat') : this.h.loc.ice ? trList('pond.chat') : inSeason(this.h.today) ? [...trList('xmas.chat'), ...(isChristmasEve(this.h.today) ? trList('xmas.eve') : [])] : inWinter(this.h.today) ? trList('winter.chat') : undefined, snowing: !this.h.loc.cave && inWinter(this.h.today) };
   }
 
   /** The welcome back (slice 33): once per launch, a few calm seconds in; saved as the real date so it is said on the first launch of each day. */

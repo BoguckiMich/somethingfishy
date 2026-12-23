@@ -37,6 +37,7 @@ import { catchJingle } from '../core/catchSound';
 import { hasCamp } from '../core/camp';
 import { createGlasshouseHudTexture } from '../art/glasshouseTextures';
 import { GLASSHOUSE_SCENE } from './GlasshouseScene';
+import { TABLE_SCENE } from './TableScene';
 import { slipsAway } from '../core/legendary';
 import { OLD_QUARRY, QUIET_LAKE, SEA_PIER } from '../core/data/locations';
 import type { Location, Spots } from '../core/location';
@@ -311,7 +312,7 @@ export class LakeScene extends Phaser.Scene {
     };
     document.addEventListener('visibilitychange', onVisible);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => document.removeEventListener('visibilitychange', onVisible));
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scene.stop(GLASSHOUSE_SCENE));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scene.stop(GLASSHOUSE_SCENE).stop(TABLE_SCENE));
 
     setHapticsEnabled(sound.current.haptics);
     // A long press on a phone can fire the context menu: keep it off the game.
