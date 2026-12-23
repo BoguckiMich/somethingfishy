@@ -23,6 +23,7 @@ import { allRecipes, allSpices, devDishes, gameMinute, startCooking } from '../c
 import { forceCraving, parseCravingFlag } from '../core/craving';
 import { findDef, FINDS, forceFind, type FindId } from '../core/morningFind';
 import { giveDanceKit } from '../core/dance';
+import { forceDerby } from '../core/derby';
 import type { CookMethod } from '../core/data/kitchen';
 import { addDays } from '../core/daily/dates';
 import { FOSSIL_TOTAL } from '../core/fossils';
@@ -156,6 +157,12 @@ export interface DevFlags {
   /** `?treasures=all|N`: that many things on Bestia's shelf. */
   readonly treasures: number | undefined;
   readonly coins: number | undefined;
+  /** `?derby=<species>` (slice 62b) forces this weekend's derby (the last one on a weekday); `?derby=1` lets the sandbox roll one. */
+  readonly derby: string | null;
+  /** `?derbybest=<grams>`: her biggest, with `?derby=<species>`. */
+  readonly derbyBest: number | undefined;
+  /** `?ribbons=N`: that many derby ribbons kept. */
+  readonly ribbons: number | undefined;
   readonly fossils: number | undefined;
   readonly worms: number | undefined;
   /** `?pondend=1` (slice 60): she was at the Frozen pond when winter ended; she wakes at Quiet Lake. */
@@ -308,6 +315,9 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
     perfect: get('perfect') === '1',
     logcount: logcount >= 1 ? Math.floor(logcount) : undefined,
     masteredAll: get('mastered') === 'all',
+    derby: get('derby'),
+    derbyBest: num(params, 'derbybest') > 0 ? num(params, 'derbybest') : undefined,
+    ribbons: params.has('ribbons') ? Math.min(20, Math.max(0, whole(params, 'ribbons'))) : undefined,
     travel: get('travel') === '1',
     dist: Number(get('dist')) > 0 ? Number(get('dist')) : null,
     aim: get('aim') !== null && Number.isFinite(aim) ? aim : null,
@@ -520,6 +530,9 @@ export function devPlayerSteps(f: DevFlags, env: DevEnv): PlayerStep[] {
     for (const [id, e] of Object.entries(p.log)) log[id] = { ...e, count: f.logcount! };
     return { ...p, log };
   });
+  // The weekend derby (slice 62b): after the log flags, so `?log=` leaves it alone.
+  add(f.derby !== null && speciesById(f.derby), (p) => forceDerby(p, f.derby!, env.today, f.derbyBest));
+  add(f.ribbons !== undefined, (p) => ({ ...p, ribbons: Array.from({ length: f.ribbons! }, (_, i) => ({ week: addDays('2026-08-01', 7 * i), speciesId: POOL_SPECIES[i % POOL_SPECIES.length].id, place: (i % 5) + 1 })) }));
   // Slice 45: every pool species mastered (25 catches, gold best), on top of whatever the log has.
   add(f.masteredAll, (p) => {
     const filled = debugLog('all');

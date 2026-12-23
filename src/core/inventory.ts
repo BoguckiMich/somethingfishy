@@ -1,4 +1,5 @@
 import type { Photo } from './album';
+import type { Derby, Ribbon } from './derby';
 import { POND_ID } from './data/ice';
 import type { TrophyState } from './rare';
 import type { TideState } from './tide';
@@ -204,6 +205,9 @@ export interface PlayerState {
   gardenDecor?: { owned: DecorId[]; on: DecorId[] };
   /** Christmas (slice 48): the cosmetics owned and worn, the advent doors opened per year, the birthday surprises and fireworks seen. Read with christmasOf() (core/christmas/state.ts). */
   xmas?: ChristmasState;
+  /** The weekend derby (slice 62b): this or the last weekend's, and the ribbons kept. Rules in core/derby.ts. */
+  derby?: Derby;
+  ribbons?: Ribbon[];
 }
 
 export function newPlayer(): PlayerState {

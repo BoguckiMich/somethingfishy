@@ -1,4 +1,5 @@
 import type { Value } from '../types';
+import { derby } from './derby';
 
 /**
  * English, area "words": the sentences the code used to build from pieces (quests, weekly quests, rewards, gear gates, checklist).
@@ -8,6 +9,7 @@ import type { Value } from '../types';
 const same = (text: string) => ({ one: text, other: text });
 
 export const words = {
+  ...derby,
   // Daily quests ("Catch 3 roach", "Catch a fish at dusk"...). {fish} is "a perch" for 1, "roach" / "eels" for more.
   'quest.catchSpecies': { one: 'Catch {fish}', other: 'Catch {n} {fish}' },
   'quest.catchAny': same('Catch {n} fish'),

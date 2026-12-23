@@ -1,4 +1,5 @@
 import type { Value } from '../types';
+import { derby } from './derby';
 
 /**
  * Polish, area "words": quests, rewards, gates and checklist texts. Plural entries give one / few / many / other
@@ -7,6 +8,7 @@ import type { Value } from '../types';
 const fish = (one: string, few: string, many: string) => ({ one, few, many, other: few });
 
 export const words = {
+  ...derby,
   'quest.catchSpecies': { one: 'Złów {fish}', few: 'Złów {n} {fish}', many: 'Złów {n} {fish}', other: 'Złów {n} {fish}' },
   'quest.catchAny': fish('Złów rybę', 'Złów {n} ryby', 'Złów {n} ryb'),
   'quest.catchDeep': fish('Złów rybę na głębokiej wodzie', 'Złów {n} ryby na głębokiej wodzie', 'Złów {n} ryb na głębokiej wodzie'),
