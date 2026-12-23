@@ -3467,7 +3467,7 @@ export class LakeScene extends Phaser.Scene {
   /** The button in the top right corner: shown once she owns the glasshouse, shaded while it cannot open, with a gold dot when a bed is ripe or thirsty. */
   private drawGlassButton(g: Phaser.GameObjects.Graphics): void {
     // Hidden in a fight, on the catch card and while spinning: the catch bar and the card use the top right corner then.
-    const own = hasCamp(this.player, 'glasshouse') && this.state.kind !== 'fighting' && this.state.kind !== 'caught' && this.state.kind !== 'spinning';
+    const own = !this.loc.cave && hasCamp(this.player, 'glasshouse') && this.state.kind !== 'fighting' && this.state.kind !== 'caught' && this.state.kind !== 'spinning';
     this.glassIcon.setVisible(own);
     if (!own) return;
     const on = this.glasshouseAllowed() || this.glasshouseQueueable();
@@ -3498,6 +3498,8 @@ export class LakeScene extends Phaser.Scene {
     };
     this.panel = { close: () => this.scene.stop(GLASSHOUSE_SCENE), refresh: () => undefined };
     this.scene.launch(GLASSHOUSE_SCENE, link);
+    // A change of place adds the lake scene anew, above every other: without this the glasshouse opened unseen beneath it.
+    this.scene.bringToTop(GLASSHOUSE_SCENE);
   }
 
   /** Taps on the dog, Pajkel or the pencil button are handled here. Returns true when consumed. */

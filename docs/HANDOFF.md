@@ -356,6 +356,7 @@ Stop the server afterwards (PowerShell:
 
 ## Gotchas
 
+- `remount` (every change of place) removes and re-adds the Lake scene, which puts it ABOVE all others: a scene opened over the lake must call `scene.bringToTop` (2026-12-23: the glasshouse opened unseen beneath it and the game looked frozen).
 - **Private photos:** `me.png` and `wife.png` in the repo root are reference photos for the
   characters. Git-ignored (also `/reference/`). Never commit, copy, upload or describe them in
   commits. Look at them only for likeness.
