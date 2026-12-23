@@ -52,6 +52,7 @@ describe('Line trophies and the decent thumb', () => {
  * Slice 52 Line pass (docs/CATCH_MATH_AUDIT.md "Slice 52 Line pass"): with the carbon rod and the sim's decent bot a trophy is landed 45-80 % of the time
  * and a legendary 38-65 % (the targets are 55-75 % and 45-60 %; the band is wide because 100 fights per cell are noisy). Classic is NOT touched by the pass:
  * its landing counts for the same 100 seeds are pinned exactly (a change to the Classic bar or to a fish's fight profile has to be intended).
+ * Slice 56: the Line band is for the decent bot that LEANS against the fish (a trophy or legendary is tuned for that player).
  */
 const DECENT_BOT = { delayMs: 200, noise: 0.05, jitterMs: 100, lapse: 0.03 };
 const CARBON = RODS[2].barGear;
@@ -84,7 +85,7 @@ describe('slice 52: Line trophies and legendaries, decent bot, carbon rod', () =
       let classic = 0;
       for (let seed = 1; seed <= 100; seed++) {
         const fish = fightProfile(sp, rollLength(sp, seededRng(seed * 977)));
-        if (playLine(fish, DECENT_BOT, seed, CARBON, startM, id).caught) line++;
+        if (playLine(fish, DECENT_BOT, seed, CARBON, startM, id, undefined, undefined, { leans: true }).caught) line++;
         if (playClassic(fish, DECENT_BOT, seed, CARBON).caught) classic++;
       }
       expect(line).toBeGreaterThanOrEqual(lo);

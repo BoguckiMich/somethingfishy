@@ -13,6 +13,8 @@ export const common = {
   'common.noPagesYet': 'No pages yet. Watch {water} for bottles and odd things.',
   'common.roadFixedLines': ['The road to the river is fixed.', '{companion} packs the car.', '{dog} packs a stick.'],
   'common.newRecord': 'New record!',
+  'common.lineHintHold': 'Hold to reel · let go when it pulls',
+  'common.lineHintLean': 'Slide your thumb against its pull',
   'common.newGearInShop': 'New gear in the shop!',
   'common.reelInForBait': 'Reel in to change bait',
   'common.reelInFirstStory': 'Reel in first to read the story',
