@@ -18,6 +18,9 @@ export interface FishProfile {
   difficulty: number;
   /** Trophy fish (slice 23d): outside the green zone for longer than this, in one go, and it slips away. Missing = never. */
   slipAfterMs?: number;
+  /** One fish's own Classic numbers (slice 61, the Firstborn): x on the drain outside the zone and on the fill inside. Missing = 1. */
+  drainMul?: number;
+  fillMul?: number;
 }
 
 export interface CatchBarState {
@@ -246,7 +249,7 @@ export function tickCatchBar(
   const h = T.stepMs / 1000;
   const half = gear.zoneSize / 2;
   const cfg: PatternTuning = T.patterns[fish.pattern];
-  const drain = T.drainPerSec * gear.lineDrain * (1 + T.drainDifficultyBoost * Math.pow(clamp(fish.difficulty, 0, 1), 6));
+  const drain = T.drainPerSec * gear.lineDrain * (1 + T.drainDifficultyBoost * Math.pow(clamp(fish.difficulty, 0, 1), 6)) * (fish.drainMul ?? 1);
 
   while (s.accMs >= T.stepMs) {
     s.accMs -= T.stepMs;
@@ -288,7 +291,7 @@ export function tickCatchBar(
     // The sweet spot: the fish dead centre in the zone fills faster.
     const coreH = coreHalf(gear);
     const core = inside && coreH > 0 && Math.abs(s.fish - s.zone) <= coreH ? T.coreFillMult : 1;
-    s.progress += (inside ? T.fillPerSec * (cfg.fill ?? 1) * core : -drain) * h;
+    s.progress += (inside ? T.fillPerSec * (cfg.fill ?? 1) * (fish.fillMul ?? 1) * core : -drain) * h;
     // A trophy slips the hook when it stays out of the green for too long (slice 23d).
     s.outsideMs = inside ? 0 : s.outsideMs + T.stepMs;
     if (fish.slipAfterMs !== undefined && s.outsideMs > fish.slipAfterMs) {

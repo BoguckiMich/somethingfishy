@@ -4,7 +4,7 @@ import { FAR_SHORE_Y, W } from '../art/layout';
 import { PAL } from '../art/palette';
 import { Raster } from '../art/raster';
 import { addRaster, lanternKey } from '../art/textures';
-import { FONT } from '../font';
+import { FONT, FS } from '../font';
 import { tr } from '../i18n';
 import { Z } from './layers';
 
@@ -46,7 +46,7 @@ export class CaveView {
     this.glow = scene.add.graphics().setDepth(Z.postFx - 0.4).setBlendMode(Phaser.BlendModes.ADD);
     this.light = scene.add.graphics().setDepth(Z.postFx - 0.3).setBlendMode(Phaser.BlendModes.ADD);
     this.lamp = scene.add.image(lanternAt.x, lanternAt.y, lanternKey(true)).setOrigin(0.5, 1).setDepth(Z.angler - 0.1);
-    scene.add.text(ROPE.x, ROPE.foot + 4, tr('cave.wayUp'), { fontFamily: FONT, fontSize: '8px', color: '#f3e3bf', stroke: '#05070d', strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(Z.bobber);
+    scene.add.text(ROPE.x, ROPE.foot + 4, tr('cave.wayUp'), { fontFamily: FONT, fontSize: `${FS.tiny}px`, color: '#f3e3bf', stroke: '#05070d', strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(Z.bobber);
   }
 
   private ellipse(g: Phaser.GameObjects.Graphics, cx: number, cy: number, rx: number, ry: number, color: number, alpha: number): void {

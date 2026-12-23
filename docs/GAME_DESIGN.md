@@ -1650,3 +1650,11 @@ Classic is untouched. In a Line fight the thumb still holds to reel and lifts to
 - **On screen:** the rod tip leans with the thumb; a small track by the dock shows the lean, and double arrows point the way to lean (blinking until done, then gold). The first fights' hint alternates between hold/let go and "Slide your thumb against its pull" (en, pl).
 - The Frostjaw (slice 60) is tuned for the lean too: carbon rod, decent bot, 500 fights: leaning 48 %, not leaning 39 %, Classic 49 %; top gear 100 %. At the pond the cover is rocks.
 - Shots: `docs/shots/slice56/`.
+
+## Slice 61: the Underground lake (winter batch; details by the building agent, user may veto)
+
+- **A side place, after the finale only.** Before S5 is seen there is no ring glow, Log page, map card, hint or count. Entered by tapping the ring of stones in the water at the Old quarry (soft glow at night, one Pajkel line); a rope ladder ("Way up") leads back. Ten game minutes each way. It never fills a checklist, quest, weekly quest or "all fish" (the header stays /49).
+- **A cave:** no weather, sky, winter repaint, snow or fireflies; the game clock runs. Lantern on the dock, glowing mushrooms, drips, a faint shape in the water, Bestia's boof echoing. The mushroom cluster gives up to 2 glow bait a night (when she carries fewer than 3).
+- **Fish:** blind crucian (9), glow gudgeon (8), cave catfish (42). Not cookable, so the recipe total does not change for anyone.
+- **The Firstborn** (230-320 cm): night by the game clock, the black water (10 m or more), glow bait, 30 % of such bites, at most one bite per game night (saved). Losing costs the bait only. First catch: the story card, a place on the trophy board, an album photo, and a glowing mushroom at the Quiet Lake camp (lit at night). It is let go and pays nothing.
+- **Balance:** its own numbers per style (`Species.classic` in `core/data/fish.ts`, `SPECIES_LINE_TUNING.firstborn`). Decent bot, top gear: about a third in both styles, clearly lower in Line without leaning and on weaker gear. Measured by `SIM=1 npx vitest run src/sim/cave.sim.test.ts`.

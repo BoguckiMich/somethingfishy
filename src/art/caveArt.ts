@@ -42,7 +42,7 @@ export const MUSHROOMS: readonly Mushroom[] = [
 ];
 
 /** The rope back up to the quarry: its foot on the floor and how high it hangs. */
-export const ROPE = { x: 36, top: 392, foot: 556 };
+export const ROPE = { x: 270, top: 396, foot: 552 };
 
 const ROCK = [0x05070d, 0x090d18, 0x0f1524, 0x172033, 0x222d45];
 

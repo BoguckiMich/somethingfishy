@@ -47,6 +47,8 @@ export interface Species {
    * or asked for by any story checklist or quest.
    */
   side?: boolean;
+  /** This fish's own Classic bar numbers (slice 61; see FishProfile). The Line fight's are in SPECIES_LINE_TUNING. */
+  classic?: { drainMul?: number; fillMul?: number };
 }
 
 const ANY: TimeOfDay[] = ['dawn', 'day', 'dusk', 'night'];
@@ -404,6 +406,7 @@ export const SPECIES: Species[] = [
     id: 'firstborn', name: 'The Firstborn', zone: 'deep', times: ['night'], rarity: 'legendary', pattern: 'abyssal', difficulty: 0.95,
     lengthCm: [230, 320], nibbles: [0, 1], bodyFactor: 0.0062, basePrice: 0,
     fact: 'The elder of the Pale One. It was already old when the water was new.',
+    classic: { drainMul: 2.4, fillMul: 1.4 },
     logHint: 'The black water, after dark, to something that glows.',
     showOff: 'hug',
     side: true,

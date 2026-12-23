@@ -230,8 +230,8 @@ export const UNDERGROUND_LAKE: Location = {
   name: 'Underground lake',
   maxDistanceM: 40,
   zones: [
-    { id: 'margin', name: 'The margin', fromM: 0, toM: 10, fishZone: 'shallow' },
-    { id: 'black', name: 'The black water', fromM: 10, toM: 40, fishZone: 'deep' },
+    { id: 'margin', name: 'The margin', fromM: 0, toM: 10, fishZone: 'shallow', fishPool: { blindCrucian: 1, glowGudgeon: 1 } },
+    { id: 'black', name: 'The black water', fromM: 10, toM: 40, fishZone: 'deep', fishPool: { caveCatfish: 1, blindCrucian: 0.4 } },
   ],
   fishPool: { species: { blindCrucian: 1, glowGudgeon: 1, caveCatfish: 1 }, exact: true, specials: true },
   background: 'cave',

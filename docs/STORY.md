@@ -310,6 +310,12 @@ Each extends the Sleeper's world in a new direction, and none needs a scary beat
 - **Underground lake** (a cave under the quarry): reached via the quarry's "doorstep" ring of stones.
   Blind white fish, glowing mushrooms, Bestia's echo boof. This is where the Pale One comes from.
   Legendary: *the Firstborn*, the Pale One's much older sibling (post-story, very hard).
+  *Built (slice 61).* It opens after the finale: the ring of stones at the Old quarry glows at night
+  and Pajkel says it looks like a door. The Firstborn is the Sleeper's first try at company, made
+  before there was anyone to see it. Like the Pale One it is let go. Closing card, "The Firstborn":
+  "The Sleeper's first try at company." / "Nobody was there to see it. Until now." / "It looks at
+  you a long while." / "You let it go. It stays quite close." Then Pajkel: "Big sibling. Very big.
+  Very polite."
 - **Mountain tarn** (a high lake above the clouds): very quiet and very cold, with the clearest
   stars. The extra star is here too: the Sleeper keeps an eye on her everywhere, kindly.
   Legendary: *the Cloud Char*.

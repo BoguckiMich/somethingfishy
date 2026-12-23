@@ -273,6 +273,9 @@ export const SPECIES_LINE_TUNING: Record<string, SpeciesLineTune> = {
   otherAngler: { oneIn: 1, noCuts: true, everyMul: 1.6, reelMul: 0.34, flexMul: 0.5, flexSlope: 1, strengthMul: 1.08, bigReel: 1, bigFlex: 0.6 },
   // The Frozen pond (slice 60): hooked close (12-18 m under the ice), so the reel is slow and the rod's flex small; tuned with SIM_ONLY=frostjaw in src/sim/lineFight.sim.test.ts (steep: strength 0.90 lands nearly all, 1.0 none).
   frostjaw: { flexMul: 0.62, flexSlope: 1, reelMul: 0.45, strengthMul: 0.92, everyMul: 0.85, bigReel: 0.72, bigFlex: 1.3 },
+  // The Firstborn (slice 61): the thumb may barely rest and surges come in hard. Found by a random search over these knobs; re-measure after any shared change.
+  // Lean and still were measured with src/sim/cave.sim.test.ts.
+  firstborn: { releasedMul: 0.156, holdMul: 0.79, reelMul: 0.74, everyMul: 0.9, riseMul: 1.61, strengthMul: 1.04, flexMul: 0.97, flexSlope: 0.83, slackMul: 1.18, bigFlex: 1.3, bigReel: 0.65 },
   eel: { releasedMul: 1.35, slackMul: 1.4 },
   pike: { strengthMul: 1.03 },
   lantern: { reelMul: 0.92, strengthMul: 1.03, flexMul: 0.33, flexSlope: 0.9, bigReel: 0.55, bigFlex: 1.25, bigStrength: 0.9 },

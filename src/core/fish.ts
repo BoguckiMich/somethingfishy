@@ -130,7 +130,7 @@ export function fightProfile(species: Species, lengthCm: number, difficultyAdd =
   const trophy = species.rarity === 'trophy';
   const cap = species.zone === 'shallow' && !trophy && species.rarity !== 'rare' ? FISH_TUNING.shallowCap : 1;
   // A windy day (slice 23b) makes every fight a little harder, past the shallow cap but never above 1.
-  const profile: FishProfile = { pattern: species.pattern, difficulty: Math.min(1, Math.min(cap, raw) + difficultyAdd) };
+  const profile: FishProfile = { pattern: species.pattern, difficulty: Math.min(1, Math.min(cap, raw) + difficultyAdd), ...species.classic };
   return trophy ? { ...profile, slipAfterMs: RARE_TUNING.slipAfterMs } : profile;
 }
 
