@@ -416,7 +416,7 @@ describe('fair telegraphs, passive play, tiring (tester fixes)', () => {
         let s = newLineFight(rng, 1000);
         let cutSince = -1;
         for (let ms = 0; ms < 60_000; ms += TICK) {
-          s = { ...tickLineFight({ ...s, tension: 0.5, slackS: 0, redS: 0, releasedS: 0 }, TICK, true, { pattern, difficulty }, gear, rng), result: 'fighting' };
+          s = { ...tickLineFight({ ...s, distanceM: 900, tension: 0.5, slackS: 0, redS: 0, releasedS: 0 }, TICK, true, { pattern, difficulty }, gear, rng), result: 'fighting' };
           if (s.cutWarn > 0 && cutSince < 0) cutSince = s.cutWarn;
           if (s.cutWarn === 0 && cutSince > 0) {
             expect(cutSince).toBeGreaterThanOrEqual(0.35);

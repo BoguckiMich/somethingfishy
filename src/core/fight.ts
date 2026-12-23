@@ -38,9 +38,9 @@ export type FightOutcome =
  * Starts a fight. `distanceM` is where the fish was hooked; `speciesId` picks a trophy's signature move (line style). `calmMul` (slice 25c, line style only)
  * scales the calm gaps between surges: the river's current surges a bit more often. Classic ignores it.
  */
-export function beginFight(style: CatchStyle, fish: FishProfile, gear: BarGear, rng: Rng, distanceM: number, speciesId?: string, calmMul?: number, lucky = false, treasure?: TreasureState): FightState {
+export function beginFight(style: CatchStyle, fish: FishProfile, gear: BarGear, rng: Rng, distanceM: number, speciesId?: string, calmMul?: number, lucky = false, treasure?: TreasureState, plain = false): FightState {
   if (style === 'line') {
-    const line = newLineFight(rng, distanceM, speciesId, fish, gear, calmMul, lucky);
+    const line = newLineFight(rng, distanceM, speciesId, fish, gear, calmMul, lucky, plain);
     return { bar: { ...newCatchBar(fish, gear, seededRng(1)), holding: true }, line, ...(lucky ? { lucky: true } : {}), ...(treasure ? { treasure } : {}) };
   }
   const g = lucky ? luckyBarGear(gear) : gear;
@@ -49,7 +49,12 @@ export function beginFight(style: CatchStyle, fish: FishProfile, gear: BarGear, 
 
 /** The thumb went down or up. */
 export function holdFight(f: FightState, holding: boolean): FightState {
-  return { ...f, bar: { ...f.bar, holding }, ...(f.line ? { line: { ...f.line, holding } } : {}) };
+  return { ...f, bar: { ...f.bar, holding }, ...(f.line ? { line: { ...f.line, holding, ...(holding ? {} : { lean: 0 }) } } : {}) };
+}
+
+/** The thumb slid (slice 56): the rod leans, -1..1. Classic has no rod to lean and ignores it. */
+export function leanFight(f: FightState, lean: number): FightState {
+  return f.line ? { ...f, line: { ...f.line, lean } } : f;
 }
 
 /** Advances a fight by `dtMs` with the thumb as it was. */

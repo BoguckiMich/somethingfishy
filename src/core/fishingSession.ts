@@ -3,7 +3,7 @@ import type { CatchBarState, FishProfile } from './catchBar';
 import type { TimeOfDay } from './clock';
 import { isUnique, speciesById } from './data/fish';
 import type { GameEvent } from './events';
-import { beginFight, holdFight, tickFight, type CatchStyle } from './fight';
+import { beginFight, holdFight, leanFight, tickFight, type CatchStyle } from './fight';
 import { QUARRY_GEAR, sinkerBiteMul, type QuarryGearOwned } from './quarryGear';
 import { SEA_GEAR, leadBiteMul, lugwormBiteMul, type SeaGearOwned } from './seaGear';
 import { advanceDrift, biteRate, driftGearMul, fightEveryMul, type RiverGearOwned } from './current';
@@ -61,6 +61,8 @@ export type FishingInput =
   /** Ice only: pull the line up out of the hole. */
   | { type: 'reel' }
   | { type: 'release' }
+  /** The thumb slid left or right of where it went down (slice 56, Line fights): the rod leans, -1..1. */
+  | { type: 'lean'; lean: number }
   /** The browser took the touch away (pointercancel, long-press menu, leaving the canvas on a phone): charging stops with no cast, a held fight press lets go. */
   | { type: 'cancel' }
   | { type: 'tick'; dtMs: number }
@@ -107,6 +109,8 @@ export interface SessionContext {
   treasure?: TreasureCtx;
   /** Which fight a hooked fish gets (asked when the fight starts, so switching mid-fight changes nothing). Absent means classic. */
   catchStyle?: () => CatchStyle;
+  /** Dev flag `?catch=line0`: the Line fight as it was before the lean (slice 56). */
+  plainLine?: () => boolean;
   /** Dev flag: forces the bar profile (pattern and difficulty) instead of the species' own. */
   fishOverride?: FishProfile;
   /** How long the show-off lasts (default FIGHT_TUNING.showOffMs); the scene lengthens it for a new species. */
@@ -192,7 +196,7 @@ function spinResult(state: Extract<FishingState, { kind: 'spinning' }>, r: Retur
     const fish = ctx.fishOverride ?? fightProfile(speciesById(hooked.speciesId)!, hooked.lengthCm, ctx.weatherFx?.()?.difficultyAdd);
     const lucky = ctx.lucky?.() ?? false;
     const style = ctx.catchStyle?.() ?? 'classic';
-    const fight = beginFight(style, fish, spinBarGear(ctx.barGear), ctx.rng, spin.distanceM, hooked.speciesId, fightEveryMul(ctx.location.current, ctx.weatherFx?.()?.id === 'rain', fish.slipAfterMs !== undefined), lucky, planTreasure(ctx.treasure, hooked.speciesId, style));
+    const fight = beginFight(style, fish, spinBarGear(ctx.barGear), ctx.rng, spin.distanceM, hooked.speciesId, fightEveryMul(ctx.location.current, ctx.weatherFx?.()?.id === 'rain', fish.slipAfterMs !== undefined), lucky, planTreasure(ctx.treasure, hooked.speciesId, style), ctx.plainLine?.());
     return {
       state: { kind: 'fighting', distanceM: spin.distanceM, zone, hooked, fish, ...fight, lure: spin.lure, ...(spin.drift !== undefined ? { drift: spin.drift } : {}) },
       events: [...events, { type: 'hooked', zone, lure: spin.lure, ...(lucky ? { lucky: true } : {}) }],
@@ -357,7 +361,7 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
         const snagChance = featureOfCast(ctx.location, state.aimX, state.distanceM)?.effect.snag;
         const snagged = snagChance !== undefined && ctx.rng() < snagChance;
         const fish = snagged && style === 'classic' ? { ...base, slipAfterMs: Math.min(base.slipAfterMs ?? SNAG.slipMs, SNAG.slipMs) } : base;
-        const started = beginFight(style, fish, fightGear(ctx.barGear, ctx.baitId?.()), ctx.rng, state.distanceM, state.hooked.speciesId, fightEveryMul(ctx.location.current, ctx.weatherFx?.()?.id === 'rain', fish.slipAfterMs !== undefined), lucky, planTreasure(ctx.treasure, state.hooked.speciesId, style));
+        const started = beginFight(style, fish, fightGear(ctx.barGear, ctx.baitId?.()), ctx.rng, state.distanceM, state.hooked.speciesId, fightEveryMul(ctx.location.current, ctx.weatherFx?.()?.id === 'rain', fish.slipAfterMs !== undefined), lucky, planTreasure(ctx.treasure, state.hooked.speciesId, style), ctx.plainLine?.());
         const fight = snagged && started.line ? { ...started, line: { ...started.line, tune: snagTune(started.line.tune) } } : started;
         return {
           state: { kind: 'fighting', distanceM: state.distanceM, zone: state.zone, hooked: state.hooked, fish, ...fight, ...driftOf(state), ...sightOf(state) },
@@ -377,6 +381,7 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
       if (input.type === 'press' || input.type === 'release' || input.type === 'cancel') {
         return same({ ...state, ...holdFight(state, input.type === 'press') });
       }
+      if (input.type === 'lean') return same({ ...state, ...leanFight(state, input.lean) });
       if (input.type !== 'tick') return same(state);
       const { fight, outcome } = tickFight(state, input.dtMs, state.fish, gearOfFight(state, ctx.barGear, ctx.baitId?.()), ctx.rng);
       const { zone, fish, distanceM, hooked } = state;

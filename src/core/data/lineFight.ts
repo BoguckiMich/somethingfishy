@@ -247,30 +247,92 @@ export interface SpeciesLineTune {
   reelMul?: number;
   /** The fish never cuts sideways (the Ironjaw). */
   noCuts?: boolean;
+  /** A trophy or legendary with the lean and cover on (slice 56; never `?catch=line0`): x on the reel speed, the red budget and the surge strength. */
+  bigReel?: number;
+  bigFlex?: number;
+  bigStrength?: number;
   /** Overrides `SIGNATURE_TUNING.oneIn` (the signature replaces a normal surge one time in this many). */
   oneIn?: number;
 }
 
 export const SPECIES_LINE_TUNING: Record<string, SpeciesLineTune> = {
-  ferryPike: { reelMul: 1.03, flexMul: 0.85, flexSlope: 2.2, slackMul: 2, releasedMul: 2.5, strengthMul: 1.1 },
-  goldenTench: { flexMul: 0.75, flexSlope: 0.3, reelMul: 0.9 },
-  barbelKing: { flexMul: 1.3, reelMul: 0.85 },
-  pale: { flexMul: 0.62, flexSlope: 1, reelMul: 0.45, strengthMul: 1.08, everyMul: 0.85 },
-  ferryman: { flexMul: 0.62, flexSlope: 1, reelMul: 0.45, strengthMul: 1.08, everyMul: 0.85 },
-  ironjaw: { oneIn: 1, noCuts: true, everyMul: 1.2, reelMul: 0.3, flexMul: 0.12, flexSlope: 1.5, strengthMul: 1.1 },
-  glassPike: { reelMul: 1.12, flexMul: 1, flexSlope: 1.2, slackMul: 2.2, releasedMul: 2.5, strengthMul: 1 },
-  oldCopper: { strengthMul: 1.03, flexMul: 1, reelMul: 0.85 },
-  mossback: { flexMul: 0.93, reelMul: 0.8, strengthMul: 1.04 },
-  miner: { reelMul: 0.8, strengthMul: 1.05 },
+  ferryPike: { reelMul: 1.03, flexMul: 0.85, flexSlope: 2.2, slackMul: 2, releasedMul: 2.5, strengthMul: 1.1, bigReel: 0.45, bigFlex: 0.6, bigStrength: 0.9 },
+  goldenTench: { flexMul: 0.75, flexSlope: 0.3, reelMul: 0.9, bigReel: 0.55, bigFlex: 1.6 },
+  barbelKing: { flexMul: 1.3, reelMul: 0.85, bigReel: 0.65, bigFlex: 0.75 },
+  pale: { flexMul: 0.62, flexSlope: 1, reelMul: 0.45, strengthMul: 1.08, everyMul: 0.85, bigReel: 0.65, bigFlex: 1.6 },
+  ferryman: { flexMul: 0.62, flexSlope: 1, reelMul: 0.45, strengthMul: 1.08, everyMul: 0.85, bigReel: 0.65, bigFlex: 1.6 },
+  ironjaw: { oneIn: 1, noCuts: true, everyMul: 1.2, reelMul: 0.3, flexMul: 0.12, flexSlope: 1.5, strengthMul: 1.1, bigReel: 0.8, bigFlex: 0.6 },
+  glassPike: { reelMul: 1.12, flexMul: 1, flexSlope: 1.2, slackMul: 2.2, releasedMul: 2.5, strengthMul: 1, bigReel: 0.4, bigFlex: 0.75, bigStrength: 0.9 },
+  oldCopper: { strengthMul: 1.03, flexMul: 1, reelMul: 0.85, bigReel: 0.55, bigFlex: 1.4 },
+  mossback: { flexMul: 0.93, reelMul: 0.8, strengthMul: 1.04, bigReel: 0.7, bigFlex: 0.9 },
+  miner: { reelMul: 0.8, strengthMul: 1.05, bigReel: 0.65, bigFlex: 1.05 },
   // Sea pier (slice 51d): tuned with the sims of docs/CATCH_MATH_AUDIT.md "Slice 51d".
-  harbourmaster: { reelMul: 0.8, strengthMul: 1.05 },
-  silverKing: { reelMul: 0.95, strengthMul: 1.3 },
-  oldFlat: { oneIn: 2, reelMul: 0.7, strengthMul: 1, flexMul: 0.7, flexSlope: 1.2 },
-  otherAngler: { oneIn: 1, noCuts: true, everyMul: 1.6, reelMul: 0.34, flexMul: 0.5, flexSlope: 1, strengthMul: 1.08 },
-  // The Frozen pond (slice 60): hooked close (12-18 m under the ice), so the reel is slow and the rod's flex small; tuned by src/sim/iceFishing.sim.test.ts.
-  frostjaw: { flexMul: 0.62, flexSlope: 1, reelMul: 0.45, strengthMul: 0.927, everyMul: 0.85 },
+  harbourmaster: { reelMul: 0.8, strengthMul: 1.05, bigReel: 0.7, bigFlex: 0.9 },
+  silverKing: { reelMul: 0.95, strengthMul: 1.3, bigReel: 0.6, bigFlex: 1.6 },
+  oldFlat: { oneIn: 2, reelMul: 0.7, strengthMul: 1, flexMul: 0.7, flexSlope: 1.2, bigReel: 0.55, bigFlex: 0.9 },
+  otherAngler: { oneIn: 1, noCuts: true, everyMul: 1.6, reelMul: 0.34, flexMul: 0.5, flexSlope: 1, strengthMul: 1.08, bigReel: 1, bigFlex: 0.6 },
+  // The Frozen pond (slice 60): hooked close (12-18 m under the ice), so the reel is slow and the rod's flex small; tuned with SIM_ONLY=frostjaw in src/sim/lineFight.sim.test.ts (steep: strength 0.90 lands nearly all, 1.0 none).
+  frostjaw: { flexMul: 0.62, flexSlope: 1, reelMul: 0.45, strengthMul: 0.92, everyMul: 0.85, bigReel: 0.72, bigFlex: 1.3 },
   eel: { releasedMul: 1.35, slackMul: 1.4 },
   pike: { strengthMul: 1.03 },
-  lantern: { reelMul: 0.92, strengthMul: 1.03, flexMul: 0.33, flexSlope: 0.9 },
-  silverGhost: { reelMul: 0.92, flexMul: 0.55, flexSlope: 0.9, slackMul: 1.3, strengthMul: 1.1 },
+  lantern: { reelMul: 0.92, strengthMul: 1.03, flexMul: 0.33, flexSlope: 0.9, bigReel: 0.55, bigFlex: 1.25, bigStrength: 0.9 },
+  silverGhost: { reelMul: 0.92, flexMul: 0.55, flexSlope: 0.9, slackMul: 1.3, strengthMul: 1.1, bigReel: 0.55, bigFlex: 1.2 },
+};
+
+/**
+ * Lean against the fish (slice 56, core/lineFight.ts). While the thumb is down, sliding it left or right leans the rod by -1..1. "Against" is the side
+ * opposite the fish's sideways pull (a run, a telegraphed cut, or a swim for cover); "with" is the same side. No lean is exactly the old fight.
+ */
+export const LEAN_TUNING = {
+  /** The thumb: no lean within this many px of where it went down, full lean at `fullPx` (the origin follows a thumb that slides farther). */
+  deadPx: 12,
+  fullPx: 50,
+  /** Tension climbs this much slower against a run or cover swim, and faster with it (share, at full lean). */
+  riseAgainst: 0.32,
+  riseWith: 0.15,
+  /** A cut's jerk is this much softer against, harder with. */
+  kickAgainst: 0.7,
+  kickWith: 0.2,
+  /** The reel gains line this much faster against, slower with (only while the fish pulls sideways). */
+  reelAgainst: 0.2,
+  reelWith: 0.15,
+  /** A run tires: its time runs out this much faster against (slower with). */
+  tireAgainst: 0.3,
+  tireWith: 0.15,
+  /** A run takes less line when held against. */
+  takeAgainst: 0.4,
+  /** The rod flex budget (s) of the rod the species' `big*` numbers are tuned for (carbon); a weaker rod gets the square of its share of them. */
+  bigRodFlexS: 1.75,
+};
+
+/**
+ * The swim for cover (slice 56): trophies and legendaries only, twice a fight (the second is the last run near the dock). A telegraph first, then the
+ * fish swims for the patch; leaning away turns it, reaching it costs a heavy jerk and some line, never the fish at once.
+ */
+export const COVER_TUNING = {
+  /** The first run starts once the fish is this close (share of the hooked distance), the last one this close (share, at least `lastMinM`). */
+  firstAt: 0.6,
+  lastAt: 0.22,
+  lastMinM: 1.6,
+  /** No cover run in the first moments of a fight. */
+  afterS: 3,
+  warnS: 1,
+  /** Seconds from the start of the swim to the patch when nobody steers (the swim starts at `startP` of the way). */
+  swimS: 2.6,
+  startP: 0.3,
+  /** Full lean away turns the progress into -(steer - 1) of its speed; leaning toward the patch speeds it by `hurry`. */
+  steer: 2.4,
+  hurry: 0.3,
+  /** The fish's extra pull while it swims for cover, and the share of the reel speed left. */
+  pull: 0.12,
+  reel: 0.3,
+  /** Reaching cover: this much tension at once (spread like a cut), and this share of the hooked distance taken back. */
+  kick: 0.35,
+  take: 0.15,
+  /** While the jerk is felt (`hitS`), it alone may add at most `redShare` of the rod's red budget and never fills it past `redCap`: never an instant loss. */
+  hitS: 1,
+  redShare: 0.3,
+  redCap: 0.9,
+  /** Calm after a cover run before the next surge (s). */
+  restS: 1.4,
 };

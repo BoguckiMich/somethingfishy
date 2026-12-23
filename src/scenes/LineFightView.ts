@@ -4,7 +4,7 @@ import { PAL } from '../art/palette';
 import { FONT, FS, textPad } from '../font';
 import { LINE_FIGHT_TUNING as T } from '../core/data/lineFight';
 import type { BarGear } from '../core/gear';
-import { inGold, lineGearOf, perfectOutlook, surgeLevel, warnLevel, type LineFightState } from '../core/lineFight';
+import { hintDir, inGold, lineGearOf, perfectOutlook, surgeLevel, warnLevel, type LineFightState } from '../core/lineFight';
 import { STAR_ROWS, multiplyColor } from './CatchBarView';
 import { chestBlinkHidden, treasureProgress, treasureVisible, type TreasureState } from '../core/treasure';
 import { TEX } from '../art/textures';
@@ -21,6 +21,12 @@ const DEPTH = 15.6;
 export const LINE_DIAL = { cx: 106, cy: 312, r: 46 };
 const GOLD_DARK = 0xb98a2c;
 const STEEL = 0x6f86a0;
+/** The lean indicator (slice 56): a track with a knob that follows the thumb, right of the dock under the rod. */
+export const LEAN_MARK = { x: 298, y: 398 };
+
+/** What a big fish swims for, by place (slice 56). */
+export type CoverKind = 'reeds' | 'rope' | 'rocks' | 'posts';
+export const coverKindOf = (background: string | undefined): CoverKind => (background === 'river' ? 'rope' : background === 'quarry' || background === 'pond' ? 'rocks' : background === 'sea' ? 'posts' : 'reeds');
 
 /** Where the fight is centred: `BOBBER_X` at a lake; at the river the fish starts where the drifted bobber was (slice 25c) and the scene eases it back. `dy` is the band's bend offset. */
 export interface FightAnchor {
@@ -67,14 +73,16 @@ export class LineFightView {
   }
 
   /** `tint` dims everything a little at night. `foam` is the splash colour already tinted by the scene. */
-  update(line: LineFightState, gear: BarGear, tint: number, elapsedMs: number, slipAfterMs?: number, anchor?: FightAnchor, treasure?: TreasureState): void {
+  update(line: LineFightState, gear: BarGear, tint: number, elapsedMs: number, slipAfterMs?: number, anchor?: FightAnchor, treasure?: TreasureState, cover: CoverKind = 'reeds'): void {
     const g = this.g;
     g.clear();
     const t = (c: number) => multiplyColor(c, tint);
     const pos = fishScreenPos(line, elapsedMs, anchor);
     if (Math.abs(line.lateral - this.lastLateral) > 0.002) this.facing = line.lateral > this.lastLateral ? 1 : -1;
     this.lastLateral = line.lateral;
+    this.drawCover(g, line, pos, t, elapsedMs, cover, anchor);
     this.drawFish(g, line, pos, t, elapsedMs);
+    if (!line.plain) this.drawLean(g, line, t, elapsedMs);
     this.drawDial(g, line, gear, t, elapsedMs, slipAfterMs !== undefined);
     this.drawGlint(g, line, pos, t, elapsedMs, treasure, tint);
     this.label.setVisible(true).setText(`${Math.max(0, Math.ceil(line.distanceM))} m`);
@@ -228,6 +236,98 @@ export class LineFightView {
         const a = Math.sin(sec * 17 + i * 2.1);
         const b = (sec * 5 + i * 0.31) % 1;
         g.fillStyle(t(PAL.white), 0.95 * (1 - b)).fillRect(Math.round(x + a * 15 * k), Math.round(y - 2 - Math.sin(b * Math.PI) * 15 * k), 2, 2);
+      }
+    }
+  }
+
+  /**
+   * The cover a big fish swims for (slice 56): the patch on its side, flashing with a "!" while it is only telegraphed; during the swim a dotted trail from the
+   * fish and a bar under the patch that fills as it gets there (leaning away empties it).
+   */
+  private drawCover(g: Phaser.GameObjects.Graphics, line: LineFightState, fish: { x: number; y: number }, t: (c: number) => number, ms: number, kind: CoverKind, anchor: FightAnchor = { x: BOBBER_X, dy: 0 }): void {
+    const c = line.cover;
+    if (!c) return;
+    const spread = 26 + 48 * Math.min(1, c.atM / 24);
+    const x = Math.round(Math.min(334, Math.max(26, anchor.x + c.side * (spread + 14))));
+    const y = Math.round(distanceToY(c.atM) + anchor.dy);
+    const flash = c.stage === 'warn' && Math.floor(ms / 120) % 2 === 0;
+    const px = (dx: number, dy: number, w: number, h: number, colour: number, a = 1) => g.fillStyle(flash ? PAL.white : t(colour), a).fillRect(x + dx, y + dy, w, h);
+    this.ellipse(g, x, y + 3, 24, 6, t(PAL.foam), 0.8);
+    if (kind === 'reeds') {
+      for (let i = -6; i <= 6; i++) {
+        const h = 12 + ((i * 7 + 42) % 11);
+        const sway = Math.round(Math.sin(ms / 500 + i));
+        px(i * 3, -h + 4, 1, h, i % 2 === 0 ? PAL.leaf : PAL.leafDark);
+        px(i * 3 + sway, -h + 1, 1, 3, i % 2 === 0 ? PAL.leaf : PAL.leafDark);
+        if (i % 3 === 0) px(i * 3 + sway - 1, -h - 1, 3, 6, PAL.wood);
+      }
+    } else if (kind === 'rope') {
+      for (let dx = -26; dx <= 26; dx++) px(dx, -8 + Math.round(9 * (1 - (dx / 26) ** 2)), 1, 3, dx % 4 === 0 ? PAL.sandDark : PAL.sand);
+      for (const dx of [-28, 25]) {
+        px(dx, -18, 4, 22, PAL.wood);
+        px(dx, -18, 4, 2, PAL.woodHi);
+      }
+    } else if (kind === 'rocks') {
+      // Three rounded boulders: dark rim, a lit cap.
+      for (const [cx, hw, h] of [[-14, 10, 12], [13, 8, 9], [0, 12, 18]] as const) {
+        for (let row = 0; row < h; row++) {
+          const w = Math.round(hw * Math.sqrt(1 - (row / h) ** 2));
+          px(cx - w - 1, 4 - row, w * 2 + 2, 1, PAL.outline);
+          px(cx - w, 4 - row, w * 2, 1, row > h * 0.65 ? PAL.stoneLight : row > h * 0.25 ? PAL.stone : PAL.stoneDark);
+        }
+        px(cx - 2, 4 - h, 4, 1, PAL.outline);
+      }
+    } else {
+      for (const [dx, h] of [[-16, 20], [-3, 26], [11, 17]] as const) {
+        px(dx, 4 - h, 6, h, PAL.wood);
+        px(dx, 4 - h, 2, h, PAL.woodHi);
+        px(dx - 1, 4 - h, 8, 2, PAL.woodHi);
+        px(dx, -3, 6, 4, PAL.stoneLight);
+      }
+    }
+    if (c.stage === 'warn') {
+      const my = y - 44 + Math.round(Math.sin(ms / 40));
+      g.fillStyle(PAL.outline, 1).fillRect(x - 4, my - 1, 9, 14).fillRect(x - 3, my + 13, 7, 6);
+      g.fillStyle(t(PAL.gold), 1).fillRect(x - 2, my, 5, 11).fillRect(x - 2, my + 14, 5, 4);
+    } else {
+      for (let i = 1; i < 8; i++) {
+        const k = (i + ((ms / 120) % 1)) / 8;
+        g.fillStyle(t(PAL.gold), 0.9).fillRect(Math.round(fish.x + (x - fish.x) * k) - 1, Math.round(fish.y + (y - fish.y) * k) - 1, 2, 2);
+      }
+    }
+    const w = 40;
+    g.fillStyle(PAL.outline, 1).fillRect(x - w / 2 - 1, y + 9, w + 2, 6);
+    g.fillStyle(t(PAL.outlineSoft), 1).fillRect(x - w / 2, y + 10, w, 4);
+    g.fillStyle(t(PAL.redLight), 1).fillRect(x - w / 2, y + 10, Math.round(w * Math.min(1, Math.max(0, c.p))), 4);
+  }
+
+  /**
+   * Which way to lean (slice 56): a small track whose knob follows the thumb, and, while the fish pulls to one side, a big double arrow pointing the other way.
+   * The arrow blinks white until she leans that way, then stays gold.
+   */
+  private drawLean(g: Phaser.GameObjects.Graphics, line: LineFightState, t: (c: number) => number, ms: number): void {
+    const { x, y } = LEAN_MARK;
+    g.fillStyle(PAL.outline, 0.7).fillRect(x - 24, y - 3, 49, 7);
+    g.fillStyle(t(PAL.outlineSoft), 1).fillRect(x - 22, y - 1, 45, 3);
+    g.fillStyle(t(PAL.stoneLight), 1).fillRect(x, y - 2, 1, 5);
+    const kx = x + Math.round(line.lean * 19);
+    g.fillStyle(PAL.outline, 1).fillRect(kx - 4, y - 6, 9, 13);
+    g.fillStyle(t(line.lean === 0 ? PAL.stoneLight : PAL.white), 1).fillRect(kx - 3, y - 5, 7, 11);
+    const dir = hintDir(line);
+    if (dir === 0) return;
+    const to = -dir;
+    const good = line.lean * to > 0.5;
+    const colour = good ? PAL.gold : Math.floor(ms / 130) % 2 === 0 ? PAL.white : PAL.gold;
+    const nudge = good ? 0 : Math.floor(ms / 130) % 2;
+    for (let i = 0; i < 2; i++) {
+      const tip = x + to * (38 + i * 11 + nudge * 2);
+      for (let s = 0; s <= 8; s++) {
+        const ax = tip - to * s - 2;
+        g.fillStyle(PAL.outline, 1).fillRect(ax - 1, y - s - 1, 6, 5).fillRect(ax - 1, y + s - 2, 6, 5);
+      }
+      for (let s = 0; s <= 8; s++) {
+        const ax = tip - to * s - 1;
+        g.fillStyle(t(colour), 1).fillRect(ax, y - s, 3, 3).fillRect(ax, y + s - 1, 3, 3);
       }
     }
   }
