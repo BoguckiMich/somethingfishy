@@ -19,7 +19,7 @@ import { RIVER_CURRENT, type RiverGearOwned } from '../core/current';
 import { QUIET_LAKE, RIVER_BEND } from '../core/data/locations';
 import { step, type FishingState, type SessionContext } from '../core/fishingSession';
 import { zoneAt, type Location } from '../core/location';
-import { isPerfectLine, newLineFight, tickLineFight, type LineFightState } from '../core/lineFight';
+import { hintDir, isPerfectLine, lineGearOf, newLineFight, tickLineFight, type LineFightState } from '../core/lineFight';
 import { seededRng } from '../core/random';
 
 declare const process: { env: Record<string, string | undefined> };
@@ -73,10 +73,16 @@ export function playClassic(fish: FishProfile, bot: Bot, seed: number, gear: Bar
  * whether a surge or a cut is showing; she holds while the needle (where it will be when her thumb lands) is below the target in the gold, lets go above it
  * or at a telegraph. Every press and release lands `delayMs` late with +-`jitterMs` of timing noise.
  */
-export function playLine(fish: FishProfile, bot: Bot, seed: number, gear: BarGear, startM: number, speciesId?: string, trace?: string[], calmMul?: number): Played {
+export function playLine(fish: FishProfile, bot: Bot, seed: number, gear: BarGear, startM: number, speciesId?: string, trace?: string[], calmMul?: number, opts: { leans?: boolean; plain?: boolean } = {}): Played {
   const rng = seededRng(seed);
+  // The leaning thumb (slice 56) has its own rng, so the bot that does not lean plays exactly as it did before.
+  const leanRng = seededRng(seed + 15485863);
+  const limit = lineGearOf(gear).snapLimit;
+  let lean = 0;
+  let wantLean = 0;
+  let leanAt = -1;
   const reactRng = seededRng(seed + 104729);
-  let s: LineFightState = newLineFight(rng, startM, speciesId, fish, gear, calmMul);
+  let s: LineFightState = newLineFight(rng, startM, speciesId, fish, gear, calmMul, false, opts.plain);
   let holding = true;
   let switchAt = -1;
   let prevT = s.tension;
@@ -88,14 +94,30 @@ export function playLine(fish: FishProfile, bot: Bot, seed: number, gear: BarGea
     const surging = s.phase === 'warn' || s.phase === 'hush' || s.phase === 'run' || s.cutWarn > 0;
     // Where the needle will be when the thumb lands (it keeps moving the way it moves now).
     const ahead = s.tension + vel * bot.delayMs;
-    const want = !surging && ahead < target;
+    let want = !surging && ahead < target;
+    if (opts.leans) {
+      // She leans away from the side the arrows show; a change of side reaches the thumb a reaction later.
+      const dir = hintDir(s);
+      const next = dir ? -dir : wantLean;
+      if (next !== wantLean) {
+        wantLean = next;
+        leanAt = ms + bot.delayMs + (leanRng() * 2 - 1) * bot.jitterMs + (leanRng() < bot.lapse ? 600 : 0);
+      }
+      if (leanAt >= 0 && ms >= leanAt) {
+        lean = wantLean;
+        leanAt = -1;
+      }
+      // Leaning against, she can hold on: through a run or a cut up to the top of the gold, and as far as it takes to turn the fish from cover.
+      if (s.cover?.stage === 'swim') want = ahead < limit - 0.06;
+      else if (!s.cover && dir !== 0 && lean === -dir && (s.phase === 'run' || s.cutWarn > 0)) want = ahead < s.goldHi;
+    }
     if (want === holding) switchAt = -1;
     else if (switchAt < 0) switchAt = ms + bot.delayMs + (reactRng() * 2 - 1) * bot.jitterMs + (reactRng() < bot.lapse ? 600 : 0);
     if (switchAt >= 0 && ms >= switchAt) {
       holding = want;
       switchAt = -1;
     }
-    s = tickLineFight(s, TICK, holding, fish, gear, rng);
+    s = tickLineFight(s, TICK, holding, fish, gear, rng, lean);
     if (trace && ms % 200 < TICK) trace.push(`${(ms / 1000).toFixed(1)}s T=${s.tension.toFixed(2)} ${holding ? 'HOLD' : '    '} ${s.phase.padEnd(4)} cut=${s.cutWarn > 0 ? 1 : 0} dist=${s.distanceM.toFixed(1)} slack=${s.slackS.toFixed(2)} red=${s.redS.toFixed(2)} gold=${(s.goldMs / Math.max(1, s.timedMs)).toFixed(2)}`);
     if (s.result === 'caught') return { caught: true, perfect: isPerfectLine(s), ms, how: 'caught', redMs: s.redTotalMs, slackMs: s.slackTotalMs };
     if (s.result !== 'fighting') return { caught: false, perfect: false, ms, how: s.result, redMs: s.redTotalMs, slackMs: s.slackTotalMs };
@@ -419,7 +441,7 @@ const TROPHY_PASS: [string, number][] = [
 ];
 describe.skipIf(!ON)('slice 52 trophy and legendary pass (SIM=1)', () => {
   it('table', { timeout: 1_800_000 }, () => {
-    const rows: string[] = ['fish        gear   bot      LINE land  med s (all)  med s (landed)    CLASSIC land  med s'];
+    const rows: string[] = ['fish          gear   bot      line0 (old) land/med all/landed | new, no lean | new, leaning | CLASSIC'];
     for (const [id, startM] of TROPHY_PASS) {
       if (ONLY && !ONLY.includes(id)) continue;
       for (const [label, gear] of [['carbon', CARBON], ['top', TOP]] as const) {
@@ -427,15 +449,20 @@ describe.skipIf(!ON)('slice 52 trophy and legendary pass (SIM=1)', () => {
           const sp = speciesById(id)!;
           const line: Played[] = [];
           const classic: Played[] = [];
+          const lean: Played[] = [];
+          const old: Played[] = [];
           for (const seed of seeds(N)) {
             const fish = fightProfile(sp, rollLength(sp, seededRng(seed * 977)));
+            old.push(playLine(fish, bot, seed, gear, startM, id, undefined, undefined, { plain: true }));
             line.push(playLine(fish, bot, seed, gear, startM, id));
+            lean.push(playLine(fish, bot, seed, gear, startM, id, undefined, undefined, { leans: true }));
             classic.push(playClassic(fish, bot, seed, gear));
           }
           const land = (rs: Played[]) => rs.filter((r) => r.caught).length / rs.length;
           const medAll = (rs: Played[]) => median(rs.map((r) => r.ms)) / 1000;
           const medLand = (rs: Played[]) => median(rs.filter((r) => r.caught).map((r) => r.ms)) / 1000;
-          rows.push(`${id.padEnd(11)} ${label.padEnd(6)} ${bn.padEnd(8)} ${pct(land(line)).padStart(4)}  ${medAll(line).toFixed(1).padStart(5)}        ${medLand(line).toFixed(1).padStart(5)}           ${pct(land(classic)).padStart(4)}  ${medAll(classic).toFixed(1).padStart(5)}`);
+          const col = (rs: Played[]) => `${pct(land(rs)).padStart(4)} ${medAll(rs).toFixed(1).padStart(5)} ${medLand(rs).toFixed(1).padStart(5)}`;
+          rows.push(`${id.padEnd(13)} ${label.padEnd(6)} ${bn.padEnd(8)} ${col(old)}   | ${col(line)}   | ${col(lean)}   | ${col(classic)}`);
         }
       }
     }

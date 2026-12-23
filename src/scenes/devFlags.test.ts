@@ -63,6 +63,8 @@ describe('parseDevFlags', () => {
     expect(q('rod=carbon').rod).toBe('carbon');
     expect(q('rod=gold').rod).toBeUndefined();
     expect(q('catch=line').catchStyle).toBe('line');
+    expect(q('catch=line').plainLine).toBe(false);
+    expect([q('catch=line0').catchStyle, q('catch=line0').plainLine]).toEqual(['line', true]);
     expect(q('catch=zzz').catchStyle).toBeNull();
     expect(q('treasure=1').treasure).toBe(true);
     expect(q('treasure=0').treasure).toBe(false);

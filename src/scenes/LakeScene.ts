@@ -88,7 +88,7 @@ import { advanceClock, formatClock, NEW_GAME_CLOCK, timeOfDay, type GameClock } 
 import { type FishProfile } from '../core/catchBar';
 import { beginFight, holdFight, type CatchStyle } from '../core/fight';
 import { LINE_FIGHT_TUNING } from '../core/data/lineFight';
-import { inGold, lineGearOf, surgeLevel, warnLevel } from '../core/lineFight';
+import { inGold, leanOfThumb, lineGearOf, surgeLevel, warnLevel } from '../core/lineFight';
 import { isLegendary, isTrophy, isUnique, speciesById, SPECIES } from '../core/data/fish';
 import { BOAT_NOTE, HINT_GAP_MS, PAJKEL_HINT_FISH, PAJKEL_HINT_LINES, RARE_TUNING, TROPHY_BAIT_LINE, TROPHY_NOW_LINES, TROPHY_SHORT, TROPHY_TEXT } from '../core/data/rare';
 import { addTrophy, boardIds, boardShows, trophyBaitMiss, trophyWindowNow } from '../core/rare';
@@ -174,7 +174,7 @@ import { SpinView } from './SpinView';
 import { SPIN_ROD, lureById } from '../core/data/spinning';
 import { baitById } from '../core/data/baits';
 import { CatchBarView } from './CatchBarView';
-import { fishScreenPos, LineFightView, type FightAnchor } from './LineFightView';
+import { coverKindOf, fishScreenPos, LineFightView, type FightAnchor } from './LineFightView';
 import { driftPos, fightEveryMul } from '../core/current';
 import { inDockBed, bowlHasFood, bringRequest, treatInBowl, feedRequest, carVariant, chairEmpty, companionEvent, companionPress, fetchStickNow, pebbleLanded, pebblesAllowed, pebbleRequest, stickAt, takePebbleRelease, trophyCheer, dogVisible, isInCar, pajVisible, pickLine, startBedtime, startInCar, startNap, startNapNow, startPlayNow, steamShows, tickCompanions, wakeUp } from './companions/behaviour';
 import { BEDTIME_LINES, GOLD_LINES, MEDAL_LINES, RECORD_LINES, SKIP_RECORD_LINES, SNOW_LINES, weatherLinesFor } from '../core/data/pajkelLines';
@@ -347,6 +347,7 @@ export class LakeScene extends Phaser.Scene {
     seaGear: () => seaGearOf(this.player),
     tide: () => (this.loc.id === SEA_PIER.id ? this.tideNow().state : undefined),
     catchStyle: () => this.catchStyleNow(),
+    plainLine: () => this.flags.plainLine,
     lucky: () => luckyChargesOf(this.player) > 0,
     sight: (x, distanceM) => sightAt(this.shadows, x, distanceToY(distanceM), lureRadius(this.glassesOn())),
   };
@@ -534,6 +535,10 @@ export class LakeScene extends Phaser.Scene {
   private catchStyleOverride: CatchStyle | null = null;
   /** Line fights seen this session: the first few show the hint line. */
   private lineFights = 0;
+  /** The thumb that leans the rod (slice 56): its pointer and the x the lean is measured from. */
+  private leanThumb: { id: number; origin: number } | null = null;
+  /** The rod's drawn lean, eased toward the thumb's. */
+  private rodLean = 0;
   /** Last frame's line-fight phase, to pulse the phone when a surge starts. */
   private lineHaptic = { phase: '', buzzAge: 0, tickAge: 0, gold: false };
   /** The fish she holds up in the show-off (a separate sprite so slice 6 can swap species). */
@@ -845,7 +850,7 @@ export class LakeScene extends Phaser.Scene {
       const fish: FishProfile = this.ctx.fishOverride ?? fightProfile(species, hooked.lengthCm);
       const distanceM = species.zone === 'deep' ? 25 : 10;
       if (dbg === 'fight') {
-        this.state = { kind: 'fighting', distanceM, zone: species.zone, hooked, fish, ...holdFight(beginFight(this.catchStyleNow(), fish, this.ctx.barGear, this.ctx.rng, distanceM, hooked.speciesId, fightEveryMul(this.loc.current, this.ctx.weatherFx?.()?.id === 'rain', fish.slipAfterMs !== undefined), luckyChargesOf(this.player) > 0, planTreasure(this.ctx.treasure, hooked.speciesId, this.catchStyleNow())), false) };
+        this.state = { kind: 'fighting', distanceM, zone: species.zone, hooked, fish, ...holdFight(beginFight(this.catchStyleNow(), fish, this.ctx.barGear, this.ctx.rng, distanceM, hooked.speciesId, fightEveryMul(this.loc.current, this.ctx.weatherFx?.()?.id === 'rain', fish.slipAfterMs !== undefined), luckyChargesOf(this.player) > 0, planTreasure(this.ctx.treasure, hooked.speciesId, this.catchStyleNow()), this.flags.plainLine), false) };
       } else {
         this.state = { kind: 'caught', distanceM, zone: species.zone, hooked, fish, shownMs: 0 };
         this.freezeCaught = true;
@@ -905,6 +910,7 @@ export class LakeScene extends Phaser.Scene {
     this.input.mouse?.disableContextMenu();
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
       if (this.stoneDown && pointer.isDown) this.stoneDown.samples.push({ x: pointer.worldX, y: pointer.worldY, t: performance.now() });
+      this.slideThumb(pointer);
     });
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       this.objDown = null;
@@ -933,9 +939,11 @@ export class LakeScene extends Phaser.Scene {
         return;
       }
       companionPress(this.companions.state, this.state.kind);
+      this.leanThumb = { id: pointer.id, origin: pointer.worldX };
       this.send({ type: 'press', x: pointer.worldX });
     });
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      if (this.leanThumb?.id === pointer.id) this.leanThumb = null;
       // The glasshouse is open on top (slice 47): its taps are its own.
       if (this.panel) {
         this.swallowUp = false;
@@ -974,6 +982,7 @@ export class LakeScene extends Phaser.Scene {
       if (this.objDown) this.swallowUp = false;
       this.objDown = null;
       this.stoneDown = null;
+      this.leanThumb = null;
       this.send({ type: this.input.activePointer.wasTouch ? 'cancel' : 'release' });
     });
 
@@ -982,6 +991,15 @@ export class LakeScene extends Phaser.Scene {
 
     this.updateEerie(0, true); // opening inside the window (or a dev fight) starts with the look already there
     this.render();
+  }
+
+  /** A held thumb that slides sideways leans the rod (slice 56; only a Line fight listens). */
+  private slideThumb(pointer: Phaser.Input.Pointer): void {
+    const thumb = this.leanThumb;
+    if (!thumb || thumb.id !== pointer.id || !pointer.isDown || this.state.kind !== 'fighting' || !this.state.line || this.flags.plainLine) return;
+    const { origin, lean } = leanOfThumb(thumb.origin, pointer.worldX, W);
+    thumb.origin = origin;
+    this.send({ type: 'lean', lean });
   }
 
   /** Makes a place the current one: its data drives the zones, fish, spots and pictures. */
@@ -3969,6 +3987,8 @@ export class LakeScene extends Phaser.Scene {
     } else {
       this.lineHaptic.phase = '';
     }
+    const leanTo = s.kind === 'fighting' && s.line ? s.line.lean : 0;
+    this.rodLean += (leanTo - this.rodLean) * Math.min(1, _deltaMs / 80);
     const tip = this.rodTip();
     // The rod, line and bobber are put away while she shows off the catch.
     if (s.kind !== 'caught') {
@@ -4009,7 +4029,7 @@ export class LakeScene extends Phaser.Scene {
     const barTint = lerpColor(0xffffff, look.worldTint, 0.35);
     if (s.kind === 'fighting' && s.line) {
       this.catchBar.hide();
-      this.lineView.update(s.line, gearOfFight(s, this.ctx.barGear, undefined), barTint, this.elapsed, s.fish.slipAfterMs, this.fightAnchor(), s.treasure);
+      this.lineView.update(s.line, gearOfFight(s, this.ctx.barGear, undefined), barTint, this.elapsed, s.fish.slipAfterMs, this.fightAnchor(), s.treasure, coverKindOf(this.loc.background));
     } else if (s.kind === 'fighting') {
       this.lineView.hide();
       this.catchBar.update(s.bar, s.lucky ? luckyBarGear(gearOfFight(s, this.ctx.barGear, undefined)) : gearOfFight(s, this.ctx.barGear, undefined), barTint, s.hooked.speciesId, s.fish.slipAfterMs, s.treasure);
@@ -4141,7 +4161,7 @@ export class LakeScene extends Phaser.Scene {
       : s.kind === 'waiting' ? 'Wait for the bobber to go under…'
       : s.kind === 'bite' ? 'TAP NOW!'
       : s.kind === 'spinning' ? this.spin.hint(s)
-      : s.kind === 'fighting' ? (s.line ? (this.lineFights <= LINE_HINT_FIGHTS ? 'Hold to reel · let go when it pulls' : '') : 'Hold to raise the bar')
+      : s.kind === 'fighting' ? (s.line ? (this.lineFights <= LINE_HINT_FIGHTS ? this.lineHintText() : '') : 'Hold to raise the bar')
       : s.kind === 'caught' ? (slipsAway(s.hooked.speciesId) ? 'Tap to let it go' : 'Tap to continue')
       : '';
     if (this.hint.text !== hintText) this.hint.setText(hintText);
@@ -4152,6 +4172,12 @@ export class LakeScene extends Phaser.Scene {
       this.hint.setColor(hintColor);
     }
     this.drawPanels();
+  }
+
+  /** The first fights' hint (slice 56): holding and letting go, then sliding against the pull, a few seconds each. */
+  private lineHintText(): string {
+    if (this.flags.plainLine) return tr('common.lineHintHold');
+    return Math.floor(this.stateAge / 2600) % 2 === 0 ? tr('common.lineHintHold') : tr('common.lineHintLean');
   }
 
   /**
@@ -4822,6 +4848,9 @@ export class LakeScene extends Phaser.Scene {
           dx = 3 + Math.sin(t * 18) * (0.8 + 1.6 * ten) + Math.sin(t * 70) * 2.5 * redNow;
           dy = tow * (4 + 9 * ten + 5 * pull) + Math.sin(t * 29) * (0.8 + 1.4 * ten) + (warn > 0 ? Math.sin(t * 60) * 2.4 * warn : 0);
           bend = this.fightBend + Math.sin(t * 24) * (0.6 + 1.2 * ten);
+          // The rod leans with the thumb (slice 56).
+          dx += 28 * this.rodLean;
+          dy += 6 * Math.abs(this.rodLean);
           break;
         }
         const hold = s.bar.holding;

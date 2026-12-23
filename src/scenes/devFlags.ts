@@ -81,8 +81,10 @@ export interface DevFlags {
   readonly lookOverride: 'left' | 'right' | null;
   /** `?toast=<ms>` (default 1000). */
   readonly toastMs: number | null;
-  /** `?catch=line|classic` */
+  /** `?catch=line|classic|line0` */
   readonly catchStyle: CatchStyle | null;
+  /** `?catch=line0`: the Line fight without the lean and the cover (slice 56), to compare. */
+  readonly plainLine: boolean;
   /** `?treasure=1`: every fight of an ordinary fish carries a chest (slice 53; sandboxed). */
   readonly treasure: boolean;
   /** `?fish=<pattern>&diff=<0..1>` */
@@ -220,7 +222,8 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
     momentKind: debug.startsWith('moment=') ? MOMENT_KINDS.find((k) => k === debug.slice(7)) : undefined,
     lookOverride: debug === 'look=left' || debug === 'look=right' ? (debug.slice(5) as 'left' | 'right') : null,
     toastMs: params.has('toast') ? Number(get('toast')) || 1000 : null,
-    catchStyle: CATCH_STYLES.find((s) => s === get('catch')) ?? null,
+    catchStyle: get('catch') === 'line0' ? 'line' : CATCH_STYLES.find((s) => s === get('catch')) ?? null,
+    plainLine: get('catch') === 'line0',
     treasure: get('treasure') === '1',
     fishOverride:
       params.has('fish') || params.has('diff')
