@@ -19,7 +19,6 @@ export const cave = {
   'cave.tonight': 'The caps are dim. Come another night.',
   'cave.pickedLine': 'Only a little. They grow back.',
   'cave.after': 'Big sibling. Very big. Very polite.',
-  'cave.campNew': 'A little light for the camp.',
   'cave.hint': ['Black water. Night. Something glows.', 'It likes a bait that shines.', 'One visit a night. It is very old.', 'Glow lives on the mushrooms.'],
   'cave.chat': ['Cosy. For a hole.', 'I can hear myself chewing.', 'Your lantern makes it ours.', 'Mind the drips. Mind the dog.', '{dog} likes it. {dog} likes echo.'],
   'cave.story.title': 'The Firstborn',

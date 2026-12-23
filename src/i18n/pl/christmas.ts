@@ -69,7 +69,7 @@ export const christmas = {
   'xmas.greet': [
     'Śnieg! Punktualnie jak zawsze.',
     'Wesołych Świąt, {player}!',
-    '{water} włożyło zimowy płaszcz.',
+    'Zima rozłożyła tu swój płaszcz.',
     'Zimne palce, ciepła herbata. Witaj!',
   ],
   'xmas.eve': [

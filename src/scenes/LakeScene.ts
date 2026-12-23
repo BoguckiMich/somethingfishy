@@ -3712,7 +3712,7 @@ export class LakeScene extends Phaser.Scene {
         // The doorstep in the water (slice 61): tap to go down; holding still casts.
         return on && this.loc.id === OLD_QUARRY.id && caveOpen(this.player) && ((x - RING_PLACE.x) / (RING_PLACE.rx + 8)) ** 2 + ((y - RING_PLACE.y) / (RING_PLACE.ry + 8)) ** 2 <= 1;
       case 'rope':
-        return on && this.loc.cave === true && x >= ROPE.x - 26 && x <= ROPE.x + 26 && y >= ROPE.top && y <= ROPE.foot + 20;
+        return on && this.loc.cave === true && x >= ROPE.x - 26 && x <= ROPE.x + 26 && y >= ROPE.top - 18 && y <= ROPE.foot + 12;
       case 'caps':
         return on && this.loc.cave === true && Math.abs(x - GLOW_CLUSTER.x) <= 34 && y >= GLOW_CLUSTER.y - 30 && y <= GLOW_CLUSTER.y + 18;
       case 'crate':

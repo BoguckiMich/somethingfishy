@@ -14,7 +14,6 @@ export const cave = {
   'cave.tonight': 'Grzybki przygasły. Wróć innej nocy.',
   'cave.pickedLine': 'Tylko troszkę. Odrosną.',
   'cave.after': 'Starsze rodzeństwo. Ogromne. Uprzejme.',
-  'cave.campNew': 'Małe światełko do obozu.',
   'cave.hint': ['Czarna woda. Noc. Coś świeci.', 'Lubi przynętę, która świeci.', 'Raz na noc. To bardzo stara istota.', 'Blask rośnie na grzybach.'],
   'cave.chat': ['Przytulnie. Jak na dziurę.', 'Słyszę, jak sam żuję.', 'Z twoją lampą jest nasze.', 'Uważaj na krople. I na psa.', '{dog} lubi echo. Bardzo.'],
   'cave.story.title': 'Pierworodny',
