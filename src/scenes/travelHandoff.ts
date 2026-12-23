@@ -20,6 +20,8 @@ export interface Handoff {
   profile?: Profile;
   /** A line Pajkel says once the new scene is up (the thaw, slice 60). */
   say?: string;
+  /** A way on foot (the cave, slice 61): the clock comes along as it is, and no car drives in. */
+  keepClock?: boolean;
 }
 
 let pending: Handoff | null = null;

@@ -16,7 +16,7 @@ const QUARRY_ONLY: readonly string[] = ['orfe', 'ruffe', 'vendace', 'whitefish',
 const SEA_ONLY: readonly string[] = ['herring', 'mackerel', 'flounder', 'garfish', 'seabass', 'cod', 'conger'];
 
 /** Every fish that bites at the lake with the plain weight (the trophies and the legendary are rolled apart, see `specials`). */
-const LAKE_FISH: Record<string, number> = Object.fromEntries(POOL_SPECIES.filter((s) => !s.side && !RIVER_ONLY.includes(s.id) && !QUARRY_ONLY.includes(s.id) && !SEA_ONLY.includes(s.id)).map((s) => [s.id, 1]));
+const LAKE_FISH: Record<string, number> = Object.fromEntries(POOL_SPECIES.filter((s) => !RIVER_ONLY.includes(s.id) && !QUARRY_ONLY.includes(s.id) && !SEA_ONLY.includes(s.id)).map((s) => [s.id, 1]));
 
 /** The companions' ground at Quiet Lake: what the behaviour had as constants before M2 groundwork B (a test keeps them equal). */
 const QUIET_COMPANIONS: CompanionSpots = {

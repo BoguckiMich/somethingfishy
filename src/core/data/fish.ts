@@ -395,7 +395,7 @@ export const SPECIES: Species[] = [
     side: true,
   },
   {
-    id: 'caveCatfish', name: 'Cave catfish', plural: 'Cave catfish', zone: 'deep', times: ANY, rarity: 'uncommon', pattern: 'abyssal', difficulty: 0.6,
+    id: 'caveCatfish', name: 'Cave catfish', plural: 'Cave catfish', zone: 'deep', times: ANY, rarity: 'uncommon', pattern: 'abyssal', difficulty: 0.45,
     lengthCm: [30, 85], nibbles: [0, 1], bodyFactor: 0.008, basePrice: 42,
     fact: 'Long whiskers, no hurry. It finds supper by the taste of the water.',
     side: true,
@@ -410,8 +410,10 @@ export const SPECIES: Species[] = [
   },
 ];
 
-/** The species that bite through the weighted pool (everything but the legendary and the trophies). */
-export const POOL_SPECIES: Species[] = SPECIES.filter((s) => s.rarity !== 'legendary' && s.rarity !== 'trophy');
+/** The species that bite through a weighted pool (everything but the legendaries and the trophies), a side place's own included. */
+export const BITING_SPECIES: Species[] = SPECIES.filter((s) => s.rarity !== 'legendary' && s.rarity !== 'trophy');
+/** The pool species of the story's road: what quests, totals, the plain zones and the lake's pool know. A side place's own are never among them. */
+export const POOL_SPECIES: Species[] = BITING_SPECIES.filter((s) => !s.side);
 /** The species the "all fish" totals count: everything but the side places' own (the Frostjaw). */
 export const COUNTED_SPECIES: Species[] = SPECIES.filter((s) => !s.side);
 

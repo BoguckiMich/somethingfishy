@@ -37,6 +37,8 @@ export interface BedInput {
   fire: boolean;
   river: boolean;
   quarry: boolean;
+  /** Underground (slice 61): with `quarry`'s still water and drips; no birds, crickets, frogs or weather. */
+  cave?: boolean;
   /** The Sea pier (slice 51a): surf, gulls, a buoy bell and the foghorn in fog. */
   sea: boolean;
   /** The Ironjaw's noon window, 0..1. */
@@ -78,7 +80,7 @@ export function bedGains(i: BedInput): LayerGains {
     horn: sm.horn * fin.horn,
     tone: fight ? 0 : Math.max(lan.tone, fin.tone),
   } as LayerGains;
-  return gains;
+  return i.cave ? { ...gains, birds: 0, frogs: 0, crickets: 0, rain: 0, wind: 0, fire: 0 } : gains;
 }
 
 /** The cap and the drive duck: the sum of `gain x level` never passes `AMBIENT_SUM_CAP` (whatever solo or a future layer adds), and a drive (`travel` 0..1) drops the whole bed to `TRAVEL_DUCK`. */

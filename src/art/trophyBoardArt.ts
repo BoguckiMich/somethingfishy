@@ -17,9 +17,10 @@ export const QUARRY_SLOT_IDS: readonly string[] = ['oldCopper', 'glassPike', 'mi
 export const SEA_SLOT_IDS: readonly string[] = ['harbourmaster', 'silverKing', 'oldFlat', 'otherAngler'];
 /** The Frozen pond's board (slice 60): the Frostjaw, alone for now. */
 export const POND_SLOT_IDS: readonly string[] = ['frostjaw'];
+export const CAVE_SLOT_IDS: readonly string[] = ['firstborn'];
 /** The slot order of a set of mounted fish: the sea's, the quarry's or the river's when any of them is theirs, else the lake's. */
 export const slotsFor = (mounted: readonly string[]): readonly string[] =>
-  mounted.some((id) => POND_SLOT_IDS.includes(id)) ? POND_SLOT_IDS : mounted.some((id) => SEA_SLOT_IDS.includes(id)) ? SEA_SLOT_IDS : mounted.some((id) => QUARRY_SLOT_IDS.includes(id)) ? QUARRY_SLOT_IDS : mounted.some((id) => RIVER_SLOT_IDS.includes(id)) ? RIVER_SLOT_IDS : TROPHY_SLOT_IDS;
+  mounted.some((id) => CAVE_SLOT_IDS.includes(id)) ? CAVE_SLOT_IDS : mounted.some((id) => POND_SLOT_IDS.includes(id)) ? POND_SLOT_IDS : mounted.some((id) => SEA_SLOT_IDS.includes(id)) ? SEA_SLOT_IDS : mounted.some((id) => QUARRY_SLOT_IDS.includes(id)) ? QUARRY_SLOT_IDS : mounted.some((id) => RIVER_SLOT_IDS.includes(id)) ? RIVER_SLOT_IDS : TROPHY_SLOT_IDS;
 const SLOT = { w: 17, h: 9, gap: 1, x0: 3, y0: 3 };
 /** The mounted fish are 13 px wide so a 1 px outline fits the 17 x 9 slot (slice 39). */
 const FISH_W = 13;

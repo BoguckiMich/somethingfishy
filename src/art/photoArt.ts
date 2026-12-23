@@ -40,6 +40,20 @@ function paintBackdrop(r: Raster, photo: Photo): void {
   const bg = locationById(photo.place).background;
   const rand = mulberry32(bg.length * 977 + bg.charCodeAt(0));
 
+  // Underground (slice 61): rock, glowing caps and black water, whatever the hour or the weather.
+  if (bg === 'cave') {
+    for (let y = 0; y < GROUND; y++) r.rect(0, y, PHOTO_W, 1, y < HORIZON ? lerpColor(0x090d18, 0x222d45, y / HORIZON) : lerpColor(0x102a38, 0x0a1622, (y - HORIZON) / (GROUND - HORIZON)));
+    for (let x = 0; x < PHOTO_W; x += 6) r.rect(x + 1, 0, 2, 3 + Math.floor(rand() * 12), 0x05070d);
+    for (const [x, y] of [[8, HORIZON - 3], [17, HORIZON - 1], [58, HORIZON - 5]]) {
+      r.rect(x - 2, y - 2, 6, 3, 0x4fd8c0);
+      r.rect(x, y + 1, 2, 3, 0xc8dcd8);
+      for (let k = 0; k < 5; k++) r.rect(x - 2 + (k % 2), HORIZON + 3 + k * 3, 4, 1, 0x2a7a70);
+    }
+    r.rect(0, GROUND, PHOTO_W, PHOTO_H - GROUND, 0x2a3450);
+    r.rect(0, GROUND, PHOTO_W, 1, 0x4a5a7c);
+    return;
+  }
+
   for (let y = 0; y < HORIZON; y++) r.rect(0, y, PHOTO_W, 1, gloom(lerpColor(look.skyTop, look.skyBottom, y / (HORIZON - 1))));
   if (grey < 0.4) {
     if (look.starAlpha > 0.5) for (let i = 0; i < 14; i++) r.set(rand() * PHOTO_W, rand() * 16, 0xffffff, 220);

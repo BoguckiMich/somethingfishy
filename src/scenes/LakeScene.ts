@@ -1,4 +1,11 @@
 import Phaser from 'phaser';
+import { CAVE_ID, FIRSTBORN, GLOW_PICK } from '../core/data/cave';
+import { CAVE_SEEN, caveKnown, caveOpen, firstbornSpent, glowPickState, pickGlow, spendFirstborn } from '../core/cave';
+import { GLOW_CLUSTER, ROPE, WALL_H } from '../art/caveArt';
+import { createCaveTextures } from '../art/textures';
+import { showCaveCard } from '../ui/caveCard';
+import { CampMushroom, CaveView } from './CaveView';
+import { RING_PLACE } from './QuarryView';
 import { pageParams } from '../urlParams';
 import { Z } from './layers';
 import { devPlayerSteps, devQuestSteps, parseDevFlags, type DevFlags } from './devFlags';
@@ -254,6 +261,11 @@ const CATCH_FITS_GAP = 26;
 const LINE_HINT_FIGHTS = 3;
 /** A white line vanishes on snow (slice 60): a blue-grey one over the pond. */
 const ICE_LINE_TONE = 0x4a5a78;
+/** Underground (slice 61): one dim, cool look at every hour, no sky, and the clock labels stay as they are. */
+const CAVE_LOOK: DayLook = { skyTop: 0x05070d, skyBottom: 0x0c1220, waterTint: 0xffffff, worldTint: 0xa8acd0, cloudTint: 0x000000, starAlpha: 0, sunAlpha: 0, moonAlpha: 0, fireflyAlpha: 0 };
+const CAVE_GROUND = 0x141b2c;
+/** Minutes on the game clock for the way down or back up. */
+const CAVE_TRAVEL_MINUTES = 10;
 const ALEX_POS = { x: 192, y: DOCK.y + 28 - ALEX_FEET_Y };
 const ROD_HAND = { x: ALEX_POS.x + ALEX_HAND.x, y: ALEX_POS.y + ALEX_HAND.y };
 /**
@@ -347,7 +359,8 @@ export class LakeScene extends Phaser.Scene {
     minute: () => this.clock.minute,
     canCast: () => canCast(this.player),
     baitId: () => chosenBait(this.player),
-    rig: () => activeRig(this.player),
+    rig: () => (this.loc.cave ? 'float' : activeRig(this.player)),
+    firstbornSpent: () => firstbornSpent(this.player, this.clock),
     lureId: () => chosenLure(this.player),
     fotdId: () => this.fotdId(),
     weatherFx: () => this.weatherNow(),
@@ -376,6 +389,14 @@ export class LakeScene extends Phaser.Scene {
   private weatherOverride: WeatherId | null = null;
   /** The weather in force (hourly, decided 2026-11-24) and the real hour it belongs to (`YYYY-MM-DD-HH`). */
   private weatherCur: WeatherId | undefined;
+  /** The Underground lake's life (slice 61); only there. */
+  private caveView?: CaveView;
+  /** The Firstborn's keepsake at the Quiet Lake camp (slice 61). */
+  private campMushroom?: CampMushroom;
+  /** On the way down or back up: the card covers the screen and nothing is pressed. */
+  private descending = false;
+  private firstbornCardPending = false;
+  private echoInMs = 20_000;
   private weatherKey: string | undefined;
   /** During a crossfade: the weather leaving, and how far the new one has come in (1 = done). */
   private weatherFrom: WeatherId | undefined;
@@ -746,7 +767,7 @@ export class LakeScene extends Phaser.Scene {
     if (handoff) {
       this.player = handoff.player;
       // A loaded or restarted game goes through the same wake-up rule as a fresh page load; a drive keeps its clock.
-      this.clock = handoff.arrive ? handoff.clock : loadClock(handoff.clock, hasNightKit(handoff.player));
+      this.clock = handoff.arrive || handoff.keepClock ? handoff.clock : loadClock(handoff.clock, hasNightKit(handoff.player));
       this.coverCard = handoff.card;
       if (handoff.arrive) {
         this.arriveMs = 0;
@@ -818,7 +839,8 @@ export class LakeScene extends Phaser.Scene {
     if (flags.flow !== undefined) this.devFlow = flags.flow;
     // Dev-only: ?story=Q1..Q7 makes that chapter today's and starts it in ~3 s; ?story=pale shows the Pale One card.
     const storyParam = flags.story;
-    if (storyParam === 'pale') this.paleCardPending = true;
+    if (storyParam === 'firstborn') this.firstbornCardPending = true;
+    else if (storyParam === 'pale') this.paleCardPending = true;
     else if (storyParam === 'ferryman') this.ferrymanCardPending = true;
     else if (storyParam === 'ironjaw') this.ironjawCardPending = true;
     else if (storyParam === 'otherAngler') this.anglerCardPending = true;
@@ -849,6 +871,12 @@ export class LakeScene extends Phaser.Scene {
     if (flags.place && !handoff) this.player = withPlace(this.player, flags.place);
     if (handoff?.arrive && this.player.place === POND_ID) this.lateLine = tr('pond.arrive');
     this.travelAny = flags.travel;
+    this.descending = false;
+    // The cave (slice 61) is shut before the finale, whatever a save says; once she stands there she knows it.
+    if (this.player.place === CAVE_ID) {
+      if (!caveOpen(this.player)) this.player = withPlace(this.player, OLD_QUARRY.id);
+      else if (!isSeen(this.player.seen, CAVE_SEEN)) this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, CAVE_SEEN) });
+    }
     this.applyPlace(locationOf(this.player));
     // ?debug=waiting at moving water: the dev line drifts like a real cast (and ?dist=N moves it out).
     if (this.state.kind === 'waiting' && (this.loc.current || flags.dist !== null)) {
@@ -889,7 +917,7 @@ export class LakeScene extends Phaser.Scene {
       }
     }
     this.buildScenery();
-    applyWinterTextures(this, inWinter(this.today));
+    applyWinterTextures(this, inWinter(this.today) && !this.loc.cave);
     this.buildUi();
     if (devCatch) this.noteCatch(devCatch.hooked, devCatch.zone, false, devCatch.perfect); // the dev catch goes through the log like a real one
     sharpenTexts(this); // every Phaser text rasterises at device resolution
@@ -904,7 +932,7 @@ export class LakeScene extends Phaser.Scene {
       tickCompanions(this.companions.state, 50, { fishing: 'idle', night: timeOfDay(this.clock.minute) === 'night' });
     }
     // Opening the game between 00:00 and 05:00 finds them already asleep in the car.
-    if (inCarWindow(this.clock.minute)) startInCar(this.companions.state);
+    if (inCarWindow(this.clock.minute) && !this.loc.cave) startInCar(this.companions.state);
     if (dbg === 'afk') {
       // Dev-only: jump into the grass play and fast-forward to a fetch in progress. &giveback=1 makes every round end with the stick given back.
       if (flags.giveback) this.companions.state.giveBackChance = 1;
@@ -947,7 +975,7 @@ export class LakeScene extends Phaser.Scene {
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       this.objDown = null;
       this.stoneDown = null;
-      if (this.panel || this.sleepFade || this.travel || this.dance) return;
+      if (this.panel || this.sleepFade || this.travel || this.dance || this.descending) return;
       if (this.party?.tap()) {
         this.swallowUp = true; // the tap blew the candles out
         return;
@@ -1075,7 +1103,9 @@ export class LakeScene extends Phaser.Scene {
     this.syncText();
     this.hits = hitRects(loc.spots);
     this.ctx = { ...this.ctx, location: loc };
-    this.bg = loc.background === 'pond'
+    this.bg = loc.background === 'cave'
+      ? { farShore: TEX.caveWall, reflection: TEX.caveReflection, water: TEX.caveWater, nearShore: TEX.caveFloor }
+      : loc.background === 'pond'
       ? { farShore: TEX.pondFar, reflection: TEX.pondReflection, water: TEX.pondIce, nearShore: TEX.pondNear }
       : loc.background === 'river'
       ? { farShore: TEX.riverFarBank, reflection: TEX.riverReflection, water: TEX.riverWater, nearShore: TEX.riverNearBank }
@@ -1323,6 +1353,8 @@ export class LakeScene extends Phaser.Scene {
     const c = this.companions.state;
     const kit = hasNightKit(this.player);
     const m = this.clock.minute;
+    // Underground (slice 61) the hour passes, but there is no car, warning or sleep.
+    if (this.loc.cave) return;
     if (crossedCompanionBedtime(minuteBefore, m)) this.bedPending = true;
     if (!kit && crossedWarning(minuteBefore, m)) this.warnPending = true;
     if (!inCarWindow(m)) this.bedPending = false;
@@ -1602,7 +1634,7 @@ export class LakeScene extends Phaser.Scene {
   }
 
   /** Replaces this scene with a fresh one for the place in the player's state (Phaser keeps a scene's fields across a restart). */
-  private remount(arrive: boolean, card?: RoadCardHandle, extra?: { toast?: string; profile?: Profile; say?: string }): void {
+  private remount(arrive: boolean, card?: RoadCardHandle, extra?: { toast?: string; profile?: Profile; say?: string; keepClock?: boolean }): void {
     setHandoff({ player: this.player, clock: this.clock, arrive, card, ...extra });
     const game = this.game;
     window.setTimeout(() => {
@@ -1610,6 +1642,69 @@ export class LakeScene extends Phaser.Scene {
       game.scene.remove('Lake');
       game.scene.add('Lake', LakeScene, true);
     }, 0);
+  }
+
+  // ---- The Underground lake (slice 61) ------------------------------------------------------
+
+  /** Down through the ring of stones, or back up the rope: a short card, ten minutes on the clock, the place rebuilt. */
+  private goUnder(down: boolean): void {
+    if (this.descending || this.travel || this.panel || this.sleepFade || (down && !caveOpen(this.player))) return;
+    const k = this.restKind();
+    if (k !== 'idle' && k !== 'waiting') return;
+    this.state = INITIAL_STATE;
+    this.descending = true;
+    sound.play('plop');
+    const card = showCaveCard(down, () => {
+      const total = this.clock.minute + CAVE_TRAVEL_MINUTES;
+      this.clock = total >= 1440 ? { day: this.clock.day + 1, minute: total - 1440 } : { ...this.clock, minute: total };
+      this.player = withPlace(this.player, down ? CAVE_ID : OLD_QUARRY.id);
+      this.persist();
+      this.remount(false, card, { keepClock: true, ...(down ? { say: tr('cave.arrive') } : {}) });
+    });
+  }
+
+  /** The glowing caps: once a night they give up a little glow bait. */
+  private tapCaps(): void {
+    if (this.panel || this.sleepFade) return;
+    const state = glowPickState(this.player, this.clock);
+    if (state !== 'give') return this.showToast(tr(state === 'tonight' ? 'cave.tonight' : 'cave.enough'));
+    this.setPlayer(pickGlow(this.player, this.clock));
+    sound.play('tap');
+    this.showToast(tr('cave.picked', { n: GLOW_PICK.give }));
+    if (this.pajCanSpeak() && this.companions.state.bubble === null) this.companions.say(tr('cave.pickedLine'));
+  }
+
+  /** The cave's own frame, the doorstep's glow at the quarry, the camp keepsake; and now and then Bestia boofs at her own echo. */
+  private drawCave(look: DayLook, deltaMs: number): void {
+    const night = timeOfDay(this.clock.minute) === 'night';
+    this.campMushroom?.update(this.elapsed, night ? 1 : timeOfDay(this.clock.minute) === 'dusk' ? 0.5 : 0);
+    if (this.quarryView) {
+      const open = caveOpen(this.player);
+      this.quarryView.drawDoor(open, night ? 1 : 0, this.elapsed / 1000, look.worldTint);
+      const calm = this.state.kind === 'idle' && !this.panel && !this.sleepFade && this.companions.state.bubble === null;
+      if (open && night && calm && this.elapsed > 8000 && !isSeen(this.player.seen, 'caveRing') && this.pajCanSpeak()) {
+        this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, 'caveRing') });
+        this.companions.say(tr('cave.ringLine'));
+      }
+    }
+    if (!this.caveView) return;
+    this.caveView.update({
+      elapsed: this.elapsed,
+      deltaMs,
+      ripe: glowPickState(this.player, this.clock) === 'give',
+      stir: night && !this.player.log[FIRSTBORN.speciesId] && !firstbornSpent(this.player, this.clock),
+    });
+    this.echoInMs -= deltaMs;
+    if (this.echoInMs > 0) return;
+    this.echoInMs = 50_000 + Math.random() * 50_000;
+    const c = this.companions.state;
+    if (this.state.kind !== 'idle' || this.panel || this.sleepFade || !dogVisible(c) || c.mode === 'bed') return;
+    sound.play('boof');
+    this.time.delayedCall(650, () => sound.play('sleepyBoof'));
+    if (!isSeen(this.player.seen, 'caveEcho') && this.pajCanSpeak() && c.bubble === null) {
+      this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, 'caveEcho') });
+      this.companions.say(tr('cave.boofEcho'));
+    }
   }
 
   /** A tap on the car (never casts): asleep inside makes a "Zzz...", otherwise the road map. */
@@ -1896,6 +1991,17 @@ export class LakeScene extends Phaser.Scene {
       this.swallowUp = false;
       this.openTreasureCard(loot);
     }
+    // The Firstborn's card (slice 61), after its first catch.
+    if (this.firstbornCardPending && this.state.kind === 'idle' && !this.panel && !this.sleepFade) {
+      this.firstbornCardPending = false;
+      this.swallowUp = false;
+      this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, 'firstbornCard') });
+      this.panel = showStoryCard(tr('cave.story.title'), [...trList('cave.story.lines')], () => {
+        this.panel = null;
+        this.companions.say(tr('cave.after'));
+        this.storyLineMs = Math.max(this.storyLineMs, 4000);
+      });
+    }
     // The Pale One card and Pajkel's queued lines.
     if (this.paleCardPending && this.state.kind === 'idle' && !this.panel && !this.sleepFade) {
       this.paleCardPending = false;
@@ -1951,7 +2057,12 @@ export class LakeScene extends Phaser.Scene {
       this.hintLineMs = this.hintGap();
       // He hints at a trophy of this place he has a line for and she has not caught (slice 25f: the lake's Old Mossback, the river's Barbel King and Ferry pike).
       const hintable = (PAJKEL_HINT_FISH[this.loc.id] ?? []).filter((id) => !this.player.log[id]);
-      if (this.loc.ice && !this.player.log[FROSTJAW.speciesId]) {
+      if (this.loc.cave) {
+        if (!this.player.log[FIRSTBORN.speciesId]) {
+          this.companions.say(pickLine(trList('cave.hint')));
+          this.storyLineMs = Math.max(this.storyLineMs, 4000);
+        }
+      } else if (this.loc.ice && !this.player.log[FROSTJAW.speciesId]) {
         this.companions.say(pickLine(trList('pond.hint')));
         this.storyLineMs = Math.max(this.storyLineMs, 4000);
       } else if (hintable.length > 0) {
@@ -2216,7 +2327,8 @@ export class LakeScene extends Phaser.Scene {
     sound.setCamp(this.weatherId(), hasCamp(this.player, 'campfire')); // slice 27: the rain, wind and campfire beds
     sound.setRiver(this.loc.background === 'river'); // M2 groundwork B: the river current layer
     sound.setSea(this.loc.background === 'sea'); // slice 51a: surf, gulls, a buoy bell, the foghorn in fog
-    sound.setQuarry(this.loc.background === 'quarry' || this.loc.background === 'pond'); // slice 35a: still water, a drip echo, no frogs
+    sound.setQuarry(this.loc.background === 'quarry' || this.loc.background === 'pond' || this.loc.cave === true);
+    sound.setCave(this.loc.cave === true); // slice 35a: still water, a drip echo, no frogs
     if ((this.travel !== null) !== this.travelSent) sound.setTravel((this.travelSent = this.travel !== null)); // slice 52: the ambience ducks while the car drives off and comes back at the new place (only on a change, so the sound board's own switch stays)
     const warnNow = this.state.kind === 'fighting' && this.state.line?.phase === 'warn';
     if (warnNow && !this.wasWarn) sound.play('splash'); // slice 52: the surge's telegraph can be heard too
@@ -2252,6 +2364,8 @@ export class LakeScene extends Phaser.Scene {
     if (prev.kind === 'charging' && next.kind === 'idle' && input.type === 'release') this.showToast('Hold to charge, release to cast');
     for (const e of events) this.onEvent(e);
     if (next === prev) return;
+    // The Firstborn's one visit of the night is used the moment it bites (slice 61): a missed hook or a reload gives no other.
+    if (next.kind === 'bite' && prev.kind !== 'bite' && next.hooked.speciesId === FIRSTBORN.speciesId) this.setPlayer(spendFirstborn(this.player, this.clock));
     if (next.kind !== prev.kind) {
       this.anim = 0;
       this.stateAge = 0;
@@ -2302,8 +2416,8 @@ export class LakeScene extends Phaser.Scene {
     this.catchStar = species ? catchTierFor(species, hooked.lengthCm, perfect) : 'none';
     this.catchFotd = hooked.speciesId === this.fotdId();
     this.catchFits = !slipsAway(hooked.speciesId) && !isTrophy(species) && this.player.bag.length < bagSlotsOf(this.player) && this.loc.checklistId !== null && fittingSlots(this.player, toBagFish(hooked, undefined, perfect, this.catchMinute, this.catchCtx()), this.loc.checklistId).length > 0;
-    // The catch also moves today's quests (the game clock gives the time of day, the log the record).
-    const q = applyCatchToPlayer({ ...this.player, log: r.log }, {
+    // The catch also moves today's quests (the game clock gives the time of day, the log the record). Not underground (slice 61).
+    const q = this.loc.cave ? { player: { ...this.player, log: r.log } } : applyCatchToPlayer({ ...this.player, log: r.log }, {
       speciesId: hooked.speciesId,
       zone,
       timeOfDay: timeOfDay(this.clock.minute),
@@ -2311,7 +2425,7 @@ export class LakeScene extends Phaser.Scene {
       lure,
     });
     // ...and the weekly quest (slice 33).
-    const wk = applyWeeklyCatch(q.player, { speciesId: hooked.speciesId, timeOfDay: timeOfDay(this.clock.minute), isRecord: r.outcome.kind === 'newRecord', gold: isGoldOrBetter(this.catchStar), placeId: this.loc.id, lure });
+    const wk = this.loc.cave ? { player: q.player, completed: false } : applyWeeklyCatch(q.player, { speciesId: hooked.speciesId, timeOfDay: timeOfDay(this.clock.minute), isRecord: r.outcome.kind === 'newRecord', gold: isGoldOrBetter(this.catchStar), placeId: this.loc.id, lure });
     if (wk.completed) this.pendingToasts = enqueueToast(this.pendingToasts, 'Weekly quest done! Claim it on the board');
     q.player = wk.player;
     this.setPlayer(zone === 'deep' && this.loc.id === QUIET_LAKE.id ? withFlag(q.player, 'deep') : this.loc.id === RIVER_BEND.id ? recordRiverCatch(q.player, distanceM === undefined ? 'riffle' : zoneAt(this.loc, distanceM).id) : this.loc.id === OLD_QUARRY.id ? recordQuarryCatch(q.player) : this.loc.id === SEA_PIER.id ? recordSeaCatch(q.player) : q.player);
@@ -2362,7 +2476,7 @@ export class LakeScene extends Phaser.Scene {
   /** A Polaroid of the fish in hand goes in the album (slice 58). One per catch; a full album of protected photos keeps them all. */
   private keepPhoto(hooked: HookedFish, auto: boolean): void {
     if (this.catchPhoto !== 'none') return;
-    const photo = takePhoto({ species: hooked.speciesId, cm: hooked.lengthCm, tier: this.catchStar, date: this.today, place: this.loc.id, minute: this.catchMinute, weather: this.weatherId() ?? 'sunny', snow: inWinter(this.today), auto }, Math.random);
+    const photo = takePhoto({ species: hooked.speciesId, cm: hooked.lengthCm, tier: this.catchStar, date: this.today, place: this.loc.id, minute: this.catchMinute, weather: this.weatherId() ?? 'sunny', snow: inWinter(this.today) && !this.loc.cave, auto }, Math.random);
     const r = addPhoto(this.player.album ?? [], photo);
     if (!r.added) {
       this.catchPhoto = 'full';
@@ -2407,7 +2521,11 @@ export class LakeScene extends Phaser.Scene {
     // A legendary is a trophy: no bag slot (so the bag-full card never shows), no coins. It was logged already.
     if (slipsAway(hooked.speciesId)) {
       this.slipNoteAge = 0;
-      if (hooked.speciesId === FERRYMAN.speciesId) {
+      if (hooked.speciesId === FIRSTBORN.speciesId) {
+        if (!isSeen(this.player.seen, 'firstbornCard')) this.firstbornCardPending = true;
+      } else if (hooked.speciesId === FROSTJAW.speciesId) {
+        // The pond's has no story card of its own.
+      } else if (hooked.speciesId === FERRYMAN.speciesId) {
         if (ferrymanBeatDue(storyOf(this.player))) this.ferrymanCardPending = true;
       } else if (hooked.speciesId === IRONJAW.speciesId) {
         if (ironjawBeatDue(storyOf(this.player))) this.ironjawCardPending = true;
@@ -2512,7 +2630,7 @@ export class LakeScene extends Phaser.Scene {
       : kind === 'shop' ? openShopPanel(store, onClose, shopTab, this.loc)
       : kind === 'bait' ? openRigPicker(store, onClose)
       : kind === 'settings' ? openSettingsPanel(this.settingsStore(), onClose)
-      : openLogPanel(() => this.player.log, onClose, startWith, { sticks: () => this.player.sticks ?? [], placeId: this.loc.id, startTab: tab, album: () => this.player.album ?? [], deletePhoto: (i) => this.setPlayer({ ...this.player, album: removePhoto(this.player.album ?? [], i) }), fossils: () => fossilsOf(this.player), fossilTab: () => fossilTabVisible(this.player, this.visitedQuarry()), recipes: () => recipesFound(this.player), recipeHints: () => this.player.recipeHints ?? [], recipeTab: () => hasCamp(this.player, 'grill') || hasCamp(this.player, 'smoker') || recipesFound(this.player).length > 0, facts: (id) => storyFactsFor(storyOf(this.player), id), factReplace: (id) => storyFactReplacement(storyOf(this.player), id) }, () => hasSpinRod(this.player), { open: () => [...openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend'), isSeen(this.player.seen, 'seaTide') || this.player.place === SEA_PIER.id), ...(this.player.iceDrill || this.loc.ice || this.player.log[FROSTJAW.speciesId] ? [POND_ID] : [])], current: this.loc.id, startPage: this.flags.logpage, now: () => this.logNow() });
+      : openLogPanel(() => this.player.log, onClose, startWith, { sticks: () => this.player.sticks ?? [], placeId: this.loc.id, startTab: tab, album: () => this.player.album ?? [], deletePhoto: (i) => this.setPlayer({ ...this.player, album: removePhoto(this.player.album ?? [], i) }), fossils: () => fossilsOf(this.player), fossilTab: () => fossilTabVisible(this.player, this.visitedQuarry()), recipes: () => recipesFound(this.player), recipeHints: () => this.player.recipeHints ?? [], recipeTab: () => hasCamp(this.player, 'grill') || hasCamp(this.player, 'smoker') || recipesFound(this.player).length > 0, facts: (id) => storyFactsFor(storyOf(this.player), id), factReplace: (id) => storyFactReplacement(storyOf(this.player), id) }, () => hasSpinRod(this.player), { open: () => [...openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend'), isSeen(this.player.seen, 'seaTide') || this.player.place === SEA_PIER.id), ...(this.player.iceDrill || this.loc.ice || this.player.log[FROSTJAW.speciesId] ? [POND_ID] : []), ...(caveKnown(this.player) ? [CAVE_ID] : [])], current: this.loc.id, startPage: this.flags.logpage, now: () => this.logNow() });
   }
 
   /** What the settings panel may ask of the scene. */
@@ -2908,7 +3026,7 @@ export class LakeScene extends Phaser.Scene {
     const before = this.today;
     this.today = todayLocal();
     if (inWinter(before) !== inWinter(this.today)) {
-      applyWinterTextures(this, inWinter(this.today));
+      applyWinterTextures(this, inWinter(this.today) && !this.loc.cave);
       this.lastSkyKey = -1; // repaints the bands too
     }
     // The season ended while she stood on the ice (slice 60): as soon as it is calm, home to Quiet Lake.
@@ -2954,6 +3072,7 @@ export class LakeScene extends Phaser.Scene {
 
   /** How much of `id` shows right now (1 when it is the settled weather, fading in and out during a crossfade). */
   private weatherVis(id: WeatherId): number {
+    if (this.loc.cave) return 0;
     if (this.weatherBlend >= 1) return this.weatherCur === id ? 1 : 0;
     return (this.weatherCur === id ? this.weatherBlend : 0) + (this.weatherFrom === id ? 1 - this.weatherBlend : 0);
   }
@@ -2965,6 +3084,7 @@ export class LakeScene extends Phaser.Scene {
 
   /** How grey the sky and water are now (the old and new weather mixed during a crossfade). */
   private weatherGrey(): number {
+    if (this.loc.cave) return 0;
     const g = (id: WeatherId | undefined) => (id ? WEATHER_LOOK.grey[id] : 0);
     return this.weatherBlend >= 1 ? g(this.weatherCur) : g(this.weatherFrom) + (g(this.weatherCur) - g(this.weatherFrom)) * this.weatherBlend;
   }
@@ -3015,7 +3135,7 @@ export class LakeScene extends Phaser.Scene {
 
   /** The weather in force (slice 23b): the dev flag, else the pure pick from the real date and hour, switched in by `updateWeather`. */
   private weatherId(): WeatherId | undefined {
-    return this.weatherCur;
+    return this.loc.cave ? undefined : this.weatherCur;
   }
 
   /** What today's weather does to the bites right now (the fog rule knows the clock). */
@@ -3036,6 +3156,7 @@ export class LakeScene extends Phaser.Scene {
 
   /** The day look with today's weather on it (overcast and rain go grey). */
   private look2(): DayLook {
+    if (this.loc.cave) return CAVE_LOOK;
     return weatherLook(dayLook(this.clock.minute), this.weatherGrey());
   }
 
@@ -3087,6 +3208,7 @@ export class LakeScene extends Phaser.Scene {
   }
 
   private crateVisible(): boolean {
+    if (this.loc.cave) return false;
     return boxAvailable(dailyOf(this.player), this.today) || calendarUp(this.player, this.today);
   }
 
@@ -3343,7 +3465,7 @@ export class LakeScene extends Phaser.Scene {
     // During the fight and the show-off every press belongs to the fishing state machine.
     if (this.state.kind === 'fighting' || this.state.kind === 'caught' || this.state.kind === 'spinning') return false;
     // The glasshouse button (slice 47), top right: opens the glasshouse while idle; a tap on it never casts.
-    if (hasCamp(this.player, 'glasshouse') && this.glassRect().contains(x, y)) {
+    if (!this.loc.cave && hasCamp(this.player, 'glasshouse') && this.glassRect().contains(x, y)) {
       // A bite: the tap is hers to hook the fish with, as anywhere else on the screen.
       if (this.state.kind === 'bite') return false;
       if (this.glasshouseAllowed()) this.openGlasshouse();
@@ -3361,6 +3483,9 @@ export class LakeScene extends Phaser.Scene {
       return true;
     }
     // The car, the crate, the sign and Pajkel's empty chair: tap = open, hold = cast (see objectTouched).
+    if (this.holdHit('ring', x, y)) return this.objectTouched('ring');
+    if (this.holdHit('rope', x, y)) return this.objectTouched('rope');
+    if (this.holdHit('caps', x, y)) return this.objectTouched('caps');
     if (this.holdHit('car', x, y)) return this.objectTouched('car');
     if (this.holdHit('crate', x, y)) return this.objectTouched('crate');
     if (this.holdHit('board', x, y)) return this.objectTouched('board');
@@ -3424,7 +3549,7 @@ export class LakeScene extends Phaser.Scene {
       return;
     }
     // With one of each ingredient he offers the weather dance (slice 46); "Just chat" says his usual line.
-    if (hasDanceKit(this.player) && danceAllowed(this.state.kind, this.nameCardOpen)) {
+    if (!this.loc.cave && hasDanceKit(this.player) && danceAllowed(this.state.kind, this.nameCardOpen)) {
       this.swallowUp = false;
       this.panel = showDanceOffer(
         () => this.openDancePick(),
@@ -3495,7 +3620,7 @@ export class LakeScene extends Phaser.Scene {
     if (c.dog.shape === 'sleep' || c.dog.shape === 'curl') dog.push('asleep');
     if (c.mode === 'play' || c.mode === 'leaving' || c.mode === 'returning') dog.push('fetching');
     if (fedToday(this.player, this.today) > 0) dog.push('fed');
-    return { clock: this.clock, lucky: luckyChargesOf(this.player) > 0, bagCount: this.player.bag.length, bagSlots: bagSlotsOf(this.player), weather: this.weatherId(), dog, place: this.loc.id === RIVER_BEND.id ? 'river' : this.loc.id === OLD_QUARRY.id ? 'quarry' : this.loc.id === SEA_PIER.id ? 'sea' : 'lake', seasonal: this.loc.ice ? trList('pond.chat') : inSeason(this.today) ? trList('xmas.chat') : inWinter(this.today) ? trList('winter.chat') : undefined, snowing: inWinter(this.today) };
+    return { clock: this.clock, lucky: luckyChargesOf(this.player) > 0, bagCount: this.player.bag.length, bagSlots: bagSlotsOf(this.player), weather: this.weatherId(), dog, place: this.loc.id === RIVER_BEND.id ? 'river' : this.loc.id === OLD_QUARRY.id || this.loc.cave ? 'quarry' : this.loc.id === SEA_PIER.id ? 'sea' : 'lake', seasonal: this.loc.cave ? trList('cave.chat') : this.loc.ice ? trList('pond.chat') : inSeason(this.today) ? trList('xmas.chat') : inWinter(this.today) ? trList('winter.chat') : undefined, snowing: !this.loc.cave && inWinter(this.today) };
   }
 
   /** The welcome back (slice 33): once per launch, a few calm seconds in; saved as the real date so it is said on the first launch of each day. */
@@ -3518,11 +3643,18 @@ export class LakeScene extends Phaser.Scene {
     const on = k === 'idle' || k === 'waiting' || k === 'charging';
     switch (obj) {
       case 'car':
-        return this.hits.car.contains(x, y);
+        return !this.loc.cave && this.hits.car.contains(x, y);
+      case 'ring':
+        // The doorstep in the water (slice 61): tap to go down; holding still casts.
+        return on && this.loc.id === OLD_QUARRY.id && caveOpen(this.player) && ((x - RING_PLACE.x) / (RING_PLACE.rx + 8)) ** 2 + ((y - RING_PLACE.y) / (RING_PLACE.ry + 8)) ** 2 <= 1;
+      case 'rope':
+        return on && this.loc.cave === true && x >= ROPE.x - 26 && x <= ROPE.x + 26 && y >= ROPE.top && y <= ROPE.foot + 20;
+      case 'caps':
+        return on && this.loc.cave === true && Math.abs(x - GLOW_CLUSTER.x) <= 34 && y >= GLOW_CLUSTER.y - 30 && y <= GLOW_CLUSTER.y + 18;
       case 'crate':
         return (k === 'idle' || k === 'waiting' || k === 'charging') && this.crateVisible() && this.hits.crate.contains(x, y);
       case 'sign':
-        return on && this.hits.sign.contains(x, y);
+        return on && !this.loc.cave && this.hits.sign.contains(x, y);
       case 'chair':
         return on && chairEmpty(this.companions.state) && this.companions.chairRect().contains(x, y);
       case 'board':
@@ -3530,7 +3662,7 @@ export class LakeScene extends Phaser.Scene {
       case 'bed':
         return (k === 'idle' || k === 'charging') && hasCamp(this.player, 'dogbed') && this.hits.bed.contains(x, y);
       case 'bowl':
-        return (on || k === 'casting') && this.hits.bowl.contains(x, y);
+        return (on || k === 'casting') && !this.loc.cave && this.hits.bowl.contains(x, y);
       case 'dig':
         return on && this.digOpen() && Math.hypot(x - DIG_SPOT.x, y - DIG_SPOT.y) <= DIG_SPOT.r;
     }
@@ -3554,6 +3686,15 @@ export class LakeScene extends Phaser.Scene {
     switch (obj) {
       case 'car':
         this.tapCar();
+        break;
+      case 'ring':
+        this.goUnder(true);
+        break;
+      case 'rope':
+        this.goUnder(false);
+        break;
+      case 'caps':
+        this.tapCaps();
         break;
       case 'crate':
         this.openBaitBox();
@@ -3763,11 +3904,13 @@ export class LakeScene extends Phaser.Scene {
     if (sea) createSeaTextures(this);
     const pond = this.loc.background === 'pond';
     if (pond) createPondTextures(this);
+    const cave = this.loc.background === 'cave';
+    if (cave) createCaveTextures(this);
     // At the river the far bank (with the farmstead) is drawn above the water glow and the water layers: its picture holds no pixel below `farShoreY`, so nothing washes over it.
-    img(this.bg.farShore, 0, quarry ? WALL_TOP : FAR_SHORE_TOP, this.loc.background === 'river' || sea ? Z.reflection + 0.5 : Z.farShore);
+    img(this.bg.farShore, 0, cave ? FAR_SHORE_Y + 4 - WALL_H : quarry ? WALL_TOP : FAR_SHORE_TOP, this.loc.background === 'river' || sea ? Z.reflection + 0.5 : Z.farShore);
     this.waterImg = img(this.bg.water, 0, FAR_SHORE_Y, Z.water, false);
     this.waterGlow = this.add.graphics().setDepth(Z.waterGlow);
-    this.reflectionImg = this.add.image(0, this.loc.background === 'river' || sea ? FAR_SHORE_Y : FAR_SHORE_Y + 4, this.bg.reflection[0]).setOrigin(0, 0).setDepth(Z.reflection).setAlpha(this.loc.background === 'river' ? 0.42 : quarry ? 0.6 : sea ? 0.5 : pond ? 0.18 : 0.7);
+    this.reflectionImg = this.add.image(0, this.loc.background === 'river' || sea ? FAR_SHORE_Y : FAR_SHORE_Y + 4, this.bg.reflection[0]).setOrigin(0, 0).setDepth(Z.reflection).setAlpha(this.loc.background === 'river' ? 0.42 : quarry ? 0.6 : sea ? 0.5 : pond ? 0.18 : cave ? 0.5 : 0.7);
     // The water's sparkles, eerie wash, the river's foam and rope, and the weather's fog and rain layers (the layout arrays are filled further down).
     this.weatherView = new WeatherView(this, this.loc.background === 'river', { sparkles: this.sparkles, glintSpeed: this.glintSpeed, glintPhase: this.glintPhase }, this.weatherFrame(this.look2(), {} as WeatherFrame));
 
@@ -3799,7 +3942,7 @@ export class LakeScene extends Phaser.Scene {
 
     img(this.bg.nearShore, 0, NEAR_SHORE_TOP, Z.nearShore);
     const river = this.loc.background === 'river';
-    img(river ? TEX.riverLanding : quarry ? TEX.quarryShelf : sea ? TEX.seaPier : pond ? TEX.pondDock : TEX.dock, this.spots.dock.x, this.spots.dock.y, Z.dock);
+    img(river ? TEX.riverLanding : quarry || cave ? TEX.quarryShelf : sea ? TEX.seaPier : pond ? TEX.pondDock : TEX.dock, this.spots.dock.x, this.spots.dock.y, Z.dock);
     // The quarry's rusted gate, boulders and water shimmer (no dock posts there: the shelf is rock).
     if (sea) this.seaView = new SeaView(this, (i) => this.worldImgs.push(i));
     if (quarry) this.quarryView = new QuarryView(this, Z.nearShore, Z.waterFx, (i) => this.worldImgs.push(i));
@@ -3834,11 +3977,20 @@ export class LakeScene extends Phaser.Scene {
     }
 
     // Dock posts standing in the water.
-    for (const [x, base] of quarry || sea ? [] : POST_BASES) {
+    for (const [x, base] of quarry || sea || cave ? [] : POST_BASES) {
       const p = this.add.image(x, base, river ? TEX.riverPost : pond ? TEX.pondPost : TEX.post).setOrigin(0.5, 1).setDepth(Z.posts);
       this.worldImgs.push(p);
     }
     this.pondView = pond ? new PondView(this, (i) => this.worldImgs.push(i)) : undefined;
+    this.caveView = cave ? new CaveView(this, this.spots.lantern) : undefined;
+    if (cave) img(TEX.caveRope, ROPE.x - 9, ROPE.top, Z.nearShore + 0.4);
+    this.campMushroom = this.loc.id === QUIET_LAKE.id && this.player.log[FIRSTBORN.speciesId] ? new CampMushroom(this, (i) => this.worldImgs.push(i)) : undefined;
+    if (cave) {
+      this.sunImg.setVisible(false);
+      this.moonImg.setVisible(false);
+      this.stars.setVisible(false);
+      for (const c of this.cloudImgs) c.img.setVisible(false);
+    }
     this.camp = new CampView(this.spots, this.flies, (...imgs) => this.worldImgs.push(...imgs), this.campFrame(this.look2(), 0, {} as CampFrame));
     this.camp.addPostLayer(this);
 
@@ -3857,7 +4009,7 @@ export class LakeScene extends Phaser.Scene {
     this.danceView = new DanceView(this, this.spots.camp.fire);
     // The car's shadow and picture, the lantern and its glow, the fade.
     this.carFx = this.add.graphics().setDepth(Z.postFx - 0.2);
-    this.carImg = this.add.image(this.carPos.x, this.carPos.y, carKey('closed')).setOrigin(0, 0).setDepth(Z.postFx);
+    this.carImg = this.add.image(this.carPos.x, this.carPos.y, carKey('closed')).setOrigin(0, 0).setDepth(Z.postFx).setVisible(!cave);
     this.worldImgs.push(this.carImg);
     this.outfit = new OutfitView(this, () => undefined);
     this.outfit.setPlayer(this.player);
@@ -4098,7 +4250,8 @@ export class LakeScene extends Phaser.Scene {
     wv.drawWeather();
     this.campFrame(look, _deltaMs, this.camp.frame);
     this.camp.drawPosts();
-    if (!this.loc.ice) this.camp.drawFireflies(); // none over the ice (slice 60)
+    if (!this.loc.ice && !this.loc.cave) this.camp.drawFireflies(); // none over the ice (slice 60) or underground (61)
+    this.drawCave(look, _deltaMs);
     this.moments.update(_deltaMs, look.worldTint);
     this.story.update(_deltaMs, look.worldTint);
     this.finale.update(_deltaMs, this.elapsed);
@@ -4290,7 +4443,7 @@ export class LakeScene extends Phaser.Scene {
     this.drawCar(look, _deltaMs);
     this.campFrame(look, _deltaMs, this.camp.frame);
     this.camp.drawLantern();
-    this.companions.setDeckChair(hasCamp(this.player, 'deckchair'));
+    this.companions.setDeckChair(!this.loc.cave && hasCamp(this.player, 'deckchair'));
     this.camp.drawCamp();
     this.drawXmas(look, _deltaMs);
     this.drawFade();
@@ -4499,12 +4652,12 @@ export class LakeScene extends Phaser.Scene {
   /** Follows the quests and the story, and twinkles the shore things she has not tapped yet (only while idle). */
   private drawSign(): void {
     const look = this.signLook();
-    this.signImg.setTexture(ensureSignTexture(this, look));
+    this.signImg.setTexture(ensureSignTexture(this, look)).setVisible(!this.loc.cave);
     const g = this.glintFx;
     g.clear();
     // A soft gold glow behind each claimable note that breathes, and a small twinkle on its pin (always, so the sign
     // says "something to claim" even while fishing).
-    look.slots.forEach((s, i) => {
+    (this.loc.cave ? [] : look.slots).forEach((s, i) => {
       if (s !== 'claim') return;
       const at = signNoteCenter(i);
       const cx = this.spots.sign.x - SIGN_SIZE.w / 2 + at.x;
@@ -4515,7 +4668,7 @@ export class LakeScene extends Phaser.Scene {
       const t = (this.elapsed / 1000) % 2.4;
       if (t < 0.5) this.twinkle(g, cx + 4, cy - 6, Math.sin((t / 0.5) * Math.PI));
     });
-    if (this.state.kind !== 'idle' || this.panel || this.sleepFade) return;
+    if (this.state.kind !== 'idle' || this.panel || this.sleepFade || this.loc.cave) return;
     const c = this.companions.state;
     const dog = c.dog;
     const spots: Record<Glint, { x: number; y: number } | null> = {
@@ -4568,6 +4721,7 @@ export class LakeScene extends Phaser.Scene {
     this.carImg.setTexture(carKey(variant)).setPosition(this.carPos.x, this.carPos.y);
     const g = this.carFx;
     g.clear();
+    if (this.loc.cave) return;
     // Soft shadow under the car.
     g.fillStyle(PAL.outline, 0.22).fillRect(this.carPos.x, this.carPos.y + CAR_SIZE.h - 2, 70, 4);
     g.fillStyle(PAL.outline, 0.12).fillRect(this.carPos.x, this.carPos.y + CAR_SIZE.h + 2, 62, 2);
@@ -4616,6 +4770,7 @@ export class LakeScene extends Phaser.Scene {
   /** The crate shows while today's box is unopened, with a small twinkle to catch the eye. */
   /** The Christmas layers of this frame (slice 48): the clothes copy their actors, then the world's snow and lights, then the party. */
   private drawXmas(look: DayLook, deltaMs: number): void {
+    if (this.loc.cave) return; // no snowfall, lights or party underground (slice 61)
     this.outfit.setGlint(pendantGlinting(this.elapsed));
     this.outfit.sync('alex', this.alexImg);
     this.outfit.sync('car', this.carImg);
@@ -4640,7 +4795,7 @@ export class LakeScene extends Phaser.Scene {
    */
   private updateXmasMoments(deltaMs: number): void {
     const auto = !this.sandbox || this.flags.raw.has('date') || this.xmasForce !== null;
-    if (!auto) return;
+    if (!auto || this.loc.cave) return;
     const busy = this.party.birthdayOn || this.party.fireworksOn;
     const calm = this.storyCalm() && this.state.kind === 'idle' && this.companions.state.mode === 'dock' && !this.nameCardOpen && !busy;
     this.xmasCalmMs = calm ? this.xmasCalmMs + deltaMs : 0;
@@ -4696,7 +4851,7 @@ export class LakeScene extends Phaser.Scene {
    */
   private paintBands(look: DayLook): void {
     try {
-      const b = letterboxBands(look, this.loc.ice ? pondBottomColor() : inWinter(this.today) ? winterBottomColor(this.bg.nearShore) : undefined);
+      const b = letterboxBands(look, this.loc.cave ? CAVE_GROUND : this.loc.ice ? pondBottomColor() : inWinter(this.today) ? winterBottomColor(this.bg.nearShore) : undefined);
       const css = `linear-gradient(to bottom, ${cssColor(b.top)} 50%, ${cssColor(b.bottom)} 50%)`;
       document.documentElement.style.background = css;
       document.body.style.background = css;
@@ -4719,7 +4874,7 @@ export class LakeScene extends Phaser.Scene {
     if (glowKey !== this.lastGlowKey) {
       this.lastGlowKey = glowKey;
       this.waterGlow.clear();
-      const bands = 22;
+      const bands = this.loc.cave ? 0 : 22;
       for (let i = 0; i < bands; i++) {
         const a = 0.46 * Math.pow(1 - i / bands, 2.2);
         this.waterGlow.fillStyle(look.skyBottom, a).fillRect(0, FAR_SHORE_Y + i * 11, W, 11);
@@ -4782,7 +4937,7 @@ export class LakeScene extends Phaser.Scene {
     f.weatherId = this.weatherId();
     f.weatherBlend = this.weatherBlend;
     f.rainVis = this.weatherVis('rain');
-    f.snowy = this.loc.ice === true || inWinter(this.today);
+    f.snowy = !this.loc.cave && (this.loc.ice === true || inWinter(this.today));
     f.fogVis = this.weatherVis('fog');
     f.windyVis = this.weatherVis('windy');
     f.skyClear = this.skyClear();
@@ -4802,7 +4957,9 @@ export class LakeScene extends Phaser.Scene {
     f.deltaMs = deltaMs;
     f.elapsed = this.elapsed;
     f.minute = this.clock.minute;
-    f.player = this.player;
+    // Underground there is no camp and no dock lantern of the camp's own (the cave view draws hers).
+    f.player = this.loc.cave ? { ...this.player, camp: [], nightKit: false } : this.player;
+    f.underground = this.loc.cave === true;
     f.weatherId = this.weatherId();
     f.rainVis = this.weatherVis('rain');
     f.eerieCalm = this.eerieCalm;

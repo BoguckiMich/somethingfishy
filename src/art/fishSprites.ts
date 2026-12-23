@@ -418,6 +418,93 @@ export const FISH_ART: Record<string, FishArt> = {
     colors: { f: 0x9a9c8c, F: 0xc6c6b2, k: 0xaeb09a, K: 0x767a64, m: 0xd2cdaa, M: 0xa89a68, b: 0xe8e4cc, B: 0xbcb48c, H: 0xf4ecc0, p: 0x8a7e54, h: 0xb4b6a0, i: 0xd8d4b8, j: 0xece8d6, D: 0x3e3a34, E: 0xd4e090, P: 0x120e18 },
     eye: 'E',
   },
+  // The Firstborn (slice 61): the Pale One's elder. Slate and old ivory, a broken crest, scars, spots of cave light and a beard of barbels.
+  firstborn: {
+    grid: `
+      ff................F..fFFFf.fF.Ff.f................
+      fff...............FfFfFfFfFfFfFfFf................
+      ffff.............fFfkkkkkkkkkkkkkk.F..............
+      fffff.........F.KkkKKkkKKkkKKkkKKkkKKk............
+      ffffff........KkHKKkHKKkpKKkHKKkHKKkpKKkD.........
+      fffffff.....kkkkkkkkkkkkkkkkkkkkkkkkkkkkDhhh......
+      .fffffff...kkKKkkKKkkKKkkKKkkKKkkKKkkKKkDhEEhh....
+      ..ffffff..HKKkpKKkHKKkHKKkGKKkHKKkHKKkpKDhEPhhhh..
+      ....fffff.kkkkmmmGmmmmmmmmmmmmmmmmGmmmmmDhhhhEEEh.
+      .....ffffkkMMmmMMmmMMmssMmmMMmmMMsmMMmmMDiiiiEPEhh
+      ......fffKMmpGMmHMMmHMMmssMmHMMmsMMmpMMmDiiiiEEEih
+      ......fffmmmmmmmmmmmmmmmmmssmGmsmmmmmmmmDiiiiiiiii
+      .....ffffBBmmMMmmMMmmGMmmMMmmMsmmMMmmGMmDiiiiijjjj
+      ....fffffbHBBbpMMmHMMmHMMmpMMmHMMmHfFfFfDjjjjjjjjj
+      ..ffffff..bbbbbbGbbmbbbbbbbbbbbbbbbFfFfbDjjjDDDDW.
+      .fffffff...BBbbBBbbBBbbBBbbBBbbBBGbfFbbBDjjDDj..W.
+      fffffff.....pBBbHBBbHBBbpBBbHBBbHBBbpBBbDjjj.W.W..
+      ffffff........bbbbbbbbbbbbbbbbbbbbbbbbbbD....W.W..
+      fffff.........ffbBBbbBBbbBBbbBBbbBBbbB......W..W..
+      ffff..........fffffBBbHBBbpBBbHBBbF.........W.W...
+      fff...........f.ffffff........FFFFF.........W.W...
+      ff..............f.ffff........FFFF.........W..W...
+      ...........................................W.W....
+      ...........................................W......
+`,
+    colors: { f: 0x58747a, F: 0x86a8a8, k: 0x6c848a, K: 0x40545e, m: 0xa9b8ac, M: 0x748a84, b: 0xd6d8c4, B: 0x9ca494, H: 0xeef0d8, p: 0x55686a, h: 0x8a9c9c, i: 0xbfc8bc, j: 0xe0e2d0, D: 0x26302f, E: 0xbfe8e0, P: 0x0c1014, G: 0x6ff0d0, s: 0xe6dcc8, W: 0xd6d8c4 },
+    thin: 'W',
+    eye: 'E',
+  },
+  // The Underground lake's three (slice 61). Blind crucian: milk white, skin where the eye was.
+  blindCrucian: {
+    grid: `
+      .........ffff.....
+      .........fgfgff...
+      .......fffgfgfg...
+      ......ffgKKKKKKf..
+      .ff...KKKKKKKKKKK.
+      gggf.KKKKKKKKKKKKK
+      ffffKKMMHMMMHNMMHK
+      gggfMMHMMMHMNMEMMM
+      ffffHMMMHMMMHNMMHM
+      gggfBBBBMBBBBBBBBB
+      .ff...BBBBBBBBBBB.
+      ......ffBBBBBBB...
+      ........f.ffff....
+      ...........ff.....
+`,
+    colors: { K: 0xc9c2c4, M: 0xe6dfdc, B: 0xf8f3ee, f: 0xd9b8bc, g: 0xbc979e, H: 0xfffaf4, N: 0xcfc4c6, E: 0xc9959c },
+    eye: 'E',
+  },
+  // Glow gudgeon: a slim dim fish with a row of its own lights.
+  glowGudgeon: {
+    grid: `
+      ..........ff.......
+      .f.......ffff......
+      ff....KKKKKKKKKK...
+      fff.KKKKKKKKKKKEKK.
+      .ffMGMMGMMGMMGMMMMM
+      fff.BBBBBBBBBBBBBB.
+      ff....BBBBBBBBB.W..
+      .f......ff..ff..W..
+`,
+    colors: { K: 0x2c5660, M: 0x4f8c90, B: 0xa8d8cc, f: 0x3c7078, G: 0xc4fff0, E: 0xf4ffd0, W: 0x9ad8cc },
+    thin: 'W',
+    eye: 'E',
+  },
+  // Cave catfish: pale and pinkish, a broad head and very long whiskers.
+  caveCatfish: {
+    grid: `
+      .................ff..............
+      ................ffff..KKKKKK.....
+      .ff.........KKKKKKKKKKKKKKKKKKK..
+      fffff.KKKKKKKKKKKKKKKKKKKKKEKKKK.
+      fffffKMMMMMMMMMMMMMMMMMMMMMMMMMWW
+      fffffBBBBBBBBBBMMMMMMMMMMDDDDD..W
+      .ff....fffBBBBBBBBBBBBBBBBBBBB.W.
+      ..........ffffffffff.BBBB.W.W....
+      ...........fff..........W...W....
+      .......................W.....W...
+`,
+    colors: { K: 0x8a747e, M: 0xbca4a8, B: 0xe8d8d4, f: 0x9c808c, E: 0x3a2830, D: 0x5a444e, W: 0xf0e0dc },
+    thin: 'W',
+    eye: 'E',
+  },
   // Brown trout: olive back, golden flanks, dark spots and red dots
   trout: {
     grid: `

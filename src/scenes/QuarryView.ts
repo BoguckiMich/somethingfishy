@@ -37,6 +37,8 @@ export class QuarryView {
   /** The noon window's ring of stones on the bottom (slice 35e): under the shadows and the shimmer. */
   private readonly ringG: Phaser.GameObjects.Graphics;
   private readonly shimmers: QuarryShimmer[] = makeShimmers();
+  /** The doorstep (slice 61): the same ring, standing open, with its own soft light. */
+  private readonly doorG: Phaser.GameObjects.Graphics;
 
   /** `nearShoreZ` is the depth of the bank picture, `fxZ` the water effects layer; `addWorld` registers an image for the day/night tint. */
   constructor(scene: Phaser.Scene, nearShoreZ: number, fxZ: number, addWorld: (img: Phaser.GameObjects.Image) => void) {
@@ -46,6 +48,28 @@ export class QuarryView {
     }
     this.g = scene.add.graphics().setDepth(fxZ + 0.2);
     this.ringG = scene.add.graphics().setDepth(fxZ - 0.02);
+    this.doorG = scene.add.graphics().setDepth(fxZ - 0.01);
+  }
+
+  /** The open doorstep (slice 61): faint stones by day, a soft breathing glow after dark (`night` 0..1). Nothing while the way is shut. */
+  drawDoor(open: boolean, night: number, t: number, tint: number): void {
+    const g = this.doorG;
+    g.clear();
+    if (!open) return;
+    const { x, y, rx, ry } = RING_PLACE;
+    const glow = night * (0.8 + 0.2 * Math.sin(t * 1.3));
+    for (let k = 3; k >= 1; k--) {
+      for (let dy = -ry; dy <= ry; dy++) {
+        const w = Math.round(((rx * k) / 3.2) * Math.sqrt(Math.max(0, 1 - (dy / ry) ** 2)));
+        g.fillStyle(0x7ff0d8, 0.09 * glow).fillRect(x - w, y + dy, 2 * w, 1);
+      }
+    }
+    drawRingStones(g, x, y, 0.3 + 0.35 * night, tint);
+    // The stones' own light, not dimmed by the hour.
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2 + 0.2;
+      g.fillStyle(0xc4fff0, glow * (0.5 + 0.4 * Math.sin(t * 1.7 + i))).fillRect(x + Math.round(Math.cos(a) * rx) - 1, y + Math.round(Math.sin(a) * ry) - 1, 3, 1);
+    }
   }
 
   /** The Ironjaw's noon window (slice 35e): `k` 0..1 is how open it is; the light on the bottom and the faint ring of carved stones, slowly breathing. */

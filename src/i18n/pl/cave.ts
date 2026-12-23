@@ -1,0 +1,22 @@
+/** Polish, area "cave" (slice 61): the Underground lake. Drafts (B5: proofread); Pajkel's bubbles are 40 characters or fewer. */
+export const cave = {
+  'cave.tab': 'Jaskinia',
+  'cave.boardTitle': 'Trofea z jaskini',
+  'cave.wayUp': 'W górę',
+  'cave.down': 'W dół, przez krąg kamieni...',
+  'cave.up': 'Wspinaczka z powrotem...',
+  'cave.skip': 'Stuknij, żeby pominąć',
+  'cave.ringLine': 'Kamienie świecą. Jak drzwi.',
+  'cave.arrive': 'O. Posłuchaj, jak kapie.',
+  'cave.boofEcho': 'Nawet echo szczeka grzecznie.',
+  'cave.picked': 'Grzybki oddają trochę blasku: +{n} świecącej przynęty',
+  'cave.enough': 'Masz na razie dość blasku.',
+  'cave.tonight': 'Grzybki przygasły. Wróć innej nocy.',
+  'cave.pickedLine': 'Tylko troszkę. Odrosną.',
+  'cave.after': 'Starsze rodzeństwo. Ogromne. Uprzejme.',
+  'cave.campNew': 'Małe światełko do obozu.',
+  'cave.hint': ['Czarna woda. Noc. Coś świeci.', 'Lubi przynętę, która świeci.', 'Raz na noc. To bardzo stara istota.', 'Blask rośnie na grzybach.'],
+  'cave.chat': ['Przytulnie. Jak na dziurę.', 'Słyszę, jak sam żuję.', 'Z twoją lampą jest nasze.', 'Uważaj na krople. I na psa.', '{dog} lubi echo. Bardzo.'],
+  'cave.story.title': 'Pierworodny',
+  'cave.story.lines': ['Tak Śpiący pierwszy raz szukał kogoś.', 'Nikt go wtedy nie widział. Aż do dziś.', 'Patrzy na ciebie długą chwilę.', 'Puszczasz go. Zostaje całkiem blisko.'],
+};

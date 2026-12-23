@@ -38,7 +38,8 @@ describe('spices and favourites (data)', () => {
 
   it('gives every ordinary fish a favourite for each method, never salt, and no trophy or legendary one', () => {
     for (const sp of SPECIES) {
-      const unique = sp.rarity === 'trophy' || sp.rarity === 'legendary';
+      // The cave's own (slice 61) are not cookable, so the recipe total is the same for everyone.
+      const unique = sp.rarity === 'trophy' || sp.rarity === 'legendary' || sp.side === true;
       expect(isCookable(sp), sp.id).toBe(!unique);
       if (unique) continue;
       for (const m of COOK_METHODS) {

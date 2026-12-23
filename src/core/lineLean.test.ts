@@ -22,7 +22,7 @@ const OLD: [string, number, number][] = [
 
 describe('lean 0 is the old fight', () => {
   it('every ordinary species plays exactly as before the lean, seed for seed', { timeout: 120_000 }, () => {
-    expect(OLD.map((o) => o[0])).toEqual(SPECIES.filter((s) => s.rarity !== 'trophy' && s.rarity !== 'legendary').map((s) => s.id));
+    expect(OLD.map((o) => o[0])).toEqual(SPECIES.filter((s) => !s.side && s.rarity !== 'trophy' && s.rarity !== 'legendary').map((s) => s.id));
     for (const [id, landed, sum] of OLD) {
       let h = 0;
       let caught = 0;

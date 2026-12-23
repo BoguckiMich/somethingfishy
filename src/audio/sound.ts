@@ -35,6 +35,7 @@ class Sound {
   private debugWeather: WeatherId | null = null;
   private river = false;
   private quarry = false;
+  private cave = false;
   private sea = false;
   /** The Ironjaw's noon window (slice 35e), 0 closed .. 1 open: the hum comes in and the crickets hush. */
   private noon = 0;
@@ -154,6 +155,13 @@ class Sound {
     this.applyMix();
   }
 
+  /** Underground (slice 61): no sky sounds. Cheap to call every frame. */
+  setCave(on: boolean): void {
+    if (on === this.cave) return;
+    this.cave = on;
+    this.applyMix();
+  }
+
   /** The place is the Sea pier (slice 51a): the surf, gulls by day, a buoy bell, the foghorn in fog; no frogs. Cheap to call every frame. */
   setSea(on: boolean): void {
     if (on === this.sea) return;
@@ -210,6 +218,7 @@ class Sound {
       fire: this.ownsFire || this.debugMinute !== null,
       river: this.river,
       quarry: this.quarry,
+      cave: this.cave,
       sea: this.sea,
       noon: this.noon,
       lantern: this.lantern,

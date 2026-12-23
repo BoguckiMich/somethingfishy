@@ -2,7 +2,7 @@ import type { FishProfile } from './catchBar';
 import type { TimeOfDay } from './clock';
 import { baitById } from './data/baits';
 import { FOTD_TUNING } from './data/fotd';
-import { POOL_SPECIES, speciesById, type Rarity, type Species } from './data/fish';
+import { BITING_SPECIES, POOL_SPECIES, speciesById, type Rarity, type Species } from './data/fish';
 import { weatherAllowsAnyTime, weatherWeightMult, type WeatherEffects } from './daily/weather';
 import { rollLegendary } from './legendary';
 import { RARE_TUNING } from './data/rare';
@@ -35,7 +35,7 @@ export const FISH_TUNING = {
 
 /** The species that may bite here and now; some weathers (overcast) let the ones that like it bite at any time of day. */
 export function candidates(zone: ZoneId, time: TimeOfDay, fx?: WeatherEffects, pool?: FishPool): Species[] {
-  return POOL_SPECIES.filter((s) => (pool ? biteableIn(pool, s.id, s.zone, zone) : s.zone === zone && !s.side) && ((pool?.times?.[s.id] ?? s.times).includes(time) || weatherAllowsAnyTime(s, fx)));
+  return (pool ? BITING_SPECIES : POOL_SPECIES).filter((s) => (pool ? biteableIn(pool, s.id, s.zone, zone) : s.zone === zone) && ((pool?.times?.[s.id] ?? s.times).includes(time) || weatherAllowsAnyTime(s, fx)));
 }
 
 /** The spawn weight of a species, with the bait's boost (slice 15c) on top; worms or none: the plain weight. */
@@ -57,7 +57,7 @@ export function spawnWeight(species: Species, baitId?: string, fotdId?: string, 
 export function pickSpecies(zone: ZoneId, time: TimeOfDay, rng: Rng, baitId?: string, fotdId?: string, fx?: WeatherEffects, fishPool?: FishPool): Species {
   let pool = candidates(zone, time, fx, fishPool);
   // A small place may have nothing for this zone and hour: fall back to any of its species in the zone, then to the zone itself.
-  if (pool.length === 0 && fishPool) pool = POOL_SPECIES.filter((s) => biteableIn(fishPool, s.id, s.zone, zone));
+  if (pool.length === 0 && fishPool) pool = BITING_SPECIES.filter((s) => biteableIn(fishPool, s.id, s.zone, zone));
   if (pool.length === 0) pool = candidates(zone, time, fx);
   const total = pool.reduce((sum, s) => sum + spawnWeight(s, baitId, fotdId, fx, fishPool), 0);
   let roll = rng() * total;

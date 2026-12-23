@@ -64,7 +64,8 @@ describe('the pond is a side place', () => {
   });
 
   it('does not count toward "all fish" or any mastery-page reward', () => {
-    expect(COUNTED_SPECIES).toHaveLength(SPECIES.length - 1);
+    expect(COUNTED_SPECIES).toHaveLength(SPECIES.filter((s) => !s.side).length);
+    expect(COUNTED_SPECIES.map((s) => s.id)).not.toContain('frostjaw');
     const log = { frostjaw: { count: 1, bestLengthCm: 150, bestWeightG: 30000 }, perch: { count: 1, bestLengthCm: 20, bestWeightG: 100 } };
     expect(speciesCaught(log)).toBe(1);
     expect(speciesAtPlace(POND_ID).map((s) => s.id).sort()).toEqual(['burbot', 'frostjaw', 'perch', 'ruffe', 'vendace', 'whitefish']);

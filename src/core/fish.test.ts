@@ -13,12 +13,12 @@ const TIMES: TimeOfDay[] = ['dawn', 'day', 'dusk', 'night'];
 const seeds = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
 describe('roster data', () => {
-  it('has the 33 pool species (15 lake, 6 river, 5 quarry, 7 sea) plus the 12 trophies and the 4 legendaries, unique ids and sane ranges', () => {
-    expect(SPECIES).toHaveLength(50); // 49 of the road, plus the pond's Frostjaw (slice 60)
+  it('has the 33 pool species (15 lake, 6 river, 5 quarry, 7 sea) plus the 12 trophies and the 6 legendaries, unique ids and sane ranges', () => {
+    expect(SPECIES).toHaveLength(54); // 49 of the road, the pond's Frostjaw (slice 60) and the cave's four (61)
     expect(COUNTED_SPECIES).toHaveLength(49);
     expect(POOL_SPECIES).toHaveLength(33);
-    expect(new Set(SPECIES.map((s) => s.id)).size).toBe(50);
-    expect(SPECIES.filter((s) => s.rarity === 'legendary').map((s) => s.id)).toEqual(['pale', 'ferryman', 'ironjaw', 'otherAngler', 'frostjaw']);
+    expect(new Set(SPECIES.map((s) => s.id)).size).toBe(54);
+    expect(SPECIES.filter((s) => s.rarity === 'legendary').map((s) => s.id)).toEqual(['pale', 'ferryman', 'ironjaw', 'otherAngler', 'frostjaw', 'firstborn']);
     expect(SPECIES.filter((s) => s.rarity === 'trophy').map((s) => s.id)).toEqual(['goldenTench', 'mossback', 'silverGhost', 'lantern', 'barbelKing', 'ferryPike', 'oldCopper', 'glassPike', 'miner', 'harbourmaster', 'silverKing', 'oldFlat']);
     expect(POOL_SPECIES.some((s) => s.rarity === 'trophy' || s.rarity === 'legendary')).toBe(false);
     for (const s of SPECIES) {

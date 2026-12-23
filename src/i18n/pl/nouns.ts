@@ -73,6 +73,11 @@ export const PL_SPECIES: Record<string, Noun> = {
   otherAngler: m('Inny Wędkarz', 'Innego Wędkarza', 'Inni Wędkarze', 'Innych Wędkarzy'),
   // The Frozen pond (slice 60).
   frostjaw: f('Mroźna Paszcza', 'Mroźną Paszczę', 'Mroźne Paszcze', 'Mroźnych Paszcz'),
+  // The Underground lake (slice 61).
+  blindCrucian: m('ślepy karaś', 'ślepego karasia', 'ślepe karasie', 'ślepych karasi'),
+  glowGudgeon: m('świecący kiełb', 'świecącego kiełbia', 'świecące kiełbie', 'świecących kiełbi'),
+  caveCatfish: m('sum jaskiniowy', 'suma jaskiniowego', 'sumy jaskiniowe', 'sumów jaskiniowych'),
+  firstborn: m('Pierworodny', 'Pierworodnego', 'Pierworodni', 'Pierworodnych'),
 };
 
 /** Baits as they read after a number in a reward line ("+4 kukurydzy"): the form for 1, 2-4 and 5+ (a mass noun repeats one form). */

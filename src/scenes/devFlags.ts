@@ -31,6 +31,7 @@ import { addBait, type PlayerState } from '../core/inventory';
 import { isSandbox } from '../core/save';
 import { fullBoard } from '../core/rare';
 import { FROSTJAW } from '../core/data/ice';
+import { CAVE_ID, FIRSTBORN } from '../core/data/cave';
 import { locationOf } from '../core/place';
 import { isTideState, type TideState } from '../core/tide';
 import { questsOf } from '../core/quests/quests';
@@ -166,6 +167,8 @@ export interface DevFlags {
   readonly milestonesAll: boolean;
   readonly boxtier: number | undefined;
   readonly seen: string | null;
+  /** `?finale=1`, or a cave flag: see the finale step. */
+  readonly finaleSeen: boolean;
   readonly seentoday: number;
   readonly q4day: boolean;
   readonly journalAll: boolean;
@@ -258,7 +261,7 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
     bait: BAITS.find((b) => b.id === get('bait'))?.id,
     baitsAll: get('baits') === 'all',
     welcome: welcome === 'away' ? 'away' : welcome === '1' || welcome === 'back' ? 'back' : null,
-    rare: rare && (isTrophy(speciesById(rare)) || rare === FROSTJAW.speciesId) ? rare : undefined,
+    rare: rare && (isTrophy(speciesById(rare)) || rare === FROSTJAW.speciesId || rare === FIRSTBORN.speciesId) ? rare : undefined,
     ferry: get('ferry') === '1',
     noon: get('noon') === '1',
     lantern: get('lantern') === '1',
@@ -294,6 +297,7 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
     milestonesAll: get('milestones') === 'all',
     boxtier: params.has('boxtier') ? Math.max(0, Math.min(5, whole(params, 'boxtier'))) : undefined,
     seen: get('seen'),
+    finaleSeen: get('finale') === '1' || place === CAVE_ID || get('story') === 'firstborn',
     seentoday: Math.max(0, whole(params, 'seentoday')),
     q4day: get('q4day') === '1',
     journalAll: get('journal') === 'all',
@@ -421,6 +425,7 @@ export function devPlayerSteps(f: DevFlags, env: DevEnv): PlayerStep[] {
     log.ironjaw ??= { count: 1, bestLengthCm: 332, bestWeightG: 201000 };
     log.otherAngler ??= { count: 1, bestLengthCm: 176, bestWeightG: 90000 };
     log.frostjaw ??= { count: 1, bestLengthCm: 164, bestWeightG: 30000 };
+    log.firstborn ??= { count: 1, bestLengthCm: 278, bestWeightG: 133000 };
     return { ...p, trophies: board, log };
   });
   add(f.campAll, (p) => ({ ...p, camp: allCamp() }));
@@ -486,6 +491,8 @@ export function devPlayerSteps(f: DevFlags, env: DevEnv): PlayerStep[] {
   add(f.pendant, (p) => giveItem(p, PENDANT_ID));
   // `?story=E1` shows the epilogue card; the finale counts as told, so the Pale One's page and the morning line follow.
   add((f.story ?? '').toUpperCase() === 'E1', (p) => ({ ...p, story: markSeen(storyOf(p), 'S5', env.today) }));
+  // `?finale=1` (slice 61): the finale counts as seen, so the doorstep at the quarry stands open; `?place=underground-lake` and `?story=firstborn` mean it too.
+  add(f.finaleSeen, (p) => ({ ...p, story: markSeen(storyOf(p), 'S5', env.today) }));
   add(f.q4day, (p) => ({ ...p, story: markSeen(storyOf(p), 'Q4', env.today, blinkLines(false)) }));
   add(f.journalAll, (p) => {
     const done = Object.fromEntries(JOURNAL_IDS.map((id, i) => [id, `2026-11-${String(i + 1).padStart(2, '0')}`]));

@@ -366,7 +366,7 @@ function filterChip(label: string, active: boolean, onPick: () => void): HTMLBut
 /** Short tab labels, so four places fit on one line at 360 px ("Old quarry" wrapped). */
 const PLACE_TAB: Record<string, string> = { 'quiet-lake': 'Lake', 'river-bend': 'River', 'old-quarry': 'Quarry', 'sea-pier': 'Sea' };
 /** The pond's tab (slice 60) is in the strings. */
-const tabName = (placeId: string): string => (placeId === 'frozen-pond' ? tr('pond.tab') : PLACE_TAB[placeId] ?? locationById(placeId).name);
+const tabName = (placeId: string): string => (placeId === 'frozen-pond' ? tr('pond.tab') : placeId === 'underground-lake' ? tr('cave.tab') : PLACE_TAB[placeId] ?? locationById(placeId).name);
 
 /** A place tab: the place's short name, and a small gold check when every species of its page is found. */
 function placeTab(placeId: string, active: boolean, complete: boolean, onPick: () => void): HTMLButtonElement {
@@ -484,7 +484,7 @@ export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWi
       const head = el('div', `display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 6px;margin-bottom:8px;white-space:nowrap;font-size:${Math.round(FS.body * 0.66)}px;line-height:${LINE};color:${COLORS.cream}`);
       const found = el('span', '', `Found ${prog.found}/${prog.total}`);
       const gold = el('span', `display:flex;align-items:center;gap:6px;color:${COLORS.gold}`);
-      gold.append('Gold', spriteCanvas(starSprite('gold'), 18), `${goldCount(log)}/${POOL_SPECIES.filter((s) => !s.side).length}`);
+      gold.append('Gold', spriteCanvas(starSprite('gold'), 18), `${goldCount(log)}/${POOL_SPECIES.length}`);
       const crown = el('span', `display:flex;align-items:center;gap:6px;color:${COLORS.gold}`);
       crown.append(tr('log.crowns', { n: crowns.mastered, m: crowns.total }), spriteCanvas(crownSprite(), 18));
       head.append(found, gold, crown);

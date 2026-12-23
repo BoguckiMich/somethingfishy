@@ -75,6 +75,8 @@ export interface CampFrame {
   minute: number;
   player: PlayerState;
   weatherId: WeatherId | undefined;
+  /** The cave (slice 61): nothing of the camp stands there, not even the bowl. */
+  underground?: boolean;
   /** How much of the rain shows now (0..1, crossfading). */
   rainVis: number;
   /** The eerie calm (0..1): the post ripples fade in it. */
@@ -217,7 +219,7 @@ export class CampView {
     const p = fr.player;
     this.campTent.setVisible(hasCamp(p, 'tent'));
     this.campBed.setVisible(hasCamp(p, 'dogbed'));
-    this.bowlImg.setTexture(fr.bowlHasFood ? TEX.bowlFull : TEX.bowl);
+    this.bowlImg.setTexture(fr.bowlHasFood ? TEX.bowlFull : TEX.bowl).setVisible(!fr.underground);
     this.campBedFront.setVisible(hasCamp(p, 'dogbed') && fr.bedOccupied);
     const lights = hasCamp(p, 'lights');
     this.campPole.setVisible(lights);

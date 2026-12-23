@@ -1,3 +1,4 @@
+import { caveFloorRaster, caveReflectionRaster, caveWallRaster, caveWaterRaster, ropeRaster } from './caveArt';
 import { trophyBoardKey, trophyBoardSprite } from './trophyBoardArt';
 import type Phaser from 'phaser';
 import { CAMPFIRE_FRAMES, GRILL_FRAMES, SMOKER_FRAMES, WINDSOCK_LEVELS, grillSprite, smokerSprite, campfireSprite, dogBedSprite, lightPoleSprite, tentSprite, windsockSprite } from './campArt';
@@ -86,6 +87,11 @@ export const TEX = {
   quarryWater: 'quarryWater',
   quarryNearShore: 'quarryNearShore',
   quarryShelf: 'quarryShelf',
+  caveWall: 'caveWall',
+  caveReflection: ['caveReflection0', 'caveReflection1', 'caveReflection2'],
+  caveWater: 'caveWater',
+  caveFloor: 'caveFloor',
+  caveRope: 'caveRope',
   quarryGate: 'quarryGate',
   /** The Sea pier's pictures (slice 51a). */
   // The Frozen pond (slice 60).
@@ -230,6 +236,18 @@ export function createFeatureTextures(scene: Phaser.Scene, placements: readonly 
   addRaster(scene, FEATURE_TEX.flower, () => Raster.fromSprite(LILY_FLOWER));
   addRaster(scene, FEATURE_TEX.glint, () => Raster.fromSprite(GRAVEL_GLINT));
   for (const p of placements) if (p.gravel) addRaster(scene, p.key, () => Raster.fromSprite(gravelRunSprite(p.gravel!.w, p.gravel!.h)));
+}
+
+/** Bakes the Underground lake's pictures (slice 61); it stands on the quarry's rock shelf, the way down. */
+export function createCaveTextures(scene: Phaser.Scene): void {
+  let memo: Raster | undefined;
+  const wall = () => (memo ??= caveWallRaster());
+  addRaster(scene, TEX.caveWall, wall);
+  TEX.caveReflection.forEach((key, i) => addRaster(scene, key, () => caveReflectionRaster(wall(), i)));
+  addRaster(scene, TEX.caveWater, () => caveWaterRaster());
+  addRaster(scene, TEX.caveFloor, () => caveFloorRaster());
+  addRaster(scene, TEX.caveRope, () => ropeRaster());
+  addRaster(scene, TEX.quarryShelf, () => quarryShelfRaster());
 }
 
 /** Bakes the Old quarry's scenery (slice 35a); only the quarry scene needs it. */

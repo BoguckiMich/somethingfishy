@@ -71,7 +71,7 @@ export function bestStar(log: FishLog, species: Species): Tier {
 }
 
 /** In how many non-legendary species the best tier is gold or a medal ("Gold x/15"). */
-export const goldCount = (log: FishLog): number => POOL_SPECIES.filter((s) => !s.side && isGoldOrBetter(bestStar(log, s))).length;
+export const goldCount = (log: FishLog): number => POOL_SPECIES.filter((s) => isGoldOrBetter(bestStar(log, s))).length;
 
 /** How many different species are in the log ("7" of "7/12"). */
 /** Species in the log that count toward the "all fish" totals (not the side places' own, e.g. the Frostjaw). */
