@@ -17,6 +17,9 @@ const jobs = [
   ...['en', 'pl'].flatMap((lang) => PANELS.map((p) => ({ name: `${p}-${lang}`, url: `${FULL}&lang=${lang}&debug=${p}` }))),
   ...['en', 'pl'].flatMap((lang) => ['checklist', 'shop'].flatMap((p) => PLACES.slice(1).map((place) => ({ name: `${p}-${place}-${lang}`, url: `${FULL}&lang=${lang}&debug=${p}&place=${place}`, buy: p === 'shop' && lang === 'en' })))),
   { name: 'shop-buy', url: `${FULL}&debug=shop`, buy: true },
+  // The clothes are on sale from January 7.
+  { name: 'shop-clothes', url: `${FULL}&debug=shop&date=2027-01-07`, buy: true },
+  { name: 'shop-clothes-pl', url: `${FULL}&debug=shop&date=2027-01-07&lang=pl` },
   { name: 'shop-new-player', url: 'time=12&debug=shop&coins=30', buy: true },
 ];
 
@@ -71,7 +74,7 @@ async function worker(i) {
     await c.send('Page.enable');
     for (let j = jobs.shift(); j; j = jobs.shift()) {
       await c.send('Page.navigate', { url: 'about:blank' });
-      await c.send('Page.navigate', { url: `${base}/?harness=1&skipnames&date=2026-12-23&hour=11&${j.url}` });
+      await c.send('Page.navigate', { url: `${base}/?harness=1&skipnames&${j.url}${j.url.includes("date=") ? "" : "&date=2026-12-23"}&hour=11` });
       for (let t = 0; t < 300; t++) {
         await sleep(100);
         if (await c.eval('!!(window.__rybki && window.__rybki.scene && document.fonts.status === "loaded")').catch(() => false)) break;

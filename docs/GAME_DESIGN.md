@@ -1252,6 +1252,7 @@ Decided with the user 2026-12-07, details by the main session.
 - **Wardrobe** in Settings: rows for the three characters, the car and the camp; owned items toggle on and off and are saved. Unowned advent items show as a dim "?"; party hats stay hidden until a birthday gives one.
 - **Christmas Eve** (Dec 24): the fish of the day is the carp (when the rod reaches it) and Pajkel has a Wigilia line; Christmas lines join his chat pool, a few bottle notes are Christmas notes.
 - **New Year**: fireworks if the game is open at the real midnight of Dec 31, else a small burst the first time it is opened on Jan 1, with a Pajkel line.
+- **Everyday clothes** (2026-12-23): the shop's Clothes tab, 200 to 600 coins, for Alex, Pajkel and Bestia, on sale from January 7, 2027 and shown locked before it. Buying puts the piece on; what it replaces stays in the wardrobe, the Christmas things included.
 - **Birthdays** Alex Dec 30, Pajkel Jan 1: the first open that day, the other one and Bestia bring a cake; tap to blow out the candles, confetti, party hats for everybody, Bestia gets a slice. Once per date per year; it waits for an idle moment (never interrupts a fight). The birthday person keeps a party hat in the wardrobe.
 - Strings are in `src/i18n` (English and a Polish draft).
 

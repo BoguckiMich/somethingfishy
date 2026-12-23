@@ -24,8 +24,9 @@ export const bar = {
   'shop.cat.gear': 'Sprzęt',
   'shop.cat.camp': 'Obóz',
   'shop.cat.dog': 'Pies',
-  'shop.cat.spices': 'Przyprawy',
+  'shop.cat.spices': 'Zioła',
   'shop.cat.garden': 'Ogród',
+  'shop.cat.clothes': 'Ubrania',
   'shop.cat.dance': 'Taniec',
   'shop.buyAria': 'Kup: {name}, monety: {n}',
 } satisfies Record<string, Value>;

@@ -111,13 +111,13 @@ function build(key: string): Frame | null {
 /** The centre of Bestia's head in a frame (the numbers of `dogSprite`). */
 export function dogHead(f: DogFrame): { x: number; y: number } {
   switch (f.shape) {
-    case 'lie': return { x: 22, y: 15 };
+    case 'lie': return { x: 22, y: 14 };
     case 'sleep': return { x: 22, y: 17 };
     case 'sit': return { x: 19, y: 6 };
-    case 'stand': return { x: 24, y: 7 };
+    case 'stand': return { x: 23, y: 7 };
     case 'curl': return { x: 21.5, y: 20.5 };
     case 'eat': return { x: 24, y: 17 + (f.step % 2) };
-    case 'bow': return { x: 24, y: 17 };
+    case 'bow': return { x: 24, y: 16 };
     case 'run': return { x: 24, y: f.carry ? 7 : 8 };
   }
 }
@@ -249,9 +249,123 @@ function partyCone(p: Pix, cx: number, baseY: number, w: number, h: number, lean
 
 // ---- Alex ----------------------------------------------------------------------------------------------
 
+/** Alex's top: her tee without the capris, which are the same black. */
+const TEE_HEM_Y = 37;
+function topBox(base: Sprite): Box | null {
+  const box = boxOf(base, TEE_COLORS);
+  return box && { ...box, maxY: Math.min(box.maxY, TEE_HEM_Y) };
+}
+
+/** A garment over the frame's own cloth: every pixel of `cloth` from the box is given a new colour by where it is and how it was lit (0 light, 1 plain, 2 dark). */
+function recolour(base: Sprite, p: Pix, cloth: ReadonlySet<number>, box: Box, paint: (x: number, row: number, lit: 0 | 1 | 2) => number): void {
+  const lights = new Set<number>([PAL.teeLight, PAL.jacketLight]);
+  const darks = new Set<number>([PAL.teeDark, PAL.jacketDark]);
+  for (let y = box.minY; y <= box.maxY; y++) for (let x = 0; x < base.width; x++) {
+    const c = base.pixels[y * base.width + x];
+    const logo = cloth === TEE_COLORS && c === PAL.white && x >= 9 && x <= 22 && y >= box.minY + 2 && y <= box.maxY - 2;
+    if (!cloth.has(c) && !logo) continue;
+    p.set(x + OVERLAY_PAD.x, y + OVERLAY_PAD.top, paint(x, y - box.minY, lights.has(c) ? 0 : darks.has(c) ? 2 : 1));
+  }
+}
+
+type Tones = readonly [light: number, plain: number, dark: number];
+const CL = {
+  red: [0xd0594a, 0xb23c34, 0x7f2630],
+  berry: [0xc2506e, 0x9c3554, 0x6b2340],
+  navy: [0x52699c, 0x36487a, 0x232f56],
+  cream: [0xfffaf0, 0xf0e6d2, 0xc9b99c],
+  yellow: [0xffe07a, 0xf2bd3a, 0xc08a22],
+  straw: [0xf6dc94, 0xdfb762, 0xa9803c],
+  khaki: [0xb9b184, 0x968e62, 0x6c6644],
+  blue: [0x74a8e0, 0x4a7fd0, 0x2f5aa0],
+} satisfies Record<string, Tones>;
+
+/** Checked cloth: crossing dark bars over the plain colour, a light thread through the middle of each square. */
+const checks = (t: Tones, bar: number) => (x: number, row: number, lit: 0 | 1 | 2): number => {
+  const a = x % 5 === 1;
+  const b = row % 5 === 2;
+  return a && b ? CL.navy[2] : a || b ? bar : x % 5 === 3 && row % 5 === 4 ? t[0] : t[lit];
+};
+const stripes = (_x: number, row: number, lit: 0 | 1 | 2): number => (row > 2 && row % 3 === 0 ? CL.navy[lit] : CL.cream[lit]);
+/** An oilskin: plain, with a dark seam at the hem and poppers down the middle. */
+const oiled = (mid: number, last: number) => (x: number, row: number, lit: 0 | 1 | 2): number => (row === last ? CL.yellow[2] : x === mid && row > 2 && row % 4 === 0 ? CL.cream[0] : CL.yellow[lit]);
+
+/** The raincoat's sleeves: her bare forearms down to the hands. */
+function longSleeves(base: Sprite, p: Pix, t: Tones): void {
+  for (let y = 25; y <= 30; y++) for (const x of [6, 7, 8, 9, 22, 23, 24]) {
+    const c = base.pixels[y * base.width + x];
+    if (c === PAL.skin || c === PAL.skinShade) p.set(x + OVERLAY_PAD.x, y + OVERLAY_PAD.top, c === PAL.skin ? t[1] : t[2]);
+  }
+}
+
+/** Paints a hat by itself, so it gets the dark outline everything else has, and puts it on. */
+function outlined(p: Pix, paint: (q: Pix) => void): void {
+  const q = new Pix(p.w, p.h);
+  paint(q);
+  p.blit(q.outline().done(), 0, 0);
+}
+
+/** A straw hat: a round crown with a ribbon and a wide brim. */
+function strawHat(p: Pix, cx: number, topY: number): void {
+  const brimY = topY + 5;
+  const c = Math.round(cx);
+  for (let y = topY - 3; y < brimY; y++) {
+    const half = y === topY - 3 ? 4 : y === topY - 2 ? 6 : 7;
+    for (let x = c - half; x <= c + half; x++) p.set(x, y, y >= brimY - 2 ? CL.red[x < c - 3 ? 0 : x > c + 4 ? 2 : 1] : x < c - 3 ? CL.straw[0] : x > c + 4 || (x + y) % 4 === 0 ? CL.straw[2] : CL.straw[1]);
+  }
+  for (let x = c - 12; x <= c + 12; x++) {
+    p.set(x, brimY, Math.abs(x - c) > 10 ? CL.straw[1] : CL.straw[0]);
+    p.set(x, brimY + 1, x % 3 === 0 ? CL.straw[2] : CL.straw[1]);
+    if (Math.abs(x - c) < 11) p.set(x, brimY + 2, CL.straw[2]);
+  }
+}
+
+/** A beret: a soft disc slipping to one side, a band and the little stalk. */
+function beret(p: Pix, cx: number, topY: number, side: 1 | -1): void {
+  const x0 = cx + 1.5 * side;
+  p.ell(x0, topY + 1.5, 9.4, 4.4, (x, y) => (y < topY && x < x0 ? CL.berry[0] : y > topY + 3 || x > x0 + 6 ? CL.berry[2] : CL.berry[1]));
+  for (let x = Math.round(cx - 7); x <= Math.round(cx + 7); x++) p.set(x, topY + 5, CL.berry[2]);
+  p.rect(Math.round(x0), topY - 4, 1, 2, CL.berry[2]);
+}
+
+/** A flower: four petals round a yellow middle. */
+function flower(p: Pix, x: number, y: number, petal: number): void {
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) p.set(x + dx, y + dy, petal);
+  p.set(x, y, XM.gold);
+}
+function flowerCrown(p: Pix, cx: number, topY: number): void {
+  const c = Math.round(cx);
+  const y = (x: number) => topY + 3 + Math.round((x - c) ** 2 / 32);
+  for (let x = c - 7; x <= c + 7; x++) p.set(x, y(x), x % 2 ? XM.greenLight : XM.green);
+  for (const [dx, col] of [[-6, XM.white], [-3, XM.pink], [0, XM.white], [3, CL.blue[0]], [6, XM.white]] as const) flower(p, c + dx, y(c + dx), col);
+}
+
+/** Pajkel's cap in other cloth; `brim` widens it into a bucket hat with a lure on its band. */
+function capCloth(base: Sprite, p: Pix, t: Tones, brim: boolean): void {
+  const box = boxOf(base, CAP_COLORS);
+  if (!box) return;
+  const X = OVERLAY_PAD.x;
+  const Y = OVERLAY_PAD.top;
+  for (let y = 0; y < base.height; y++) for (let x = 0; x < base.width; x++) {
+    const c = base.pixels[y * base.width + x];
+    if (CAP_COLORS.has(c)) p.set(x + X, y + Y, c === PAL.capWhite ? (y <= box.minY + 1 ? t[0] : t[1]) : t[2]);
+  }
+  if (!brim) return;
+  // The brim runs level round the head from the cap's own peak back past the nape.
+  const by = box.minY + 4;
+  for (let x = box.minX - 2; x <= box.maxX + 1; x++) {
+    p.set(x + X, by + Y - 1, x % 2 ? CL.red[2] : CL.red[1]);
+    p.set(x + X, by + Y, t[0]);
+    p.set(x + X, by + Y + 1, t[2]);
+  }
+  for (const x of [box.minX - 2, box.minX - 1, box.maxX, box.maxX + 1]) p.set(x + X, by + Y - 1, TRANSPARENT);
+  p.rect(box.minX + 4 + X, by + Y - 2, 2, 2, XM.gold); // the lure
+  p.set(box.minX + 6 + X, by + Y - 1, XM.whiteShade);
+}
+
 /** The red Christmas sweater: her tee pixels (and the logo) recoloured, with a band of green and white knit. */
 function alexSweater(base: Sprite, p: Pix): void {
-  const box = boxOf(base, TEE_COLORS);
+  const box = topBox(base);
   if (!box) return;
   for (let y = box.minY; y <= box.maxY; y++) for (let x = 0; x < base.width; x++) {
     const c = base.pixels[y * base.width + x];
@@ -328,17 +442,33 @@ function antlers(p: Pix, hx: number, hy: number): void {
   p.set(Math.round(X + 3.5), Math.round(Y - 4), d);
 }
 
-/** A red bandana with white dots, knotted round her neck: a triangle just behind and under the head. */
-function bandana(p: Pix, hx: number, hy: number): void {
+/** A bandana with white dots, knotted round her neck: a triangle just behind and under the head. */
+function bandana(p: Pix, hx: number, hy: number, t: Tones): void {
   const X = OVERLAY_PAD.x + Math.round(hx);
   const Y = OVERLAY_PAD.top + Math.round(hy);
   for (let r = 0; r < 5; r++) {
     const x0 = X - 5 + Math.floor(r / 2);
     const x1 = X - 1 - Math.floor(r / 2) + 1;
-    for (let x = x0; x <= x1; x++) p.set(x, Y + 3 + r, x === x0 ? XM.redLight : x === x1 ? XM.redDark : XM.red);
+    for (let x = x0; x <= x1; x++) p.set(x, Y + 3 + r, x === x0 ? t[0] : x === x1 ? t[2] : t[1]);
   }
   p.set(X - 3, Y + 4, XM.white);
   p.set(X - 2, Y + 6, XM.white);
+}
+
+/** A bow tie under her chin. */
+function bowTie(p: Pix, hx: number, hy: number): void {
+  const X = OVERLAY_PAD.x + Math.round(hx) - 2;
+  const Y = OVERLAY_PAD.top + Math.round(hy) + 5;
+  for (const s of [-1, 1]) for (const [d, h] of [[1, 0], [2, 1], [3, 1]]) for (let y = -h; y <= h; y++) p.set(X + s * d, Y + y, y < 0 ? CL.berry[0] : CL.berry[1]);
+  p.set(X, Y, CL.berry[2]);
+}
+
+/** Daisies round her neck. */
+function daisyCollar(p: Pix, hx: number, hy: number): void {
+  const X = OVERLAY_PAD.x + Math.round(hx);
+  const Y = OVERLAY_PAD.top + Math.round(hy);
+  flower(p, X - 4, Y + 3, XM.white);
+  flower(p, X - 1, Y + 5, XM.white);
 }
 
 // ---- The car -------------------------------------------------------------------------------------------
@@ -389,19 +519,35 @@ export function outfitOverlay(frame: Frame, kinds: readonly string[]): Sprite | 
   const mark = () => (used = true);
   if (frame.actor === 'alex') {
     if (has('sweater')) { alexSweater(base, p); mark(); }
+    const shirt = topBox(base);
+    if (shirt && has('flannel')) { recolour(base, p, TEE_COLORS, shirt, checks(CL.blue, CL.navy[1])); mark(); }
+    if (shirt && has('sailorTee')) { recolour(base, p, TEE_COLORS, shirt, stripes); mark(); }
+    // The raincoat is longer than the tee: it covers her hips too.
+    if (shirt && has('raincoat')) { recolour(base, p, TEE_COLORS, { ...shirt, maxY: shirt.maxY + 4 }, oiled(frame.front ? 16 : -1, shirt.maxY + 4 - shirt.minY)); longSleeves(base, p, CL.yellow); mark(); }
     // The Pale Scale (slice 51f), under a scarf: a cord and the little scale; `paleScaleGlint` is the same with its 1-pixel twinkle.
     if (has('paleScale') || has('paleScaleGlint')) { pendantOverlay(p, OVERLAY_PAD.x, OVERLAY_PAD.top, frame.front, frame.alexHead === 'right' ? -1 : 1, has('paleScaleGlint')); mark(); }
     if (has('scarf')) { alexScarf(p, frame.front); mark(); }
     const top = headTop(base);
     if (has('partyAlex')) { partyCone(p, top.x + OVERLAY_PAD.x, top.y + OVERLAY_PAD.top + 4, 9, 11, 1); mark(); }
     else if (has('santaHat')) { santaHat(p, top.x + OVERLAY_PAD.x, top.y + OVERLAY_PAD.top, frame.side); mark(); }
+    else if (has('strawHat')) { outlined(p, (q) => strawHat(q, top.x + OVERLAY_PAD.x, top.y + OVERLAY_PAD.top)); mark(); }
+    else if (has('beret')) { outlined(p, (q) => beret(q, top.x + OVERLAY_PAD.x, top.y + OVERLAY_PAD.top, frame.side)); mark(); }
+    else if (has('flowerCrown')) { flowerCrown(p, top.x + OVERLAY_PAD.x, top.y + OVERLAY_PAD.top); mark(); }
   } else if (frame.actor === 'paj') {
+    const coat = boxOf(base, JACKET_COLORS);
+    if (coat && has('lumberShirt')) { recolour(base, p, JACKET_COLORS, coat, checks(CL.red, CL.navy[2])); mark(); }
+    if (coat && has('oilskin')) { recolour(base, p, JACKET_COLORS, coat, oiled(-1, coat.maxY - coat.minY)); mark(); }
     if (has('uglySweater')) { pajSweater(base, p); mark(); }
     if (has('partyPajkel')) { capHat(base, p, 'party'); mark(); }
     else if (has('elfHat')) { capHat(base, p, 'elf'); mark(); }
+    else if (has('bucketHat')) { capCloth(base, p, CL.khaki, true); mark(); }
+    else if (has('navyCap')) { capCloth(base, p, CL.navy, false); mark(); }
   } else if (frame.actor === 'dog' && frame.head) {
     const { x, y, shape } = frame.head;
-    if (has('bandana') && shape !== 'curl') { bandana(p, x, y); mark(); }
+    if (has('bandana') && shape !== 'curl') { bandana(p, x, y, [XM.redLight, XM.red, XM.redDark]); mark(); }
+    if (has('blueBandana') && shape !== 'curl') { bandana(p, x, y, CL.blue); mark(); }
+    if (has('bowTie') && shape !== 'curl') { bowTie(p, x, y); mark(); }
+    if (has('daisyCollar') && shape !== 'curl') { daisyCollar(p, x, y); mark(); }
     if (has('partyDog')) { partyCone(p, OVERLAY_PAD.x + x + 1, OVERLAY_PAD.top + y - 3, 6, 8, 0); mark(); }
     else if (has('antlers')) { antlers(p, x, y); mark(); }
   } else if (frame.actor === 'car') {
@@ -530,7 +676,12 @@ export function sliceSprite(): Sprite {
 export const ICON_SIZE = 14;
 
 /** A 14 x 14 icon for a cosmetic (hats, sweaters, scarf, antlers, bandana, wreath, lights, tree, snowman) or a treat kind (`coins`, `worms`, `treats`, `lucky`). */
-export function iconSprite(id: string): Sprite {
+export function iconSprite(id: string, size: number = ICON_SIZE): Sprite {
+  if (size !== ICON_SIZE) {
+    const wide = new Pix(size, size);
+    wide.blit(iconSprite(id), (size - ICON_SIZE) >> 1, (size - ICON_SIZE) >> 1);
+    return wide.done();
+  }
   const p = new Pix(ICON_SIZE, ICON_SIZE);
   switch (id) {
     case 'santaHat':
@@ -561,6 +712,59 @@ export function iconSprite(id: string): Sprite {
       p.rect(5, 2, 4, 1, d);
       break;
     }
+    case 'flannel':
+    case 'lumberShirt':
+    case 'sailorTee':
+    case 'raincoat':
+    case 'oilskin': {
+      const cloth = id === 'flannel' ? checks(CL.blue, CL.navy[1]) : id === 'lumberShirt' ? checks(CL.red, CL.navy[2]) : id === 'sailorTee' ? stripes : oiled(6, 11);
+      const long = id === 'raincoat' || id === 'oilskin';
+      for (let y = 1; y <= (long ? 12 : 11); y++) for (let x = 1; x <= 12; x++) {
+        if (!(x >= 4 && x <= 9) && y > (id === 'sailorTee' ? 5 : 8)) continue;
+        if (y === 1 && (x < 3 || x > 10 || x === 6 || x === 7)) continue;
+        p.set(x, y, cloth(x, y - 1, x === 1 || x === 4 ? 0 : x === 12 || x === 9 ? 2 : 1));
+      }
+      break;
+    }
+    case 'strawHat':
+      p.ell(6.5, 6, 3.6, 4, (x) => CL.straw[x < 6 ? 0 : 1]);
+      p.rect(3, 6, 8, 2, CL.red[1]);
+      p.rect(1, 8, 12, 2, CL.straw[1]);
+      p.rect(1, 8, 9, 1, CL.straw[0]);
+      p.rect(2, 10, 10, 1, CL.straw[2]);
+      break;
+    case 'beret':
+      p.ell(6.5, 7, 5.6, 3.4, (x, y) => CL.berry[y < 6 && x < 7 ? 0 : 1]);
+      p.rect(3, 10, 8, 1, CL.berry[2]);
+      p.rect(7, 2, 1, 2, CL.berry[2]);
+      break;
+    case 'flowerCrown':
+      p.ell(6.5, 7, 5, 3.6, XM.green);
+      p.ell(6.5, 7, 3.4, 2, TRANSPARENT);
+      for (const [x, y, c] of [[2, 7, XM.white], [5, 10, XM.pink], [9, 10, XM.white], [11, 7, CL.blue[0]], [4, 4, CL.blue[0]], [8, 3, XM.white]] as const) flower(p, x, y, c);
+      break;
+    case 'bucketHat':
+      p.ell(6.5, 6, 4, 4, (x) => CL.khaki[x < 6 ? 0 : 1]);
+      p.rect(3, 6, 8, 2, CL.red[1]);
+      p.rect(2, 8, 10, 1, CL.khaki[0]);
+      p.rect(1, 9, 12, 2, CL.khaki[2]);
+      p.rect(8, 5, 2, 2, XM.gold);
+      break;
+    case 'navyCap':
+      p.ell(5.5, 7, 4.4, 4, (x, y) => (y > 8 ? TRANSPARENT : CL.navy[x < 5 ? 0 : 1]));
+      p.rect(1, 9, 9, 1, CL.navy[2]);
+      p.rect(8, 8, 5, 1, CL.navy[1]);
+      p.rect(8, 9, 5, 1, CL.navy[2]);
+      break;
+    case 'bowTie':
+      for (const s of [-1, 1]) for (let d = 1; d <= 5; d++) p.rect(6.5 + s * d - 0.5, 7 - Math.ceil(d / 2), 1, 2 * Math.ceil(d / 2) + 1, CL.berry[d > 3 ? 0 : 1]);
+      p.rect(6, 6, 2, 3, CL.berry[2]);
+      break;
+    case 'daisyCollar':
+      p.ell(6.5, 5, 5.2, 5, XM.green);
+      p.ell(6.5, 4.4, 4, 4.2, TRANSPARENT);
+      for (const [x, y] of [[2, 6], [5, 9], [9, 9], [11, 6]]) flower(p, x, y, XM.white);
+      break;
     case 'scarf':
       p.rect(1, 3, 12, 3, XM.red);
       p.rect(1, 3, 12, 1, XM.redLight);
@@ -578,7 +782,8 @@ export function iconSprite(id: string): Sprite {
       p.line(10, 4, 8, 2, XM.brownLight);
       break;
     case 'bandana':
-      for (let r = 0; r < 9; r++) p.rect(1 + Math.floor(r / 2), 2 + r, 12 - Math.floor(r / 2) * 2, 1, r % 4 === 2 ? XM.redDark : XM.red);
+    case 'blueBandana':
+      for (let r = 0; r < 9; r++) p.rect(1 + Math.floor(r / 2), 2 + r, 12 - Math.floor(r / 2) * 2, 1, id === 'bandana' ? (r % 4 === 2 ? XM.redDark : XM.red) : CL.blue[r % 4 === 2 ? 2 : 1]);
       p.set(5, 4, XM.white);
       p.set(8, 6, XM.white);
       p.set(6, 8, XM.white);

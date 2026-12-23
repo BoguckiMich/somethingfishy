@@ -6,10 +6,10 @@ import { normalizeSave } from '../save';
 import { DOORS, REPEAT_COINS, calendarUp, doorStates, doorsReady, openDoor } from './advent';
 import { BDAY, blowOut, candlesLit, startBirthday, tickBirthday, type BdayRun } from './birthdayRun';
 import { fireworksPlan, showLengthMs } from './fireworks';
-import { ITEM_IDS, itemById } from './items';
+import { ADVENT_ITEM_IDS, CLOTHES, CLOTHES_FROM, ITEM_IDS, itemById } from './items';
 import { birthdayDue, fireworksDue, markBirthday, markFireworks } from './moments';
 import { adventDay, birthdayOn, crossedNewYear, inSeason, isChristmasEve, seasonYear, snowfall } from './season';
-import { christmasOf, giveItem, isOwned, isWorn, normalizeChristmas, ownEverything, setWorn } from './state';
+import { buyClothes, christmasOf, giveItem, isOwned, isWorn, normalizeChristmas, ownEverything, setWorn } from './state';
 
 const p0 = newPlayer();
 
@@ -205,5 +205,34 @@ describe('Dec 24 fish of the day', () => {
     const carbon = { ...p0, rodId: RODS[RODS.length - 1].id };
     expect(fishOfTheDay('2026-12-24', carbon)?.id).toBe('carp');
     expect(fishOfTheDay('2026-12-23', carbon)?.id).toBeDefined();
+  });
+});
+
+describe('clothes for the whole year', () => {
+  const rich = { ...newPlayer(), coins: 1000 };
+
+  it('are bought once, from the day after the season, for their price', () => {
+    expect(CLOTHES_FROM).toBe('2027-01-07');
+    expect(inSeason('2027-01-06')).toBe(true);
+    expect(buyClothes(rich, 'strawHat', '2027-01-06').ok).toBe(false);
+    const r = buyClothes(rich, 'strawHat', CLOTHES_FROM);
+    expect(r).toMatchObject({ ok: true, state: { coins: 700 } });
+    expect(isWorn(r.state, 'strawHat')).toBe(true);
+    expect(buyClothes(r.state, 'strawHat', CLOTHES_FROM).ok).toBe(false);
+    expect(buyClothes({ ...rich, coins: 299 }, 'strawHat', CLOTHES_FROM).ok).toBe(false);
+    expect(buyClothes(rich, 'santaHat', CLOTHES_FROM).ok).toBe(false); // found, never sold
+    expect(buyClothes(rich, 'strawHat', '2027-12-10').ok).toBe(true); // next Christmas too
+  });
+
+  it('take the place of the Christmas ones, which stay in the wardrobe and can be put back on', () => {
+    const p = buyClothes(giveItem(giveItem(rich, 'santaHat'), 'scarf'), 'beret', CLOTHES_FROM).state;
+    expect([isWorn(p, 'beret'), isWorn(p, 'santaHat'), isOwned(p, 'santaHat'), isWorn(p, 'scarf')]).toEqual([true, false, true, true]);
+    const back = setWorn(p, 'santaHat', true);
+    expect([isWorn(back, 'beret'), isWorn(back, 'santaHat')]).toEqual([false, true]);
+    expect(normalizeChristmas(JSON.parse(JSON.stringify(christmasOf(back))))).toEqual(christmasOf(back));
+  });
+
+  it('never come out of the advent calendar', () => {
+    for (const c of CLOTHES) expect(ADVENT_ITEM_IDS).not.toContain(c.id);
   });
 });

@@ -2,6 +2,8 @@
 
 > **2026-12-23:** current work is `docs/WINTER_BATCH.md` (slices 55-61, all decisions settled with the user; merge + push each after review).
 
+> **2026-12-23, characters and clothes:** Alex (big eyes, hair in strands, neck), Pajkel's hair and the whole dog are redrawn; Bestia lives in `art/dogArt.ts` (6 gallop + 4 trot frames, chosen by `Actor.pace` in `companions/behaviour.ts`). 13 pieces of everyday clothing are sold in every shop from 2027-01-07 (`CLOTHES`, `CLOTHES_FROM` in `core/christmas/items.ts`, `buyClothes` in `state.ts`), locked before that; they share slots with the Christmas ones, which stay wearable. A new garment = a row there, its overlay and icon in `art/xmasArt.ts`, its texts in `i18n/*/christmas.ts`; `art/outfit.test.ts` checks it shows on every frame. Album photos do not show clothes.
+
 > **2026-12-23, where the code lives now (four refactors, no change to the game):** `scenes/LakeScene.ts` only creates, updates and draws; its parts are in `scenes/lake/` (one class per job, each says in its `Host` type what it reads from the scene). What only one place has is in `scenes/places/` (`Place.ts` lists the hooks; a new place = a class there + its data in `core/data/locations.ts`): do not add `if (loc.id === ...)` pictures or touches to the scene. What the shop sells is one list, `ui/shopCatalogue.ts`; place gear is bought through `buyPlaceGear`. Older slice notes below that name `LakeScene.xyz` mean the part of that name. Before and after a refactor run `scripts/golden.mjs`; after panel work `scripts/uicheck.mjs` (docs/PLAYTEST_HARNESS.md).
 
 Something Fishy (working title Rybki, still used in code) is a cozy pixel-art fishing game (PWA, portrait) made by the developer (Pajkel) as a gift

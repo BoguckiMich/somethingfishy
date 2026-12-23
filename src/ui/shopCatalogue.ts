@@ -1,6 +1,8 @@
 import { bagSlotsOf, nextBag } from '../core/bags';
 import { buyCampItem, hasCamp } from '../core/camp';
 import { buySpice, methodsOwned, spiceCount } from '../core/cooking';
+import { CLOTHES, clothesOnSale, type XmasTarget } from '../core/christmas/items';
+import { buyClothes, isOwned } from '../core/christmas/state';
 import { buyDanceItem, danceCount } from '../core/dance';
 import { BAGS } from '../core/data/bags';
 import { SHOP_BAITS } from '../core/data/baits';
@@ -24,14 +26,14 @@ import {
   equippedLine, equippedReel, hasNightKit, hasPlaceGear, hasSpinRod, lureCount, nextLine, nextReel, nextRod, nightKitForSale, ownedPlaceGear,
   type PlayerState,
 } from '../core/inventory';
-import { fillText, tr } from '../i18n';
+import { fillText, tr, type LineKey } from '../i18n';
 
 /**
  * What the shop of a place shows a player, as plain data: departments of shelves of items, each with its own way to buy it. The panel
  * (bagShop.ts) only draws it, so an item is on sale exactly when `sold` and its `buy` say so (shopCatalogue.test.ts holds them together).
  * A new thing for sale is one more item here.
  */
-export type ShopDept = 'bait' | 'gear' | 'camp' | 'spices' | 'garden' | 'dance';
+export type ShopDept = 'bait' | 'gear' | 'camp' | 'spices' | 'garden' | 'clothes' | 'dance';
 
 export interface ShopItem {
   id: string;
@@ -75,8 +77,8 @@ export const rodInHand = (p: PlayerState): Rod => RODS.find((r) => r.id === p.ro
 export const tackleOf = (p: PlayerState): { id: string; name: string }[] =>
   [rodInHand(p), equippedLine(p), equippedReel(p), hasNightKit(p) ? NIGHT_KIT : undefined, ...ownedPlaceGear(p), hasSpinRod(p) ? SPIN_ROD : undefined].filter((x) => x !== undefined);
 
-/** The shelves of every department here, for this player; a department with none is not shown. */
-export function shopCatalogue(p: PlayerState, stock: ShopStock): Record<ShopDept, ShopShelf[]> {
+/** The shelves of every department here, for this player; a department with none is not shown. `today` is the real date (the clothes come on sale on one). */
+export function shopCatalogue(p: PlayerState, stock: ShopStock, today?: string): Record<ShopDept, ShopShelf[]> {
   const here = <T extends { id: string }>(list: readonly T[]): T[] => list.filter((x) => sold(stock, x.id));
   /** The checklist bundle it still waits for, if any. */
   const gate = (id: string): string | undefined => (gearUnlocked(id, p) ? undefined : gateText(id, p));
@@ -119,8 +121,21 @@ export function shopCatalogue(p: PlayerState, stock: ShopStock): Record<ShopDept
     camp: [...shelf(treats, tr('common.feedHeading')), ...shelf(here(CAMP_ITEMS).map((x) => once(x, hasCamp(p, x.id), (s) => buyCampItem(s, x.id, stock))), 'Camp')],
     spices: shelf(spices, 'Spices'),
     garden: shelf(garden, tr('garden.shopHeading')),
+    clothes: today === undefined ? [] : clothesShelves(p, today),
     dance: shelf(dance, tr('dance.shopHeading'), tr('dance.shopNote')),
   };
+}
+
+/** Clothes for every day of the year, sold everywhere: a shelf for each of the three who wear them. Before their first day they hang there locked. */
+function clothesShelves(p: PlayerState, today: string): ShopShelf[] {
+  return (['alex', 'paj', 'dog'] as const satisfies readonly XmasTarget[]).map((who) => ({
+    heading: tr(`xmas.who.${who}`),
+    items: CLOTHES.filter((c) => c.target === who).map((c): ShopItem => {
+      const text = { id: c.id, name: tr(`xmas.item.${c.id}` as LineKey), effect: tr(`clothes.${c.id}` as LineKey) };
+      if (isOwned(p, c.id)) return { ...text, note: tr('clothes.owned') };
+      return { ...text, price: c.price, locked: clothesOnSale(today) ? undefined : tr('clothes.from'), buy: (s) => buyClothes(s, c.id, today) };
+    }),
+  }));
 }
 
 type Once = (item: { id: string; name: string; effect: string; price: number }, owned: boolean, buy: ShopItem['buy'], locked?: string) => ShopItem;

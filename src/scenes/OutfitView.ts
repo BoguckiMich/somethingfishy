@@ -42,10 +42,10 @@ export class OutfitView {
   }
 
   private applyParty(): void {
-    const swap = (list: string[], hatIds: string[], hat: string) => [...list.filter((id) => !hatIds.includes(id)), hat];
-    if (this.party.has('alex')) this.kinds.alex = swap(this.kinds.alex, ['santaHat', 'partyAlex'], 'partyAlex');
-    if (this.party.has('paj')) this.kinds.paj = swap(this.kinds.paj, ['elfHat', 'partyPajkel'], 'partyPajkel');
-    if (this.party.has('dog')) this.kinds.dog = swap(this.kinds.dog, ['antlers'], 'partyDog');
+    const swap = (list: string[], hat: string) => [...list.filter((id) => itemById(id)?.slot !== 'hat'), hat];
+    if (this.party.has('alex')) this.kinds.alex = swap(this.kinds.alex, 'partyAlex');
+    if (this.party.has('paj')) this.kinds.paj = swap(this.kinds.paj, 'partyPajkel');
+    if (this.party.has('dog')) this.kinds.dog = swap(this.kinds.dog, 'partyDog');
   }
 
   /** The pendant twinkles (true) or not: the overlay of Alex's frame is swapped for its glint twin. Cheap to call every frame. */

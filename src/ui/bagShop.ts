@@ -2,6 +2,8 @@ import { FONT, FS, LINE } from '../font';
 import { fishSizeClass, fishSprite } from '../art/fishArt';
 import { coinSprite, lockSprite, wormSprite } from '../art/iconArt';
 import { shopIconSprite } from '../art/shopIconArt';
+import { iconSprite } from '../art/xmasArt';
+import { itemById } from '../core/christmas/items';
 import type { Sprite } from '../art/pixelGrid';
 import { speciesById } from '../core/data/fish';
 import { bagSlotsOf } from '../core/bags';
@@ -23,6 +25,9 @@ import { installFrameStyles } from './frames';
 import { spriteCanvas } from './spriteCanvas';
 import { starRow } from './starRow';
 import { rodInHand, shopCatalogue, tackleOf, type ShopDept, type ShopItem } from './shopCatalogue';
+
+/** The icon of anything on sale: the clothes have theirs with the rest of the wardrobe. */
+const goodsIcon = (id: string): Sprite | undefined => shopIconSprite(id) ?? (itemById(id) ? iconSprite(id, 16) : undefined);
 
 /** The dark inset every shop card sits in. */
 const CARD_BG = '#2a1a12';
@@ -134,7 +139,7 @@ function iconSlot(id: string, px: number, dim = false): HTMLElement {
   const slot = el('div', `position:relative;flex:none;box-sizing:border-box;width:${px + 8}px;height:${px + 8}px;display:flex;align-items:center;justify-content:center;background:${COLORS.woodLight}`);
   slot.className = 'rb-box';
   slot.dataset.itemId = id;
-  const sprite: Sprite | undefined = shopIconSprite(id);
+  const sprite: Sprite | undefined = goodsIcon(id);
   if (sprite) {
     const c = spriteCanvas(sprite, px);
     if (dim) c.style.cssText += ';opacity:0.65';
@@ -205,7 +210,7 @@ let lastDept: ShopDept = 'bait';
 function deptTab(label: string, iconId: string, active: boolean, onPick: () => void): HTMLButtonElement {
   const b = shopTab('', active, onPick);
   b.style.cssText += `;flex:1 1 0;min-width:0;height:56px;padding:2px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:hidden;font-size:${FS.tiny}px`;
-  const sprite = shopIconSprite(iconId);
+  const sprite = goodsIcon(iconId);
   if (sprite) b.append(spriteCanvas(sprite, 32));
   b.append(el('span', '', label));
   return b;
@@ -528,13 +533,14 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
       }
 
       // The Buy tab is split into departments, each behind an icon; an empty one gets no tab.
-      const shelves = shopCatalogue(p, stock);
+      const shelves = shopCatalogue(p, stock, store.today?.());
       const depts: { id: ShopDept; label: string; icon: string }[] = [
         { id: 'bait', label: tr('shop.cat.bait'), icon: 'worms' },
         { id: 'gear', label: tr('shop.cat.gear'), icon: rodInHand(p).id },
         stock.camp.length > 0 ? { id: 'camp', label: tr('shop.cat.camp'), icon: 'tent' } : { id: 'camp', label: tr('shop.cat.dog'), icon: TREATS.id },
         { id: 'spices', label: tr('shop.cat.spices'), icon: 'paprika' },
         { id: 'garden', label: tr('shop.cat.garden'), icon: 'seeds' },
+        { id: 'clothes', label: tr('shop.cat.clothes'), icon: 'strawHat' },
         { id: 'dance', label: tr('shop.cat.dance'), icon: 'owlFeather' },
       ];
       const open = depts.filter((d) => shelves[d.id].length > 0);

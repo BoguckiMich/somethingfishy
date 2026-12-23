@@ -1,80 +1,16 @@
 import { PAL } from './palette';
-import { TRANSPARENT, sprite, type Sprite } from './pixelGrid';
+import { paintCarriedBody } from './dogArt';
+import { Pix, noise } from './pix';
+import { sprite, type Sprite } from './pixelGrid';
+
+export { Pix } from './pix';
+export * from './dogArt';
 
 /**
  * Character sprites (Alex, Pajkel, the dog). Pure: no Phaser. The figures are composed from
  * palette-only shape painters so every pose and walk frame stays consistent; small details
  * (the band-tee logo, mug, stick, heart) are letter grids.
  */
-
-export class Pix {
-  readonly px: Int32Array;
-  /** Every painted y is moved down by this many rows (a taller canvas for a tall hat: the dance frames use it). */
-  dy = 0;
-  constructor(
-    readonly w: number,
-    readonly h: number,
-  ) {
-    this.px = new Int32Array(w * h).fill(TRANSPARENT);
-  }
-  set(x: number, y: number, c: number): void {
-    x = Math.round(x);
-    y = Math.round(y) + this.dy;
-    if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.px[y * this.w + x] = c;
-  }
-  get(x: number, y: number): number {
-    return x >= 0 && y >= 0 && x < this.w && y < this.h ? this.px[y * this.w + x] : TRANSPARENT;
-  }
-  rect(x: number, y: number, w: number, h: number, c: number): void {
-    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) this.set(x + xx, y + yy, c);
-  }
-  ell(cx: number, cy: number, rx: number, ry: number, c: number | ((x: number, y: number) => number)): void {
-    for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
-      for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
-        if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) this.set(x, y, typeof c === 'number' ? c : c(x, y));
-      }
-    }
-  }
-  line(x0: number, y0: number, x1: number, y1: number, c: number): void {
-    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
-    for (let i = 0; i <= n; i++) this.set(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, c);
-  }
-  blit(s: Sprite, x: number, y: number): void {
-    for (let yy = 0; yy < s.height; yy++) {
-      for (let xx = 0; xx < s.width; xx++) {
-        const c = s.pixels[yy * s.width + xx];
-        if (c !== TRANSPARENT) this.set(x + xx, y + yy, c);
-      }
-    }
-  }
-  /** 1 px outline around everything painted so far. */
-  outline(color: number = PAL.outline): this {
-    const src = Int32Array.from(this.px);
-    for (let y = 0; y < this.h; y++) {
-      for (let x = 0; x < this.w; x++) {
-        if (src[y * this.w + x] !== TRANSPARENT) continue;
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const nx = x + dx;
-          const ny = y + dy;
-          if (nx >= 0 && ny >= 0 && nx < this.w && ny < this.h && src[ny * this.w + nx] !== TRANSPARENT) {
-            this.px[y * this.w + x] = color;
-            break;
-          }
-        }
-      }
-    }
-    return this;
-  }
-  done(): Sprite {
-    return { width: this.w, height: this.h, pixels: this.px };
-  }
-}
-
-/** Tiny deterministic noise for messy hair / fur. */
-const noise = (x: number, y: number) => {
-  const h = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-  return h - Math.floor(h);
-};
 
 // ---- Small details ---------------------------------------------------------------------
 
@@ -220,28 +156,52 @@ export const ALEX_HAND = { x: 27, y: 28 };
 /** Row of the soles of her shoes, in sprite pixels. */
 export const ALEX_FEET_Y = 55;
 
+/** Her eyes, the blush on her cheeks and her mouth (kept here: the shared palette has a fixed size). */
+const ALEX_EYE = 0x4f7fa8;
+const ALEX_EYE_LIGHT = 0x8fc4e0;
+const BLUSH = 0xe88f78;
+const LIP = 0xa84a48;
+
+/** Her face from the front, laid over the hair at x 8, head row 6. `.` = hair stays; s skin, S its shade under the fringe, o lashes, w light in the eye, e and E the iris, b blush, m mouth. */
+const ALEX_FACE = `
+  ...S.SS..SSS....
+  ..SSsSSSSsSSSS..
+  ..ssssssssssss..
+  ..ooosssssooos..
+  .soowsssssowoo..
+  .soeesssssoeeo..
+  .sswEsssssEews..
+  ..ssssssssssss..
+  ..bbsmssmsbbs...
+  ...sssmmssss....
+  ....ssssssss....
+  .....SSSSSS.....
+`;
+
 export type AlexHead = 'forward' | 'left' | 'right';
 export const ALEX_HEADS: readonly AlexHead[] = ['forward', 'left', 'right'];
 export const alexKey = (head: AlexHead, breath: 0 | 1, glasses = false) => `alex:${glasses ? 'g:' : ''}${head}:${breath}`;
 /** The two crank frames (slice 32): the same Alex with her right fist turning the spinning reel. */
 export const alexCrankKey = (head: AlexHead, crank: 0 | 1, glasses = false) => `alex:${glasses ? 'g:' : ''}${head}:crank${crank}`;
 
+/** Her strands, left to right over the head: H highlight, L light, B base, D dark. Whole columns, so the hair falls instead of crackling. */
+const STRANDS = 'DBLBBDLLBBLBDBBD';
+const HAIR_TONES = [PAL.alexHairDark, PAL.alexHair, PAL.alexHairLight, PAL.alexHairHi] as const;
+
 /**
- * Hair colour for a pixel. Colours are sampled in head-local rows (y - dy), so the strand pattern
- * travels with the head when she breathes.
+ * Hair colour for a pixel. Colours are sampled in head-local rows (y - dy), so the strand pattern travels with the head when she breathes.
+ * The light from the upper left lies across the crown as a bent band; the ends are a tone darker.
  */
 function alexHairColor(dy: number): (x: number, yy: number) => number {
   return (x, yy) => {
     const y = yy - dy;
-    const col = noise(x, 3.7);
-    const n = noise(x, y);
-    // Highlight band sweeping across the crown (light from the upper left).
-    const sheen = Math.abs(x + y * 0.8 - 18) < 1.3 && y < 11;
-    if (sheen) return n > 0.4 ? PAL.alexHairHi : PAL.alexHairLight;
-    if (y > 17 && (x < 10 || x > 21)) return PAL.alexHairDark;
-    if (col > 0.62) return y > 12 && n < 0.3 ? PAL.alexHair : PAL.alexHairLight;
-    if (col < 0.28 || (n < 0.12 && y > 6)) return PAL.alexHairDark;
-    return PAL.alexHair;
+    const strand = STRANDS[Math.min(15, Math.max(0, x - 8))];
+    let tone = strand === 'D' ? 0 : strand === 'B' ? 1 : 2;
+    const band = y - (3.6 + (x - 14) ** 2 / 14);
+    if (band >= 0 && band < 2 && x > 9 && x < 21) tone = Math.min(3, tone + (band < 1 ? 2 : 1));
+    // The ends darken strand by strand, not in a straight line.
+    if (y >= 17 + ((x * 5) % 4) || x >= 22) tone = Math.max(0, tone - 1);
+    return HAIR_TONES[tone];
   };
 }
 
@@ -320,27 +280,36 @@ export function alexSprite(head: AlexHead, breath: 0 | 1, crank?: 0 | 1, glasses
   p.set(part, 8 + dy, PAL.alexHairDark);
   p.set(part + 2, 3 + dy, PAL.alexHairLight);
   if (head !== 'forward') {
-    // Turned: only a sliver of profile inside the same silhouette (mirrored for 'right').
+    // Turned: her profile inside the same silhouette (mirrored for 'right'): a cheek, a small nose, a big eye under the lashes.
     const f = (x: number, y: number, c: number) => p.set(head === 'right' ? 31 - x : x, y + dy, c);
-    for (let y = 11; y <= 15; y++) f(9, y, y === 15 ? PAL.skinShade : PAL.skin);
-    f(8, 12, PAL.skin);
-    f(8, 13, PAL.skin); // nose tip
-    f(8, 14, PAL.skinShade);
-    f(10, 13, PAL.skinShade); // a hint of cheek/ear shadow
-    f(10, 14, PAL.skinShade);
-    // Bangs sweeping over the forehead, a couple of strands falling toward the cheek.
-    for (let x = 9; x <= 13; x++) f(x, 9, x % 2 ? PAL.alexHairDark : PAL.alexHair);
-    f(9, 10, PAL.alexHairDark);
-    f(10, 10, PAL.alexHair);
+    for (let y = 9; y <= 15; y++) for (let x = 8; x <= (y === 9 ? 10 : y >= 14 ? 11 : 12); x++) f(x, y, PAL.skin);
+    f(7, 12, PAL.skin); // the nose
+    f(8, 15, -1);
+    f(9, 15, PAL.skin);
+    f(12, 12, PAL.skinShade); // the hair's shadow on the cheek
+    f(12, 13, PAL.skinShade);
+    f(11, 14, PAL.skinShade);
+    f(8, 9, PAL.alexHair); // the fringe
+    f(9, 9, PAL.alexHairLight);
+    f(10, 9, PAL.alexHair);
+    f(11, 9, PAL.alexHairDark);
     f(12, 10, PAL.alexHairDark);
-    f(9, 8, PAL.alexHairLight);
-    f(11, 7, PAL.alexHairHi);
+    f(8, 10, PAL.outline); // lashes, the eye, a light in it
+    f(9, 10, PAL.outline);
+    f(10, 10, PAL.outline);
+    f(8, 11, ALEX_EYE);
+    f(9, 11, PAL.outline);
+    f(8, 12, ALEX_EYE);
+    f(9, 12, PAL.outline);
+    f(9, 11, PAL.white);
+    f(10, 13, BLUSH);
+    f(8, 14, LIP);
     if (glasses) {
       // A dark lens over the eye and the arm running back over the temple.
-      f(8, 12, PAL.outline);
-      f(9, 12, PAL.outline);
-      f(10, 12, PAL.outline);
-      f(11, 12, PAL.outline);
+      for (const y of [10, 11, 12]) for (const x of [8, 9, 10]) f(x, y, PAL.outline);
+      f(9, 11, PAL.stone);
+      f(11, 11, PAL.outline);
+      f(12, 11, PAL.outline);
     }
   }
   return p.outline().done();
@@ -400,33 +369,23 @@ export function alexShowOffSprite(breath: 0 | 1, glasses = false): Sprite {
     for (let y = 12 + dy; y <= end + dy; y++) p.set(x, y, hairColor(x, y));
   }
   p.ell(15.5, 8.5 + dy, 7.6, 8.3, hairColor);
-  // The face: a rounded skin oval inside the hair.
-  p.ell(15.5, 11.2 + dy, 4.7, 5.9, (_x, y) => (y - dy >= 16 ? PAL.skinShade : PAL.skin));
-  // Bangs across the forehead, parted a little to her left, with a few loose strands.
-  for (let x = 10; x <= 21; x++) {
-    const bottom = 6 + (x < 13 || x > 18 ? 2 : 1) + (x === 15 || x === 16 ? 0 : 0);
-    for (let y = 3; y <= bottom; y++) p.set(x, y + dy, hairColor(x, y + dy));
-  }
-  p.set(11, 9 + dy, PAL.alexHairDark);
-  p.set(20, 9 + dy, PAL.alexHair);
-  p.set(15, 6 + dy, PAL.alexHairDark);
-  // Minimal face: 1 px eyes, a faint nose, a tiny smile.
-  p.set(13, 10 + dy, PAL.outline);
-  p.set(18, 10 + dy, PAL.outline);
+  const face = sprite(ALEX_FACE, { s: PAL.skin, S: PAL.skinShade, o: PAL.outline, w: PAL.white, e: ALEX_EYE, E: ALEX_EYE_LIGHT, b: BLUSH, m: LIP });
+  p.blit(face, 8, 6 + dy);
+  // Her neck and the tee's neckline show between the two falls of hair.
+  for (let y = 18; y <= 21; y++) for (let x = 13; x <= 18; x++) p.set(x, y + (y < 21 ? dy : 0), y === 18 || x === 13 || x === 18 ? PAL.skinShade : PAL.skin);
+  p.rect(13, 22, 6, 2, PAL.tee);
+  p.rect(14, 22, 4, 1, PAL.skin);
   if (glasses) {
-    // Polarised glasses (slice 35f): two dark lenses, a bridge and the arms to the hair.
-    p.rect(12, 10 + dy, 3, 1, PAL.outline);
-    p.rect(17, 10 + dy, 3, 1, PAL.outline);
-    p.set(15, 10 + dy, PAL.outline);
-    p.set(16, 10 + dy, PAL.outline);
-    p.set(11, 10 + dy, PAL.outline);
-    p.set(20, 10 + dy, PAL.outline);
+    // Polarised glasses (slice 35f): two dark lenses with a glint, a bridge and the arms to the hair.
+    for (const x of [10, 17]) {
+      p.rect(x, 9 + dy, 5, 4, PAL.outline);
+      p.set(x + 1, 10 + dy, PAL.stoneLight);
+      p.set(x + 2, 10 + dy, PAL.stone);
+    }
+    p.rect(9, 10 + dy, 14, 1, PAL.outline);
+    p.set(11, 10 + dy, PAL.stoneLight);
+    p.set(18, 10 + dy, PAL.stoneLight);
   }
-  p.set(16, 12 + dy, PAL.skinShade);
-  p.set(14, 14 + dy, PAL.skinShade);
-  p.set(15, 15 + dy, PAL.skinShade);
-  p.set(16, 15 + dy, PAL.skinShade);
-  p.set(17, 14 + dy, PAL.skinShade);
   return p.outline().done();
 }
 
@@ -453,6 +412,11 @@ const pajHair = (x: number, y: number) => {
   if (n > 0.66) return PAL.pajHairLight;
   if (n < 0.2) return PAL.pajHairDark;
   return PAL.pajHair;
+};
+/** The hair down his neck, by strand from the back: light, base and dark columns, a tone darker at the ends. */
+const pajLock = (strand: number, end: boolean) => {
+  const tones = [PAL.pajHairDark, PAL.pajHair, PAL.pajHairLight];
+  return tones[Math.max(0, [1, 2, 1, 0, 1, 2, 0][strand % 7] - (end ? 1 : 0))];
 };
 /** The long beard: vertical strands (light, base, dark columns) with breaks, darker and greyer towards the tip. */
 const pajBeard = (x: number, y: number) => {
@@ -620,13 +584,18 @@ export function pajkelSittingSprite(pose: PajPose, breath: 0 | 1, deck = false):
 
   // Head: a smaller crown of messy dirty-blond hair with a darker underside, strands over the collar.
   const hair = (x: number, y: number) => (y >= 16 + dy ? PAL.pajHairDark : pajHair(x, y));
-  const lobe = (x0: number, x1: number, density: number) => {
-    for (let y = 14; y <= 22; y++) for (let x = x0; x <= x1; x++) if (noise(x + 3, y) > density + (y - 14) * 0.035) up.set(x, y + (y < 18 ? dy : 0), y >= 18 ? PAL.pajHairDark : pajHair(x, y));
+  /** A lock of hair falling to the collar: whole strands, narrowing to uneven ends. */
+  const lobe = (x0: number, x1: number) => {
+    for (let x = x0; x <= x1; x++) {
+      const end = 21 - ((x * 3) % 4 === 0 ? 1 : 0) - (x === x0 || x === x1 ? 2 : 0);
+      for (let y = 14; y <= end; y++) up.set(x, y + (y < 18 ? dy : 0), pajLock(x - x0, y >= 19));
+      if (dy < 0) up.set(x, 17, pajLock(x - x0, false)); // no gap where the raised head parts from the shoulders
+    }
   };
   if (pose === 'look') {
     up.ell(16.5, 12.6 + dy, 7.5, 5.9, hair);
-    lobe(8, 13, 0.08);
-    lobe(21, 25, 0.08);
+    lobe(9, 13);
+    lobe(20, 24);
     for (let y = 14; y <= 21; y++) {
       up.set(8, y, pajBeard(8, y)); // beard edges peeking out past the jaw
       up.set(25, y, pajBeard(25, y));
@@ -654,7 +623,7 @@ export function pajkelSittingSprite(pose: PajPose, breath: 0 | 1, deck = false):
         if (inside && (x < 20 || y <= 9 + dy)) up.set(x, y, hair(x, y));
       }
     }
-    lobe(8, 13, 0.1);
+    lobe(8, 13);
     up.line(19, 8 + dy, 19, 11 + dy, PAL.pajHairDark); // hairline: the hair stops here
     face(11, 22, 24, PAL.pajHairDark); // eyebrow
     up.rect(22, 12 + dy, 3, 2, PAL.outline); // sunglasses: a lens...
@@ -665,6 +634,7 @@ export function pajkelSittingSprite(pose: PajPose, breath: 0 | 1, deck = false):
     up.set(20, 14 + dy, PAL.skinShade); // inner ear
     up.set(19, 15 + dy, PAL.skinShade);
     face(15, 21, 22, PAL.skinShade); // under the cheekbone
+    face(14, 22, 23, BLUSH);
     face(15, 25, 26, PAL.skinShade); // under the nose tip
     up.rect(20, 15 + dy, 1, 2, PAL.beardDark); // sideburn, from the ear into the beard
     for (let y = 16; y <= 26; y++) {
@@ -783,20 +753,9 @@ export const PAJ_WALK_POSES: readonly PajWalkPose[] = ['stand', 'walk0', 'walk1'
  * and tail hanging. Drawn before his head so his beard falls over her back.
  */
 function paintCarriedDog(p: Pix, bob: number): void {
-  const fur = (x: number, y: number) => (noise(x, y) > 0.8 ? PAL.gingerLight : noise(x, y) < 0.12 ? PAL.gingerDark : PAL.ginger);
   // Upper arm hanging from the shoulder to the elbow.
   for (let dx = 0; dx < 4; dx++) p.line(15 + dx, 21 + bob, 14 + dx, 29 + bob, dx === 3 ? PAL.jacketDark : dx === 0 ? PAL.jacketLight : PAL.jacket);
-  // The dog: body across his front, a hind leg and a tail hanging behind, the head out over his forearm.
-  p.ell(18, 27 + bob, 6.8, 3.6, fur);
-  p.rect(12, 29 + bob, 2, 4, PAL.ginger); // hind leg dangling
-  plume(p, 11, 26 + bob, 10, 31 + bob); // tail
-  p.rect(21, 23 + bob, 2, 8, PAL.harness); // harness band
-  p.set(21, 23 + bob, PAL.harnessDark);
-  p.ell(26, 24 + bob, 3.6, 3.2, fur); // head
-  p.rect(28, 24 + bob, 3, 2, PAL.gingerLight); // snout
-  p.set(31, 24 + bob, PAL.outline); // nose
-  p.set(27, 23 + bob, PAL.outline); // eye
-  p.rect(23, 21 + bob, 2, 4, PAL.gingerDark); // a folded ear
+  paintCarriedBody(p, bob);
   // His forearm under her chest and belly, the hand cupped under the front legs.
   p.rect(14, 29 + bob, 12, 4, PAL.jacket);
   p.rect(14, 32 + bob, 12, 1, PAL.jacketDark);
@@ -917,7 +876,10 @@ function pajHead(p: Pix, bob: number, shaman = false): void {
   s(18, 7, pajHair(18, 7));
   s(19, 7, PAL.pajHairLight);
   // Hair falling behind the neck to the shoulders.
-  for (let y = 12; y <= 21; y++) for (let x = 8; x <= 12; x++) if (noise(x, y + 4) > 0.15 + (y - 12) * 0.04) p.set(x, y + bob, y > 15 ? PAL.pajHairDark : pajHair(x, y));
+  for (let x = 7; x <= 13; x++) {
+    const end = 21 - ((x * 3) % 4 === 0 ? 1 : 0) - (x === 7 ? 3 : 0);
+    for (let y = 12; y <= end; y++) p.set(x, y + bob, pajLock(x - 7, y >= 19));
+  }
   // Neck behind the beard, in shade.
   row(14, 16, 14, PAL.skinShade);
   row(14, 17, 15, PAL.skinShade);
@@ -951,6 +913,7 @@ function pajHead(p: Pix, bob: number, shaman = false): void {
   // Cheekbone and its shade, the nose underside.
   s(19, 11, PAL.skin);
   row(19, 20, 12, PAL.skinShade);
+  row(20, 21, 11, BLUSH);
   s(25, 12, PAL.skinShade); // nostril
   s(24, 12, PAL.skinShade);
   s(24, 13, PAL.skinShade); // underside of the tip
@@ -1112,269 +1075,4 @@ export function pajkelWalkSprite(pose: PajWalkPose): Sprite {
     p.blit(STICK, 25, 6);
   }
   return p.outline().done();
-}
-
-// ---- The dog: small, ginger, short-haired, folded ears, yellow harness -------------------------
-
-/**
- * Bestia's fluffy tail: a short plume painted from the root (x0, y0) to the tip (x1, y1), about 3 px
- * thick in the middle, tapering at both ends. Light fur on the upper edge, ginger body, darker underside,
- * a light tip. `side` flips which edge is the light one (-1: left/up, 1: right/down).
- */
-function plume(p: Pix, x0: number, y0: number, x1: number, y1: number, side: 1 | -1 = -1): void {
-  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
-  const horizontal = Math.abs(x1 - x0) >= Math.abs(y1 - y0);
-  for (let i = 0; i <= n; i++) {
-    const t = i / n;
-    const x = x0 + (x1 - x0) * t;
-    const y = y0 + (y1 - y0) * t;
-    const w = n < 3 ? 2 : t < 0.2 || t > 0.85 ? 2 : 3;
-    const cols = w === 3 ? [PAL.gingerLight, PAL.ginger, PAL.gingerDark] : [PAL.gingerLight, PAL.ginger];
-    if (side === 1) cols.reverse();
-    const start = -Math.floor(w / 2);
-    for (let k = 0; k < w; k++) {
-      const off = start + k;
-      if (horizontal) p.set(x, y + off, cols[k]);
-      else p.set(x + off, y, cols[k]);
-    }
-  }
-  p.set(x1, y1, PAL.gingerLight); // light tip
-}
-
-/** Bestia's run/carry tail rows ('d' dark back of the plume, 'g' ginger), origin at x 1, y 1; the root joins the rump. */
-const RUN_TAIL = [
-  '....dgg..',
-  '...dggg..',
-  '...dggg..',
-  '..ddgg...',
-  '..dgg....',
-  '...gg....',
-  '...g.....',
-  '....g....',
-  '....g....',
-];
-
-function dogRunTail(p: Pix, bob: number): void {
-  for (let r = 0; r < RUN_TAIL.length; r++) {
-    for (let c = 0; c < RUN_TAIL[r].length; c++) {
-      const ch = RUN_TAIL[r][c];
-      if (ch === '.') continue;
-      // The thin base stays put; the plume (upper rows) follows the stride.
-      const dy = r < 5 ? bob : 0;
-      p.set(1 + c, 1 + r + dy, ch === 'd' ? PAL.beardDark : PAL.ginger);
-    }
-  }
-  p.set(5, 10, PAL.ginger);
-}
-
-export const DOG_SIZE = { w: 32, h: 24 };
-export type DogShape = 'lie' | 'sleep' | 'sit' | 'stand' | 'run' | 'bow' | 'curl' | 'eat';
-export interface DogFrame {
-  shape: DogShape;
-  /** Tail wag frame 0..2 (lie), 0..1 (sit/stand). */
-  tail: number;
-  perked: boolean;
-  /** Run cycle 0..3. */
-  step: number;
-  /** Carrying the stick: head up, tail high (run only). */
-  carry?: boolean;
-}
-
-export function dogKey(f: DogFrame): string {
-  return `dog:${f.shape}:${f.tail}:${f.perked ? 'p' : 'f'}:${f.step}${f.carry ? ':c' : ''}`;
-}
-
-export function dogSprite(frame: DogFrame): Sprite {
-  // The play-bow always has its ears up.
-  const f: DogFrame = frame.shape === 'bow' ? { ...frame, perked: true } : frame;
-  const p = new Pix(32, 24);
-  const fur = (x: number, y: number) => (noise(x, y) > 0.8 ? PAL.gingerLight : noise(x, y) < 0.12 ? PAL.gingerDark : PAL.ginger);
-  const ear = (hx: number, hy: number) => {
-    if (f.perked) {
-      p.rect(hx - 2, hy - 5, 2, 5, PAL.gingerDark);
-      p.set(hx - 2, hy - 6, PAL.gingerDark);
-      p.set(hx - 1, hy - 4, PAL.gingerLight);
-    } else {
-      p.rect(hx - 3, hy - 2, 3, 5, PAL.gingerDark);
-      p.set(hx - 3, hy + 3, PAL.gingerDark);
-    }
-  };
-  const head = (hx: number, hy: number, closedEyes = false) => {
-    p.ell(hx, hy, 4.5, 4, fur);
-    p.rect(hx + 3, hy, 4, 3, PAL.gingerLight); // snout
-    p.set(hx + 7, hy, PAL.outline); // nose
-    if (closedEyes) p.rect(hx + 1, hy - 1, 2, 1, PAL.outline);
-    else p.set(hx + 1, hy - 1, PAL.outline);
-    ear(hx, hy - 2);
-  };
-  if (f.shape === 'lie' || f.shape === 'sleep') {
-    p.ell(13, 17.5, 8, 5, fur);
-    p.rect(8, 21, 11, 1, PAL.gingerDark);
-    head(f.shape === 'sleep' ? 22 : 22, f.shape === 'sleep' ? 17 : 15, f.shape === 'sleep');
-    p.rect(19, 20, 6, 2, PAL.gingerLight); // front paws
-    // Yellow harness: chest band, back strap, ring.
-    p.rect(17, 14, 2, 8, PAL.harness);
-    p.rect(12, 14, 6, 1, PAL.harness);
-    p.set(17, 14, PAL.harnessDark);
-    p.set(18, 20, PAL.harnessDark);
-    // Tail.
-    if (f.shape === 'sleep' || f.tail === 2) plume(p, 5, 19, 3, 20);
-    else if (f.tail === 1) plume(p, 6, 15, 2, 18);
-    else plume(p, 6, 17, 2, 14);
-  } else if (f.shape === 'sit') {
-    p.ell(10, 18, 6, 5, fur);
-    p.ell(16, 13, 4, 8, fur);
-    p.rect(15, 14, 2, 8, PAL.harness);
-    p.rect(11, 12, 6, 1, PAL.harness);
-    p.set(15, 13, PAL.harnessDark);
-    head(19, 6);
-    p.rect(17, 20, 4, 3, PAL.gingerLight);
-    p.rect(11, 22, 8, 1, PAL.gingerDark);
-    if (f.tail === 1) plume(p, 5, 19, 2, 21);
-    else plume(p, 5, 22, 2, 20);
-  } else if (f.shape === 'stand') {
-    p.ell(13, 12, 9, 4.5, fur);
-    for (const x of [6, 10, 18, 22]) p.rect(x, 15, 2, 8, x < 14 ? PAL.ginger : PAL.gingerLight);
-    p.rect(17, 8, 2, 8, PAL.harness);
-    p.rect(11, 8, 7, 1, PAL.harness);
-    p.set(17, 8, PAL.harnessDark);
-    head(24, 7);
-    if (f.tail === 1) plume(p, 5, 9, 3, 6);
-    else plume(p, 5, 9, 3, 8);
-  } else if (f.shape === 'curl') {
-    // Asleep curled up in her bed (slice 27): a small round ginger bundle (about 18 x 8 px, so she fits the 28 x 12 bed with its rim
-    // around her), the head resting on her paws at the front, the tail wrapped round. `step` is the breath: frame 1 lifts the back
-    // 1 px (the underside stays where it is).
-    const b = f.step % 2;
-    const cy = 20 - b * 0.5;
-    const ry = 3.3 + b * 0.5;
-    const top = Math.round(cy - ry);
-    p.ell(14.5, cy, 7.4, ry, (x, y) => (y >= 23 ? PAL.gingerDark : fur(x, y)));
-    // A light rim along her back, so the bundle keeps its shape against the dark bed at night.
-    for (let x = 8; x <= 21; x++) {
-      for (let y = 0; y < 24; y++) {
-        if (p.get(x, y) !== TRANSPARENT) {
-          p.set(x, y, 0xffd9a0); // 1 px of warm lamp-light on the very top of her back
-          if (y + 1 < 23 && p.get(x, y + 1) === PAL.ginger) p.set(x, y + 1, PAL.gingerLight);
-          break;
-        }
-      }
-    }
-    p.rect(12, top, 2, 4, PAL.harness); // the harness strap over her back
-    p.set(12, top, PAL.harnessDark);
-    p.line(8, top + 1, 11, top, PAL.gingerLight); // a light ridge of fur along the spine
-    plume(p, 6, 21, 12, 23, 1); // the tail wraps round her bottom and along her front
-    p.set(12, 23, 0xffd9a0); // the tail's pale tip, tucked under her chin
-    p.rect(7, 19, 2, 2, PAL.gingerDark); // the rump of the tail curl, a darker ring so the curl reads as a tail
-    p.ell(21.5, 20.5, 3.4, 2.8, fur); // the head, resting low
-    p.rect(23, 21, 3, 2, PAL.gingerLight); // snout
-    p.set(25, 21, PAL.outline); // nose
-    p.rect(20, 20, 3, 1, PAL.outline); // closed eye, a clear dark line
-    p.set(23, 21, PAL.gingerLight);
-    // One ear standing up from the head (a small triangle, lit at the tip), so the head reads as a dog's even at night.
-    p.rect(19, 18, 3, 2, PAL.ginger);
-    p.rect(20, 17, 2, 1, PAL.ginger);
-    p.set(21, 16, PAL.gingerLight);
-    p.set(20, 17, PAL.gingerLight);
-    p.set(19, 19, PAL.gingerDark);
-    p.rect(19, 23, 5, 1, PAL.gingerLight); // paws under her chin
-    p.outline(); // a dark outline all round, so she stays a shape against the dark bed after dusk
-  } else if (f.shape === 'eat') {
-    // Eating from her bowl (slice 30): standing, the head down at the ground in front of her; `step` is the munch: frame 1 dips the
-    // head 1 px and shows the snout a little open. The tail wags (`tail` 0/1) like the standing frames.
-    const m = f.step % 2;
-    p.ell(13, 12, 9, 4.5, fur);
-    for (const x of [6, 10, 18, 22]) p.rect(x, 15, 2, 8, x < 14 ? PAL.ginger : PAL.gingerLight);
-    p.rect(17, 8, 2, 8, PAL.harness);
-    p.rect(11, 8, 7, 1, PAL.harness);
-    p.set(17, 8, PAL.harnessDark);
-    p.ell(21, 14, 3.5, 3.5, fur); // the neck sloping down to the bowl
-    head(24, 17 + m);
-    if (m === 1) p.set(30, 19, PAL.outline); // the mouth, open a little
-    if (f.tail === 1) plume(p, 5, 9, 3, 6);
-    else plume(p, 5, 9, 3, 8);
-  } else if (f.shape === 'bow') {
-    // Play-bow: front legs stretched out low, chest near the grass, rump and tail up, head down and forward.
-    p.ell(9, 12, 5.5, 4.5, fur);
-    p.ell(16, 16, 6.5, 3.5, fur);
-    p.rect(5, 14, 2, 9, PAL.ginger);
-    p.rect(10, 14, 2, 9, PAL.ginger);
-    p.rect(14, 12, 2, 7, PAL.harness);
-    p.rect(10, 11, 5, 1, PAL.harness);
-    p.set(14, 12, PAL.harnessDark);
-    p.line(19, 19, 27, 22, PAL.gingerLight);
-    p.line(20, 20, 28, 23, PAL.gingerLight);
-    head(24, 17);
-    if (f.tail === 1) plume(p, 3, 9, 1, 4);
-    else plume(p, 3, 9, 4, 3);
-  } else {
-    // run: a four-frame gallop (gather, push-off, extended flight, landing). The body rises 1 px in the air frames.
-    const s = f.step % 4;
-    const cy = [10, 9, 9, 10][s];
-    const rx = s === 2 ? 8.5 : s === 0 ? 7 : 7.5;
-    const ry = s === 2 ? 3 : 3.5;
-    const belly = (x: number, y: number) => (y >= Math.round(cy + 2.5) ? PAL.gingerDark : fur(x, y));
-    // Legs as [shoulder/hip, joint, paw] polylines, 2 px thin with a visible bend; far side darker, paw a lighter pixel.
-    type Pt = [number, number];
-    const leg = (a: Pt, b: Pt, c: Pt, col: number) => {
-      for (const dx of [0, 1]) {
-        p.line(a[0] + dx, a[1], b[0] + dx, b[1], col);
-        p.line(b[0] + dx, b[1], c[0] + dx, c[1], col);
-      }
-      p.set(c[0] + 1, c[1], PAL.gingerLight);
-    };
-    const L = [
-      // gather: everything bunched under the belly, hocks and elbows bent
-      { fF: [[18, 13], [19, 17], [18, 21]], nF: [[19, 13], [21, 17], [20, 21]], fH: [[8, 13], [6, 17], [8, 21]], nH: [[9, 13], [7, 16], [10, 21]] },
-      // push-off: hind legs driving back, front legs reaching to the ground ahead
-      { fF: [[18, 13], [19, 17], [20, 21]], nF: [[19, 12], [21, 16], [22, 21]], fH: [[8, 12], [4, 16], [1, 19]], nH: [[9, 12], [6, 16], [3, 21]] },
-      // flight: front legs thrown forward, hind legs stretched back, nothing on the ground
-      { fF: [[19, 12], [23, 15], [26, 18]], nF: [[20, 12], [24, 14], [28, 17]], fH: [[8, 12], [4, 14], [1, 17]], nH: [[9, 12], [5, 15], [2, 19]] },
-      // landing: front legs reaching down, hind legs swinging under the body
-      { fF: [[18, 13], [20, 17], [21, 21]], nF: [[19, 13], [22, 17], [24, 21]], fH: [[8, 13], [10, 17], [8, 20]], nH: [[9, 13], [12, 16], [10, 21]] },
-    ][s] as Record<'fF' | 'nF' | 'fH' | 'nH', Pt[]>;
-    leg(L.fH[0], L.fH[1], L.fH[2], PAL.gingerDark);
-    leg(L.fF[0], L.fF[1], L.fF[2], PAL.gingerDark);
-    p.ell(14, cy, rx, ry, belly);
-    if (s === 0) p.rect(12, cy - 4, 4, 1, fur(12, cy)); // the back arches in the gather
-    p.rect(17, cy - 4, 2, 7, PAL.harness);
-    p.rect(11, cy - 4, 7, 1, PAL.harness);
-    p.set(17, cy - 4, PAL.harnessDark);
-    p.set(18, cy + 2, PAL.harnessDark);
-    leg(L.nH[0], L.nH[1], L.nH[2], PAL.ginger);
-    leg(L.nF[0], L.nF[1], L.nF[2], PAL.ginger);
-    // Head forward and a little down, the folded ear flopping with the stride.
-    const hy = f.carry ? 7 : 8;
-    p.ell(24, hy, 4.5, 3.8, fur);
-    p.rect(27, hy, 4, 3, PAL.gingerLight); // snout
-    p.set(31, hy, PAL.outline); // nose
-    p.set(25, hy - 1, PAL.outline); // eye
-    const earDy = [1, -1, -2, 1][s];
-    p.rect(19, hy - 1 + earDy, 3, 3, PAL.gingerDark);
-    p.set(18, hy + earDy + (s === 2 ? -1 : 1), PAL.gingerDark);
-    p.set(20, hy - 2 + earDy, PAL.gingerDark);
-    // Run tail (Bestia's real one): carried high, rising from the rump and curving forward over the back like a
-    // sickle. Thin ginger at the base, a 3-4 px plume over the last part: dark brown on its back side, ginger on
-    // the front. It bobs 1 px with the stride.
-    dogRunTail(p, cy - 10);
-  }
-  return p.outline().done();
-}
-
-export function allDogFrames(): DogFrame[] {
-  const out: DogFrame[] = [];
-  for (const perked of [false, true]) for (const tail of [0, 1, 2]) out.push({ shape: 'lie', tail, perked, step: 0 });
-  out.push({ shape: 'sleep', tail: 0, perked: false, step: 0 });
-  for (const tail of [0, 1]) {
-    for (const perked of [false, true]) {
-      out.push({ shape: 'sit', tail, perked, step: 0 });
-      out.push({ shape: 'stand', tail, perked, step: 0 });
-    }
-  }
-  for (const tail of [0, 1]) out.push({ shape: 'bow', tail, perked: false, step: 0 });
-  for (const step of [0, 1]) out.push({ shape: 'curl', tail: 0, perked: false, step });
-  for (const tail of [0, 1]) for (const step of [0, 1]) out.push({ shape: 'eat', tail, perked: false, step });
-  for (let step = 0; step < 4; step++) out.push({ shape: 'run', tail: 0, perked: false, step });
-  for (let step = 0; step < 4; step++) out.push({ shape: 'run', tail: 0, perked: false, step, carry: true });
-  return out;
 }

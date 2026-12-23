@@ -15,7 +15,7 @@ const PLAYERS: Record<string, PlayerState> = {
   'everything unlocked': unlocked({ ...newPlayer(), camp: allCamp() }),
   'with the rods': unlocked({ ...newPlayer(), camp: allCamp(), rodId: 'carbon', spinRod: true }),
 };
-const items = (p: PlayerState, place: (typeof ALL_LOCATIONS)[number]): ShopItem[] => Object.values(shopCatalogue(p, place.shop)).flat().flatMap((s) => s.items);
+const items = (p: PlayerState, place: (typeof ALL_LOCATIONS)[number], today = '2027-02-01'): ShopItem[] => Object.values(shopCatalogue(p, place.shop, today)).flat().flatMap((s) => s.items);
 
 describe.each(Object.entries(PLAYERS))('the shop shows %s only what it really sells', (_name, player) => {
   it.each(ALL_LOCATIONS.map((l) => [l.id, l] as const))('at %s', (_id, place) => {
@@ -46,4 +46,10 @@ it('every item of the stock is on a shelf once everything is unlocked, except th
     const lists = [...gear.filter((id) => !['carbon', 'fluoro', 'pro'].includes(id)), ...Object.values(rest).filter(Array.isArray).flat()] as string[];
     for (const id of lists) expect(shown.has(id), `${place.id}: ${id}`).toBe(true);
   }
+});
+
+it('the clothes hang in the shop locked until their first day', () => {
+  const at = (today: string) => items(PLAYERS['a new player'], ALL_LOCATIONS[0], today).filter((i) => i.id === 'raincoat')[0];
+  expect(at('2027-01-06').locked).toBeTruthy();
+  expect(at('2027-01-07').locked).toBeUndefined();
 });

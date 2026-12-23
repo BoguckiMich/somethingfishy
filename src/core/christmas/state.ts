@@ -1,5 +1,5 @@
 import type { PlayerState } from '../inventory';
-import { ITEM_IDS, itemById } from './items';
+import { ITEM_IDS, clothesOnSale, itemById } from './items';
 
 /**
  * What the player keeps of Christmas (slice 48): the cosmetics she owns (for good) and wears, the advent doors opened per year, the birthday
@@ -76,6 +76,13 @@ export function giveItem(p: PlayerState, id: string): PlayerState {
   return { ...p, xmas: wearIn({ ...s, owned: [...s.owned, id] }, id, true) };
 }
 
+/** Buys one of the shop's clothes and puts it on (what was in its slot stays in the wardrobe). */
+export function buyClothes(p: PlayerState, id: string, today: string): { ok: boolean; state: PlayerState } {
+  const price = itemById(id)?.price;
+  if (price === undefined || !clothesOnSale(today) || isOwned(p, id) || p.coins < price) return { ok: false, state: p };
+  return { ok: true, state: giveItem({ ...p, coins: p.coins - price }, id) };
+}
+
 /** Wears or takes off an owned item; wearing it takes off whatever else is in its slot. */
 export function setWorn(p: PlayerState, id: string, on: boolean): PlayerState {
   const s = christmasOf(p);
@@ -86,10 +93,10 @@ export function setWorn(p: PlayerState, id: string, on: boolean): PlayerState {
 /** What is worn on one target, as ids. */
 export const wornOn = (p: Pick<PlayerState, 'xmas'>, target: string): string[] => christmasOf(p).worn.filter((id) => itemById(id)?.target === target);
 
-/** Owns and wears every Christmas item and has every door opened for `year` (the dev flag `?advent=all`). The party hats are owned, not worn. */
+/** Owns and wears every Christmas item and has every door opened for `year` (the dev flag `?advent=all`). The party hats and the shop's clothes are owned, not worn. */
 export function ownEverything(p: PlayerState, year: number): PlayerState {
   const s = christmasOf(p);
   let next: ChristmasState = { ...s, owned: [...new Set([...s.owned, ...ITEM_IDS])], doors: { ...s.doors, [String(year)]: Array.from({ length: 24 }, (_, i) => i + 1) } };
-  for (const id of ITEM_IDS) if (!id.startsWith('party')) next = wearIn(next, id, true);
+  for (const id of ITEM_IDS) if (!id.startsWith('party') && itemById(id)?.price === undefined) next = wearIn(next, id, true);
   return { ...p, xmas: next };
 }

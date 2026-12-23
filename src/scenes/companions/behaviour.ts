@@ -3,6 +3,7 @@
  * `tickCompanions(dt)`, game events and player presses, then draws whatever it reports.
  * Positions are screen coordinates; sprites are anchored at their feet (bottom centre).
  */
+import { DOG_GALLOP_FRAMES, DOG_TROT_FRAMES } from '../../art/dogArt';
 import { GIVE_BACK_LINE, GIVE_UP_LINES, NEXT_ONE_LINE, ONE_SEC_LINE, SKIP_FIVE_LINES, SKIP_LOW_LINES, SKIP_MID_LINES } from '../../core/data/pajkelLines';
 import type { Rng } from '../../core/random';
 import { QUIET_LAKE } from '../../core/data/locations';
@@ -49,6 +50,8 @@ export const PAJ_STRIDE_PX = 6;
 const PAJ_WALK_SPEED = 46;
 const PAJ_RUN_SPEED = 90;
 const DOG_RUN_SPEED = 120;
+/** Slower than this (px/s) she trots. */
+const DOG_TROT_BELOW = 100;
 /** Pajkel claps for a catch this long, flipping between two frames this often. */
 export const CLAP_MS = 2000;
 const CLAP_FLIP_MS = 150;
@@ -124,6 +127,8 @@ export type Mode = 'dock' | 'leaving' | 'play' | 'returning' | 'bed' | 'shore' |
 type PlayPhase = 'throw' | 'bring' | 'tease' | 'dodge' | 'keepAway' | 'giveUp' | 'toStick' | 'bend' | 'drop' | 'spin' | 'rest';
 
 interface Actor extends Point {
+  /** The speed of the latest move (px/s): picks the dog's gait. */
+  pace?: number;
   /** 1 = facing right, -1 = left. */
   face: 1 | -1;
   path: Point[];
@@ -1049,6 +1054,7 @@ function beginLeave(s: Companions): void {
 
 /** Moves `a` along its path; returns true when the path is finished. */
 function follow(a: Actor, speed: number, dtMs: number): boolean {
+  a.pace = speed;
   let budget = (speed * dtMs) / 1000;
   while (a.path.length > 0 && budget > 0) {
     const t = a.path[0];
@@ -1072,6 +1078,7 @@ function follow(a: Actor, speed: number, dtMs: number): boolean {
 
 /** Walks `a` straight at `target`, stopping `stopAt` px short; returns true when it is there. */
 function pursue(a: Actor, target: Point, speed: number, dtMs: number, stopAt: number): boolean {
+  a.pace = speed;
   const dx = target.x - a.x;
   const dy = target.y - a.y;
   const dist = Math.hypot(dx, dy);
@@ -2547,6 +2554,12 @@ export interface DogView {
   lure: 'mouth' | 'drop' | null;
 }
 
+/** Which running frame: a gallop at full speed, a trot when she keeps to somebody's pace (the frames are in `art/dogArt.ts`). */
+export function runStep(elapsedMs: number, pace: number): number {
+  if (pace < DOG_TROT_BELOW) return DOG_GALLOP_FRAMES + (Math.floor(elapsedMs / 105) % DOG_TROT_FRAMES);
+  return Math.floor(elapsedMs / 62) % DOG_GALLOP_FRAMES;
+}
+
 export function dogView(s: Companions): DogView {
   const d = s.dog;
   const wagging = d.wagMs > 0 && d.shape !== 'sleep';
@@ -2556,7 +2569,7 @@ export function dogView(s: Companions): DogView {
     shape: d.shape,
     tail,
     perked: d.reaction === 'perk' || d.reaction === 'stand' || d.reaction === 'spin' || d.reaction === 'hop' || d.petMs > 0,
-    step: Math.floor(s.elapsed / 90) % 4,
+    step: runStep(s.elapsed, d.pace ?? DOG_RUN_SPEED),
     carry: s.stick.state === 'carried',
     breath: napBreath(s.elapsed),
     munch: s.feed?.phase === 'eat' && !s.feed.lure ? ((Math.floor(s.feed.phaseMs / FEED_ANIM.munchMs) % 2) as 0 | 1) : 0,

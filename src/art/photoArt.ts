@@ -267,7 +267,7 @@ export function photoRaster(photo: Photo): Raster {
     blit(dogSprite({ shape: 'sit', tail: 0, perked: true, step: 0 }), 1, 40);
   } else if (photo.pose === 'run') {
     // A blurred run-through: faint copies trailing behind her.
-    const dog = shaded(dogSprite({ shape: 'run', tail: 0, perked: false, step: 2 }), tint);
+    const dog = shaded(dogSprite({ shape: 'run', tail: 0, perked: false, step: 3 }), tint);
     for (const [dx, a] of [[-20, 45], [-13, 70], [-7, 105], [0, 200]] as const) {
       for (let y = 0; y < dog.height; y++) {
         for (let x = 0; x < dog.width; x++) {

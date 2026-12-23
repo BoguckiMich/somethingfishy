@@ -26,6 +26,7 @@ export const bar = {
   'shop.cat.dog': 'Dog',
   'shop.cat.spices': 'Spices',
   'shop.cat.garden': 'Garden',
+  'shop.cat.clothes': 'Clothes',
   'shop.cat.dance': 'Dance',
   'shop.buyAria': 'Buy {name}, {n} coins',
 } satisfies Record<string, Value>;

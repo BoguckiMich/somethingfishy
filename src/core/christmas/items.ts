@@ -10,6 +10,8 @@ export interface XmasItem {
   id: string;
   target: XmasTarget;
   slot: string;
+  /** Sold in the shop for this many coins, from `CLOTHES_FROM` on; the others are found. */
+  price?: number;
 }
 
 export const XMAS_ITEMS: readonly XmasItem[] = [
@@ -30,6 +32,20 @@ export const XMAS_ITEMS: readonly XmasItem[] = [
   { id: 'partyPajkel', target: 'paj', slot: 'hat' },
   // The finale's gift (slice 51f): given by the story, worn all year. Its own slot, so it hangs under a scarf.
   { id: 'paleScale', target: 'alex', slot: 'pendant' },
+  // Clothes for the whole year (sold in the shop); a hat takes the hat slot, so putting one on takes the Santa hat off.
+  { id: 'strawHat', target: 'alex', slot: 'hat', price: 300 },
+  { id: 'beret', target: 'alex', slot: 'hat', price: 300 },
+  { id: 'flowerCrown', target: 'alex', slot: 'hat', price: 400 },
+  { id: 'flannel', target: 'alex', slot: 'body', price: 450 },
+  { id: 'sailorTee', target: 'alex', slot: 'body', price: 350 },
+  { id: 'raincoat', target: 'alex', slot: 'body', price: 600 },
+  { id: 'bucketHat', target: 'paj', slot: 'hat', price: 300 },
+  { id: 'navyCap', target: 'paj', slot: 'hat', price: 250 },
+  { id: 'lumberShirt', target: 'paj', slot: 'body', price: 450 },
+  { id: 'oilskin', target: 'paj', slot: 'body', price: 600 },
+  { id: 'blueBandana', target: 'dog', slot: 'neck', price: 200 },
+  { id: 'bowTie', target: 'dog', slot: 'neck', price: 250 },
+  { id: 'daisyCollar', target: 'dog', slot: 'neck', price: 300 },
 ];
 
 /** The Pale Scale pendant (slice 51f): not a Christmas thing, so the advent calendar never gives it. */
@@ -39,4 +55,9 @@ export const ITEM_IDS: readonly string[] = XMAS_ITEMS.map((i) => i.id);
 export const itemById = (id: string): XmasItem | undefined => XMAS_ITEMS.find((i) => i.id === id);
 export const itemsOf = (target: XmasTarget): XmasItem[] => XMAS_ITEMS.filter((i) => i.target === target);
 /** The cosmetics the advent calendar can give (everything but the party hats). */
-export const ADVENT_ITEM_IDS: readonly string[] = XMAS_ITEMS.filter((i) => !i.id.startsWith('party') && i.id !== PENDANT_ID).map((i) => i.id);
+export const ADVENT_ITEM_IDS: readonly string[] = XMAS_ITEMS.filter((i) => !i.id.startsWith('party') && i.id !== PENDANT_ID && i.price === undefined).map((i) => i.id);
+
+/** The clothes the shop sells, and the first day it does: the day after the Christmas season they were made to follow. */
+export const CLOTHES: readonly (XmasItem & { price: number })[] = XMAS_ITEMS.filter((i): i is XmasItem & { price: number } => i.price !== undefined);
+export const CLOTHES_FROM = '2027-01-07';
+export const clothesOnSale = (today: string): boolean => today >= CLOTHES_FROM;
