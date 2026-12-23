@@ -19,3 +19,11 @@ describe('the shop\'s clothes', () => {
     expect(Array.from(iconSprite(id).pixels)).not.toEqual(Array.from(iconSprite('nothing').pixels));
   });
 });
+
+it('no hair sticks out beyond the hats on Pajkel', () => {
+  for (const key of FRAMES.paj) {
+    const { base, capped } = frameOf(key)!;
+    const out = Array.from(base.pixels).filter((c, i) => c !== TRANSPARENT && capped!.pixels[i] === TRANSPARENT);
+    expect(out.length, key).toBe(0);
+  }
+});

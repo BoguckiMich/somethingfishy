@@ -50,6 +50,8 @@ export interface Frame {
   actor: Actor;
   /** The frame's own picture. */
   base: Sprite;
+  /** Pajkel with a cap on: the shape his hats are cut from. */
+  capped?: Sprite;
   /** Alex seen from the front, holding a catch (the scarf has tails there). */
   front: boolean;
   /** Alex's head: forward (seen from behind), turned left or right (the Pale Scale peeks out on that side). */
@@ -92,10 +94,10 @@ function build(key: string): Frame | null {
       const deck = parts[1] === 'deck';
       const pose = parts[deck ? 2 : 1] as PajPose;
       const breath = Number(parts[deck ? 3 : 2]) as 0 | 1;
-      return { actor: 'paj', base: pajkelSittingSprite(pose, breath, deck), front: false, side: 1 };
+      return { actor: 'paj', base: pajkelSittingSprite(pose, breath, deck), capped: pajkelSittingSprite(pose, breath, deck, true), front: false, side: 1 };
     }
     // The weather dance (slice 46) is his shaman outfit: no Christmas clothes over it.
-    if (parts[0] === 'pajw') return parts[1]?.startsWith('dance') ? null : { actor: 'paj', base: pajkelWalkSprite(parts[1] as PajWalkPose), front: false, side: 1 };
+    if (parts[0] === 'pajw') return parts[1]?.startsWith('dance') ? null : { actor: 'paj', base: pajkelWalkSprite(parts[1] as PajWalkPose), capped: pajkelWalkSprite(parts[1] as PajWalkPose, true), front: false, side: 1 };
     if (parts[0] === 'dog') {
       const shape = parts[1] as DogShape;
       const frame: DogFrame = { shape, tail: Number(parts[2]), perked: parts[3] === 'p', step: Number(parts[4]), carry: parts[5] === 'c' };
@@ -538,10 +540,19 @@ export function outfitOverlay(frame: Frame, kinds: readonly string[]): Sprite | 
     if (coat && has('lumberShirt')) { recolour(base, p, JACKET_COLORS, coat, checks(CL.red, CL.navy[2])); mark(); }
     if (coat && has('oilskin')) { recolour(base, p, JACKET_COLORS, coat, oiled(-1, coat.maxY - coat.minY)); mark(); }
     if (has('uglySweater')) { pajSweater(base, p); mark(); }
-    if (has('partyPajkel')) { capHat(base, p, 'party'); mark(); }
-    else if (has('elfHat')) { capHat(base, p, 'elf'); mark(); }
-    else if (has('bucketHat')) { capCloth(base, p, CL.khaki, true); mark(); }
-    else if (has('navyCap')) { capCloth(base, p, CL.navy, false); mark(); }
+    const hat = ['partyPajkel', 'elfHat', 'bucketHat', 'navyCap'].find(has);
+    if (hat && frame.capped) {
+      const c = frame.capped;
+      // First the cap itself with its outline (whatever it changes on his head), then its cloth.
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+        const px = c.pixels[y * c.width + x];
+        if (px !== TRANSPARENT && px !== base.pixels[y * c.width + x]) p.set(x + OVERLAY_PAD.x, y + OVERLAY_PAD.top, px);
+      }
+      if (hat === 'partyPajkel') capHat(c, p, 'party');
+      else if (hat === 'elfHat') capHat(c, p, 'elf');
+      else capCloth(c, p, hat === 'bucketHat' ? CL.khaki : CL.navy, hat === 'bucketHat');
+      mark();
+    }
   } else if (frame.actor === 'dog' && frame.head) {
     const { x, y, shape } = frame.head;
     if (has('bandana') && shape !== 'curl') { bandana(p, x, y, [XM.redLight, XM.red, XM.redDark]); mark(); }

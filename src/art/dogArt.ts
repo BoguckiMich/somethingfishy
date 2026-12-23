@@ -72,7 +72,7 @@ function head(p: Pix, hx: number, hy: number, o: { perked?: boolean; closed?: bo
   p.rect(hx + 3, hy, 4, 2, PAL.gingerLight); // snout
   p.rect(hx + 2, hy + 2, 4, 1, PAL.gingerLight);
   p.rect(hx + 1, hy + 3, 3, 1, PAL.ginger);
-  p.rect(hx + 6, hy - 1, 2, 2, PAL.outline); // nose
+  p.rect(hx + 6, hy, 1, 2, PAL.outline); // the nose: small, the outline round it does the rest
   p.rect(hx + 4, hy + 2, 2, 1, PAL.gingerDark); // the mouth
   if (o.open) p.rect(hx + 3, hy + 3, 2, 1, PAL.heart); // the tongue
   if (o.closed) p.rect(hx + 1, hy, 2, 1, PAL.outline);

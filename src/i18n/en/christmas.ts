@@ -37,7 +37,7 @@ export const christmas = {
   'xmas.item.bucketHat': 'Bucket hat',
   'clothes.bucketHat': 'With a lure pinned to the band.',
   'xmas.item.navyCap': 'Navy cap',
-  'clothes.navyCap': 'The same cap. But navy.',
+  'clothes.navyCap': 'Keeps the wind out of his hair.',
   'xmas.item.lumberShirt': 'Lumberjack shirt',
   'clothes.lumberShirt': 'Red checks. The beard approves.',
   'xmas.item.oilskin': 'Oilskin jacket',

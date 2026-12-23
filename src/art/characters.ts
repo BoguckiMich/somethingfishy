@@ -167,10 +167,10 @@ const ALEX_FACE = `
   ........SSSS....
   ......SSssssS...
   ...SSSssssssss..
-  ..ooosssssooos..
-  .soowsssssowoo..
-  .soeesssssoeeo..
-  .sswEsssssEews..
+  ..sooosssooos...
+  .ssoowsssowoos..
+  .ssoeesssoeeos..
+  .ssswEsssEewss..
   ..ssssssssssss..
   ..bbsmssmsbbs...
   ...sssmmssss....
@@ -377,14 +377,14 @@ export function alexShowOffSprite(breath: 0 | 1, glasses = false): Sprite {
   p.rect(14, 22, 4, 1, PAL.skin);
   if (glasses) {
     // Polarised glasses (slice 35f): two dark lenses with a glint, a bridge and the arms to the hair.
-    for (const x of [10, 17]) {
+    for (const x of [10, 16]) {
       p.rect(x, 9 + dy, 5, 4, PAL.outline);
       p.set(x + 1, 10 + dy, PAL.stoneLight);
       p.set(x + 2, 10 + dy, PAL.stone);
     }
     p.rect(9, 10 + dy, 14, 1, PAL.outline);
     p.set(11, 10 + dy, PAL.stoneLight);
-    p.set(18, 10 + dy, PAL.stoneLight);
+    p.set(17, 10 + dy, PAL.stoneLight);
   }
   return p.outline().done();
 }
@@ -394,7 +394,7 @@ export function alexShowOffSprite(breath: 0 | 1, glasses = false): Sprite {
 export const PAJ_SIZE = { w: 40, h: 48 };
 /** The sprite row that sits on the anchor: the chair legs and the shadow hang below it (slice 22a). */
 export const PAJ_ORIGIN_Y = 42;
-/** The top row of his cap (the speech bubble points at it). */
+/** The top row of his hair (the speech bubble points at it). */
 export const PAJ_HEAD_TOP = 8;
 export type PajPose = 'sit' | 'sipLift' | 'sipDrink' | 'pourReach' | 'pour' | 'cheer' | 'look';
 /** Every seated frame, in the order the textures are baked. */
@@ -406,12 +406,13 @@ export const PAJ_CUP: Partial<Record<PajPose, { x: number; y: number }>> = {
   sipDrink: { x: 28, y: 13 },
 };
 
-/** Messy hair: 2x2 clusters of light and dark strands (single-pixel noise looked muddy). */
-const pajHair = (x: number, y: number) => {
-  const n = noise((x >> 1) + 5, (y >> 1) + 9);
-  if (n > 0.66) return PAL.pajHairLight;
-  if (n < 0.2) return PAL.pajHairDark;
-  return PAL.pajHair;
+const PAJ_STRANDS = [1, 2, 1, 0, 1, 2, 1, 0] as const;
+/** His hair, combed back: strands bend round the skull from the forehead and fall straight behind it (`cx`, `cy` = the middle of the head), with the light along the crown. */
+const pajHair = (cx: number, cy: number) => (x: number, y: number): number => {
+  const far = y < cy ? Math.hypot(x - cx, (y - cy) * 1.2) : Math.abs(x - cx);
+  let tone: number = PAJ_STRANDS[Math.round(far) % PAJ_STRANDS.length];
+  if (y < cy && far > 3.5 && far < 5.5 && x > cx - 5 && x < cx + 2) tone = 2;
+  return [PAL.pajHairDark, PAL.pajHair, PAL.pajHairLight][tone];
 };
 /** The hair down his neck, by strand from the back: light, base and dark columns, a tone darker at the ends. */
 const pajLock = (strand: number, end: boolean) => {
@@ -509,7 +510,7 @@ const cup = (p: Pix, x: number, y: number) => {
 };
 
 /**
- * The white cap seen from behind: a rounded crown over the top of the head (rows 7..12), shaded at the
+ * A cap seen from behind (the shape the bought and Christmas hats are cut from): a rounded crown over the top of the head (rows 7..12), shaded at the
  * rim and edges, the strap opening at the back with hair showing through under a strap, and, when his
  * head is turned, the brim tip poking out past the face side with its darker underside.
  */
@@ -547,7 +548,7 @@ function paintSeatedCap(p: Pix, look: boolean, dy: number): void {
  * show ('look' faces the water squarely: only the back of the head). `breath` lifts the head 1 px
  * (the 'cheer' pose uses it as its second frame).
  */
-export function pajkelSittingSprite(pose: PajPose, breath: 0 | 1, deck = false): Sprite {
+export function pajkelSittingSprite(pose: PajPose, breath: 0 | 1, deck = false, cap = false): Sprite {
   const p = new Pix(40, 48);
   const up = new Pix(40, 48); // head and torso (leans in pourReach / pour)
   const front = new Pix(40, 48); // the arm, cup and thermos in hand: drawn over everything else
@@ -583,12 +584,13 @@ export function pajkelSittingSprite(pose: PajPose, breath: 0 | 1, deck = false):
   up.rect(14, 21, 6, 1, PAL.jacket);
 
   // Head: a smaller crown of messy brown hair with a darker underside, strands over the collar.
-  const hair = (x: number, y: number) => (y >= 16 + dy ? PAL.pajHairDark : pajHair(x, y));
+  const strands = pajHair(16.5, 13);
+  const hair = (x: number, y: number) => (y >= 16 + dy ? PAL.pajHairDark : strands(x, y - dy));
   /** A lock of hair falling to the collar: whole strands, narrowing to uneven ends. */
   const lobe = (x0: number, x1: number) => {
     for (let x = x0; x <= x1; x++) {
-      const end = 21 - ((x * 3) % 4 === 0 ? 1 : 0) - (x === x0 || x === x1 ? 2 : 0);
-      for (let y = 14; y <= end; y++) up.set(x, y + (y < 18 ? dy : 0), pajLock(x - x0, y >= 19));
+      const end = [18, 20, 19, 21, 19, 18][x - x0];
+      for (let y = 14; y <= end; y++) up.set(x, y + (y < 18 ? dy : 0), pajLock(x - x0, y >= end - 1));
       if (dy < 0) up.set(x, 17, pajLock(x - x0, false)); // no gap where the raised head parts from the shoulders
     }
   };
@@ -654,7 +656,12 @@ export function pajkelSittingSprite(pose: PajPose, breath: 0 | 1, deck = false):
     }
   }
 
-  paintSeatedCap(up, pose === 'look', dy);
+  if (cap) paintSeatedCap(up, pose === 'look', dy);
+  else if (pose !== 'look') {
+    // A loose strand over the forehead.
+    up.set(23, 9 + dy, PAL.pajHair);
+    up.set(23, 10 + dy, PAL.pajHairDark);
+  }
 
   // The arm, the cup and the thermos in hand.
   const sleeve = (x: number, y: number, w: number, h: number) => {
@@ -855,42 +862,37 @@ function pajBareTorso(p: Pix, bob: number): void {
  * ridge, a dip at the nose bridge, a sloping nose with a shaded underside, a lens with a glint and a
  * temple arm to the ear, a cheekbone, sideburn, the beard along the jaw and a hint of lip.
  */
-function pajHead(p: Pix, bob: number, shaman = false): void {
+function pajHead(p: Pix, bob: number, wears: 'hair' | 'cap' | 'shaman'): void {
   const s = (x: number, y: number, c: number) => p.set(x, y + bob, c);
   const row = (x0: number, x1: number, y: number, c: number | ((x: number, y: number) => number)) => {
     for (let x = x0; x <= x1; x++) s(x, y, typeof c === 'number' ? c : c(x, y));
   };
   // Skull: a slightly flat crown, the back rounder and lower; a few strands break the silhouette.
-  // (the cap covers the top of it: only what comes out under the cap is seen)
-  p.ell(14.5, 10 + bob, 6.8, 5.5, pajHair);
-  p.ell(11.5, 11.5 + bob, 3.8, 4.2, pajHair);
-  // Tufts at the back and over the ear, a couple of strands at the temple.
-  s(7, 9, pajHair(7, 9));
-  s(6, 10, PAL.pajHairDark);
-  s(7, 10, PAL.pajHairLight);
-  s(7, 11, pajHair(7, 11));
-  s(8, 8, PAL.pajHairLight);
-  s(13, 10, PAL.pajHairLight);
-  s(17, 7, PAL.pajHairDark);
-  s(18, 7, pajHair(18, 7));
-  s(19, 7, PAL.pajHairLight);
-  // Hair falling behind the neck to the shoulders.
+  const strands = pajHair(14.5, 11);
+  const hair = (x: number, y: number) => strands(x, y - bob);
+  p.ell(14.5, 9.6 + bob, 7, 5.6, hair);
+  p.ell(11.5, 11.5 + bob, 3.8, 4.2, hair);
+  // Hair falling over the nape.
   for (let x = 7; x <= 13; x++) {
-    const end = 21 - ((x * 3) % 4 === 0 ? 1 : 0) - (x === 7 ? 3 : 0);
-    for (let y = 12; y <= end; y++) p.set(x, y + bob, pajLock(x - 7, y >= 19));
+    const end = [16, 19, 18, 20, 19, 20, 17][x - 7];
+    for (let y = 12; y <= end; y++) p.set(x, y + bob, pajLock(x - 7, y >= end - 1));
   }
   // Neck behind the beard, in shade.
   row(14, 16, 14, PAL.skinShade);
   row(14, 17, 15, PAL.skinShade);
   row(14, 17, 16, PAL.skinShade);
   // Face: bare skin from the hairline to the profile line (forehead, brow ridge, bridge dip, the nose).
-  row(21, 22, 7, PAL.skin); // forehead under the brim
+  row(18, 20, 5, hair); // the hair swept over the forehead
+  row(18, 21, 6, hair);
+  row(20, 22, 7, PAL.skin);
   row(19, 23, 8, PAL.skin); // brow ridge sticks out
   row(17, 22, 9, PAL.skin); // the dip at the bridge
   row(17, 23, 10, PAL.skin); // the nose starts
   row(14, 24, 11, PAL.skin);
   row(17, 25, 12, PAL.skin); // nose tip
-  s(18, 8, pajHair(18, 8)); // a strand at the temple
+  s(18, 8, hair(18, 8)); // a strand at the temple
+  s(19, 8, PAL.pajHair); // and one fallen over the forehead
+  s(20, 7, PAL.pajHair);
   // Eyebrow, lens (with a glint), temple arm to the ear.
   row(20, 22, 8, PAL.pajHairDark);
   row(19, 21, 9, PAL.outline);
@@ -931,8 +933,8 @@ function pajHead(p: Pix, bob: number, shaman = false): void {
     for (let x = x0; x <= x1; x++) if (y < 26 || x % 2 === 0) s(x, y, x === x1 && y <= 23 ? PAL.beardLight : pajBeard(x, y));
   }
   row(16, 17, 15, PAL.beardDark); // the jaw line under the ear
-  if (shaman) pajShamanHat(p, bob);
-  else pajCap(p, bob);
+  if (wears === 'shaman') pajShamanHat(p, bob);
+  else if (wears === 'cap') pajCap(p, bob);
 }
 
 /** The weather dance's hat (slice 46): a fur-trimmed leather cap with three big feathers fanning up and back, and beads hanging behind the ear. */
@@ -1000,7 +1002,8 @@ function pajCap(p: Pix, bob: number): void {
 }
 
 
-export function pajkelWalkSprite(pose: PajWalkPose): Sprite {
+/** `cap` puts a plain cap on him: the shape every hat in the wardrobe is cut from (`outfitOverlay`). */
+export function pajkelWalkSprite(pose: PajWalkPose, cap = false): Sprite {
   const dance = pose.startsWith('dance');
   const p = dance ? new Pix(PAJ_DANCE_SIZE.w, PAJ_DANCE_SIZE.h) : new Pix(32, 52);
   if (dance) p.dy = PAJ_DANCE_SIZE.h - PAJ_WALK_SIZE.h;
@@ -1066,7 +1069,7 @@ export function pajkelWalkSprite(pose: PajWalkPose): Sprite {
   } else if (pose !== 'throw') {
     pajArm(p, 16, 22 + bob, 16 + swing, 31 + bob, true);
   }
-  pajHead(p, crouch ? 7 : bob, dance);
+  pajHead(p, crouch ? 7 : bob, dance ? 'shaman' : cap ? 'cap' : 'hair');
   if (pose === 'throw') {
     // The arm winds up in front of the beard, stick in the fist.
     for (let dx = 0; dx < 4; dx++) p.line(17 + dx, 22, 24 + dx, 11, dx === 3 ? PAL.jacketDark : dx === 0 ? PAL.jacketLight : PAL.jacket);
