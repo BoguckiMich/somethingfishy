@@ -15,5 +15,3 @@ export const SEA_GEAR_ITEMS: readonly SeaGearItem[] = [
   { id: 'grip', name: 'Grip lead', price: 1200, effect: 'Holds the bottom in the open sea: bites come sooner out there', flag: 'gripLead' },
   { id: 'spade', name: 'Bait spade', price: 1500, effect: 'At low tide, dig lugworms on the wet sand (once per low tide). Sea fish love them', flag: 'baitSpade' },
 ];
-
-export const seaGearItem = (id: string): SeaGearItem | undefined => SEA_GEAR_ITEMS.find((g) => g.id === id);

@@ -16,5 +16,3 @@ export const RIVER_GEAR_ITEMS: readonly RiverGearItem[] = [
   { id: 'float', name: 'Trotting float', price: 700, effect: 'A long float that rides the current slowly: more time in the seam', flag: 'riverFloat' },
   { id: 'lead', name: 'Heavy lead', price: 900, effect: 'Holds the bait down in the bend pool: it drifts less and bites more', flag: 'riverLead' },
 ];
-
-export const riverGearItem = (id: string): RiverGearItem | undefined => RIVER_GEAR_ITEMS.find((g) => g.id === id);

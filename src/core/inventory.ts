@@ -10,11 +10,9 @@ import { BAITS, WORM_ID, baitById, type Bait } from './data/baits';
 import { RODS } from './data/rods';
 import { NIGHT_KIT } from './data/nightKit';
 import { LINES, REELS } from './data/tackle';
-import { RIVER_GEAR_ITEMS, riverGearItem } from './data/riverGear';
+import { PLACE_GEAR_ITEMS, placeGearItem, type PlaceGearItem } from './data/placeGear';
 import type { RiverGearOwned } from './current';
-import { QUARRY_GEAR_ITEMS, quarryGearItem } from './data/quarryGear';
 import type { QuarryGearOwned } from './quarryGear';
-import { SEA_GEAR_ITEMS, seaGearItem } from './data/seaGear';
 import { SEA_GEAR, digCount, type SeaGearOwned } from './seaGear';
 import { LURES, SPIN_ROD, SPIN_ROD_ID, lureById, type Lure } from './data/spinning';
 import { DEEP_NIGHT_PRICE_MULT, RARITY_PRICE_MULT, SHOP } from './data/shop';
@@ -465,74 +463,40 @@ export function buyReel(state: PlayerState, stock: ShopStock = QUIET_LAKE_STOCK)
   return { ok: true, state: { ...state, coins: state.coins - reel.price, reelId: reel.id } };
 }
 
-// ---- River gear (slice 25g) ------------------------------------------------------------------
+// ---- Gear of the places (river 25g, quarry 35f, sea 51e) -----------------------------------------
 
-/** Which river gear she owns (both passive and always on; they act only where the place has a current). */
-export const riverGearOf = (p: PlayerState): RiverGearOwned => ({ float: p.riverFloat === true, lead: p.riverLead === true });
-
-export const hasRiverGear = (p: PlayerState, id: string): boolean => {
-  const item = riverGearItem(id);
+export const hasPlaceGear = (p: PlayerState, id: string): boolean => {
+  const item = placeGearItem(id);
   return item !== undefined && p[item.flag] === true;
 };
 
-/** Buys the trotting float or the heavy lead (once each): sold at the river only, behind river checklist bundles. */
-export function buyRiverGear(state: PlayerState, id: string, stock: ShopStock = QUIET_LAKE_STOCK): Outcome {
-  const item = riverGearItem(id);
+/** Buys a piece of river, quarry or sea gear (once each): sold at its own place only, behind that place's checklist bundles. */
+export function buyPlaceGear(state: PlayerState, id: string, stock: ShopStock = QUIET_LAKE_STOCK): Outcome {
+  const item = placeGearItem(id);
   if (!item || !sold(stock, item.id)) return fail(state, 'notSoldHere');
-  if (hasRiverGear(state, id)) return fail(state, 'owned');
+  if (hasPlaceGear(state, id)) return fail(state, 'owned');
   if (!gearUnlocked(item.id, state)) return fail(state, 'locked');
   if (state.coins < item.price) return fail(state, 'needCoins', item.price - state.coins);
   return { ok: true, state: { ...state, coins: state.coins - item.price, [item.flag]: true } };
 }
 
-/** The river gear she owns, as the items (for "Your tackle"). */
-export const ownedRiverGear = (p: PlayerState) => RIVER_GEAR_ITEMS.filter((g) => p[g.flag] === true);
+/** The place gear she owns, as the items (for "Your tackle"). */
+export const ownedPlaceGear = (p: PlayerState): PlaceGearItem[] => PLACE_GEAR_ITEMS.filter((g) => p[g.flag] === true);
+
+// ---- River gear (slice 25g) ------------------------------------------------------------------
+
+/** Which river gear she owns (both passive and always on; they act only where the place has a current). */
+export const riverGearOf = (p: PlayerState): RiverGearOwned => ({ float: p.riverFloat === true, lead: p.riverLead === true });
 
 // ---- Quarry gear (slice 35f) -----------------------------------------------------------------
 
 /** Which quarry gear she owns (both passive and always on; they act only at the Old quarry). */
 export const quarryGearOf = (p: PlayerState): QuarryGearOwned => ({ glasses: p.glasses === true, sinker: p.sinker === true });
 
-export const hasQuarryGear = (p: PlayerState, id: string): boolean => {
-  const item = quarryGearItem(id);
-  return item !== undefined && p[item.flag] === true;
-};
-
-/** Buys the polarised glasses or the deep sinker (once each): sold at the quarry only, behind quarry checklist bundles. */
-export function buyQuarryGear(state: PlayerState, id: string, stock: ShopStock = QUIET_LAKE_STOCK): Outcome {
-  const item = quarryGearItem(id);
-  if (!item || !sold(stock, item.id)) return fail(state, 'notSoldHere');
-  if (hasQuarryGear(state, id)) return fail(state, 'owned');
-  if (!gearUnlocked(item.id, state)) return fail(state, 'locked');
-  if (state.coins < item.price) return fail(state, 'needCoins', item.price - state.coins);
-  return { ok: true, state: { ...state, coins: state.coins - item.price, [item.flag]: true } };
-}
-
-/** The quarry gear she owns, as the items (for "Your tackle"). */
-export const ownedQuarryGear = (p: PlayerState) => QUARRY_GEAR_ITEMS.filter((g) => p[g.flag] === true);
-
 // ---- Sea gear (slice 51e) ----------------------------------------------------------------------
 
 /** Which sea gear she owns (both passive; they act only at the Sea pier). */
 export const seaGearOf = (p: PlayerState): SeaGearOwned => ({ lead: p.gripLead === true, spade: p.baitSpade === true });
-
-export const hasSeaGear = (p: PlayerState, id: string): boolean => {
-  const item = seaGearItem(id);
-  return item !== undefined && p[item.flag] === true;
-};
-
-/** Buys the grip lead or the bait spade (once each): sold at the sea only, behind sea checklist bundles. */
-export function buySeaGear(state: PlayerState, id: string, stock: ShopStock = QUIET_LAKE_STOCK): Outcome {
-  const item = seaGearItem(id);
-  if (!item || !sold(stock, item.id)) return fail(state, 'notSoldHere');
-  if (hasSeaGear(state, id)) return fail(state, 'owned');
-  if (!gearUnlocked(item.id, state)) return fail(state, 'locked');
-  if (state.coins < item.price) return fail(state, 'needCoins', item.price - state.coins);
-  return { ok: true, state: { ...state, coins: state.coins - item.price, [item.flag]: true } };
-}
-
-/** The sea gear she owns, as the items (for "Your tackle"). */
-export const ownedSeaGear = (p: PlayerState) => SEA_GEAR_ITEMS.filter((g) => p[g.flag] === true);
 
 /** A dig at low tide (slice 51e): 3-5 lugworms into the bag, and this low tide (its cycle number) marked dug. The caller has checked `canDig`. */
 export function digLugworms(p: PlayerState, cycle: number, rng: Rng): { state: PlayerState; n: number } {

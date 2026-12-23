@@ -10,7 +10,7 @@ import { OLD_QUARRY_STOCK, QUIET_LAKE_STOCK, RIVER_BEND_STOCK, SEA_PIER_STOCK, s
 import { spawnWeight } from './fish';
 import { step, type FishingState, type SessionContext } from './fishingSession';
 import { gateText, gearOpenedBy, gearUnlocked } from './gearGates';
-import { addBait, baitCount, buyBait, buySeaGear, chooseBait, digLugworms, newPlayer, ownedBaits, ownedSeaGear, seaGearOf, type PlayerState } from './inventory';
+import { addBait, baitCount, buyBait, buyPlaceGear, chooseBait, digLugworms, newPlayer, ownedBaits, ownedPlaceGear, seaGearOf, type PlayerState } from './inventory';
 import { seededRng } from './random';
 import { normalizeSave } from './save';
 import { canDig, digCount, leadBiteMul, lowTideCycle, lugwormBiteMul, NO_SEA_GEAR, SEA_GEAR, type SeaGearOwned } from './seaGear';
@@ -65,18 +65,18 @@ describe('sea gear: data, gates and the shop (slice 51e)', () => {
     });
     it('buying: locked, then needs coins, then once, owned forever', () => {
       const open = seaDone(['gull-tax', 'deep-water'], { ...newPlayer(), coins: 5000 });
-      expect(buySeaGear({ ...newPlayer(), coins: 5000 }, 'grip', SEA_PIER_STOCK)).toMatchObject({ ok: false, error: 'locked' });
-      expect(buySeaGear({ ...open, coins: 10 }, 'grip', SEA_PIER_STOCK)).toMatchObject({ ok: false, error: 'needCoins' });
-      const bought = buySeaGear(open, 'grip', SEA_PIER_STOCK);
+      expect(buyPlaceGear({ ...newPlayer(), coins: 5000 }, 'grip', SEA_PIER_STOCK)).toMatchObject({ ok: false, error: 'locked' });
+      expect(buyPlaceGear({ ...open, coins: 10 }, 'grip', SEA_PIER_STOCK)).toMatchObject({ ok: false, error: 'needCoins' });
+      const bought = buyPlaceGear(open, 'grip', SEA_PIER_STOCK);
       if (!bought.ok) throw new Error('grip should be buyable');
       expect(bought.state.coins).toBe(3800);
       expect(bought.state.gripLead).toBe(true);
-      expect(buySeaGear(bought.state, 'grip', SEA_PIER_STOCK)).toMatchObject({ ok: false, error: 'owned' });
-      expect(buySeaGear(open, 'grip', QUIET_LAKE_STOCK)).toMatchObject({ ok: false, error: 'notSoldHere' });
-      const both = buySeaGear(bought.state, 'spade', SEA_PIER_STOCK);
+      expect(buyPlaceGear(bought.state, 'grip', SEA_PIER_STOCK)).toMatchObject({ ok: false, error: 'owned' });
+      expect(buyPlaceGear(open, 'grip', QUIET_LAKE_STOCK)).toMatchObject({ ok: false, error: 'notSoldHere' });
+      const both = buyPlaceGear(bought.state, 'spade', SEA_PIER_STOCK);
       if (!both.ok) throw new Error('spade should be buyable');
       expect(both.state.coins).toBe(2300);
-      expect(ownedSeaGear(both.state).map((g) => g.id)).toEqual(['grip', 'spade']);
+      expect(ownedPlaceGear(both.state).map((g) => g.id)).toEqual(['grip', 'spade']);
       expect(seaGearOf(both.state)).toEqual({ lead: true, spade: true });
     });
   });
