@@ -10,26 +10,22 @@ import { crankFrame, lureScreenPos } from '../../art/spinFx';
 import { fishHugKey, fishKey, fishSizeClass, isHugged } from '../../art/fishArt';
 import { TEX } from '../../art/textures';
 import { aimCastX, castDistance, chargePower } from '../../core/casting';
-import { CATCH_BAR_TUNING } from '../../core/catchBar';
 import { LINE_FIGHT_TUNING } from '../../core/data/lineFight';
 import { inGold, leanOfThumb, lineGearOf, surgeLevel, warnLevel } from '../../core/lineFight';
 import { IRONJAW } from '../../core/data/legendary';
-import { bandBendY, EDDY_X } from '../../art/riverArt';
+import { EDDY_X } from '../../art/riverArt';
 import { activeRig } from '../../core/inventory';
 import { gearOfFight, type FishingState } from '../../core/fishingSession';
 import { tr } from '../../i18n';
 import { SPIN_ROD } from '../../core/data/spinning';
 import { CatchBarView } from '../CatchBarView';
-import { holePos } from '../../art/pondArt';
-import { coverKindOf, depthLeft, fishScreenPos, LineFightView, type FightAnchor } from '../LineFightView';
+import { coverKindOf, fishScreenPos, LineFightView, type FightAnchor } from '../LineFightView';
 import { driftPos } from '../../core/current';
-import { dogVisible } from '../companions/behaviour';
 import { luckyBarGear } from '../../core/luckyStone';
 import { HAPTICS, vibrate } from '../haptics';
-import { ALEX_POS, ROD_HAND } from './shared';
+import { ALEX_POS, ROD_HAND, NIBBLE_ANIM_MS } from './shared';
 import type { LakeScene } from '../LakeScene';
 
-const NIBBLE_ANIM_MS = 260;
 
 /** Where the hugged fish's head end sits on Alex's sprite (her chest), and how far the hug leans to her side (sprite px). */
 const HUG_HEAD_Y = 23;
@@ -39,8 +35,8 @@ const HUG_DX = 0;
 /** What this part reads and calls on the lake scene. */
 type Host = Pick<
   LakeScene,
-  | 'companions' | 'ctx' | 'elapsed' | 'fishShadows' | 'flags' | 'loc' | 'look' | 'lookOverride' | 'panel' | 'player' | 'pondView' | 'send' | 'spin'
-  | 'state' | 'stateAge' | 'weather'
+  | 'ctx' | 'elapsed' | 'fishShadows' | 'flags' | 'loc' | 'look' | 'lookOverride' | 'place' | 'player' | 'send' | 'spin' | 'state' | 'stateAge'
+  | 'weather'
 >;
 
 /** The rod, the line and the bobber as they are drawn, and the feel of a line fight. */
@@ -48,12 +44,8 @@ export class RodAndLine {
   alexImg!: Phaser.GameObjects.Image;
   bobberImg!: Phaser.GameObjects.Image;
   catchBar!: CatchBarView;
-  /** How deep the bait hung when the fish took it (0..1): where its way up starts on the gauge. */
-  private hookDepth = 0.6;
-  /** The hole her line was last in. */
-  hole = 0;
   lineView!: LineFightView;
-  /** Line fights seen this.h session: the first few show the hint line. */
+  /** Line fights seen this session: the first few show the hint line. */
   lineFights = 0;
   /** The thumb that leans the rod (slice 56): its pointer and the x the lean is measured from. */
   leanThumb: { id: number; origin: number } | null = null;
@@ -87,13 +79,13 @@ export class RodAndLine {
     // Slice 54: an aimed cast drifts from where it landed; one that landed left of the eddy (the willow's bank) is already in the slack and stays.
     const from = aimX ?? BOBBER_X;
     const x = Phaser.Math.Linear(from, Math.min(from, EDDY_X), driftPos(drift));
-    return { x, dy: bandBendY(x) };
+    return { x, dy: this.h.place.bend(x) };
   }
 
   /** The line fight's centre: where the drifted bobber was at the hook, easing back to the middle over ~1.2 s. */
   private fightAnchor(): FightAnchor | undefined {
-    // On the ice (slice 60) the fish pulls about under the hole she hooked it through.
-    if (this.h.loc.ice) return { x: holePos(this.hole).x, dy: 0, holeY: holePos(this.hole).y };
+    const own = this.h.place.fightAnchor();
+    if (own) return own;
     const from = this.fightFrom;
     if (!from) return undefined;
     const t = Math.min(1, this.h.stateAge / 1200);
@@ -109,12 +101,13 @@ export class RodAndLine {
 
   bobberPosition(): { x: number; y: number } | null {
     const s = this.h.state;
-    if (this.h.loc.ice) return this.iceLineEnd();
+    const own = this.h.place.lineEnd();
+    if (own !== undefined) return own;
     if (s.kind === 'casting') {
       // Arc from rod tip to the landing point; "height" shown as upward offset.
       const t = this.anim;
       // At the river the water's bands bend (slice 25c): the bobber lands where its drifting self will sit at the start of the run.
-      const targetY = distanceToY(s.distanceM) + (this.h.loc.current ? bandBendY(s.aimX ?? BOBBER_X) : 0);
+      const targetY = distanceToY(s.distanceM) + this.h.place.bend(s.aimX ?? BOBBER_X);
       const tip = this.rodTip();
       const y = Phaser.Math.Linear(tip.y, targetY, t) - Math.sin(Math.PI * t) * (30 + s.distanceM * 2);
       return { x: Phaser.Math.Linear(tip.x, s.aimX ?? BOBBER_X, t), y };
@@ -160,20 +153,6 @@ export class RodAndLine {
       return { x: Phaser.Math.Linear(spot.x, BOBBER_X, t), y: Phaser.Math.Linear(distanceToY(s.distanceM) + spot.dy, this.rodTip().y, t) };
     }
     return null;
-  }
-
-  /** Where her line meets the ice (slice 60): the float sits in the hole she chose, and comes up to the rod as she pulls it in. */
-  private iceLineEnd(): { x: number; y: number } | null {
-    const s = this.h.state;
-    if (s.kind === 'idle' || s.kind === 'charging' || s.kind === 'caught') return null;
-    const p = holePos(s.kind === 'jigging' ? s.jig.hole : this.hole);
-    if (s.kind === 'retrieving') {
-      const t = this.anim * this.anim;
-      return { x: Phaser.Math.Linear(p.x, BOBBER_X, t), y: Phaser.Math.Linear(p.y, this.rodTip().y, t) };
-    }
-    const bob = s.kind === 'jigging' ? (this.nibbleAge < NIBBLE_ANIM_MS ? 2 : s.jig.sinceTapMs < 200 ? -2 : 0) : s.kind === 'bite' ? 2 : 0;
-    const shake = s.kind === 'bite' || s.kind === 'fighting' ? Math.round(Math.sin(this.h.elapsed / 40)) : 0;
-    return { x: p.x + shake, y: p.y + bob };
   }
 
   /** Current animated rod tip (and how much the rod bends), from the game state. */
@@ -405,7 +384,7 @@ export class RodAndLine {
     const pulse = 1 + Math.sin(this.h.elapsed / 120) * 0.2;
     // Clear water (slice 35c): the marker sits where the cast will land, under the thumb.
     const lx = this.h.loc.aim && !this.spinRodOut() && this.h.state.kind === 'charging' && this.h.state.pressX !== undefined ? aimCastX(this.h.state.pressX, this.h.loc.aim) : BOBBER_X;
-    const ly = Math.round(distanceToY(distanceM) + (this.h.loc.current && !this.spinRodOut() ? bandBendY(lx) : 0));
+    const ly = Math.round(distanceToY(distanceM) + (this.spinRodOut() ? 0 : this.h.place.bend(lx)));
     pixelEllipse(g, lx, ly, 8 * pulse, 2.5 * pulse, color, 0.95);
     g.fillStyle(color).fillRect(lx, ly, 1, 1);
   }
@@ -463,24 +442,6 @@ export class RodAndLine {
     this.h.send({ type: 'lean', lean });
   }
 
-  drawPond(look: DayLook, tintFx: (c: number) => number): void {
-    if (!this.h.pondView) return;
-    const s = this.h.state;
-    if (s.kind === 'jigging') this.hookDepth = Math.max(0.15, s.jig.depth);
-    const c = this.h.companions.state;
-    const still = c.mode !== 'bed' && c.mode !== 'play' && dogVisible(c) && c.dog.shape !== 'sleep' && c.dog.shape !== 'curl';
-    this.h.pondView.draw({
-      elapsed: this.h.elapsed,
-      tint: tintFx,
-      worldTint: look.worldTint,
-      idle: s.kind === 'idle' && !this.h.panel,
-      jig: s.kind === 'jigging' ? s.jig : null,
-      fishDepth: s.kind === 'fighting' ? this.hookDepth * (s.line ? depthLeft(s.line) : Math.min(1, (1 - s.bar.progress) / (1 - CATCH_BAR_TUNING.startProgress))) : null,
-      hole: s.kind === 'jigging' ? s.jig.hole : null,
-      dog: still ? { x: c.dog.x, y: c.dog.y, face: c.dog.face } : null,
-    });
-  }
-
   addRipple(distanceM: number, big: boolean): void {
     if (this.h.loc.ice) return; // nothing ripples on ice
     const spot = this.driftSpot('drift' in this.h.state ? this.h.state.drift : undefined, 'aimX' in this.h.state ? this.h.state.aimX : undefined);
@@ -520,7 +481,7 @@ export class RodAndLine {
     }
   }
 
-  /** The catch bar or the line fight's gauge, whichever this.h fight uses. */
+  /** The catch bar or the line fight's gauge, whichever this fight uses. */
   drawFightBar(look: DayLook): void {
     const s = this.h.state;
     const barTint = lerpColor(0xffffff, look.worldTint, 0.35);

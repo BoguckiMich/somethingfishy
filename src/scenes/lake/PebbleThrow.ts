@@ -43,7 +43,7 @@ export class PebbleThrow {
 
   constructor(private readonly h: Host) {}
 
-/**
+  /**
    * The finger came up after a press on the stones (slice 26b): a tap asks Pajkel for an ordinary throw (2-3 skips), a swipe by its speed for a bigger one.
    * He gets up and walks over (or throws again if he is already there, or finishes what he is doing first); the pebble flies when it leaves his hand.
    */
@@ -127,7 +127,7 @@ export class PebbleThrow {
       const rx = r.x + flow(r.age);
       pixelEllipse(g, rx, r.y, (2 + t * 9) * k, (0.8 + t * 3.2) * k, tintFx(PAL.foam), (1 - t) * 0.9);
       if (t > 0.25) pixelEllipse(g, rx, r.y, (2 + (t - 0.25) * 9) * k, (0.8 + (t - 0.25) * 3.2) * k, tintFx(PAL.foam), (1 - t) * 0.5);
-      // The count of this.h skip pops up above its ring and drifts up.
+      // The count of this skip pops up above its ring and drifts up.
     }
     const p = this.pebble;
     if (!p) return;

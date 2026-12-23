@@ -38,7 +38,7 @@ export class SleepCycle {
 
   constructor(private readonly h: Host) {}
 
-/** Calm enough for bedtime to start: nothing but an idle or waiting line, no panel or card, no fade. */
+  /** Calm enough for bedtime to start: nothing but an idle or waiting line, no panel or card, no fade. */
   private calmForBed(): boolean {
     return (this.h.state.kind === 'idle' || this.h.restKind() === 'waiting') && !this.h.panel && !this.sleepFade && !this.h.weather.dance && this.h.companions.state.feed === null;
   }

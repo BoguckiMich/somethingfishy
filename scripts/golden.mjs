@@ -53,7 +53,7 @@ const LINE_BOT = `(() => { const s = window.__rybki.scene.state; if (s.kind !== 
 async function ready(c) {
   for (let i = 0; i < 200; i++) {
     try {
-      if (await c.eval('!!(window.__rybki && window.__rybki.scene)')) return;
+      if (await c.eval('!!(window.__rybki && window.__rybki.scene && document.fonts.check("10px VT323"))')) return;
     } catch {
       /* still navigating */
     }

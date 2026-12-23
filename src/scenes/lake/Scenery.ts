@@ -1,8 +1,5 @@
 import Phaser from 'phaser';
-import { FIRSTBORN } from '../../core/data/cave';
-import { ROPE, WALL_H } from '../../art/caveArt';
-import { createCaveTextures, boulderKey, createFeatureTextures, createQuarryTextures, createRiverTextures, createPondTextures, createSeaTextures, pondBottomColor, ensureSignTexture, repaintSky, TEX, winterBottomColor, ensureTrophyBoardTexture } from '../../art/textures';
-import { CampMushroom, CaveView } from '../CaveView';
+import { createFeatureTextures, ensureSignTexture, repaintSky, TEX, winterBottomColor, ensureTrophyBoardTexture } from '../../art/textures';
 import { Z } from '../layers';
 import { multiply } from '../fxMath';
 import { CampView, POST_BASES, type CampFrame, type Firefly } from '../CampView';
@@ -19,7 +16,7 @@ import { boatNote, claimBoat, claimStar } from '../../core/moments/moments';
 import { MomentsView } from '../MomentsView';
 import { sound } from '../../audio/sound';
 import { cssColor, lerpColor, letterboxBands, moonArc, sunArc, type DayLook } from '../../art/dayCycle';
-import { distanceToY, FAR_SHORE_TOP, FAR_SHORE_Y, NEAR_SHORE_TOP, SHORE_Y, W } from '../../art/layout';
+import { distanceToY, FAR_SHORE_Y, NEAR_SHORE_TOP, SHORE_Y, W } from '../../art/layout';
 import { PAL } from '../../art/palette';
 import { mulberry32 } from '../../art/raster';
 import { ALEX_HANDS_KEY, SHOW_OFF_FISH_ANCHOR, alexKey } from '../../art/characters';
@@ -30,36 +27,25 @@ import { featurePlacements } from '../../art/featureArt';
 import { shadowField, type Shadow } from '../../core/shadows';
 import { ShadowView } from '../ShadowView';
 import { BOAT_NOTE } from '../../core/data/rare';
-import { QUIET_LAKE } from '../../core/data/locations';
-import { QuarryView } from '../QuarryView';
-import { SeaView, type SeaFrame } from '../SeaView';
-import { onSeaWater } from '../../art/seaArt';
-import { onQuarryWater, WALL_TOP } from '../../art/quarryArt';
-import { bandBendY, onOpenWater, FERRY, FERRY_SIGN_FEET, HUT_FEET, JETTY, jettyBox, HUT_SIZE, RIGHT_BANK, RIVER_ROCKS, ROPE_POST_POS } from '../../art/riverArt';
 import { SpinView } from '../SpinView';
 import { CatchBarView } from '../CatchBarView';
-import { PondView } from '../PondView';
 import { LineFightView } from '../LineFightView';
 import { inDockBed, bowlHasFood, trophyCheer } from '../companions/behaviour';
 import { CompanionView } from '../companions/CompanionView';
 import { enqueueToast } from '../../core/toastQueue';
-import { DIG_MS, ALEX_POS } from './shared';
+import { ALEX_POS } from './shared';
 import type { LakeScene } from '../LakeScene';
-
-const CAVE_GROUND = 0x141b2c;
 
 /** What this part reads and calls on the lake scene. */
 type Host = Phaser.Scene & Pick<
   LakeScene,
-  | 'action' | 'camp' | 'campMushroom' | 'carPos' | 'caveView' | 'chapters' | 'clock' | 'companions' | 'elapsed' | 'finale' | 'fishShadows' | 'gear'
-  | 'happenings' | 'hud' | 'loc' | 'moments' | 'outfit' | 'panel' | 'player' | 'pondView' | 'quarryView' | 'rig' | 'riverFlowRate' | 'seaView'
-  | 'season' | 'setPlayer' | 'shoreArt' | 'spin' | 'spots' | 'state' | 'story' | 'swallowUp' | 'tideNow' | 'today' | 'weather' | 'windows'
+  | 'action' | 'camp' | 'carPos' | 'chapters' | 'clock' | 'companions' | 'elapsed' | 'finale' | 'fishShadows' | 'happenings' | 'hud' | 'loc' | 'moments'
+  | 'outfit' | 'panel' | 'place' | 'player' | 'rig' | 'riverFlowRate' | 'season' | 'setPlayer' | 'shoreArt' | 'spin' | 'spots' | 'state' | 'story'
+  | 'swallowUp' | 'today' | 'weather' | 'windows'
 >;
 
 /** The picture of the place: built once, then tinted by the hour and the weather. */
 export class Scenery {
-  /** The scene's pictures for the place's background (lake or river placeholder). */
-  bg: { farShore: string; reflection: readonly string[]; water: string; nearShore: string } = { farShore: TEX.farShore, reflection: TEX.reflection, water: TEX.water, nearShore: TEX.nearShore };
   // Scenery images (tinted by the day cycle).
   private sunImg!: Phaser.GameObjects.Image;
   private moonImg!: Phaser.GameObjects.Image;
@@ -74,10 +60,6 @@ export class Scenery {
   private waterGlow!: Phaser.GameObjects.Graphics;
   /** The water's sparkles, the river's foam and rope, the rain and the fog (WeatherView). */
   weatherView!: WeatherView;
-  private rightReflectImg?: Phaser.GameObjects.Image;
-  private jettyReflectImg?: Phaser.GameObjects.Image;
-  private ferryImg?: Phaser.GameObjects.Image;
-  private ferryReflectImg?: Phaser.GameObjects.Image;
   private starPoints: { x: number; y: number; phase: number; big: boolean }[] = [];
   private sparkles: Sparkle[] = [];
   private flies: Firefly[] = [];
@@ -91,13 +73,12 @@ export class Scenery {
   readonly underWaterFx: UnderWaterHook = (t, lightLevel, still, rainVis, sparkleColor) => {
     const worldTint = this.weatherView.frame.look.worldTint;
     this.h.fishShadows.shadowView?.draw(this.h.fishShadows.shadows, (sh: Shadow) => this.h.fishShadows.shadowClarity(sh.life, sh.phase), (c: number) => multiply(c, worldTint));
-    this.h.quarryView?.drawNoon(this.h.windows.noonK, t, worldTint);
-    this.h.quarryView?.draw(t, lightLevel * still * (1 - 0.7 * rainVis) * (1 - 0.5 * this.h.weather.weatherVis('fog')), sparkleColor);
+    this.h.place.drawUnderWater(t, lightLevel * still * (1 - 0.7 * rainVis) * (1 - 0.5 * this.h.weather.weatherVis('fog')), worldTint, sparkleColor);
   };
 
   constructor(private readonly h: Host) {}
 
-/** Static scenery: placed once; only tints and a few small effects change afterwards. */
+  /** Static scenery: placed once; only tints and a few small effects change afterwards. */
   buildScenery(): void {
     const img = (key: string, x: number, y: number, depth: number, tinted = true) => {
       const i = this.h.add.image(x, y, key).setOrigin(0, 0).setDepth(depth);
@@ -120,95 +101,36 @@ export class Scenery {
       this.cloudImgs.push({ img: i, x: c.x, y: c.y, speed: c.speed });
     }
 
-    if (this.h.loc.background === 'river') createRiverTextures(this.h);
-    const quarry = this.h.loc.background === 'quarry';
-    const sea = this.h.loc.background === 'sea';
-    if (quarry) createQuarryTextures(this.h);
-    if (sea) createSeaTextures(this.h);
-    const pond = this.h.loc.background === 'pond';
-    if (pond) createPondTextures(this.h);
-    const cave = this.h.loc.background === 'cave';
-    if (cave) createCaveTextures(this.h);
-    // At the river the far bank (with the farmstead) is drawn above the water glow and the water layers: its picture holds no pixel below `farShoreY`, so nothing washes over it.
-    img(this.bg.farShore, 0, cave ? FAR_SHORE_Y + 4 - WALL_H : quarry ? WALL_TOP : FAR_SHORE_TOP, this.h.loc.background === 'river' || sea ? Z.reflection + 0.5 : Z.farShore);
-    this.waterImg = img(this.bg.water, 0, FAR_SHORE_Y, Z.water, false);
+    const place = this.h.place.look;
+    place.textures?.(this.h);
+    img(place.farShore, 0, place.farShoreAt.y, place.farShoreAt.depth);
+    this.waterImg = img(place.water, 0, FAR_SHORE_Y, Z.water, false);
     this.waterGlow = this.h.add.graphics().setDepth(Z.waterGlow);
-    this.reflectionImg = this.h.add.image(0, this.h.loc.background === 'river' || sea ? FAR_SHORE_Y : FAR_SHORE_Y + 4, this.bg.reflection[0]).setOrigin(0, 0).setDepth(Z.reflection).setAlpha(this.h.loc.background === 'river' ? 0.42 : quarry ? 0.6 : sea ? 0.5 : pond ? 0.18 : cave ? 0.5 : 0.7);
+    this.reflectionImg = this.h.add.image(0, place.reflectionAt.y, place.reflection[0]).setOrigin(0, 0).setDepth(Z.reflection).setAlpha(place.reflectionAt.alpha);
     // The water's sparkles, eerie wash, the river's foam and rope, and the weather's fog and rain layers (the layout arrays are filled further down).
     this.weatherView = new WeatherView(this.h, this.h.loc.background === 'river', { sparkles: this.sparkles, glintSpeed: this.glintSpeed, glintPhase: this.glintPhase }, this.weatherFrame(this.h.weather.look2(), {} as WeatherFrame));
 
-    // Decor on the water, away from the bobber column.
-    const decor: [string, number, number][] = [
-      [TEX.lilyA, 30, 330],
-      [TEX.lilyB, 62, 352],
-      [TEX.lilyB, 16, 296],
-      [TEX.lilyA, 292, 300],
-      [TEX.lilyB, 322, 330],
-      [TEX.lilyA, 296, 376],
-      [TEX.lilyB, 30, 400],
-      [TEX.lilyA, 326, 262],
-      [TEX.lilyB, 52, 250],
-      [TEX.lilyA, 70, 428],
-      [TEX.lilyB, 290, 424],
-      [TEX.reed, 4, 456],
-      [TEX.reed, 22, 460],
-      [TEX.reed, 322, 458],
-      [TEX.reed, 340, 454],
-      [TEX.reed, 340, 252],
-      [TEX.reed, 8, 262],
-    ];   for (const [key, x, y] of this.h.loc.background === 'lake' ? decor : []) {
+    for (const [key, x, y] of place.decor) {
       const i = this.h.add.image(x, y, key).setOrigin(0, key === TEX.reed ? 1 : 0).setDepth(Z.waterDecor);
       this.worldImgs.push(i);
     }
 
     this.buildFeatures();
 
-    img(this.bg.nearShore, 0, NEAR_SHORE_TOP, Z.nearShore);
-    const river = this.h.loc.background === 'river';
-    img(river ? TEX.riverLanding : quarry || cave ? TEX.quarryShelf : sea ? TEX.seaPier : pond ? TEX.pondDock : TEX.dock, this.h.spots.dock.x, this.h.spots.dock.y, Z.dock);
-    // The quarry's rusted gate, boulders and water shimmer (no dock posts there: the shelf is rock).
-    if (sea) this.h.seaView = new SeaView(this.h, (i) => this.worldImgs.push(i));
-    if (quarry) this.h.quarryView = new QuarryView(this.h, Z.nearShore, Z.waterFx, (i) => this.worldImgs.push(i));
+    img(place.nearShore, 0, NEAR_SHORE_TOP, Z.nearShore);
+    img(place.dock, this.h.spots.dock.x, this.h.spots.dock.y, Z.dock);
+    this.h.place.build((i) => this.worldImgs.push(i));
     // The fish shadows (slice 35c) swim under the shimmer (waterFx + 0.2) and above the water and its reflection.
     if (this.h.loc.shadowBands) {
-      this.h.fishShadows.shadowArea = shadowField(this.h.loc, distanceToY, 30, 330, (x, y) => onQuarryWater(Math.round(x), Math.round(y), 4));
+      this.h.fishShadows.shadowArea = shadowField(this.h.loc, distanceToY, 30, 330, (x, y) => place.onWater?.(Math.round(x), Math.round(y), 4) ?? true);
       this.h.fishShadows.shadowView = new ShadowView(this.h, Z.waterFx + 0.1);
     }
-    if (river) {
-      // W.'s hut on the near bank at the right, behind the sign and the windsock; the boulders along the bank and in the riffle; the rope post on the landing's left edge.
-      img(TEX.hut, HUT_FEET.x - HUT_SIZE.w / 2, HUT_FEET.y - HUT_SIZE.h, Z.nearShore + 0.5);
-      for (const rock of RIVER_ROCKS) {
-        const i = this.h.add.image(rock.x, rock.y, boulderKey(rock.size)).setOrigin(0.5, 1).setFlipX(rock.flip).setDepth(Z.nearShore + 0.3 + rock.y / 10000);
-        this.worldImgs.push(i);
-      }
-      const rp = this.h.add.image(ROPE_POST_POS.x, ROPE_POST_POS.baseY, TEX.ropePost).setOrigin(0, 1).setDepth(Z.nearShore + 0.35 + ROPE_POST_POS.baseY / 10000);
-      const rb = this.h.add.image(RIGHT_BANK.x, RIGHT_BANK.y, TEX.riverRightBank).setOrigin(0, 0).setDepth(Z.waterFx + 0.6);
-      this.worldImgs.push(rb);
-      // The ferry moored at the far post (it bobs a pixel with the current) and the stake sign by the rope post.
-      this.ferryImg = this.h.add.image(FERRY.x, FERRY.y, TEX.ferry).setOrigin(0, 0).setDepth(Z.waterFx + 0.55);
-      this.worldImgs.push(this.ferryImg);
-      this.ferryReflectImg = this.h.add.image(FERRY.x, FERRY.y + FERRY.h, TEX.ferryReflection).setOrigin(0, 0).setDepth(Z.reflection + 0.2).setAlpha(0.45);
-      const fsg = this.h.add.image(FERRY_SIGN_FEET.x, FERRY_SIGN_FEET.y, TEX.ferrySign).setOrigin(0.5, 1).setDepth(Z.nearShore + 0.35 + FERRY_SIGN_FEET.y / 10000);
-      this.worldImgs.push(fsg);
-      // The far landing: a short jetty the ferry is moored against, with a faint reflection.
-      const jb = jettyBox();
-      const jetty = this.h.add.image(JETTY.x, jb.y, TEX.jetty).setOrigin(0, 0).setDepth(Z.waterFx + 0.5);
-      this.worldImgs.push(jetty);
-      this.jettyReflectImg = this.h.add.image(JETTY.x, jb.y + JETTY.h, TEX.jettyReflection).setOrigin(0, 0).setDepth(Z.reflection + 0.2).setAlpha(0.4);
-      this.rightReflectImg = this.h.add.image(RIGHT_BANK.x, RIGHT_BANK.y, TEX.riverRightReflection[0]).setOrigin(0, 0).setDepth(Z.reflection + 0.1).setAlpha(0.42);
-      this.worldImgs.push(rp);
-    }
-
     // Dock posts standing in the water.
-    for (const [x, base] of quarry || sea || cave ? [] : POST_BASES) {
-      const p = this.h.add.image(x, base, river ? TEX.riverPost : pond ? TEX.pondPost : TEX.post).setOrigin(0.5, 1).setDepth(Z.posts);
+    for (const [x, base] of place.post ? POST_BASES : []) {
+      const p = this.h.add.image(x, base, place.post!).setOrigin(0.5, 1).setDepth(Z.posts);
       this.worldImgs.push(p);
     }
-    this.h.pondView = pond ? new PondView(this.h, (i) => this.worldImgs.push(i)) : undefined;
-    this.h.caveView = cave ? new CaveView(this.h, this.h.spots.lantern) : undefined;
-    if (cave) img(TEX.caveRope, ROPE.x - 9, ROPE.top, Z.nearShore + 0.4);
-    this.h.campMushroom = this.h.loc.id === QUIET_LAKE.id && this.h.player.log[FIRSTBORN.speciesId] ? new CampMushroom(this.h, (i) => this.worldImgs.push(i)) : undefined;
-    if (cave) {
+    if (!place.sky) {
       this.sunImg.setVisible(false);
       this.moonImg.setVisible(false);
       this.stars.setVisible(false);
@@ -232,7 +154,7 @@ export class Scenery {
     this.h.weather.danceView = new DanceView(this.h, this.h.spots.camp.fire);
     // The car's shadow and picture, the lantern and its glow, the fade.
     this.h.shoreArt.carFx = this.h.add.graphics().setDepth(Z.postFx - 0.2);
-    this.h.shoreArt.carImg = this.h.add.image(this.h.carPos.x, this.h.carPos.y, carKey('closed')).setOrigin(0, 0).setDepth(Z.postFx).setVisible(!cave);
+    this.h.shoreArt.carImg = this.h.add.image(this.h.carPos.x, this.h.carPos.y, carKey('closed')).setOrigin(0, 0).setDepth(Z.postFx).setVisible(!this.h.loc.cave);
     this.worldImgs.push(this.h.shoreArt.carImg);
     this.h.outfit = new OutfitView(this.h, () => undefined);
     this.h.outfit.setPlayer(this.h.player);
@@ -291,7 +213,7 @@ export class Scenery {
         },
         claimFossil: () => this.h.happenings.openFossilCard(false),
         claimRockFind: (find) => this.h.happenings.claimRockFind(find),
-        holdBeam: (ms) => this.h.seaView?.holdBeam(ms),
+        holdBeam: (ms) => this.h.place.holdBeam(ms),
       },
       Math.random,
     );
@@ -326,10 +248,7 @@ export class Scenery {
         phase: rnd() * 6.28,
         speed: 0.8 + rnd() * 1.6,
       };
-      // At the river the gravel bars rise out of the water: no sparkles on dry stones.
-      if (this.h.loc.background === 'river' && !onOpenWater(sp.x, sp.y, 3)) continue;
-      if (quarry && !onQuarryWater(sp.x, sp.y, 3)) continue;
-      if (sea && !onSeaWater(sp.x, sp.y, 3)) continue;
+      if (place.onWater && !place.onWater(sp.x, sp.y, 3)) continue;
       this.sparkles.push(sp);
     }
     for (let i = 0; i < 16; i++) {
@@ -349,8 +268,8 @@ export class Scenery {
   /** The pictures of the place's water features (slice 54): scenery on the water, tinted with the rest of the world, a few of them pulsing slowly. */
   private buildFeatures(): void {
     const features = this.h.loc.features;
-    if (!features || this.h.loc.background === 'quarry') return;
-    const bend = this.h.loc.current ? bandBendY : () => 0;
+    if (!features || this.h.place.look.featuresPainted) return;
+    const bend = (x: number) => this.h.place.bend(x);
     const placements = features.flatMap((f) => featurePlacements(f, bend));
     createFeatureTextures(this.h, placements);
     for (const p of placements) {
@@ -373,7 +292,7 @@ export class Scenery {
     if (glowKey !== this.lastGlowKey) {
       this.lastGlowKey = glowKey;
       this.waterGlow.clear();
-      const bands = this.h.loc.cave ? 0 : 22;
+      const bands = this.h.place.look.sky ? 22 : 0;
       for (let i = 0; i < bands; i++) {
         const a = 0.46 * Math.pow(1 - i / bands, 2.2);
         this.waterGlow.fillStyle(look.skyBottom, a).fillRect(0, FAR_SHORE_Y + i * 11, W, 11);
@@ -383,18 +302,11 @@ export class Scenery {
     for (const i of this.worldImgs) i.setTint(look.worldTint);
     this.waterImg.setTint(look.waterTint);
     this.reflectionImg.setTint(look.waterTint);
-    this.reflectionImg.setTexture(this.bg.reflection[Math.floor(this.h.elapsed / 650) % 3]);
-    this.rightReflectImg?.setTint(look.waterTint).setTexture(TEX.riverRightReflection[Math.floor(this.h.elapsed / 650) % 3]);
-    if (this.ferryImg && this.ferryReflectImg) {
-      const bob = Math.sin(this.h.elapsed / 900) > 0.35 ? 1 : 0;
-      this.ferryImg.setY(FERRY.y + bob);
-      this.ferryReflectImg.setTint(look.waterTint).setY(FERRY.y + FERRY.h + bob);
-    }
-    this.jettyReflectImg?.setTint(look.waterTint);
+    this.reflectionImg.setTexture(this.h.place.look.reflection[Math.floor(this.h.elapsed / 650) % 3]);
+    this.h.place.tint(look);
 
     // Sun and moon on their arcs, rising behind the hills.
-    // At the sea the sun and moon set into the water (the horizon is the sea's first row), not behind hills.
-    const horizonY = this.h.loc.background === 'sea' ? FAR_SHORE_Y + 5 : FAR_SHORE_Y - 20;
+    const horizonY = this.h.place.look.horizonY;
     const topY = 26;
     const sun = sunArc(this.h.clock.minute);
     this.sunImg
@@ -433,7 +345,7 @@ export class Scenery {
    */
   private paintBands(look: DayLook): void {
     try {
-      const b = letterboxBands(look, this.h.loc.cave ? CAVE_GROUND : this.h.loc.ice ? pondBottomColor() : inWinter(this.h.today) ? winterBottomColor(this.bg.nearShore) : undefined);
+      const b = letterboxBands(look, this.h.place.groundColor() ?? (inWinter(this.h.today) ? winterBottomColor(this.h.place.look.nearShore) : undefined));
       const css = `linear-gradient(to bottom, ${cssColor(b.top)} 50%, ${cssColor(b.bottom)} 50%)`;
       document.documentElement.style.background = css;
       document.body.style.background = css;
@@ -443,7 +355,7 @@ export class Scenery {
     }
   }
 
-  /** Writes this.h frame's numbers into the water and weather view's frame (the view never reads the scene). */
+  /** Writes this frame's numbers into the water and weather view's frame (the view never reads the scene). */
   weatherFrame(look: DayLook, f: WeatherFrame): WeatherFrame {
     f.look = look;
     f.elapsed = this.h.elapsed;
@@ -466,7 +378,7 @@ export class Scenery {
     return f;
   }
 
-  /** Writes this.h frame's numbers into the camp view's frame (the view never reads the scene). */
+  /** Writes this frame's numbers into the camp view's frame (the view never reads the scene). */
   campFrame(look: DayLook, deltaMs: number, f: CampFrame): CampFrame {
     f.look = look;
     f.deltaMs = deltaMs;
@@ -485,11 +397,5 @@ export class Scenery {
     f.pajY = this.h.weather.dance ? this.h.spots.camp.fire.y + 1 : comp ? comp.paj.y : 0;
     f.quarry = this.h.loc.background === 'quarry';
     return f;
-  }
-
-  /** The numbers the sea's view draws from this.h frame (slice 51a). */
-  seaFrame(look: DayLook): SeaFrame {
-    const tide = this.h.tideNow();
-    return { elapsed: this.h.elapsed, minute: this.h.clock.minute, look, level: tide.level, tide: tide.state, lantern: this.h.windows.lanternK, finale: this.h.finale?.flat ?? 0, digOpen: this.h.gear.digOpen() || this.h.gear.digMs !== null, ...(this.h.gear.digMs !== null ? { dig: this.h.gear.digMs / DIG_MS } : {}), windyVis: this.h.weather.weatherVis('windy'), rainVis: this.h.weather.weatherVis('rain'), fogVis: this.h.weather.weatherVis('fog') };
   }
 }

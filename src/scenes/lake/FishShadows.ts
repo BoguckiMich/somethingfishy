@@ -38,7 +38,7 @@ export class FishShadows {
     return glassesOn(quarryGearOf(this.h.player), this.h.loc.id);
   }
 
-  /** How strongly a shadow with this.h fade (`life`) shows: the weathers' clarity mixed by how much of each is on screen, so a change of weather crossfades. */
+  /** How strongly a shadow with this fade (`life`) shows: the weathers' clarity mixed by how much of each is on screen, so a change of weather crossfades. */
   shadowClarity(life: number, phase: number): number {
     let shown = 0;
     let c = 0;

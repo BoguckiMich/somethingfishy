@@ -4,12 +4,12 @@ import { showBottleCard } from '../../ui/bottleCard';
 import { showFossilCard } from '../../ui/fossilCard';
 import { FOSSIL_TOTAL, STORY_FOSSIL_ID, findFossil, fossilsOf } from '../../core/fossils';
 import { FOSSIL_LINES, ROCK_FIND_LINES } from '../../core/data/pajkelLines';
-import { finaleSeen, rollQuarryGlint, storyOf, withFlag } from '../../core/story/story';
-import { inHourWindow, momentClockRunning, newScheduler, nudgeForLowTide, openBottle, pickMoment, tickScheduler, type Scheduler } from '../../core/moments/moments';
+import { finaleSeen, storyOf, withFlag } from '../../core/story/story';
+import { momentClockRunning, newScheduler, nudgeForLowTide, openBottle, pickMoment, tickScheduler, type Scheduler } from '../../core/moments/moments';
 import type { MomentKind, RockFind } from '../../core/data/moments';
 import { findRockPool } from '../../core/rockPools';
 import { sound } from '../../audio/sound';
-import { OLD_QUARRY, SEA_PIER } from '../../core/data/locations';
+import { OLD_QUARRY } from '../../core/data/locations';
 import type { PlayerState } from '../../core/inventory';
 import { fillText, trList } from '../../i18n';
 import { pickLine } from '../companions/behaviour';
@@ -18,8 +18,8 @@ import type { LakeScene } from '../LakeScene';
 /** What this part reads and calls on the lake scene. */
 type Host = Phaser.Scene & Pick<
   LakeScene,
-  | 'chapters' | 'clock' | 'companions' | 'hud' | 'loc' | 'moments' | 'panel' | 'player' | 'setPlayer' | 'state' | 'story' | 'swallowUp' | 'talk'
-  | 'tideNow' | 'today'
+  | 'chapters' | 'clock' | 'companions' | 'hud' | 'loc' | 'moments' | 'panel' | 'place' | 'player' | 'setPlayer' | 'state' | 'story' | 'swallowUp'
+  | 'talk' | 'today'
 >;
 
 /** Lake moments (slice 14): when the next small surprise comes, and the cards of what she finds in them. */
@@ -50,8 +50,9 @@ export class LakeMoments {
         }
       } else if (this.h.loc.momentsId !== null) {
         // The sea's low tide is short: when it begins the next moment comes soon, so the wet sand gets its finds (slice 51c).
-        if (this.h.loc.id === SEA_PIER.id) {
-          const low = this.h.tideNow().state === 'low';
+        const tide = this.h.place.tide();
+        if (tide) {
+          const low = tide.state === 'low';
           this.momentGap = nudgeForLowTide(this.momentGap, this.wasLowTide, low);
           this.wasLowTide = low;
         }
@@ -63,21 +64,11 @@ export class LakeMoments {
     sound.setUncanny(this.h.moments.uncanny || this.h.story.uncanny);
   }
 
-  /** A moment is due: at the quarry, while O3 is next a daytime one may instead be the glint that opens it, and the random glint waits until O3 was told (slice 35d). */
+  /** A moment is due: the place may use the turn for something of its own, and the tide gates the rock-pool finds (slice 51c). */
   private dueMoment(): void {
-    if (this.h.loc.id === OLD_QUARRY.id) {
-      const day = inHourWindow(this.h.clock.minute, 7, 19);
-      const roll = rollQuarryGlint(this.h.player, day, Math.random);
-      if (roll) {
-        this.h.setPlayer(roll);
-        this.h.chapters.storyTimerMs = Math.min(this.h.chapters.storyTimerMs, 4000);
-        return;
-      }
-    }
-    // At the sea (slice 51c) the tide gates the rock-pool finds, and the random gull waits until S2 (the three-gull heist) was told so the chapter is not spoiled.
-    const sea = this.h.loc.id === SEA_PIER.id;
-    const exclude: MomentKind[] = sea && storyOf(this.h.player).done.S2 === undefined && this.h.chapters.storyOn ? ['gullHeist'] : [];
-    this.startMoment(pickMoment(this.h.clock.minute, Math.random, this.lastMoment, this.h.loc.momentsId ?? undefined, exclude, sea ? this.h.tideNow().state : undefined, finaleSeen(storyOf(this.h.player))));
+    if (this.h.place.takesMoment()) return;
+    const { place, loc, clock, player } = this.h;
+    this.startMoment(pickMoment(clock.minute, Math.random, this.lastMoment, loc.momentsId ?? undefined, place.momentsHeldBack(), place.tide()?.state, finaleSeen(storyOf(player))));
   }
 
   /**

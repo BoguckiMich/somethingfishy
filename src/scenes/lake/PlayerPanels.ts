@@ -136,7 +136,7 @@ export class PlayerPanels {
     if (flags.reset === 'profile') clearProfile(store);
     const stored = loadProfile(store);
     if (stored) this.profile = stored;
-    // Dev-only: ?names=Mia,Tom,Rex sets the three names for this.h (sandboxed) session and skips the name card.
+    // Dev-only: ?names=Mia,Tom,Rex sets the three names for this (sandboxed) session and skips the name card.
     const devNames = flags.names;
     if (devNames) {
       const [player, companion, dog] = devNames.split(',');

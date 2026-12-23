@@ -41,8 +41,8 @@ const NEW_SPECIES_SHOW_OFF_MS = 8000;
 /** What this part reads and calls on the lake scene. */
 type Host = Pick<
   LakeScene,
-  | 'card' | 'chapters' | 'chat' | 'clock' | 'companions' | 'ctx' | 'derby' | 'fotdId' | 'hud' | 'lateLine' | 'loc' | 'panel' | 'panels' | 'player'
-  | 'roads' | 'setPlayer' | 'state' | 'swallowUp' | 'talk' | 'tideNow' | 'today' | 'weather'
+  | 'card' | 'chapters' | 'chat' | 'clock' | 'companions' | 'ctx' | 'derby' | 'fotdId' | 'hud' | 'lateLine' | 'loc' | 'panel' | 'panels' | 'place'
+  | 'player' | 'roads' | 'setPlayer' | 'state' | 'swallowUp' | 'talk' | 'today' | 'weather'
 >;
 
 /** What happens to a fish she landed: the log, the quests, the photo, the bag and its full-bag cards. */
@@ -65,19 +65,20 @@ export class CatchFlow {
   catchFotd = false;
   /** The caught fish fits an open checklist slot and has room in the bag (slice 20). */
   catchFits = false;
-  /** The game minute the catch was noted at (the bag entry and the checklist check use this.h one, not the clock seconds later). */
+  /** The game minute the catch was noted at (the bag entry and the checklist check use this one, not the clock seconds later). */
   private catchMinute = 0;
   catchPhoto: 'none' | 'taken' | 'auto' | 'full' = 'none';
   /** The last catch was a sight catch (a cast that showed the bait to a shadow, slice 35c): 35d's checklist and 35e's Glass pike read it. */
   catchSight = false;
-  /** The full-bag warning at the cast (slice 36): whether she already chose "Fish anyway" in this.h full episode. Never saved. */
+  /** The full-bag warning at the cast (slice 36): whether she already chose "Fish anyway" in this full episode. Never saved. */
   bagWarn: BagWarning = newBagWarning('quiet-lake');
 
   constructor(private readonly h: Host) {}
 
   /** Where and how the fish in hand was caught, for the river checklist's story slots (slice 25e). */
   private catchCtx(): { place: string; fetch: boolean; sight: boolean; tide?: TideState } {
-    return { place: this.h.loc.id, fetch: this.catchFetch, sight: this.catchSight, ...(this.h.loc.id === SEA_PIER.id ? { tide: this.h.tideNow().state } : {}) };
+    const tide = this.h.place.tide();
+    return { place: this.h.loc.id, fetch: this.catchFetch, sight: this.catchSight, ...(tide ? { tide: tide.state } : {}) };
   }
 
   /**
@@ -213,7 +214,7 @@ export class CatchFlow {
   }
 
   /**
-   * A press to cast with a full bag (slice 36): idle and the warning not yet acknowledged in this.h full episode shows a small card instead of
+   * A press to cast with a full bag (slice 36): idle and the warning not yet acknowledged in this full episode shows a small card instead of
    * charging. Returns true when it did (the press goes no further). "Fish anyway" makes the next press cast; "Sell at the shop" opens the shop on its sell list.
    */
   warnFullBag(): boolean {

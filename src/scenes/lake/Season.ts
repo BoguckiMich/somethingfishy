@@ -31,7 +31,7 @@ export class Season {
   constructor(private readonly h: Host) {}
 
   /** The crate shows while today's box is unopened, with a small twinkle to catch the eye. */
-  /** The Christmas layers of this.h frame (slice 48): the clothes copy their actors, then the world's snow and lights, then the party. */
+  /** The Christmas layers of this frame (slice 48): the clothes copy their actors, then the world's snow and lights, then the party. */
   drawXmas(look: DayLook, deltaMs: number): void {
     if (this.h.loc.cave) return; // no snowfall, lights or party underground (slice 61)
     this.h.outfit.setGlint(pendantGlinting(this.h.elapsed));

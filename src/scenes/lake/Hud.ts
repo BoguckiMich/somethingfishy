@@ -11,7 +11,6 @@ import { formatClock, timeOfDay } from '../../core/clock';
 import { COUNTED_SPECIES } from '../../core/data/fish';
 import { GH_TEX } from '../../art/glasshouseTextures';
 import { slipsAway } from '../../core/legendary';
-import { SEA_PIER } from '../../core/data/locations';
 import { zoneAt } from '../../core/location';
 import { fillText, tr } from '../../i18n';
 import { bagSlotsOf } from '../../core/bags';
@@ -43,8 +42,8 @@ const QUEST_CUE_MS = 1800;
 /** What this part reads and calls on the lake scene. */
 type Host = Phaser.Scene & Pick<
   LakeScene,
-  | 'card' | 'chapters' | 'clock' | 'companions' | 'elapsed' | 'fightToasts' | 'gear' | 'glass' | 'loc' | 'panel' | 'player' | 'rig' | 'roads'
-  | 'sandbox' | 'setPlayer' | 'shoreArt' | 'sleep' | 'spin' | 'state' | 'talk' | 'tideNow' | 'toast' | 'weather' | 'wormCue'
+  | 'card' | 'chapters' | 'clock' | 'companions' | 'elapsed' | 'fightToasts' | 'gear' | 'glass' | 'loc' | 'panel' | 'place' | 'player' | 'rig' | 'roads'
+  | 'sandbox' | 'setPlayer' | 'shoreArt' | 'sleep' | 'spin' | 'state' | 'talk' | 'toast' | 'weather' | 'wormCue'
 >;
 
 /** The clock, the coins, the zone, the hint line, the toasts and the cues that float up. */
@@ -158,10 +157,9 @@ export class Hud {
 
   /** "Tide: rising" beside the coins (and the lucky stone), at the sea only: under them it sat on the zone label and the toasts; Pajkel explains the tide once on her first arrival (slice 51a). */
   private updateTideLabel(): void {
-    const sea = this.h.loc.id === SEA_PIER.id;
-    this.tideLabel.setVisible(sea);
-    if (!sea) return;
-    const state = this.h.tideNow().state;
+    const state = this.h.place.tide()?.state;
+    this.tideLabel.setVisible(state !== undefined);
+    if (!state) return;
     this.tideLabel.setText(tr('tide.line', { state: tr(`tide.${state}`) }));
     const lucky = luckyChargesOf(this.h.player) > 0 ? LUCKY_PIP.w + 4 : 0;
     this.tideLabel.setX(Math.round(this.coinLabel.x + this.coinLabel.width) + 4 + lucky);

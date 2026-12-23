@@ -85,7 +85,7 @@ glassRect(): Phaser.Geom.Rectangle {
     };
     this.h.panel = { close: () => this.h.scene.stop(GLASSHOUSE_SCENE), refresh: () => undefined };
     this.h.scene.launch(GLASSHOUSE_SCENE, link);
-    // A change of place adds the lake scene anew, above every other: without this.h the glasshouse opened unseen beneath it.
+    // A change of place adds the lake scene anew, above every other: without this the glasshouse opened unseen beneath it.
     this.h.scene.bringToTop(GLASSHOUSE_SCENE);
   }
 }

@@ -57,7 +57,7 @@ export class CatchCard {
   private caughtStarsBack!: Phaser.GameObjects.Graphics;
   private caughtStars!: Phaser.GameObjects.Image;
   private caughtFotd!: Phaser.GameObjects.Text;
-  /** The show-off's "Take a photo" button (slice 58), and whether this.h catch already has its photo. */
+  /** The show-off's "Take a photo" button (slice 58), and whether this catch already has its photo. */
   photoBtn!: PhotoButton;
   private caughtPerfect!: Phaser.GameObjects.Text;
   private caughtNote!: Phaser.GameObjects.Text;

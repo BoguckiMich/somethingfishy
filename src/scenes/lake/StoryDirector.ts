@@ -1,4 +1,3 @@
-import { FIRSTBORN } from '../../core/data/cave';
 import { inWinter } from '../../core/christmas/season';
 import { giveItem } from '../../core/christmas/state';
 import { PENDANT_ID } from '../../core/christmas/items';
@@ -6,7 +5,7 @@ import { capLineDue, markCapSaid, storyCompass, type CompassRow } from '../../co
 import { allDone as checklistAllDone } from '../../core/checklist/checklist';
 import { showBottleCard, showChapterCard, showStoryCard } from '../../ui/bottleCard';
 import { CHAPTERS, E1_BEAT, FINALE_CARD, FINALE_GIFT, FERRYMAN_BEAT, IRONJAW_BEAT, OTHER_ANGLER_BEAT, PALE_BEAT, STORY_TUNING, type ChapterDef } from '../../core/data/story';
-import { absMinute, armFinale, finaleMode, finaleSeen, inFinaleDawn, markEpilogueSeen, markMorningSaid, morningLineDue, blinkIsNight, blinkLines, eyeLines, recordQuarryVisit, chapterById, chaptersOf, chapterWaits, q7Lines, lineText, markFerrymanSeen, markIronjawSeen, markOtherAnglerSeen, markPaleSeen, markSecondBlink, markSeen, secondBlinkDue, nextLine, queueLines, recordRiverVisit, recordSeaVisit, seaChecklistDone, storyMilestones, storyOf, todaysChapter, isNightVisit, withFlag } from '../../core/story/story';
+import { absMinute, finaleMode, inFinaleDawn, markEpilogueSeen, markMorningSaid, morningLineDue, blinkIsNight, blinkLines, eyeLines, chapterById, chaptersOf, chapterWaits, q7Lines, lineText, markFerrymanSeen, markIronjawSeen, markOtherAnglerSeen, markPaleSeen, markSecondBlink, markSeen, secondBlinkDue, nextLine, queueLines, seaChecklistDone, storyMilestones, storyOf, todaysChapter, isNightVisit, withFlag } from '../../core/story/story';
 import { scaleSprite } from '../../art/finaleArt';
 import { spriteCanvas } from '../../ui/spriteCanvas';
 import { markSeen as markHintSeen } from '../../core/tips';
@@ -14,11 +13,10 @@ import { openPlaceIds } from '../../core/carMap';
 import { timeOfDay } from '../../core/clock';
 import { HINT_GAP_MS, PAJKEL_HINT_FISH, PAJKEL_HINT_LINES, TROPHY_BAIT_LINE, TROPHY_NOW_LINES, TROPHY_SHORT } from '../../core/data/rare';
 import { trophyBaitMiss, trophyWindowNow } from '../../core/rare';
-import { OLD_QUARRY, QUIET_LAKE, RIVER_BEND, SEA_PIER } from '../../core/data/locations';
+import { QUIET_LAKE, SEA_PIER } from '../../core/data/locations';
 import { chosenBait, seaGearOf, type PlayerState } from '../../core/inventory';
 import { tr, trList } from '../../i18n';
 import { baitById } from '../../core/data/baits';
-import { FROSTJAW } from '../../core/data/ice';
 import { companionPress, isInCar, pickLine } from '../companions/behaviour';
 import { SNOW_LINES, weatherLinesFor } from '../../core/data/pajkelLines';
 import { weatherLineDue } from '../../core/daily/weather';
@@ -40,8 +38,8 @@ const ALL_MILESTONES: Record<string, boolean> = Object.fromEntries(Object.values
 /** What this part reads and calls on the lake scene. */
 type Host = Pick<
   LakeScene,
-  | 'catches' | 'clock' | 'companions' | 'elapsed' | 'finale' | 'happenings' | 'hud' | 'loc' | 'moments' | 'notices' | 'panel' | 'panels' | 'player'
-  | 'restKind' | 'roads' | 'setPlayer' | 'sleep' | 'state' | 'story' | 'swallowUp' | 'talk' | 'tideNow' | 'today' | 'weather'
+  | 'catches' | 'clock' | 'companions' | 'elapsed' | 'finale' | 'happenings' | 'hud' | 'loc' | 'moments' | 'notices' | 'panel' | 'panels' | 'place'
+  | 'player' | 'restKind' | 'roads' | 'setPlayer' | 'sleep' | 'state' | 'story' | 'swallowUp' | 'talk' | 'today' | 'weather'
 >;
 
 /** The story (slice 21): which chapter is due, when it is told, and the cards that follow it. */
@@ -64,19 +62,18 @@ export class StoryDirector {
   /** The due chapter is holding its timer (the night blink before Pajkel is in the car). */
   private storyWaiting = false;
   storyLineMs = 0;
-  /** The chapter whose card was already shown this.h visit (R1 shows its card once even if the picture after it is cut short). */
+  /** The chapter whose card was already shown this visit (R1 shows its card once even if the picture after it is cut short). */
   private cardShownFor: string | null = null;
   /** Dev flag ?story=Qn: that chapter is today's, whatever the date rule says (null once seen). */
   storyDev: ChapterDef | null = null;
   /** The Pale One slipped back and its card waits for a calm moment. */
   /** The cards that wait for a calm moment. */
   pendingCards = new Set<PendingCard>();
-  private finaleArmMs = 0;
 
   constructor(private readonly h: Host) {}
 
-/**
-   * Today's chapter at this.h place, ready to be told: null while it waits (the night blink before Pajkel is in the car),
+  /**
+   * Today's chapter at this place, ready to be told: null while it waits (the night blink before Pajkel is in the car),
    * so the sign shows no seal and a tap on it cannot start it early as the day bottle.
    */
   dueChapter(): ChapterDef | null {
@@ -84,7 +81,7 @@ export class StoryDirector {
     return chapter && chapterWaits(chapter, this.h.clock.minute, isInCar(this.h.companions.state)) ? null : chapter;
   }
 
-  /** Today's chapter at this.h place: the dev flag, else the pure date rule (only when the story is on). */
+  /** Today's chapter at this place: the dev flag, else the pure date rule (only when the story is on). */
   private nextChapter(): ChapterDef | null {
     if (!this.storyOn || this.h.loc.storyPlaceId === null) return null;
     return this.storyDev ?? todaysChapter(storyOf(this.h.player), this.h.today, this.h.loc.storyPlaceId, this.currentMilestones(), this.h.notices.checklistCatchUp());
@@ -114,7 +111,7 @@ export class StoryDirector {
     return this.storyRun !== null || this.dueChapter() !== null;
   }
 
-  /** The small extras (slice 62: Bestia's find, the derby's results) let a chapter go first, but one left waiting holds them back only this.h long. */
+  /** The small extras (slice 62: Bestia's find, the derby's results) let a chapter go first, but one left waiting holds them back only this long. */
   storyHolds(): boolean {
     return this.storyRun !== null || (this.dueChapter() !== null && this.h.elapsed < 60_000);
   }
@@ -163,31 +160,7 @@ export class StoryDirector {
   private recordVisits(deltaMs: number): void {
     // First night visit: the game clock at or after 21:00 while playing (Q4's milestone).
     if (this.h.player.milestones?.night !== true && isNightVisit(this.h.clock.minute)) this.h.setPlayer(withFlag(this.h.player, 'night'));
-    // At the river, the dusk (or the night coming without a dusk visit) opens R4 (slice 25e); the pure helper returns the same player when nothing changes.
-    if (this.h.loc.id === RIVER_BEND.id) {
-      const seen = recordRiverVisit(this.h.player, this.h.clock.minute);
-      if (seen !== this.h.player) this.h.setPlayer(seen);
-    }
-    // At the quarry, the visit (O1) and the noon hours (O4) are recorded the same way (slice 35d).
-    if (this.h.loc.id === OLD_QUARRY.id) {
-      const seenHere = recordQuarryVisit(this.h.player, this.h.clock.minute);
-      if (seenHere !== this.h.player) this.h.setPlayer(seenHere);
-    }
-    // At the sea, the visit (S1) and the real date of her latest visit (S2 and S3 want a later day than the chapter before) are recorded (slice 51c).
-    if (this.h.loc.id === SEA_PIER.id) {
-      const seenHere = recordSeaVisit(this.h.player, this.h.today);
-      if (seenHere !== this.h.player) this.h.setPlayer(seenHere);
-      // The sea checklist is done: remember when, so the finale waits for the next dawn after it (slice 51f). Looked at once a second.
-      this.finaleArmMs -= deltaMs;
-      if (this.finaleArmMs <= 0) {
-        this.finaleArmMs = 1000;
-        const st = storyOf(this.h.player);
-        if (st.finaleArmed === undefined && !finaleSeen(st)) {
-          const armed = armFinale(st, this.h.player, absMinute(this.h.clock.day, this.h.clock.minute));
-          if (armed.finaleArmed !== undefined) this.h.setPlayer({ ...this.h.player, story: armed });
-        }
-      }
-    }
+    this.h.place.visit(deltaMs);
     // The epilogue's line: the first 06:00 after the Pale One came back, Pajkel asks about the old friend (queued; he says it when he can speak).
     {
       const st = storyOf(this.h.player);
@@ -200,7 +173,7 @@ export class StoryDirector {
     this.pendingCards.add(id);
   }
 
-  /** One waiting card at a time, in this.h order, once she is idle with nothing open. */
+  /** One waiting card at a time, in this order, once she is idle with nothing open. */
   private showPendingCard(): void {
     if (this.pendingCards.size === 0 || this.h.state.kind !== 'idle' || this.h.panel || this.h.sleep.sleepFade) return;
     const id = CARD_ORDER.find((c) => this.pendingCards.has(c));
@@ -251,7 +224,7 @@ export class StoryDirector {
     // A trophy's weather and time are right now (2026-11-29, nobody found the Barbel King): Pajkel says plainly what to do, once per window.
     if (wid && this.h.elapsed > 6000 && canSay() && this.storyLineMs <= 0) {
       // Old Flat needs lugworms, which only the bait spade digs: no nudge before it (its notice-board hint says so softly).
-      const id = trophyWindowNow(this.h.loc.id, wid, this.h.clock.minute, (sp) => !!this.h.player.log[sp] || (sp === 'oldFlat' && !seaGearOf(this.h.player).spade), this.h.loc.id === SEA_PIER.id ? this.h.tideNow().state : undefined);
+      const id = trophyWindowNow(this.h.loc.id, wid, this.h.clock.minute, (sp) => !!this.h.player.log[sp] || (sp === 'oldFlat' && !seaGearOf(this.h.player).spade), this.h.place.tide()?.state);
       const key = id ? `${this.h.clock.day}:${timeOfDay(this.h.clock.minute)}:${this.h.weather.weatherKey}:${id}` : '';
       const bait = chosenBait(this.h.player);
       const miss = id ? trophyBaitMiss(id, bait) : undefined;
@@ -271,18 +244,11 @@ export class StoryDirector {
     this.hintLineMs -= deltaMs;
     if (this.hintLineMs <= 0 && canSay() && this.storyLineMs <= 0) {
       this.hintLineMs = this.hintGap();
-      // He hints at a trophy of this.h place he has a line for and she has not caught (slice 25f: the lake's Old Mossback, the river's Barbel King and Ferry pike).
-      const hintable = (PAJKEL_HINT_FISH[this.h.loc.id] ?? []).filter((id) => !this.h.player.log[id]);
-      if (this.h.loc.cave) {
-        if (!this.h.player.log[FIRSTBORN.speciesId]) {
-          this.h.companions.say(pickLine(trList('cave.hint')));
-          this.storyLineMs = Math.max(this.storyLineMs, 4000);
-        }
-      } else if (this.h.loc.ice && !this.h.player.log[FROSTJAW.speciesId]) {
-        this.h.companions.say(pickLine(trList('pond.hint')));
-        this.storyLineMs = Math.max(this.storyLineMs, 4000);
-      } else if (hintable.length > 0) {
-        this.h.companions.say(pickLine(PAJKEL_HINT_LINES[hintable[Math.floor(Math.random() * hintable.length)]]));
+      // The place's own hints, else a trophy of this place he has a line for and she has not caught (slice 25f).
+      const trophies = (PAJKEL_HINT_FISH[this.h.loc.id] ?? []).filter((id) => !this.h.player.log[id]);
+      const hints = this.h.place.hints() ?? (trophies.length > 0 ? PAJKEL_HINT_LINES[trophies[Math.floor(Math.random() * trophies.length)]] : []);
+      if (hints.length > 0) {
+        this.h.companions.say(pickLine(hints));
         this.storyLineMs = Math.max(this.storyLineMs, 4000);
       }
     }
@@ -481,9 +447,8 @@ export class StoryDirector {
 
   /** Real ms until Pajkel's next rare-fish hint: sooner on a foggy day (the weather Old Mossback needs). */
   private hintGap(): number {
-    // The weather of the hinted fish: fog for Old Mossback at the lake, overcast (the Barbel King) or windy (the Ferry pike) at the river.
     const w = this.h.weather.weatherId();
-    const matching = this.h.loc.id === RIVER_BEND.id ? w === 'overcast' || w === 'windy' : this.h.loc.id === OLD_QUARRY.id ? w === 'overcast' || w === 'sunny' : w === 'fog';
+    const matching = w !== undefined && this.h.place.hintWeathers.includes(w);
     const g = matching ? HINT_GAP_MS.matching : HINT_GAP_MS.normal;
     return g.min + Math.random() * (g.max - g.min);
   }

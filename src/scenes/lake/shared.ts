@@ -4,8 +4,8 @@ import { HUD_BUTTON } from '../../art/glasshouseLayout';
 
 /** Numbers and small things more than one part of the lake scene needs. */
 
-/** The lugworm dig (slice 51e): how long the spade goes in and out. */
-export const DIG_MS = 1600;
+/** How long the float dips for a nibble. */
+export const NIBBLE_ANIM_MS = 260;
 
 export const TOAST_MS = 1800;
 

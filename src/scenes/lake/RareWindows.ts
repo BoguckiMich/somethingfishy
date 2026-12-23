@@ -3,7 +3,6 @@ import { sound } from '../../audio/sound';
 import { isLegendary, speciesById } from '../../core/data/fish';
 import { IRONJAW, LANTERN_WINDOW, NOON_WINDOW } from '../../core/data/legendary';
 import { eerieLevel, eerieLook, ferryCreak, ferryWindowOpen, lanternWindowOpen, noonWindowOpen, type FerryCreak } from '../../core/eerie';
-import { SEA_PIER } from '../../core/data/locations';
 import { tr } from '../../i18n';
 import type { LakeScene } from '../LakeScene';
 
@@ -13,7 +12,7 @@ const EERIE_EASE_MS = 700;
 /** What this part reads and calls on the lake scene. */
 type Host = Pick<
   LakeScene,
-  | 'clock' | 'finale' | 'hud' | 'loc' | 'scenery' | 'state' | 'story' | 'tideNow' | 'weather'
+  | 'clock' | 'finale' | 'hud' | 'loc' | 'place' | 'scenery' | 'state' | 'story' | 'weather'
 >;
 
 /** The windows of the unique fish: the eerie water, the ferry's creak, the noon hole and the lantern out at sea. */
@@ -64,7 +63,7 @@ export class RareWindows {
       this.h.hud.showToast(tr('common.noonToast'));
     }
     // The Other Angler's lantern window (slice 51d): a faint light bobs far out, the gulls fall silent, the swell flattens a step and a hollow tone plays.
-    const lanternOpen = lanternWindowOpen(this.h.loc.id, this.h.clock.minute, this.h.loc.id === SEA_PIER.id ? this.h.tideNow().state : undefined, this.lanternDev);
+    const lanternOpen = lanternWindowOpen(this.h.loc.id, this.h.clock.minute, this.h.place.tide()?.state, this.lanternDev);
     this.lanternK += ((lanternOpen ? 1 : 0) - this.lanternK) * (snap ? 1 : 1 - Math.exp(-deltaMs / (LANTERN_WINDOW.ease / 2.2)));
     if (!lanternOpen && this.lanternK < 0.003) this.lanternK = 0;
     sound.setLantern(this.lanternK);

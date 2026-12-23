@@ -42,7 +42,7 @@ export class WeatherClock {
   /** The weather dance (slice 46) while it runs: the weather it ends with and whether that was handed to the crossfade yet. */
   dance: { weather: WeatherId; flipped: boolean } | null = null;
   danceView!: DanceView;
-  /** Dev flag ?debug=dance=<weather>: start that dance this.h many ms from now. */
+  /** Dev flag ?debug=dance=<weather>: start that dance this many ms from now. */
   debugDanceIn: { ms: number; weather: WeatherId } | null = null;
 
   constructor(private readonly h: Host) {}
@@ -118,7 +118,7 @@ export class WeatherClock {
     return weatherLook(dayLook(this.h.clock.minute), this.weatherGrey());
   }
 
-/** The pick card: five weathers, the one on now greyed. The ingredients are used when she confirms. */
+  /** The pick card: five weathers, the one on now greyed. The ingredients are used when she confirms. */
   openDancePick(): void {
     if (this.h.panel || this.dance || !danceAllowed(this.h.state.kind, this.h.panels.nameCardOpen)) return;
     this.h.panel = showDancePick(

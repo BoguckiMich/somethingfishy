@@ -39,7 +39,7 @@ export class NoticeBoard {
   syncQuestsNow(): void {
     this.syncWeeklyNow();
     const r = syncQuests(this.h.player, this.h.today);
-    // A species quest for a fish that cannot bite at this.h place is swapped for one that can (she may have driven here).
+    // A species quest for a fish that cannot bite at this place is swapped for one that can (she may have driven here).
     const fixed = retargetQuests(r.player);
     if (!r.rolled) {
       if (fixed !== this.h.player) {
@@ -57,7 +57,7 @@ export class NoticeBoard {
     this.questPanel?.refresh();
   }
 
-  /** Makes the weekly quest this.h week's (slice 33): a new Monday pays a finished, unclaimed one and rolls the next. */
+  /** Makes the weekly quest this week's (slice 33): a new Monday pays a finished, unclaimed one and rolls the next. */
   private syncWeeklyNow(): void {
     const w = syncWeekly(this.h.player, this.h.today);
     if (!w.rolled) return;

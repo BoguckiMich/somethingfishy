@@ -28,7 +28,7 @@ export class KitchenLines {
 
   constructor(private readonly h: Host) {}
 
-/** A few times a second: finished dishes go to the dish list; Pajkel calls dinner (grill), the hints and recipes follow as toasts and lines. */
+  /** A few times a second: finished dishes go to the dish list; Pajkel calls dinner (grill), the hints and recipes follow as toasts and lines. */
   updateKitchen(deltaMs: number): void {
     this.updateCraving(deltaMs);
     this.kitchenCheckMs += deltaMs;

@@ -1,7 +1,4 @@
 import Phaser from 'phaser';
-import { caveOpen } from '../../core/cave';
-import { GLOW_CLUSTER, ROPE } from '../../art/caveArt';
-import { RING_PLACE } from '../QuarryView';
 import { inWinter } from '../../core/christmas/season';
 import { birthdayDue } from '../../core/christmas/moments';
 import { allDone as checklistAllDone } from '../../core/checklist/checklist';
@@ -11,8 +8,7 @@ import { openPlaceIds } from '../../core/carMap';
 import { timeOfDay } from '../../core/clock';
 import { checkFeed, feedDog } from '../../core/feeding';
 import { hasCamp } from '../../core/camp';
-import { isSidePlace, OLD_QUARRY, SEA_PIER } from '../../core/data/locations';
-import { DIG_SPOT } from '../../art/seaArt';
+import { isSidePlace, SEA_PIER } from '../../core/data/locations';
 import { canCast } from '../../core/inventory';
 import { tr } from '../../i18n';
 import { treatInBowl, feedRequest, chairEmpty, companionPress, fetchStickNow, pebblesAllowed, stickAt, dogVisible, isInCar, pajVisible } from '../companions/behaviour';
@@ -24,9 +20,9 @@ import type { LakeScene } from '../LakeScene';
 /** What this part reads and calls on the lake scene. */
 type Host = Phaser.Scene & Pick<
   LakeScene,
-  | 'catches' | 'cave' | 'chapters' | 'clock' | 'companions' | 'finale' | 'flags' | 'gear' | 'glass' | 'hits' | 'hud' | 'lateLine' | 'loc' | 'moments'
-  | 'notices' | 'panel' | 'panels' | 'pebbles' | 'player' | 'roads' | 'sandbox' | 'season' | 'send' | 'setPlayer' | 'shoreArt' | 'sleep' | 'state'
-  | 'story' | 'swallowUp' | 'talk' | 'today' | 'weather'
+  | 'catches' | 'chapters' | 'clock' | 'companions' | 'finale' | 'flags' | 'gear' | 'glass' | 'hits' | 'hud' | 'lateLine' | 'loc' | 'moments'
+  | 'notices' | 'panel' | 'panels' | 'pebbles' | 'place' | 'player' | 'roads' | 'sandbox' | 'season' | 'send' | 'setPlayer' | 'shoreArt' | 'sleep'
+  | 'state' | 'story' | 'swallowUp' | 'talk' | 'today' | 'weather'
 >;
 
 /** Everything on the shore a finger can touch: what a tap hits, and the bowl, the bed and the sticks. */
@@ -46,7 +42,7 @@ export class ShoreObjects {
 
   constructor(private readonly h: Host) {}
 
-  /** Does this.h point hit the shore object, and can it be touched in the current state? */
+  /** Does this point hit the shore object, and can it be touched in the current state? */
   holdHit(obj: ShoreObject, x: number, y: number): boolean {
     const k = this.h.state.kind;
     // Charging counts too, so a release can tell the finger is still on the object it pressed.
@@ -54,13 +50,6 @@ export class ShoreObjects {
     switch (obj) {
       case 'car':
         return !this.h.loc.cave && this.h.hits.car.contains(x, y);
-      case 'ring':
-        // The doorstep in the water (slice 61): tap to go down; holding still casts.
-        return on && this.h.loc.id === OLD_QUARRY.id && caveOpen(this.h.player) && ((x - RING_PLACE.x) / (RING_PLACE.rx + 8)) ** 2 + ((y - RING_PLACE.y) / (RING_PLACE.ry + 8)) ** 2 <= 1;
-      case 'rope':
-        return on && this.h.loc.cave === true && x >= ROPE.x - 26 && x <= ROPE.x + 26 && y >= ROPE.top - 18 && y <= ROPE.foot + 12;
-      case 'caps':
-        return on && this.h.loc.cave === true && Math.abs(x - GLOW_CLUSTER.x) <= 34 && y >= GLOW_CLUSTER.y - 30 && y <= GLOW_CLUSTER.y + 18;
       case 'crate':
         return (k === 'idle' || k === 'waiting' || k === 'charging') && this.h.notices.crateVisible() && this.h.hits.crate.contains(x, y);
       case 'sign':
@@ -73,8 +62,8 @@ export class ShoreObjects {
         return (k === 'idle' || k === 'charging') && hasCamp(this.h.player, 'dogbed') && this.h.hits.bed.contains(x, y);
       case 'bowl':
         return (on || k === 'casting') && !this.h.loc.cave && this.h.hits.bowl.contains(x, y);
-      case 'dig':
-        return on && this.h.gear.digOpen() && Math.hypot(x - DIG_SPOT.x, y - DIG_SPOT.y) <= DIG_SPOT.r;
+      default:
+        return on && this.h.place.things.some((t) => t.id === obj && t.under(x, y));
     }
   }
 
@@ -97,15 +86,6 @@ export class ShoreObjects {
       case 'car':
         this.h.roads.tapCar();
         break;
-      case 'ring':
-        this.h.cave.goUnder(true);
-        break;
-      case 'rope':
-        this.h.cave.goUnder(false);
-        break;
-      case 'caps':
-        this.h.cave.tapCaps();
-        break;
       case 'crate':
         this.h.notices.openBaitBox();
         break;
@@ -121,14 +101,13 @@ export class ShoreObjects {
       case 'bowl':
         this.tapBowl();
         break;
-      case 'dig':
-        this.h.gear.tapDig();
-        break;
       case 'chair': {
         const r = this.h.companions.chairRect();
         this.h.hud.showTag(1, `${this.h.panels.profile.companion}'s chair`, r.centerX, r.y - 2);
         break;
       }
+      default:
+        this.h.place.things.find((t) => t.id === obj)?.act();
     }
   }
 
@@ -226,9 +205,7 @@ export class ShoreObjects {
       return true;
     }
     // The car, the crate, the sign and Pajkel's empty chair: tap = open, hold = cast (see objectTouched).
-    if (this.holdHit('ring', x, y)) return this.objectTouched('ring');
-    if (this.holdHit('rope', x, y)) return this.objectTouched('rope');
-    if (this.holdHit('caps', x, y)) return this.objectTouched('caps');
+    for (const t of this.h.place.things) if (!t.last && this.holdHit(t.id, x, y)) return this.objectTouched(t.id);
     if (this.holdHit('car', x, y)) return this.objectTouched('car');
     if (this.holdHit('crate', x, y)) return this.objectTouched('crate');
     if (this.holdHit('board', x, y)) return this.objectTouched('board');
@@ -281,7 +258,7 @@ export class ShoreObjects {
     if (this.holdHit('bed', x, y)) return this.objectTouched('bed');
     // Her food bowl by the car (slice 30): a tap puts a treat in, a hold still casts. Petting her wins where she stands at it.
     if (this.holdHit('bowl', x, y)) return this.objectTouched('bowl');
-    if (this.holdHit('dig', x, y)) return this.objectTouched('dig');
+    for (const t of this.h.place.things) if (t.last && this.holdHit(t.id, x, y)) return this.objectTouched(t.id);
     return false;
   }
 

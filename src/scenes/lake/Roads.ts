@@ -40,7 +40,7 @@ export class Roads {
   travel: { to: string; ageMs: number; card: RoadCardHandle | null } | null = null;
   /** After a drive: ms since arriving (the car rolls in from the left, the screen clears); null = not arriving. */
   arriveMs: number | null = null;
-  /** The road card that covers the screen until this.h scene has drawn its first frame. */
+  /** The road card that covers the screen until this scene has drawn its first frame. */
   coverCard: RoadCardHandle | undefined;
   /** Dev flag ?travel=1: the River bend is open on the map whatever the checklist says. */
   travelAny = false;
@@ -94,7 +94,7 @@ export class Roads {
     return pondStatus(this.h.player, this.h.today, this.travelAny);
   }
 
-/** Can she drive now? Only with the line out of the water and nothing else going on (companions just fade with the screen). */
+  /** Can she drive now? Only with the line out of the water and nothing else going on (companions just fade with the screen). */
   private travelStatus(): { available: boolean; reason: string } {
     if (this.h.state.kind !== 'idle') return { available: false, reason: this.h.restKind() === 'waiting' ? 'Reel in first' : 'Not now' };
     const ok = canTravel({ fishing: this.h.state.kind, panelOpen: false, fading: !!this.h.sleep.sleepFade, busy: this.travel !== null || this.h.chapters.storyRun !== null });
@@ -156,7 +156,7 @@ export class Roads {
     this.remount(true, t.card ?? undefined);
   }
 
-  /** Replaces this.h scene with a fresh one for the place in the player's state (Phaser keeps a scene's fields across a restart). */
+  /** Replaces this scene with a fresh one for the place in the player's state (Phaser keeps a scene's fields across a restart). */
   remount(arrive: boolean, card?: RoadCardHandle, extra?: { toast?: string; profile?: Profile; say?: string; keepClock?: boolean }): void {
     setHandoff({ player: this.h.player, clock: this.h.clock, arrive, card, ...extra });
     const game = this.h.game;

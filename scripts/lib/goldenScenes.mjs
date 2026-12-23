@@ -33,7 +33,7 @@ export const SCENES = [
   // Travel, the cave, remounts.
   { name: 'drive-river', url: 'drive=river-bend&time=12&' + RICH, steps: [['step', 2000], ['step', 2000], ['real', 2500], ['step', 1500], ['real', 1500], ['step', 4000]] },
   { name: 'map', url: 'debug=map&time=12&' + RICH, steps: [['step', 500], ['click', 'Old quarry'], ['step', 200]] },
-  { name: 'cave-down', url: 'place=old-quarry&time=23&' + RICH, steps: [['step', 9000], ['tap', 176, 218], ['real', 3500], ['step', 2500], ['tap', 318, 522], ['step', 1500], ['tap', 270, 470], ['real', 3500], ['step', 2500]] },
+  { name: 'cave-down', url: 'place=old-quarry&time=23&' + RICH, steps: [['step', 9000], ['tap', 176, 218], ['real', 3500], ['step', 2500], ['real', 1200], ['tap', 318, 522], ['step', 1500], ['tap', 270, 470], ['real', 3500], ['step', 2500]] },
   // Kitchen, craving, dance, glasshouse, dig, pebbles, feeding.
   { name: 'kitchen', url: 'time=12&kitchen=1&cooking=both&dishes=2&craving=perch:grill&' + RICH, steps: [['step', 5000], ['step', 30000], ['tap', 132, 618]] },
   { name: 'dance', url: 'debug=dance=storm&time=12&' + RICH, steps: [['step', 3000], ['step', 4000], ['step', 8000]] },

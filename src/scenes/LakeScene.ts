@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
 import { CAVE_ID, FIRSTBORN } from '../core/data/cave';
 import { CAVE_SEEN, caveOpen, firstbornSpent, spendFirstborn } from '../core/cave';
-import { CampMushroom, CaveView } from './CaveView';
 import { DerbyController } from './DerbyController';
 import { pageParams } from '../urlParams';
 import { devPlayerSteps, devQuestSteps, parseDevFlags, type DevFlags } from './devFlags';
@@ -23,7 +22,7 @@ import { BOBBER_X, distanceToY } from '../art/layout';
 import { PAL } from '../art/palette';
 import { applyCameraZoom, sharpenTexts } from '../renderScale';
 import { lookEvent, newLook, tickLook, type LookDir, type LookState } from './anglerLook';
-import { applyWinterTextures, createTextures, TEX } from '../art/textures';
+import { applyWinterTextures, createTextures } from '../art/textures';
 import { allSeen, isSeen, markCast, markSeen as markHintSeen, markSpinCast, spinCastCount } from '../core/tips';
 import { loadClock } from '../core/bedtime';
 import { openPlaceIds } from '../core/carMap';
@@ -42,9 +41,6 @@ import { slipsAway } from '../core/legendary';
 import { OLD_QUARRY, QUIET_LAKE, SEA_PIER } from '../core/data/locations';
 import type { Location, Spots } from '../core/location';
 import { locationOf, withPlace } from '../core/place';
-import { QuarryView } from './QuarryView';
-import { SeaView } from './SeaView';
-import { heldTide, tideAt, type Tide } from '../core/tide';
 import { STREAK_RAIN_BOOST } from '../art/riverFx';
 import { takeHandoff } from './travelHandoff';
 import { RODS } from '../core/data/rods';
@@ -57,7 +53,6 @@ import type { LogNow } from '../core/fishLog';
 import type { PanelHandle } from '../ui/panel';
 import { baitCueText, baitRunOutToast, lureLostToasts } from './RigChip';
 import { SpinView } from './SpinView';
-import { PondView } from './PondView';
 import type { JigState } from '../core/iceFishing';
 import { FROSTJAW, POND_ID } from '../core/data/ice';
 import { pondSeason, wakeFromPond } from '../core/pond';
@@ -72,6 +67,8 @@ import { CompanionView } from './companions/CompanionView';
 import { HAPTICS, setHapticsEnabled, vibrate } from './haptics';
 import { enqueueToast, nextToast } from '../core/toastQueue';
 import { TOAST_MS, ROD_HAND } from './lake/shared';
+import type { Place } from './places/Place';
+import { placeFor } from './places';
 import { SleepCycle } from './lake/SleepCycle';
 import { KitchenLines } from './lake/KitchenLines';
 import { Roads } from './lake/Roads';
@@ -101,8 +98,6 @@ import { RodAndLine } from './lake/RodAndLine';
 const RIPPLE_MS = 1200;
 /** The clock is saved this often (real ms of play) besides every player change. */
 const CLOCK_SAVE_MS = 10_000;
-/** A white line vanishes on snow (slice 60): a blue-grey one over the pond. */
-const ICE_LINE_TONE = 0x4a5a78;
 /** How often the device date is re-read (a game left open past midnight gets the new crate). */
 const DATE_CHECK_MS = 5000;
 /** The tap areas of a place's shore things (the boxes are pure, in art/hitBoxes.ts). */
@@ -117,6 +112,8 @@ export class LakeScene extends Phaser.Scene {
   state: FishingState = INITIAL_STATE;
   /** The place she is at (slice 25a): zones, fish, spots, background; set by applyPlace before the scenery is built. */
   loc: Location = QUIET_LAKE;
+  /** What only this place has: its look, its own pictures and things to touch (scenes/places/); made by applyPlace. */
+  place!: Place;
   hits = hitRects(QUIET_LAKE.spots);
   /** Coins, worms, bag, rod and log: one plain object, saved on every change via setPlayer. */
   player: PlayerState = newPlayer();
@@ -138,7 +135,7 @@ export class LakeScene extends Phaser.Scene {
     riverGear: () => riverGearOf(this.player),
     quarryGear: () => quarryGearOf(this.player),
     seaGear: () => seaGearOf(this.player),
-    tide: () => (this.loc.id === SEA_PIER.id ? this.tideNow().state : undefined),
+    tide: () => this.place.tide()?.state,
     catchStyle: () => this.catchStyleNow(),
     plainLine: () => this.flags.plainLine,
     lucky: () => luckyChargesOf(this.player) > 0,
@@ -146,10 +143,6 @@ export class LakeScene extends Phaser.Scene {
   };
   /** A DOM panel (bag, shop) or the bag-full card is open: the lake waits. */
   panel: PanelHandle | null = null;
-  /** The Underground lake's life (slice 61); only there. */
-  caveView?: CaveView;
-  /** The Firstborn's keepsake at the Quiet Lake camp (slice 61). */
-  campMushroom?: CampMushroom;
   wormCue!: Phaser.GameObjects.Text;
   clock: GameClock = NEW_GAME_CLOCK;
   /** Dev flags in the URL: nothing is loaded or saved (see isSandbox). */
@@ -190,18 +183,12 @@ export class LakeScene extends Phaser.Scene {
   debugToastInMs: number | null = null;
   /** The lantern, the camp, the dock posts' ripples and the fireflies (CampView). */
   camp!: CampView;
-  /** The Frozen pond's holes, gauge and "Pull up" (slice 60); only there. */
-  pondView?: PondView;
   /** The spinning retrieve's look and cues (slice 32). */
   spin!: SpinView;
   /** Dev flag ?catch=line|classic: the style of every fight this session, over the Settings choice (sandboxed). */
   catchStyleOverride: CatchStyle | null = null;
   /** Dev flag ?fotd=<id>: forces today's fish. */
   fotdOverride: string | undefined;
-  /** The Old quarry's gate, boulders and shimmer (slice 35a); only there. */
-  quarryView?: QuarryView;
-  /** The Sea pier's swell, tide, gulls and beam (slice 51a); only there. */
-  seaView?: SeaView;
   /** Dev flag ?flow=N: the river's drift runs N times faster (slice 25c). */
   devFlow = 1;
   action!: Phaser.GameObjects.Graphics;
@@ -387,7 +374,7 @@ export class LakeScene extends Phaser.Scene {
       }
       // A line down an ice hole (slice 60): every touch is a hold or a jig. Only "Pull up" brings the line in.
       if (this.state.kind === 'jigging') {
-        if (this.pondView?.pullHit(pointer.worldX, pointer.worldY)) {
+        if (this.place.reelTapped(pointer.worldX, pointer.worldY)) {
           this.swallowUp = true;
           this.send({ type: 'reel' });
           return;
@@ -415,18 +402,14 @@ export class LakeScene extends Phaser.Scene {
         return;
       }
       // On the ice a press must be on a hole; anywhere else does nothing.
-      let hole: number | undefined;
-      if (this.pondView && this.state.kind === 'idle') {
-        hole = this.pondView.holeAt(pointer.worldX, pointer.worldY);
-        if (hole === undefined) {
-          this.swallowUp = true;
-          return;
-        }
-        this.rig.hole = hole;
+      const spot = this.state.kind === 'idle' ? this.place.castSpot(pointer.worldX, pointer.worldY) : {};
+      if (!spot) {
+        this.swallowUp = true;
+        return;
       }
       companionPress(this.companions.state, this.state.kind);
       this.rig.leanThumb = { id: pointer.id, origin: pointer.worldX };
-      this.send({ type: 'press', x: pointer.worldX, ...(hole !== undefined ? { hole } : {}) });
+      this.send({ type: 'press', x: pointer.worldX, ...spot });
     });
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
       if (this.rig.leanThumb?.id === pointer.id) this.rig.leanThumb = null;
@@ -473,33 +456,18 @@ export class LakeScene extends Phaser.Scene {
     });
   }
 
-  /** Makes a place the current one: its data drives the zones, fish, spots and pictures. */
   /** Waiting at an ice hole is waiting, to everyone but the fishing state machine (slice 60). */
   restKind(): FishingState['kind'] {
     return this.state.kind === 'jigging' ? 'waiting' : this.state.kind;
   }
 
+  /** Makes a place the current one: its data drives the zones, fish and spots, its view the pictures. */
   private applyPlace(loc: Location): void {
     this.loc = loc;
+    this.place = placeFor(loc.background, this);
     this.panels.syncText();
     this.hits = hitRects(loc.spots);
     this.ctx = { ...this.ctx, location: loc };
-    this.scenery.bg = loc.background === 'cave'
-      ? { farShore: TEX.caveWall, reflection: TEX.caveReflection, water: TEX.caveWater, nearShore: TEX.caveFloor }
-      : loc.background === 'pond'
-      ? { farShore: TEX.pondFar, reflection: TEX.pondReflection, water: TEX.pondIce, nearShore: TEX.pondNear }
-      : loc.background === 'river'
-      ? { farShore: TEX.riverFarBank, reflection: TEX.riverReflection, water: TEX.riverWater, nearShore: TEX.riverNearBank }
-      : loc.background === 'quarry'
-        ? { farShore: TEX.quarryWall, reflection: TEX.quarryReflection, water: TEX.quarryWater, nearShore: TEX.quarryNearShore }
-        : loc.background === 'sea'
-          ? { farShore: TEX.seaFar, reflection: TEX.seaReflection, water: TEX.seaWater, nearShore: TEX.seaNearShore }
-          : { farShore: TEX.farShore, reflection: TEX.reflection, water: TEX.water, nearShore: TEX.nearShore };
-  }
-
-  /** The sea's tide now (slice 51a): the game clock's, or the one `?tide=` holds. */
-  tideNow(): Tide {
-    return this.flags.tide ? heldTide(this.flags.tide) : tideAt(this.clock.day, this.clock.minute);
   }
 
   /** The one way the player state changes: it is saved right after. */
@@ -513,7 +481,7 @@ export class LakeScene extends Phaser.Scene {
   update(_time: number, deltaMs: number): void {
     this.elapsed += deltaMs;
     this.stateAge += deltaMs;
-    this.gear.updateDig(deltaMs);
+    this.place.update(deltaMs);
     this.glass.updateGlassPending();
     const minuteBefore = this.clock.minute;
     this.clock = advanceClock(this.clock, deltaMs);
@@ -626,10 +594,11 @@ export class LakeScene extends Phaser.Scene {
   private updateSound(deltaMs: number): void {
     sound.setMinute(this.clock.minute);
     sound.setCamp(this.weather.weatherId(), hasCamp(this.player, 'campfire')); // slice 27: the rain, wind and campfire beds
-    sound.setRiver(this.loc.background === 'river'); // M2 groundwork B: the river current layer
-    sound.setSea(this.loc.background === 'sea'); // slice 51a: surf, gulls, a buoy bell, the foghorn in fog
-    sound.setQuarry(this.loc.background === 'quarry' || this.loc.background === 'pond' || this.loc.cave === true);
-    sound.setCave(this.loc.cave === true); // slice 35a: still water, a drip echo, no frogs
+    const beds = this.place.look.ambience;
+    sound.setRiver(beds.includes('river')); // the current
+    sound.setSea(beds.includes('sea')); // surf, gulls, a buoy bell, the foghorn in fog
+    sound.setQuarry(beds.includes('quarry')); // still water, a drip echo, no frogs
+    sound.setCave(beds.includes('cave'));
     if ((this.roads.travel !== null) !== this.travelSent) sound.setTravel((this.travelSent = this.roads.travel !== null)); // slice 52: the ambience ducks while the car drives off and comes back at the new place (only on a change, so the sound board's own switch stays)
     const warnNow = this.state.kind === 'fighting' && this.state.line?.phase === 'warn';
     if (warnNow && !this.wasWarn) sound.play('splash'); // slice 52: the surge's telegraph can be heard too
@@ -721,7 +690,7 @@ export class LakeScene extends Phaser.Scene {
   /** Feedback for things the core reports: ripples, haptics, messages. */
   private onEvent(e: GameEvent): void {
     if (e.type === 'driftSettled') {
-      this.gear.onDriftSettled();
+      this.place.onSettled();
       return;
     }
     this.applyToPlayer(e);
@@ -815,10 +784,7 @@ export class LakeScene extends Phaser.Scene {
           this.setPlayer({ ...this.player, seen: markSpinCast(this.player.seen) });
           this.spin.begin(e.lure, castsBefore);
         } else {
-          this.gear.onRiverGearCast();
-          this.gear.onQuarryGearCast(e.distanceM);
-          this.gear.onSeaGearCast(e.distanceM);
-          this.gear.onAimedPlaceCast();
+          this.place.onCast(e.distanceM);
         }
         // The state is still the charging one: a fuller charge makes a higher, louder whoosh.
         sound.play('cast', { charge: s.kind === 'charging' ? chargePower(s.heldMs) : 0.5 });
@@ -876,12 +842,12 @@ export class LakeScene extends Phaser.Scene {
     wv.drawWaterFx(this.scenery.underWaterFx);
     if (wv.hasRiver) wv.drawRiverFx();
     wv.drawEerie();
-    this.seaView?.draw(this.scenery.seaFrame(look));
+    this.place.drawWater(look);
     wv.drawWeather();
     this.scenery.campFrame(look, _deltaMs, this.camp.frame);
     this.camp.drawPosts();
-    if (!this.loc.ice && !this.loc.cave) this.camp.drawFireflies(); // none over the ice (slice 60) or underground (61)
-    this.cave.drawCave(look, _deltaMs);
+    if (this.place.look.fireflies) this.camp.drawFireflies();
+    this.place.draw(look, _deltaMs);
     this.moments.update(_deltaMs, look.worldTint);
     this.story.update(_deltaMs, look.worldTint);
     this.finale.update(_deltaMs, this.elapsed);
@@ -934,10 +900,10 @@ export class LakeScene extends Phaser.Scene {
         const lim = lineGearOf(this.ctx.barGear).snapLimit;
         const sag = Math.max(0, 1 - s.line.tension / s.line.goldLo);
         const strain = Phaser.Math.Clamp((s.line.tension - (lim - 0.12)) / 0.12, 0, 1);
-        this.rig.drawLine(g, look, tip, bobber.x, bobber.y, strain > 0 ? Math.sin(this.elapsed / 28) * 1.6 * strain : 0, 26 * sag * sag, lerpColor(this.loc.ice ? ICE_LINE_TONE : 0xffffff, PAL.redLight, strain));
+        this.rig.drawLine(g, look, tip, bobber.x, bobber.y, strain > 0 ? Math.sin(this.elapsed / 28) * 1.6 * strain : 0, 26 * sag * sag, lerpColor(this.place.look.lineTone, PAL.redLight, strain));
       } else {
         const ll = this.spin.lineLook(s); // a lure's line (slice 32) bows as it is reeled and goes tight when snagged
-        this.rig.drawLine(g, look, tip, bobber.x, bobber.y, ll ? ll.sag : s.kind === 'waiting' ? 6 : tight ? 0 : s.kind === 'lost' ? 4 : 2, ll ? ll.droop : slack, this.loc.ice ? ICE_LINE_TONE : undefined);
+        this.rig.drawLine(g, look, tip, bobber.x, bobber.y, ll ? ll.sag : s.kind === 'waiting' ? 6 : tight ? 0 : s.kind === 'lost' ? 4 : 2, ll ? ll.droop : slack, this.place.look.lineTone);
       }
       if (s.kind === 'waiting' && !this.loc.ice) pixelEllipse(g, Math.round(bobber.x), Math.round(bobber.y) + 1, 4, 1, tintFx(PAL.foam), 0.45);
       if (this.spin.active) this.rig.bobberImg.setVisible(false);
@@ -948,7 +914,7 @@ export class LakeScene extends Phaser.Scene {
     } else {
       this.rig.bobberImg.setVisible(false);
     }
-    this.rig.drawPond(look, tintFx);
+    this.place.drawOver(look, tintFx);
 
     if (this.spin.active) this.spin.draw({ state: s, pos: bobber, tintFx, elapsedMs: this.elapsed });
     else this.spin.hide();
