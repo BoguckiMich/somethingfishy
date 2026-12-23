@@ -15,6 +15,7 @@ const PL_PLACES: Record<string, Forms> = {
   'old-quarry': { nom: 'Stary Kamieniołom', gen: 'Starego Kamieniołomu', dat: 'Staremu Kamieniołomowi', acc: 'Stary Kamieniołom', inst: 'Starym Kamieniołomem', loc: 'Starym Kamieniołomie' },
   'sea-pier': { nom: 'Molo', gen: 'Mola', dat: 'Molu', acc: 'Molo', inst: 'Molem', loc: 'Molo' },
   'frozen-pond': { nom: 'Zamarznięty Staw', gen: 'Zamarzniętego Stawu', dat: 'Zamarzniętemu Stawowi', acc: 'Zamarznięty Staw', inst: 'Zamarzniętym Stawem', loc: 'Zamarzniętym Stawie' },
+  'underground-lake': { nom: 'Podziemne Jezioro', gen: 'Podziemnego Jeziora', dat: 'Podziemnemu Jezioru', acc: 'Podziemne Jezioro', inst: 'Podziemnym Jeziorem', loc: 'Podziemnym Jeziorze' },
 };
 
 const PL_WATER: Record<'lake' | 'river' | 'quarry' | 'sea' | 'pond' | 'cave', Forms> = {

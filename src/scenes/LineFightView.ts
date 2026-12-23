@@ -26,7 +26,7 @@ export const LEAN_MARK = { x: 298, y: 398 };
 
 /** What a big fish swims for, by place (slice 56). */
 export type CoverKind = 'reeds' | 'rope' | 'rocks' | 'posts';
-export const coverKindOf = (background: string | undefined): CoverKind => (background === 'river' ? 'rope' : background === 'quarry' || background === 'pond' ? 'rocks' : background === 'sea' ? 'posts' : 'reeds');
+export const coverKindOf = (background: string | undefined): CoverKind => (background === 'river' ? 'rope' : background === 'quarry' || background === 'pond' || background === 'cave' ? 'rocks' : background === 'sea' ? 'posts' : 'reeds');
 
 /** Where the fight is centred: `BOBBER_X` at a lake; at the river the fish starts where the drifted bobber was (slice 25c) and the scene eases it back. `dy` is the band's bend offset. */
 export interface FightAnchor {
