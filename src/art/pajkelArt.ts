@@ -5,7 +5,7 @@ import { PAL } from './palette';
 import type { Sprite } from './pixelGrid';
 
 /**
- * Pajkel (slice 63): a big man with swept dark-blond hair, a red-brown beard and sunglasses, in a plain black tee and jeans. In his chair on the dock
+ * Pajkel (slice 63): a big man with swept dark-blond hair, a red-brown beard and brown eyes, in a plain black tee and jeans. In his chair on the dock
  * (seen from behind, his face to the right) and on his feet (three-quarter view to the right; the scene mirrors him). Pure: no Phaser. Sizes and
  * anchors are in GAME pixels; the pictures are `PEOPLE_DENSITY` times as fine.
  */
@@ -29,8 +29,7 @@ const BEARD_HI = 0xc07c48;
 const BEARD_DARK = 0x6d3b20;
 const WHITE = 0xfdfaf4;
 const BLUSH = 0xf1a08c;
-const LENS = 0x231c28;
-const LENS_HI = 0x8b7f95;
+const IRIS = 0x7a4a2a;
 const TATTOO = 0xb57a4a;
 /** His old jeans and trainers. */
 const JEANS = [0x5f83c2, 0x41619c, 0x2c4270] as const;
@@ -116,14 +115,21 @@ export function emptyChairSprite(deck = false): Sprite {
   return k.done();
 }
 
-/** Hair, beard, ear and sunglasses from behind his right shoulder. */
+/** A calm eye: a heavy upper lid, a brown iris, a light in it. */
+function eye(k: Ink, x: number, y: number): void {
+  k.dot(x, y, 5, 4.4, WHITE).dot(x + 0.6, y + 0.2, 3.3, 4.2, IRIS).dot(x + 0.8, y, 1.9, 2.6, INK).dot(x - 0.8, y - 1.6, 1.4, 1.4, WHITE);
+  k.line(`M${x - 6} ${y - 2.5}Q${x} ${y - 6.5} ${x + 6} ${y - 2.5}`, INK, 2.6);
+}
+
+/** Hair, beard, ear and one eye from behind his right shoulder. */
 function seatedHead(k: Ink): void {
   k.shape('M56 50V70Q68 76 82 70V50Z', SHADE);
   k.shape('M62 14Q92 6 97 24L97 34L104 42Q104 46 98 46V54Q84 62 66 52Z', SKIN).shape('M72 32Q66 32 67 39Q68 46 74 45Z', SKIN);
   k.line('M69.500 37Q72 38 72 42', SHADE, 1.5).dot(90, 45, 4, 2, BLUSH);
   k.shape('M72 44C74 54 72 62 74 70C80 82 90 86 98 82C104 74 105 62 102 52Q98 48 92 49C84 52 78 50 72 44Z', BEARD).flat('M96 49Q100 49 102 52C105 62 104 74 98 82Q94 84 90 83C97 74 98 62 96 49Z', BEARD_DARK);
   k.line('M78 54C78 64 81 72 86 78M86 56C87 66 90 73 92 78', BEARD_DARK, 1.5).line('M82 55C82 63 85 69 88 73M75.500 54Q76 62 77 67', BEARD_HI, 2);
-  k.line('M71 33L86 32', INK, 3.4).shape('M85 29L100 28.500Q101 39 93 40Q85 39 85 29Z', LENS).line('M89 31.500L94 31.500', LENS_HI, 2.2).line('M87 25.500Q93 23 98 25', HAIR_DARK, 2.2);
+  eye(k, 92, 35);
+  k.line('M86 26.500Q92 23.500 98 26.500', HAIR_DARK, 3);
   k.shape('M70 34C74 32 76 27 80 23C86 21 92 22 97 20C98 12 92 5 82 3C66 0 48 6 43 20C38 32 40 43 45 53L49 49L52 57L57 51L62 56L67 50L70 45C66 42 66 36 70 34Z', HAIR);
   k.flat('M43 20C38 32 40 43 45 53L49 49L52 57L56 52C49 42 48 30 54 12Q46 14 43 20Z', HAIR_DARK);
   k.line('M94 14C80 8 64 12 58 28C56 37 57 45 59 51M88 19C76 16 68 22 65 32C63 39 64 44 65 49', HAIR_DARK, 1.6).line('M84 8C70 6 60 12 55 22M78 14Q68 16 63 26', HAIR_HI, 2.6);
@@ -227,15 +233,15 @@ function leg(k: Ink, near: boolean, hip: P2, knee: P2, foot: P2, bare: boolean):
 
 const RAISED = { from: [80, 66], to: [80, 66], scale: 1.2 } as const;
 
-/** The three-quarter head: sunglasses, a grin in the beard, hair swept back. */
+/** The three-quarter head: brown eyes, a grin in the beard, hair swept back. */
 function standingHead(k: Ink): void {
   k.shape('M66 48V64Q80 72 94 64V48Z', SHADE);
   k.shape('M57 26Q55 44 62 52L98 54Q106 46 104 26Q80 6 57 26Z', SKIN).shape('M56 32Q50 31 51 38Q52 45 58 44Z', SKIN).line('M53.500 36Q56 37 56 41', SHADE, 1.5).dot(93, 42, 4.5, 2.2, BLUSH);
   k.shape('M58 38C57 52 58 62 63 68C68 78 78 84 86 85C96 82 103 74 104 62C106 54 105 46 104 41C101 46 97 47 92 46C88 43 82 43 77 47C70 49 62 46 58 38Z', BEARD).flat('M92 47C98 48 102 46 104 41C106 54 105 58 104 62C103 74 96 82 86 85C94 74 97 60 92 47Z', BEARD_DARK);
   k.line('M64 52C64 62 68 70 74 76M72 58C72 66 77 74 82 80M84 60C85 68 86 74 86 80M95 58C95 66 93 72 91 76', BEARD_DARK, 1.5).line('M68 53C68 60 71 66 75 70M79 60C80 66 82 71 84 75', BEARD_HI, 2);
   k.shape('M79 51Q87 54 95 49Q94 56 87 57Q81 56 79 51Z', WHITE, 0x6d2f26, 1.5).line('M76 48Q82 45 87 47.500Q92 44.500 98 46', BEARD_HI, 2.6).line('M89 34Q95 40 90 42Q88 42.500 86 41.500', SHADE, 2);
-  k.line('M57 30L68 31', INK, 3.4).shape('M65 28L84 29Q85 39 77 40Q67 40 65 28Z', LENS).shape('M88 29L105 28Q105 38 98 39.500Q89 39 88 29Z', LENS).line('M84 31H88', INK, 2.6).line('M69 31L74 31.500M91 31.500L96 31', LENS_HI, 2.2);
-  k.line('M67 24Q74 21 82 24.500M90 24.500Q97 22 102 24', HAIR_DARK, 2.2);
+  for (const x of [75, 97]) eye(k, x, 34.5);
+  k.line('M68 25.500Q75 22 82 26M91 26Q97 22.500 103 25.500', HAIR_DARK, 3);
   k.shape('M57 34C50 30 50 14 60 9C70 0 90 1 99 8C107 12 108 22 105 28C102 20 98 17 92 16C84 18 74 16 68 19C64 22 63 26 62 33L58 30Z', HAIR).flat('M57 34C52 30 51 20 55 14L60 18C58 24 59 28 62 33L58 30Z', HAIR_DARK);
   k.line('M92 16C84 10 74 10 64 16M97 10C88 5 76 6 66 11', HAIR_DARK, 1.5).line('M70 13.500C78 9 88 10 96 14M66 9Q74 4 84 4.500', HAIR_HI, 2.4);
 }
