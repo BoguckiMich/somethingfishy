@@ -52,11 +52,11 @@ rendering, the portrait lake screen becomes one scene of a bigger world instead 
 The game stars the two of them and their dog. Reference photos live untracked in the repo root
 (`me.png`, `wife.png`, git-ignored) — never commit them.
 
-- **Alex** (default name) — the player character. Shoulder-length light-brown hair with bangs,
+- **Alex** (default name) — the player character. Long dark-brown hair with a fringe swept to one side, grey-blue eyes,
   smartwatch, black capri pants. Default top: black metal-band t-shirt with a jagged white logo
   (a nod to her favourite band, Trivium — inspired by, not a copy of, their logo). Alternate outfit
   later: black hoodie with a blue dinosaur patch (cosmetic unlock).
-- **Pajkel** (default name) — companion. Messy dirty-blonde hair, long full brown beard, dark
+- **Pajkel** (default name) — companion. Brown hair, a big full brown beard, dark
   sunglasses, black t-shirt, broad build. Sits next to Alex on the dock, reacts to her catches.
 - **Bestia** (default name), the dog — small, ginger, short-haired, folded ears, yellow harness. Lies on the dock; ears
   perk on a nibble, jumps up on a bite, happy spin when hooked, sleeps at night. Tap to pet (heart).

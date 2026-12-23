@@ -157,16 +157,16 @@ export const ALEX_HAND = { x: 27, y: 28 };
 export const ALEX_FEET_Y = 55;
 
 /** Her eyes, the blush on her cheeks and her mouth (kept here: the shared palette has a fixed size). */
-const ALEX_EYE = 0x4f7fa8;
-const ALEX_EYE_LIGHT = 0x8fc4e0;
+const ALEX_EYE = 0x5f8799;
+const ALEX_EYE_LIGHT = 0xa9cdd6;
 const BLUSH = 0xe88f78;
 const LIP = 0xa84a48;
 
 /** Her face from the front, laid over the hair at x 8, head row 6. `.` = hair stays; s skin, S its shade under the fringe, o lashes, w light in the eye, e and E the iris, b blush, m mouth. */
 const ALEX_FACE = `
-  ...S.SS..SSS....
-  ..SSsSSSSsSSSS..
-  ..ssssssssssss..
+  ........SSSS....
+  ......SSssssS...
+  ...SSSssssssss..
   ..ooosssssooos..
   .soowsssssowoo..
   .soeesssssoeeo..
@@ -200,7 +200,7 @@ function alexHairColor(dy: number): (x: number, yy: number) => number {
     const band = y - (3.6 + (x - 14) ** 2 / 14);
     if (band >= 0 && band < 2 && x > 9 && x < 21) tone = Math.min(3, tone + (band < 1 ? 2 : 1));
     // The ends darken strand by strand, not in a straight line.
-    if (y >= 17 + ((x * 5) % 4) || x >= 22) tone = Math.max(0, tone - 1);
+    if (y >= 20 + ((x * 5) % 4) || x >= 22) tone = Math.max(0, tone - 1);
     return HAIR_TONES[tone];
   };
 }
@@ -242,7 +242,7 @@ export function alexSprite(head: AlexHead, breath: 0 | 1, crank?: 0 | 1, glasses
     else if (y >= 31 && y <= 34) [x0, x1] = [11, 20];
     for (let x = x0; x <= x1; x++) p.set(x, y, x <= 11 ? PAL.teeLight : x >= 19 ? PAL.teeDark : PAL.tee);
   }
-  p.blit(LOGO, 11, 24);
+  p.blit(LOGO, 11, 28);
   // Left arm hanging (sleeve, then bare forearm and hand).
   p.rect(8, 22, 2, 4, PAL.tee);
   p.rect(8, 26, 2, 9, PAL.skin);
@@ -262,13 +262,13 @@ export function alexSprite(head: AlexHead, breath: 0 | 1, crank?: 0 | 1, glasses
   // Neck.
   p.rect(14, 17 + dy, 3, 5 - dy, PAL.skinShade);
 
-  // Shoulder-length light-brown hair. Strands run down the head; the ends are ragged.
+  // Long dark-brown hair, past the shoulders. Strands run down the head; the ends are ragged.
   // Breathing moves the whole head and hair block rigidly by `dy`: colours are sampled in
   // head-local rows (y - dy), so the strand pattern travels with the silhouette.
   const hairColor = alexHairColor(dy);
   // Hair hanging to the shoulders, with uneven ends.
   for (let x = 9; x <= 22; x++) {
-    const end = 20 + Math.floor(noise(x, 9.1) * 4) - (x === 9 || x === 22 ? 2 : 0);
+    const end = 23 + Math.floor(noise(x, 9.1) * 4) - (x === 9 || x === 22 ? 2 : 0);
     for (let y = 14 + dy; y <= end + dy; y++) p.set(x, y, hairColor(x, y));
   }
   // The head itself.
@@ -362,10 +362,10 @@ export function alexShowOffSprite(breath: 0 | 1, glasses = false): Sprite {
   // Neck.
   p.rect(14, 17 + dy, 3, 5 - dy, PAL.skinShade);
 
-  // Head: shoulder-length hair framing a small, quiet face, with bangs.
+  // Head: long hair framing a small, quiet face, the fringe swept to one side.
   const hairColor = alexHairColor(dy);
   for (let x = 8; x <= 23; x++) {
-    const end = 21 + Math.floor(noise(x, 9.1) * 3) - (x === 8 || x === 23 ? 2 : 0);
+    const end = 25 + Math.floor(noise(x, 9.1) * 3) - (x === 8 || x === 23 ? 2 : 0) - (x > 11 && x < 20 ? 4 : 0);
     for (let y = 12 + dy; y <= end + dy; y++) p.set(x, y, hairColor(x, y));
   }
   p.ell(15.5, 8.5 + dy, 7.6, 8.3, hairColor);
@@ -389,7 +389,7 @@ export function alexShowOffSprite(breath: 0 | 1, glasses = false): Sprite {
   return p.outline().done();
 }
 
-// ---- Pajkel (companion): broad, messy blond hair, long brown beard, a slate-blue jacket ------------
+// ---- Pajkel (companion): broad, messy brown hair, a big brown beard, a slate-blue jacket ------------
 
 export const PAJ_SIZE = { w: 40, h: 48 };
 /** The sprite row that sits on the anchor: the chair legs and the shadow hang below it (slice 22a). */
@@ -582,7 +582,7 @@ export function pajkelSittingSprite(pose: PajPose, breath: 0 | 1, deck = false):
   up.rect(13, 21, 8, 2, PAL.jacketDark);
   up.rect(14, 21, 6, 1, PAL.jacket);
 
-  // Head: a smaller crown of messy dirty-blond hair with a darker underside, strands over the collar.
+  // Head: a smaller crown of messy brown hair with a darker underside, strands over the collar.
   const hair = (x: number, y: number) => (y >= 16 + dy ? PAL.pajHairDark : pajHair(x, y));
   /** A lock of hair falling to the collar: whole strands, narrowing to uneven ends. */
   const lobe = (x0: number, x1: number) => {
@@ -640,11 +640,10 @@ export function pajkelSittingSprite(pose: PajPose, breath: 0 | 1, deck = false):
     for (let y = 16; y <= 26; y++) {
       let x0 = 22;
       let x1 = 26;
-      if (y >= 17) [x0, x1] = [20, 26];
-      if (y >= 20) [x0, x1] = [21, 26];
-      if (y >= 23) [x0, x1] = [21, 25];
-      if (y >= 25) [x0, x1] = [22, 24];
-      if (y >= 26) [x0, x1] = [23, 23];
+      if (y >= 17) [x0, x1] = [20, 27];
+      if (y >= 24) [x0, x1] = [20, 26];
+      if (y >= 25) [x0, x1] = [21, 25];
+      if (y >= 26) [x0, x1] = [22, 24];
       const swing = pose === 'sipDrink' && y >= 22 ? 1 : 0;
       for (let x = x0; x <= x1; x++) {
         const c = y === 16 ? PAL.beardDark : x === x1 && y <= 24 ? PAL.beardLight : y >= 26 ? PAL.beardDark : pajBeard(x, y);
@@ -922,13 +921,14 @@ function pajHead(p: Pix, bob: number, shaman = false): void {
   row(16, 20, 14, (x, y) => pajBeard(x, y));
   row(21, 22, 14, PAL.beardDark); // the mouth, in shadow
   s(23, 14, PAL.skinShade); // lower lip
-  for (let y = 15; y <= 24; y++) {
-    let [x0, x1] = [17, 23];
-    if (y >= 19) [x0, x1] = [17, 22];
-    if (y >= 21) [x0, x1] = [18, 22];
-    if (y >= 23) [x0, x1] = [19, 21];
-    if (y === 24) [x0, x1] = [20, 20];
-    for (let x = x0; x <= x1; x++) s(x, y, x === x1 && y <= 22 ? PAL.beardLight : pajBeard(x, y));
+  // Big and full: widest below the chin, the ends uneven.
+  for (let y = 15; y <= 26; y++) {
+    let [x0, x1] = [16, 23];
+    if (y >= 17) [x0, x1] = [15, 24];
+    if (y >= 22) [x0, x1] = [16, 24];
+    if (y >= 24) [x0, x1] = [17, 23];
+    if (y >= 25) [x0, x1] = [18, 22];
+    for (let x = x0; x <= x1; x++) if (y < 26 || x % 2 === 0) s(x, y, x === x1 && y <= 23 ? PAL.beardLight : pajBeard(x, y));
   }
   row(16, 17, 15, PAL.beardDark); // the jaw line under the ear
   if (shaman) pajShamanHat(p, bob);
