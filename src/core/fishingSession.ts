@@ -99,6 +99,8 @@ export interface SessionContext {
   timeOfDay: () => TimeOfDay;
   /** The in-game minute of the day; the legendary's clock window needs it. Absent means no legendary. */
   minute?: () => number;
+  /** The Firstborn has already risen tonight (slice 61, core/cave.ts). Absent = not. */
+  firstbornSpent?: () => boolean;
   /** The lucky stone is on (slice 33): asked when a fish is hooked; yes = this fight is a little steadier and the scene spends a charge (the `hooked` event says `lucky`). Absent = no. */
   lucky?: () => boolean;
   /** Treasure chests (slice 53): their own rng (never the fight's) and the dev force flag. Absent = no chests, and every fight is exactly what it was. */
@@ -275,7 +277,7 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
         ctx.timeOfDay(),
         ctx.rng,
         ctx.speciesOverride,
-        ctx.minute ? { placeId: ctx.location.id, bandId: zoneAt(ctx.location, state.distanceM).id, distanceM: state.distanceM, minute: ctx.minute(), ...(hit && !hit.spook ? { sight: true } : {}), ...(tide ? { tide } : {}) } : undefined,
+        ctx.minute ? { placeId: ctx.location.id, bandId: zoneAt(ctx.location, state.distanceM).id, distanceM: state.distanceM, minute: ctx.minute(), ...(hit && !hit.spook ? { sight: true } : {}), ...(tide ? { tide } : {}), ...(ctx.firstbornSpent?.() ? { firstbornSpent: true } : {}) } : undefined,
         bait,
         ctx.fotdId?.(),
         fx,

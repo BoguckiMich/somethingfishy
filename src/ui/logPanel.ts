@@ -484,7 +484,7 @@ export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWi
       const head = el('div', `display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 6px;margin-bottom:8px;white-space:nowrap;font-size:${Math.round(FS.body * 0.66)}px;line-height:${LINE};color:${COLORS.cream}`);
       const found = el('span', '', `Found ${prog.found}/${prog.total}`);
       const gold = el('span', `display:flex;align-items:center;gap:6px;color:${COLORS.gold}`);
-      gold.append('Gold', spriteCanvas(starSprite('gold'), 18), `${goldCount(log)}/${POOL_SPECIES.length}`);
+      gold.append('Gold', spriteCanvas(starSprite('gold'), 18), `${goldCount(log)}/${POOL_SPECIES.filter((s) => !s.side).length}`);
       const crown = el('span', `display:flex;align-items:center;gap:6px;color:${COLORS.gold}`);
       crown.append(tr('log.crowns', { n: crowns.mastered, m: crowns.total }), spriteCanvas(crownSprite(), 18));
       head.append(found, gold, crown);

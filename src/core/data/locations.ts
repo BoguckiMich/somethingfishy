@@ -3,6 +3,7 @@ import type { WaterFeature } from '../features';
 import type { CompanionSpots, Location } from '../location';
 import { RIVER_CURRENT } from '../current';
 import { POOL_SPECIES } from './fish';
+import { CAVE_ID } from './cave';
 import { POND_ID } from './ice';
 import { OLD_QUARRY_STOCK, QUIET_LAKE_STOCK, RIVER_BEND_STOCK, SEA_PIER_STOCK } from './shopStock';
 
@@ -15,7 +16,7 @@ const QUARRY_ONLY: readonly string[] = ['orfe', 'ruffe', 'vendace', 'whitefish',
 const SEA_ONLY: readonly string[] = ['herring', 'mackerel', 'flounder', 'garfish', 'seabass', 'cod', 'conger'];
 
 /** Every fish that bites at the lake with the plain weight (the trophies and the legendary are rolled apart, see `specials`). */
-const LAKE_FISH: Record<string, number> = Object.fromEntries(POOL_SPECIES.filter((s) => !RIVER_ONLY.includes(s.id) && !QUARRY_ONLY.includes(s.id) && !SEA_ONLY.includes(s.id)).map((s) => [s.id, 1]));
+const LAKE_FISH: Record<string, number> = Object.fromEntries(POOL_SPECIES.filter((s) => !s.side && !RIVER_ONLY.includes(s.id) && !QUARRY_ONLY.includes(s.id) && !SEA_ONLY.includes(s.id)).map((s) => [s.id, 1]));
 
 /** The companions' ground at Quiet Lake: what the behaviour had as constants before M2 groundwork B (a test keeps them equal). */
 const QUIET_COMPANIONS: CompanionSpots = {
@@ -220,8 +221,30 @@ export const FROZEN_POND: Location = {
 };
 
 export const LOCATIONS: readonly Location[] = [QUIET_LAKE, RIVER_BEND, OLD_QUARRY, SEA_PIER];
+/**
+ * The Underground lake (slice 61), the cave under the Old quarry: a side place entered at the ring of stones, only after the finale (core/cave.ts).
+ * Plain cast and wait, a float only. The margin is in reach of any rod; the black water starts where the starter rod's last meters are.
+ */
+export const UNDERGROUND_LAKE: Location = {
+  id: CAVE_ID,
+  name: 'Underground lake',
+  maxDistanceM: 40,
+  zones: [
+    { id: 'margin', name: 'The margin', fromM: 0, toM: 10, fishZone: 'shallow' },
+    { id: 'black', name: 'The black water', fromM: 10, toM: 40, fishZone: 'deep' },
+  ],
+  fishPool: { species: { blindCrucian: 1, glowGudgeon: 1, caveCatfish: 1 }, exact: true, specials: true },
+  background: 'cave',
+  spots: { ...QUIET_LAKE.spots, stones: undefined, companions: { ...QUIET_COMPANIONS, shore: null } },
+  momentsId: null,
+  checklistId: null,
+  storyPlaceId: null,
+  shop: FROZEN_POND.shop,
+  cave: true,
+};
+
 /** Places off the story's road. */
-export const SIDE_LOCATIONS: readonly Location[] = [FROZEN_POND];
+export const SIDE_LOCATIONS: readonly Location[] = [FROZEN_POND, UNDERGROUND_LAKE];
 export const ALL_LOCATIONS: readonly Location[] = [...LOCATIONS, ...SIDE_LOCATIONS];
 export const isSidePlace = (id: string | undefined): boolean => SIDE_LOCATIONS.some((l) => l.id === id);
 

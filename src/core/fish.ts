@@ -35,7 +35,7 @@ export const FISH_TUNING = {
 
 /** The species that may bite here and now; some weathers (overcast) let the ones that like it bite at any time of day. */
 export function candidates(zone: ZoneId, time: TimeOfDay, fx?: WeatherEffects, pool?: FishPool): Species[] {
-  return POOL_SPECIES.filter((s) => (pool ? biteableIn(pool, s.id, s.zone, zone) : s.zone === zone) && ((pool?.times?.[s.id] ?? s.times).includes(time) || weatherAllowsAnyTime(s, fx)));
+  return POOL_SPECIES.filter((s) => (pool ? biteableIn(pool, s.id, s.zone, zone) : s.zone === zone && !s.side) && ((pool?.times?.[s.id] ?? s.times).includes(time) || weatherAllowsAnyTime(s, fx)));
 }
 
 /** The spawn weight of a species, with the bait's boost (slice 15c) on top; worms or none: the plain weight. */
@@ -98,6 +98,8 @@ export interface CastPlace {
   sight?: boolean;
   /** The sea's tide as the player sees it (slice 51d): the sea trophies and the Other Angler need it. */
   tide?: TideState;
+  /** The Firstborn has had its one bite this night (slice 61). */
+  firstbornSpent?: boolean;
 }
 
 /** Picks the species (or the forced one) and rolls its size. A legendary or a trophy (slice 23d) may replace the normal pick. */
@@ -109,7 +111,7 @@ export function rollHookedFish(zone: ZoneId, time: TimeOfDay, rng: Rng, forcedId
     // The trophy before the legendary (2026-11-29: the Ferryman shares the King's pool at dusk and took 5 casts in 5, the King none). A trophy's rule is
     // narrow (weather, bait, band), so when it all holds she is fishing for it; the legendary keeps its chance on every cast the trophy misses.
     (place && specials ? rollRare({ placeId: place.placeId, bandId: place.bandId, zone, distanceM: place.distanceM, minute: place.minute, weather: fx?.id, baitId, sight: place.sight, tide: place.tide }, rng) : undefined) ??
-    (place && specials ? rollLegendary(place.distanceM, place.minute, rng, place.placeId, place.bandId, fx?.id, place.tide) : undefined) ??
+    (place && specials ? rollLegendary(place.distanceM, place.minute, rng, place.placeId, place.bandId, fx?.id, place.tide, { baitId, spent: place.firstbornSpent }) : undefined) ??
     pickSpecies(zone, time, rng, baitId, fotdId, fx, fishPool);
   const lengthCm = rollLength(species, rng, fishPool, sizeSkewMul);
   return { speciesId: species.id, lengthCm, weightG: weightG(species, lengthCm) };

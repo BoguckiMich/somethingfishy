@@ -48,7 +48,7 @@ export interface TextContext extends Profile {
 export const DEFAULT_TEXT_CONTEXT: TextContext = { ...DEFAULT_PROFILE, place: 'Quiet Lake', water: 'the lake' };
 
 /** "the lake" or "the river": what the player is standing at, by the place's background (English forms; see `places.ts` for Polish). */
-export const WATER_BY_BACKGROUND: Record<'lake' | 'river' | 'quarry' | 'sea' | 'pond', string> = { pond: 'the pond', lake: 'the lake', river: 'the river', quarry: 'the quarry', sea: 'the sea' };
+export const WATER_BY_BACKGROUND: Record<'lake' | 'river' | 'quarry' | 'sea' | 'pond' | 'cave', string> = { cave: 'the cave lake', pond: 'the pond', lake: 'the lake', river: 'the river', quarry: 'the quarry', sea: 'the sea' };
 
 let current: TextContext = DEFAULT_TEXT_CONTEXT;
 

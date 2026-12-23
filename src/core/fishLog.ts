@@ -4,8 +4,9 @@ import { TIER_RANK, isGoldOrBetter, isTier, starFor, tierFor, type Tier } from '
 import { FERRYMAN, IRONJAW, OTHER_ANGLER, PALE_ONE } from './data/legendary';
 import { RARE_RULES } from './data/rare';
 import { candidates, type HookedFish } from './fish';
-import { ALL_LOCATIONS, LOCATIONS, OLD_QUARRY, RIVER_BEND, SEA_PIER, isSidePlace, locationById } from './data/locations';
-import { FROSTJAW, ICE_FISH } from './data/ice';
+import { ALL_LOCATIONS, LOCATIONS, OLD_QUARRY, RIVER_BEND, SEA_PIER, UNDERGROUND_LAKE, locationById } from './data/locations';
+import { FIRSTBORN } from './data/cave';
+import { FROSTJAW, ICE_FISH, POND_ID } from './data/ice';
 import { canBiteWithin, livesAt, poolAt, zonesOfSpecies, type Location } from './location';
 import type { WeatherEffects } from './daily/weather';
 import type { WeatherId } from './data/weather';
@@ -70,7 +71,7 @@ export function bestStar(log: FishLog, species: Species): Tier {
 }
 
 /** In how many non-legendary species the best tier is gold or a medal ("Gold x/15"). */
-export const goldCount = (log: FishLog): number => POOL_SPECIES.filter((s) => isGoldOrBetter(bestStar(log, s))).length;
+export const goldCount = (log: FishLog): number => POOL_SPECIES.filter((s) => !s.side && isGoldOrBetter(bestStar(log, s))).length;
 
 /** How many different species are in the log ("7" of "7/12"). */
 /** Species in the log that count toward the "all fish" totals (not the side places' own, e.g. the Frostjaw). */
@@ -89,7 +90,7 @@ const TIME_PHRASE: Record<TimeOfDay, string> = { dawn: 'at dawn', day: 'by day',
 
 /** The place a trophy or a legendary belongs to (the lake's three and the Pale One, the river's three and the Ferryman). */
 const homeOf = (species: Species): string =>
-  (species.rarity === 'trophy' ? RARE_RULES.find((r) => r.speciesId === species.id)?.placeId : species.id === FERRYMAN.speciesId ? FERRYMAN.placeId : species.id === IRONJAW.speciesId ? IRONJAW.placeId : species.id === OTHER_ANGLER.speciesId ? OTHER_ANGLER.placeId : species.id === FROSTJAW.speciesId ? FROSTJAW.placeId : undefined) ?? 'quiet-lake';
+  (species.rarity === 'trophy' ? RARE_RULES.find((r) => r.speciesId === species.id)?.placeId : species.id === FERRYMAN.speciesId ? FERRYMAN.placeId : species.id === IRONJAW.speciesId ? IRONJAW.placeId : species.id === OTHER_ANGLER.speciesId ? OTHER_ANGLER.placeId : species.id === FROSTJAW.speciesId ? FROSTJAW.placeId : species.id === FIRSTBORN.speciesId ? FIRSTBORN.placeId : undefined) ?? 'quiet-lake';
 
 /**
  * The species on one place's log page (slice 34), in log order: the fish of its pools, then its trophies, then its legendary.
@@ -113,7 +114,7 @@ export function pageProgress(log: FishLog, placeId: string): { found: number; to
 /** The places (by name, in map order) where this species bites; each trophy and legendary belongs to one place. One book, one "where" line per card (slice 25d). */
 export function placesOf(species: Species): string[] {
   if (species.rarity === 'legendary' || species.rarity === 'trophy') return [ALL_LOCATIONS.find((l) => l.id === homeOf(species))?.name ?? 'Quiet Lake'];
-  return LOCATIONS.filter((l) => livesAt(l, species.id)).map((l) => l.name);
+  return (species.side ? ALL_LOCATIONS : LOCATIONS).filter((l) => livesAt(l, species.id)).map((l) => l.name);
 }
 
 /** The river's bands in plain words (the zone ids of RIVER_BEND). */
@@ -189,6 +190,8 @@ export function lockedHint(species: Species): LockedHint {
 export function whereWhen(species: Species): string {
   if (species.id === FERRYMAN.speciesId) return `Deep pool, ${FERRYMAN.minDistanceM} m or more · dusk`;
   if (species.id === FROSTJAW.speciesId) return 'Frozen pond, half way down · dusk and night, a gently jigged bait';
+  if (species.id === FIRSTBORN.speciesId) return `The black water, ${FIRSTBORN.minDistanceM} m or more · night, a glow bait`;
+  if (species.side && species.rarity !== 'legendary' && livesAt(UNDERGROUND_LAKE, species.id)) return `${UNDERGROUND_LAKE.zones.find((z) => z.fishZone === species.zone)!.name} · any time`;
   if (species.id === IRONJAW.speciesId) return `The pit, ${IRONJAW.minDistanceM} m or more · noon, sunny or overcast`;
   if (species.id === OTHER_ANGLER.speciesId) return `Open sea, ${OTHER_ANGLER.minDistanceM} m or more · midnight to 03:00, high tide`;
   if (species.rarity === 'legendary') {
@@ -236,8 +239,8 @@ export function bitesNow(species: Species, now: LogNow): boolean {
   }
   const time = timeOfDay(((now.minute % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY);
   // Through the ice (slice 60) the hours are the depth tables', not the species' own.
-  if (isSidePlace(now.placeId)) return Object.values(ICE_FISH).some((band) => band.some((f) => f.id === species.id && (f.w[time] ?? 0) > 0));
-  const place = LOCATIONS.find((l) => l.id === now.placeId);
+  if (now.placeId === POND_ID) return Object.values(ICE_FISH).some((band) => band.some((f) => f.id === species.id && (f.w[time] ?? 0) > 0));
+  const place = ALL_LOCATIONS.find((l) => l.id === now.placeId);
   if (!place || !livesAt(place, species.id)) return false;
   return place.zones.some((z) => z.fromM < now.reachM && candidates(z.fishZone, time, now.fx, poolAt(place, z.fromM)).some((c) => c.id === species.id));
 }

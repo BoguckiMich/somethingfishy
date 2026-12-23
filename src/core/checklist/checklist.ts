@@ -45,14 +45,14 @@ export const totalOf = (place?: string): number => bundlesOf(place).length;
 export const bundleTotal = CHECKLIST.length;
 
 /** The place a bag fish was caught at (a Location id): the river and the quarry and the sea mark their fish, the rest are the lake's. */
-export const fishPlace = (fish: BagFish): string => (fish.ice === true ? 'frozen-pond' : fish.sea === true ? 'sea-pier' : fish.quarry === true ? 'old-quarry' : fish.river === true ? 'river-bend' : 'quiet-lake');
+export const fishPlace = (fish: BagFish): string => (fish.cave === true ? 'underground-lake' : fish.ice === true ? 'frozen-pond' : fish.sea === true ? 'sea-pier' : fish.quarry === true ? 'old-quarry' : fish.river === true ? 'river-bend' : 'quiet-lake');
 
 /** Does this bag fish fill that slot? The Pale One never does; a coin slot and a fossil slot take no fish; a catch-tag slot wants a fish of its own place (the river's or the quarry's) that carries the tag. */
 export function fits(slot: ChecklistSlot, fish: BagFish): boolean {
   const sp = speciesById(fish.speciesId);
   if (!sp || isUnique(sp)) return false;
   // The Frozen pond is off the road (slice 60): its catches sell and cook, but fill no checklist.
-  if (fish.ice === true) return false;
+  if (fish.ice === true || fish.cave === true) return false;
   if (slot.kind === 'species') return fish.speciesId === slot.id;
   if (slot.kind === 'anyOf') return slot.ids.includes(fish.speciesId);
   if (slot.kind === 'star') return TIER_RANK[bagTier(fish)] >= TIER_RANK[slot.min];

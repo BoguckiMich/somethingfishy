@@ -1,6 +1,8 @@
 import { FERRYMAN, IRONJAW, OTHER_ANGLER, PALE_ONE } from './data/legendary';
 import type { WeatherId } from './data/weather';
 import { LAKE_ID } from './data/rare';
+import { FIRSTBORN } from './data/cave';
+import { firstbornCanSpawn } from './cave';
 import { speciesById, type Species } from './data/fish';
 import type { Rng } from './random';
 import type { TideState } from './tide';
@@ -64,7 +66,8 @@ export function anglerCanSpawn(placeId: string | undefined, bandId: string | und
  * when the conditions hold, otherwise undefined. The rng is only drawn when the conditions hold, so every other cast rolls exactly as before.
  * A cast with no place is Quiet Lake's.
  */
-export function rollLegendary(distanceM: number, minute: number, rng: Rng, placeId: string = LAKE_ID, bandId?: string, weather?: WeatherId, tide?: TideState): Species | undefined {
+export function rollLegendary(distanceM: number, minute: number, rng: Rng, placeId: string = LAKE_ID, bandId?: string, weather?: WeatherId, tide?: TideState, cave?: { baitId?: string; spent?: boolean }): Species | undefined {
+  if (placeId === FIRSTBORN.placeId) return firstbornCanSpawn(bandId, distanceM, minute, cave?.baitId, cave?.spent === true) && rng() < FIRSTBORN.chance ? speciesById(FIRSTBORN.speciesId) : undefined;
   if (placeId === OTHER_ANGLER.placeId) return anglerCanSpawn(placeId, bandId, distanceM, minute, tide) && rng() < OTHER_ANGLER.chance ? speciesById(OTHER_ANGLER.speciesId) : undefined;
   if (placeId === LAKE_ID) return paleCanSpawn(distanceM, minute) && rng() < PALE_ONE.chance ? speciesById(PALE_ONE.speciesId) : undefined;
   if (placeId === IRONJAW.placeId) return ironjawCanSpawn(placeId, bandId, distanceM, minute, weather) && rng() < IRONJAW.chance ? speciesById(IRONJAW.speciesId) : undefined;

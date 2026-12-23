@@ -1,4 +1,5 @@
 import type { Photo } from './album';
+import { CAVE_ID } from './data/cave';
 import { POND_ID } from './data/ice';
 import type { TrophyState } from './rare';
 import type { TideState } from './tide';
@@ -71,6 +72,8 @@ export interface BagFish {
   tide?: TideState;
   /** Caught through the ice at the Frozen pond (slice 60): no story checklist takes it. Stored only when true. */
   ice?: true;
+  /** Caught at the Underground lake (slice 61): no checklist takes it. Stored only when true. */
+  cave?: true;
 }
 
 /** Where and how a fish was caught, for the river and quarry checklists (slices 25e, 35d). */
@@ -116,6 +119,10 @@ export interface PlayerState {
   /** Owns the sea gear (slice 51e): the grip lead and the bait spade; missing = no. Read with seaGearOf(). */
   /** The ice drill (slice 60, core/pond.ts): bought once, for the Frozen pond. */
   iceDrill?: boolean;
+  /** The night (core/cave.ts nightOf) the Firstborn last bit: one a night at most (slice 61). */
+  firstbornNight?: number;
+  /** The night she last picked glow bait off the cave's mushrooms (slice 61). */
+  glowNight?: number;
   gripLead?: boolean;
   baitSpade?: boolean;
   /** The tide cycle's number (`lowTideCycle`) of the low tide she last dug lugworms at (slice 51e); missing = never. */
@@ -313,6 +320,7 @@ export function toBagFish(hooked: HookedFish, fotdId?: string, perfect = false, 
     ...(sea ? { sea: true as const } : {}),
     ...(sea && ctx?.tide ? { tide: ctx.tide } : {}),
     ...(ctx?.place === POND_ID ? { ice: true as const } : {}),
+    ...(ctx?.place === CAVE_ID ? { cave: true as const } : {}),
   };
 }
 
@@ -365,6 +373,9 @@ export function swapForCheapest(state: PlayerState, fish: BagFish): { state: Pla
 
 // ---- The shop -----------------------------------------------------------------------------
 
+/** The coins of a sale that count for the sell quests: the cave's catches (slice 61) never do. */
+const questCoins = (fish: readonly BagFish[]): number => bagValue(fish.filter((f) => f.cave !== true));
+
 /** Adds the coins of a sale to the sell-coins quests (a no-op without quests). */
 function withSale(state: PlayerState, coins: number): PlayerState {
   if (!state.quests) return state;
@@ -375,12 +386,12 @@ function withSale(state: PlayerState, coins: number): PlayerState {
 export function sellOne(state: PlayerState, index: number): Outcome {
   const fish = state.bag[index];
   if (!fish) return fail(state, 'badIndex');
-  return { ok: true, state: withSale({ ...state, coins: state.coins + fish.price, bag: state.bag.filter((_, i) => i !== index) }, fish.price) };
+  return { ok: true, state: withSale({ ...state, coins: state.coins + fish.price, bag: state.bag.filter((_, i) => i !== index) }, questCoins([fish])) };
 }
 
 export function sellAll(state: PlayerState): Outcome {
   if (state.bag.length === 0) return fail(state, 'emptyBag');
-  return { ok: true, state: withSale({ ...state, coins: state.coins + bagValue(state.bag), bag: [] }, bagValue(state.bag)) };
+  return { ok: true, state: withSale({ ...state, coins: state.coins + bagValue(state.bag), bag: [] }, questCoins(state.bag)) };
 }
 
 /** Sells the bag fish at these indexes in one go (slice 37: "Sell all" leaves the keepers). Counts as one sale for the quests. */
@@ -389,7 +400,7 @@ export function sellSome(state: PlayerState, indexes: number[]): Outcome {
   const sold = state.bag.filter((_, i) => pick.has(i));
   if (sold.length === 0) return fail(state, 'badIndex');
   const coins = bagValue(sold);
-  return { ok: true, state: withSale({ ...state, coins: state.coins + coins, bag: state.bag.filter((_, i) => !pick.has(i)) }, coins) };
+  return { ok: true, state: withSale({ ...state, coins: state.coins + coins, bag: state.bag.filter((_, i) => !pick.has(i)) }, questCoins(sold)) };
 }
 
 export function buyWorms(state: PlayerState, stock: ShopStock = QUIET_LAKE_STOCK): Outcome {

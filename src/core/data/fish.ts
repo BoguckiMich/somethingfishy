@@ -381,6 +381,33 @@ export const SPECIES: Species[] = [
     showOff: 'hug',
     side: true,
   },
+  // The Underground lake (slice 61): the cave's own three and its legendary. `side`, so no total, quest or checklist ever counts them.
+  {
+    id: 'blindCrucian', name: 'Blind crucian', plural: 'Blind crucians', zone: 'shallow', times: ANY, rarity: 'common', pattern: 'smooth', difficulty: 0.14,
+    lengthCm: [10, 28], nibbles: [1, 2], bodyFactor: 0.017, basePrice: 9,
+    fact: 'White as milk, with skin where the eyes were. In the dark there is nothing to miss.',
+    side: true,
+  },
+  {
+    id: 'glowGudgeon', name: 'Glow gudgeon', plural: 'Glow gudgeons', zone: 'shallow', times: ANY, rarity: 'common', pattern: 'erratic', difficulty: 0.2,
+    lengthCm: [7, 16], nibbles: [1, 3], bodyFactor: 0.0095, basePrice: 8,
+    fact: 'It carries its own light. Nobody has asked what it is looking for.',
+    side: true,
+  },
+  {
+    id: 'caveCatfish', name: 'Cave catfish', plural: 'Cave catfish', zone: 'deep', times: ANY, rarity: 'uncommon', pattern: 'abyssal', difficulty: 0.6,
+    lengthCm: [30, 85], nibbles: [0, 1], bodyFactor: 0.008, basePrice: 42,
+    fact: 'Long whiskers, no hurry. It finds supper by the taste of the water.',
+    side: true,
+  },
+  {
+    id: 'firstborn', name: 'The Firstborn', zone: 'deep', times: ['night'], rarity: 'legendary', pattern: 'abyssal', difficulty: 0.95,
+    lengthCm: [230, 320], nibbles: [0, 1], bodyFactor: 0.0062, basePrice: 0,
+    fact: 'The elder of the Pale One. It was already old when the water was new.',
+    logHint: 'The black water, after dark, to something that glows.',
+    showOff: 'hug',
+    side: true,
+  },
 ];
 
 /** The species that bite through the weighted pool (everything but the legendary and the trophies). */
