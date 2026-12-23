@@ -2,7 +2,9 @@ import { caveFloorRaster, caveReflectionRaster, caveWallRaster, caveWaterRaster,
 import { trophyBoardKey, trophyBoardSprite } from './trophyBoardArt';
 import type Phaser from 'phaser';
 import { CAMPFIRE_FRAMES, GRILL_FRAMES, SMOKER_FRAMES, WINDSOCK_LEVELS, grillSprite, smokerSprite, campfireSprite, dogBedSprite, lightPoleSprite, tentSprite, windsockSprite } from './campArt';
-import { PAJ_POSES, PAJ_WALK_POSES, ALEX_HANDS_KEY, ALEX_HEADS, HEART, STICK_VARIANTS, emptyChairSprite, stickCarrySprite, stickGroundSprite, stickPuffSprite, stickSpinSprite, type StickVariant, alexCrankKey, alexKey, alexShowOffHandsSprite, alexShowOffKey, alexShowOffSprite, alexSprite, allDogFrames, dogKey, dogSprite, pajkelSittingSprite, pajkelWalkSprite, type PajPose, type PajWalkPose } from './characters';
+import { frameOf } from './xmasArt';
+import { PEOPLE_DENSITY } from './ink';
+import { PAJ_WALK_POSES, ALEX_HANDS_KEY, HEART, STICK_VARIANTS, emptyChairSprite, stickCarrySprite, stickGroundSprite, stickPuffSprite, stickSpinSprite, type StickVariant, alexShowOffHandsSprite, allDogFrames, dogKey, dogSprite, pajkelWalkSprite, type PajPose, type PajWalkPose } from './characters';
 import { CAR_VARIANTS, carKey, carSprite } from './carArt';
 import { lanternSprite } from './lanternArt';
 import { BAR_INNER, STRIP_INNER, barFrameSprite, stripFishSprite, stripNetSprite } from './catchBarArt';
@@ -24,7 +26,7 @@ import { FISH_PORTRAITS, portraitKey } from './fishPortrait';
 import { lakeShoreRaster } from './groundArt';
 import { Raster } from './raster';
 import { PAL } from './palette';
-import { sprite } from './pixelGrid';
+import { sprite, type Sprite } from './pixelGrid';
 import { starKey, starRowSprite } from './starArt';
 import { shopIconSprite } from './shopIconArt';
 import { bowlSprite } from './bowlArt';
@@ -382,29 +384,38 @@ export const pajWalkKey = (pose: PajWalkPose) => `pajw:${pose}`;
 export { dogKey };
 
 /** Alex, Pajkel (seated and walking), the dog, plus the small props. */
-function createCharacterTextures(scene: Phaser.Scene): void {
-  // Alex also has a pair with the polarised glasses on (slice 35f), keyed `alex:g:...`.
-  for (const g of [false, true]) {
-    for (const head of ALEX_HEADS) {
-      for (const b of [0, 1] as const) addRaster(scene, alexKey(head, b, g), () => Raster.fromSprite(alexSprite(head, b, undefined, g)));
-      for (const c of [0, 1] as const) addRaster(scene, alexCrankKey(head, c, g), () => Raster.fromSprite(alexSprite(head, 0, c, g)));
-    }
-    for (const b of [0, 1] as const) addRaster(scene, alexShowOffKey(b, g), () => Raster.fromSprite(alexShowOffSprite(b, g)));
+/** An image of a person (Alex, Pajkel, his chair) is this big: their pictures are finer than the world's. */
+export const PEOPLE_SCALE = 1 / PEOPLE_DENSITY;
+
+/** The picture of a person's texture key. */
+function figureSprite(key: string): Sprite {
+  if (key === ALEX_HANDS_KEY) return alexShowOffHandsSprite();
+  const f = frameOf(key);
+  if (f) return f.base;
+  const pose = key.replace(/^pajw:/, '') as PajWalkPose;
+  if (!PAJ_WALK_POSES.includes(pose)) throw new Error(`no figure for ${key}`);
+  return pajkelWalkSprite(pose); // the dance frames: nothing is worn over them
+}
+
+/** Draws a person's frame the first time it is asked for (a few ms each, too many to draw them all at the start) and returns its key. */
+export function figure(scene: Phaser.Scene, key: string): string {
+  if (!scene.textures.exists(key)) {
+    addRaster(scene, key, () => Raster.fromSprite(figureSprite(key)));
+    smoothFigure(scene, key);
   }
-  addRaster(scene, ALEX_HANDS_KEY, () => Raster.fromSprite(alexShowOffHandsSprite()));
+  return key;
+}
+
+/** The finer pixels only land on whole screen dots at three dots a game pixel; on a coarser screen they are blended instead of dropped. */
+export function smoothFigure(scene: Phaser.Scene, key: string): void {
+  if (scene.scale.width < 3 * W) scene.textures.get(key).setFilter(0 /* Phaser.Textures.FilterMode.LINEAR */);
+}
+
+function createCharacterTextures(scene: Phaser.Scene): void {
   for (const sp of SPECIES) {
     for (const cls of FISH_SIZE_CLASSES) addRaster(scene, fishKey(sp.id, cls), () => Raster.fromSprite(fishSprite(sp.id, cls)));
     addRaster(scene, fishIconKey(sp.id), () => Raster.fromSprite(fishIconSprite(sp.id)));
     if (isHugged(sp.id)) addRaster(scene, fishHugKey(sp.id), () => Raster.fromSprite(fishHugSprite(sp.id)));
-  }
-  for (const pose of PAJ_POSES) {
-    for (const b of [0, 1] as const) {
-      addRaster(scene, pajSitKey(pose, b), () => Raster.fromSprite(pajkelSittingSprite(pose, b)));
-      addRaster(scene, pajSitKey(pose, b, true), () => Raster.fromSprite(pajkelSittingSprite(pose, b, true)));
-    }
-  }
-  for (const pose of PAJ_WALK_POSES) {
-    addRaster(scene, pajWalkKey(pose), () => Raster.fromSprite(pajkelWalkSprite(pose)));
   }
   for (const f of allDogFrames()) addRaster(scene, dogKey(f), () => Raster.fromSprite(dogSprite(f)));
   addRaster(scene, TEX.heart, () => Raster.fromSprite(HEART));

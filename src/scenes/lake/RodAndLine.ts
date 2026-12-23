@@ -8,7 +8,7 @@ import { PAL } from '../../art/palette';
 import { SHOW_OFF_FISH_ANCHOR, alexCrankKey, alexKey, alexShowOffKey } from '../../art/characters';
 import { crankFrame, lureScreenPos } from '../../art/spinFx';
 import { fishHugKey, fishKey, fishSizeClass, isHugged } from '../../art/fishArt';
-import { TEX } from '../../art/textures';
+import { figure, TEX } from '../../art/textures';
 import { aimCastX, castDistance, chargePower } from '../../core/casting';
 import { LINE_FIGHT_TUNING } from '../../core/data/lineFight';
 import { inGold, leanOfThumb, lineGearOf, surgeLevel, warnLevel } from '../../core/lineFight';
@@ -28,7 +28,7 @@ import type { LakeScene } from '../LakeScene';
 
 
 /** Where the hugged fish's head end sits on Alex's sprite (her chest), and how far the hug leans to her side (sprite px). */
-const HUG_HEAD_Y = 23;
+const HUG_HEAD_Y = 35;
 
 const HUG_DX = 0;
 
@@ -456,7 +456,7 @@ export class RodAndLine {
     const cranking = this.h.state.kind === 'spinning' && this.h.state.spin.holding;
     const head = this.h.lookOverride ?? this.h.look.dir;
     const gl = this.h.fishShadows.glassesOn();
-    this.alexImg.setTexture(showingOff ? alexShowOffKey(breath, gl) : cranking ? alexCrankKey(head, crankFrame(this.h.elapsed), gl) : alexKey(head, breath, gl));
+    this.alexImg.setTexture(figure(this.alexImg.scene, showingOff ? alexShowOffKey(breath, gl) : cranking ? alexCrankKey(head, crankFrame(this.h.elapsed), gl) : alexKey(head, breath, gl)));
     this.showOffFish.setVisible(showingOff);
     this.showOffHands.setVisible(showingOff);
     if (this.h.state.kind === 'caught') {

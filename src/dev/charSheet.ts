@@ -19,6 +19,7 @@ import {
   DOG_SIZE,
   PAJ_WALK_POSES,
 } from '../art/characters';
+import { PEOPLE_DENSITY } from '../art/ink';
 import { DOG_MOUTH } from '../scenes/companions/behaviour';
 import { fishVariant } from '../art/fishVariants';
 import { PAL } from '../art/palette';
@@ -94,15 +95,15 @@ if (mode === 'all' || mode === 'alex') {
     for (const id of ids) {
       if (!SPECIES.some((s) => s.id === id)) continue;
       const fish = fishVariant(id, size);
-      const W = 56;
-      const ox = Math.floor((W - 32) / 2);
+      const W = 80;
       const body = alexShowOffSprite(0);
+      const ox = Math.floor((W - body.width) / 2);
       const layers: [Sprite, number, number][] = [
         [body, ox, 0],
-        [fish, ox + SHOW_OFF_FISH_ANCHOR.x - Math.floor(fish.width / 2), SHOW_OFF_FISH_ANCHOR.y - Math.floor(fish.height / 2)],
+        [fish, ox + Math.round(SHOW_OFF_FISH_ANCHOR.x * PEOPLE_DENSITY - fish.width / 2), Math.round(SHOW_OFF_FISH_ANCHOR.y * PEOPLE_DENSITY - fish.height / 2)],
         [alexShowOffHandsSprite(), ox, 0],
       ];
-      cells.push([`${id} ${size}`, compose(W, 56, layers), PAL.shallow2]);
+      cells.push([`${id} ${size}`, compose(W, body.height, layers), PAL.shallow2]);
     }
     row(cells);
   }

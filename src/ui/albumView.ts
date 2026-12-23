@@ -1,6 +1,6 @@
 import { FONT, FS, LINE } from '../font';
 import { tr, type LineKey } from '../i18n';
-import { PHOTO_H, PHOTO_W, photoRaster } from '../art/photoArt';
+import { PHOTO_W, photoRaster } from '../art/photoArt';
 import { PHOTO_LIMIT, type Photo } from '../core/album';
 import { speciesById } from '../core/data/fish';
 import { locationById } from '../core/data/locations';
@@ -15,9 +15,9 @@ const PAPER = '#fbf3dc';
 function photoCanvas(photo: Photo, scale: number): HTMLCanvasElement {
   const raster = photoRaster(photo);
   const canvas = document.createElement('canvas');
-  canvas.width = PHOTO_W;
-  canvas.height = PHOTO_H;
-  canvas.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(raster.data), PHOTO_W, PHOTO_H), 0, 0);
+  canvas.width = raster.width;
+  canvas.height = raster.height;
+  canvas.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(raster.data), raster.width, raster.height), 0, 0);
   canvas.style.cssText = `display:block;width:${PHOTO_W * scale}px;max-width:100%;height:auto;image-rendering:pixelated`;
   return canvas;
 }

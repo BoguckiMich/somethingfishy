@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { OVERLAY_PAD, frameOf, outfitOverlay, overlayKey, type Actor } from '../art/xmasArt';
 import { Raster } from '../art/raster';
-import { addRaster } from '../art/textures';
+import { addRaster, smoothFigure } from '../art/textures';
 import { itemById } from '../core/christmas/items';
 import { christmasOf } from '../core/christmas/state';
 import type { PlayerState } from '../core/inventory';
@@ -73,11 +73,14 @@ export class OutfitView {
       this.images.set(actor, img);
       this.addWorld(img);
     }
-    const w = base.width;
-    const h = base.height;
+    // The pictures of people are finer than the world: the margin is given in game pixels.
+    const { scaleX, scaleY } = base;
+    const w = base.width * scaleX;
+    const h = base.height * scaleY;
     img
       .setTexture(key)
       .setOrigin((base.originX * w + OVERLAY_PAD.x) / (w + 2 * OVERLAY_PAD.x), (base.originY * h + OVERLAY_PAD.top) / (h + OVERLAY_PAD.top))
+      .setScale(scaleX, scaleY)
       .setPosition(base.x, base.y)
       .setFlipX(base.flipX)
       .setAlpha(base.alpha)
@@ -98,6 +101,7 @@ export class OutfitView {
       return null;
     }
     addRaster(this.scene, key, () => Raster.fromSprite(sprite));
+    if (frame?.dressed) smoothFigure(this.scene, key);
     return key;
   }
 }

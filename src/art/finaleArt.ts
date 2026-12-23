@@ -191,39 +191,3 @@ export function pendantIcon(size: number): Sprite {
   return p.done();
 }
 
-/**
- * The pendant on Alex (an overlay in her frame's own pixels, drawn by `xmasArt`): `front` is the show-off pose (seen from the front, the scale hangs at the middle of her chest);
- * in the others she is seen from behind and a little aside, so the cord shows over her shoulders and the scale peeks out at the side she is turned to (`side` 1 = left,
- * -1 = right). `glint` adds the 1-pixel twinkle (white, with four pale arms).
- */
-export function pendantOverlay(p: Pix, x0: number, y0: number, front: boolean, side: 1 | -1, glint: boolean): void {
-  const set = (x: number, y: number, c: number) => p.set(x0 + x, y0 + y, c);
-  if (front) {
-    // The cord leaves her neck and meets at the chest; the scale is a small drop of pale blue.
-    set(13, 19, FC.cord);
-    set(13, 20, FC.cord);
-    set(14, 21, FC.cord);
-    set(15, 22, FC.cord);
-    set(18, 19, FC.cord);
-    set(18, 20, FC.cord);
-    set(17, 21, FC.cord);
-    set(16, 22, FC.cord);
-    for (const [dx, dy, c] of [[15, 23, FC.scaleRim], [16, 23, FC.scaleRim], [14, 24, FC.scaleRim], [15, 24, FC.scaleLight], [16, 24, FC.scaleMid], [17, 24, FC.scaleRim], [14, 25, FC.scaleRim], [15, 25, FC.scaleMid], [16, 25, FC.scaleMid], [17, 25, FC.scaleRim], [15, 26, FC.scaleRim], [16, 26, FC.scaleRim]] as const) set(dx, dy, c);
-    if (glint) {
-      set(15, 24, FC.glint);
-      set(15, 23, FC.scaleLight);
-      set(14, 24, FC.scaleLight);
-    }
-    return;
-  }
-  // From behind: the cord over the shoulder on the side she is turned to, and the scale's pale edge peeking out below it.
-  const X = side === 1 ? (x: number) => x : (x: number) => 31 - x;
-  set(X(11), 21, FC.cord);
-  set(X(10), 22, FC.cord);
-  set(X(10), 23, FC.cord);
-  for (const [dx, dy, c] of [[10, 24, FC.scaleRim], [10, 25, FC.scaleMid], [11, 25, FC.scaleRim], [10, 26, FC.scaleRim]] as const) set(X(dx), dy, c);
-  if (glint) {
-    set(X(10), 25, FC.glint);
-    set(X(10), 24, FC.scaleLight);
-  }
-}

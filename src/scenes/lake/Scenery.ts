@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { createFeatureTextures, ensureSignTexture, repaintSky, TEX, winterBottomColor, ensureTrophyBoardTexture } from '../../art/textures';
+import { PEOPLE_SCALE, figure, createFeatureTextures, ensureSignTexture, repaintSky, TEX, winterBottomColor, ensureTrophyBoardTexture } from '../../art/textures';
 import { Z } from '../layers';
 import { multiply } from '../fxMath';
 import { CampView, POST_BASES, type CampFrame, type Firefly } from '../CampView';
@@ -19,7 +19,7 @@ import { cssColor, lerpColor, letterboxBands, moonArc, sunArc, type DayLook } fr
 import { distanceToY, FAR_SHORE_Y, NEAR_SHORE_TOP, SHORE_Y, W } from '../../art/layout';
 import { PAL } from '../../art/palette';
 import { mulberry32 } from '../../art/raster';
-import { ALEX_HANDS_KEY, SHOW_OFF_FISH_ANCHOR, alexKey } from '../../art/characters';
+import { ALEX_CENTRE_X, ALEX_HANDS_KEY, SHOW_OFF_FISH_ANCHOR, alexKey } from '../../art/characters';
 import { fishKey } from '../../art/fishArt';
 import { carKey } from '../../art/carArt';
 import { DanceView } from '../DanceView';
@@ -139,7 +139,7 @@ export class Scenery {
     this.h.camp = new CampView(this.h.spots, this.flies, (...imgs) => this.worldImgs.push(...imgs), this.campFrame(this.h.weather.look2(), 0, {} as CampFrame));
     this.h.camp.addPostLayer(this.h);
 
-    this.h.rig.alexImg = this.h.add.image(ALEX_POS.x, ALEX_POS.y, alexKey('forward', 0)).setOrigin(0, 0).setDepth(Z.angler);
+    this.h.rig.alexImg = this.h.add.image(ALEX_POS.x, ALEX_POS.y, figure(this.h, alexKey('forward', 0))).setOrigin(0, 0).setScale(PEOPLE_SCALE).setDepth(Z.angler);
     this.worldImgs.push(this.h.rig.alexImg);
     this.h.rig.showOffFish = this.h.add
       .image(ALEX_POS.x + SHOW_OFF_FISH_ANCHOR.x, ALEX_POS.y + SHOW_OFF_FISH_ANCHOR.y, fishKey('perch', 0))
@@ -148,7 +148,7 @@ export class Scenery {
       .setVisible(false);
     this.worldImgs.push(this.h.rig.showOffFish);
     // Her hands go over the fish so they grip it.
-    this.h.rig.showOffHands = this.h.add.image(ALEX_POS.x, ALEX_POS.y, ALEX_HANDS_KEY).setOrigin(0, 0).setDepth(Z.angler + 0.6).setVisible(false);
+    this.h.rig.showOffHands = this.h.add.image(ALEX_POS.x, ALEX_POS.y, figure(this.h, ALEX_HANDS_KEY)).setOrigin(0, 0).setScale(PEOPLE_SCALE).setDepth(Z.angler + 0.6).setVisible(false);
     this.worldImgs.push(this.h.rig.showOffHands);
     this.h.companions = new CompanionView(this.h, this.h.spots);
     this.h.weather.danceView = new DanceView(this.h, this.h.spots.camp.fire);
@@ -169,7 +169,7 @@ export class Scenery {
         const d = this.h.companions.state.dog;
         return { x: d.x, y: d.y, face: d.face };
       },
-      alexHead: () => ({ x: ALEX_POS.x + 16, y: ALEX_POS.y + 2 }),
+      alexHead: () => ({ x: ALEX_POS.x + ALEX_CENTRE_X, y: ALEX_POS.y + 11 }),
     });
     this.h.camp.addLantern(this.h);
     this.h.shoreArt.crateImg = this.h.add.image(this.h.spots.crate.x, this.h.spots.crate.y, TEX.crate).setOrigin(0.5, 1).setDepth(Z.angler - 0.2);

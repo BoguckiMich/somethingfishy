@@ -79,10 +79,10 @@ describe('camp sprites', () => {
   it('make the deck chair differ from the camp chair, in the seated and the empty chair', () => {
     expect(same(pajkelSittingSprite('sit', 0), pajkelSittingSprite('sit', 0, true))).toBe(false);
     expect(same(emptyChairSprite(), emptyChairSprite(true))).toBe(false);
-    // Only the chair changes: the head and shoulders (the top 30 rows) are the same.
+    // Only the chair changes: the head and shoulders (the top 60 rows of the picture) are the same.
     const a = pajkelSittingSprite('sit', 0);
     const b = pajkelSittingSprite('sit', 0, true);
-    for (let i = 0; i < 30 * a.width; i++) expect(b.pixels[i]).toBe(a.pixels[i]);
+    for (let i = 0; i < 60 * a.width; i++) expect(b.pixels[i]).toBe(a.pixels[i]);
   });
 });
 

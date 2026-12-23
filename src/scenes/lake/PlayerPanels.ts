@@ -25,6 +25,7 @@ import { showNameOverlay } from '../../ui/nameOverlay';
 import { openSettingsPanel } from '../../ui/settingsPanel';
 import { FROSTJAW, POND_ID } from '../../core/data/ice';
 import { setHapticsEnabled } from '../haptics';
+import { ALEX_CENTRE_X } from '../../art/characters';
 import { ALEX_POS } from './shared';
 import type { LakeScene } from '../LakeScene';
 
@@ -157,7 +158,7 @@ export class PlayerPanels {
     this.syncText();
     if (!this.h.sandbox) saveProfile(this.safeStorage(), p);
     if (welcome) {
-      this.h.hud.showTag(0, p.player, ALEX_POS.x + 16, ALEX_POS.y - 4);
+      this.h.hud.showTag(0, p.player, ALEX_POS.x + ALEX_CENTRE_X, ALEX_POS.y + 5);
       this.h.hud.showTag(1, p.companion, 150, 358);
       this.h.hud.showTag(2, p.dog, 178, 402);
     }

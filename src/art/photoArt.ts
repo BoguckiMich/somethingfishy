@@ -3,7 +3,8 @@ import { locationById } from '../core/data/locations';
 import { WEATHER_LOOK } from '../core/data/weather';
 import type { Photo } from '../core/album';
 import type { TimeOfDay } from '../core/clock';
-import { alexShowOffHandsSprite, alexShowOffSprite, dogSprite, SHOW_OFF_FISH_ANCHOR } from './characters';
+import { PEOPLE_DENSITY } from './ink';
+import { ALEX_CENTRE_X, alexShowOffHandsSprite, alexShowOffSprite, dogSprite, SHOW_OFF_FISH_ANCHOR } from './characters';
 import { dayLook, lerpColor } from './dayCycle';
 import { fishHugSprite, fishSizeClass, fishSprite, isHugged } from './fishArt';
 import { PAL } from './palette';
@@ -21,8 +22,8 @@ export const PHOTO_H = 66;
 const HORIZON = 30;
 /** Where the ground (dock, bank, ledge, pier) starts. */
 const GROUND = 52;
-/** Alex's sprite origin: her soles (row 55) stand just above the picture's bottom edge. */
-const ALEX_Y = 8;
+/** The picture's own pixels per place on this grid: fine enough for Alex, who is drawn finer than the world (`ink.ts`). */
+export const PHOTO_DETAIL = 3;
 
 const MINUTE: Record<TimeOfDay, number> = { dawn: 6 * 60 + 15, day: 12 * 60, dusk: 19 * 60, night: 23 * 60 };
 
@@ -238,9 +239,18 @@ export function photoFish(photo: Photo): Sprite {
   return s.width <= 19 ? scaled(s, 2) : s;
 }
 
-/** The picture of one photo, `PHOTO_W` x `PHOTO_H`, opaque. */
+/** The picture of one photo, `PHOTO_W` x `PHOTO_H` times `PHOTO_DETAIL`, opaque. */
 export function photoRaster(photo: Photo): Raster {
-  const r = new Raster(PHOTO_W, PHOTO_H);
+  const out = new Raster(PHOTO_W * PHOTO_DETAIL, PHOTO_H * PHOTO_DETAIL);
+  let r = new Raster(PHOTO_W, PHOTO_H);
+  /** Puts what was painted so far into the picture and starts a clear sheet on top of it. */
+  const lay = () => {
+    for (let y = 0; y < PHOTO_H; y++) for (let x = 0; x < PHOTO_W; x++) {
+      const a = r.alphaAt(x, y);
+      if (a > 0) out.rect(x * PHOTO_DETAIL, y * PHOTO_DETAIL, PHOTO_DETAIL, PHOTO_DETAIL, r.get(x, y), a);
+    }
+    r = new Raster(PHOTO_W, PHOTO_H);
+  };
   paintBackdrop(r, photo);
   const tint = lerpColor(0xffffff, dayLook(MINUTE[photo.tod]).worldTint, 0.55);
   const ax = alexX(photo);
@@ -255,12 +265,20 @@ export function photoRaster(photo: Photo): Raster {
   }
 
   shadow(ax + 16, 62, 18);
-  blit(alexShowOffSprite(0), ax, ALEX_Y);
+  lay();
+  /** Alex's frame: its bottom row is where her soles stand, just above the picture's edge. */
+  const alex = (s: Sprite) => {
+    const k = PHOTO_DETAIL / PEOPLE_DENSITY;
+    const big = scaled(shaded(s, tint), k);
+    out.blit(big, (ax + 16 - ALEX_CENTRE_X) * PHOTO_DETAIL, 64 * PHOTO_DETAIL - big.height);
+  };
+  alex(alexShowOffSprite(0));
   const fish = photoFish(photo);
-  const fx = ax + SHOW_OFF_FISH_ANCHOR.x - Math.floor(fish.width / 2);
-  const fy = isHugged(photo.species) ? ALEX_Y + 23 : ALEX_Y + SHOW_OFF_FISH_ANCHOR.y - Math.floor(fish.height / 2);
+  const fx = ax + 16 - Math.floor(fish.width / 2);
+  const fy = isHugged(photo.species) ? 35 : SHOW_OFF_FISH_ANCHOR.y - Math.floor(fish.height / 2);
   blit(fish, Math.max(0, Math.min(PHOTO_W - fish.width, fx)), fy);
-  blit(alexShowOffHandsSprite(), ax, ALEX_Y);
+  lay();
+  alex(alexShowOffHandsSprite());
 
   if (photo.pose === 'sit') {
     shadow(16, 62, 20);
@@ -282,5 +300,6 @@ export function photoRaster(photo: Photo): Raster {
   }
 
   paintWeather(r, photo);
-  return r;
+  lay();
+  return out;
 }

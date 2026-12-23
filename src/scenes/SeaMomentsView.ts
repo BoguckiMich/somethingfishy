@@ -38,7 +38,7 @@ const GLOW_SPOTS = [{ x: 62, y: 410, hw: 52 }, { x: 300, y: 414, hw: 52 }, { x: 
 /** The tentacle's base (the waterline far out) and how high it rises. */
 const TENTACLE = { y: [214, 240] as const, x: [90, 270] as const, rise: 44 };
 /** Alex's raised hand when she waves back (beside her head at the pier's end). */
-const ALEX_HAND = { x: 197, y: 344 };
+const ALEX_HAND = { x: 195, y: 345 };
 /** Where the rock-pool finds can sit on the wet sand (the feet), well clear of the notice board (x 248-304, y 444-500). */
 export const FIND_SPOTS = [{ x: 26, y: 470 }, { x: 54, y: 478 }, { x: 86, y: 480 }, { x: 324, y: 474 }, { x: 346, y: 484 }] as const;
 const FLOAT_MS = 1500;
@@ -473,10 +473,9 @@ export class SeaMomentsView {
     // Alex's hand, raised and waving beside her head (it drops when the tentacle sinks).
     if (tapped && a.tappedAge < 3400) {
       const sway = Math.round(Math.sin(a.tappedAge / 140) * 2);
-      const skin = multiply(PAL.skin, tint);
-      this.high.fillStyle(multiply(PAL.outline, tint), 1).fillRect(ALEX_HAND.x - 2 + sway, ALEX_HAND.y - 1, 4, 5);
-      this.high.fillStyle(skin, 1).fillRect(ALEX_HAND.x - 1 + sway, ALEX_HAND.y, 2, 3);
-      this.high.fillStyle(multiply(0x1f1a24, tint), 1).fillRect(ALEX_HAND.x - 1 + sway / 2, ALEX_HAND.y + 4, 2, 4);
+      const skin = multiply(0xf8cfab, tint);
+      this.high.fillStyle(multiply(PAL.outline, tint), 1).fillRect(ALEX_HAND.x - 2 + sway, ALEX_HAND.y - 1, 5, 6).fillRect(ALEX_HAND.x - 1 + sway / 2, ALEX_HAND.y + 4, 4, 10);
+      this.high.fillStyle(skin, 1).fillRect(ALEX_HAND.x - 1 + sway, ALEX_HAND.y, 3, 4).fillRect(ALEX_HAND.x + sway / 2, ALEX_HAND.y + 4, 2, 9);
     }
     return false;
   }

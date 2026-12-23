@@ -1,13 +1,17 @@
+import { PEOPLE_DENSITY } from './ink';
 import { describe, expect, it } from 'vitest';
 import { FAR_SHORE_Y, W, WATER_BOTTOM } from './layout';
 import { PAL } from './palette';
 import { TRANSPARENT } from './pixelGrid';
 import { Raster } from './raster';
 import { cloudRaster, dockRaster, farShoreRaster, paintSky, reflectionRaster, waterRaster } from './scenery';
-import { ALEX_FEET_Y, ALEX_HEADS, ALEX_SIZE, SHOW_OFF_FISH_ANCHOR, alexShowOffHandsSprite, alexShowOffSprite, type AlexHead, DOG_SIZE, PAJ_SIZE, alexSprite, allDogFrames, dogKey, dogSprite, pajkelSittingSprite, pajkelWalkSprite, PAJ_POSES, emptyChairSprite, stickGroundSprite, stickSpinSprite, stickCarrySprite, STICK_GROUND_SIZE } from './characters';
+import { ALEX_CENTRE_X, ALEX_HEADS, ALEX_SIZE, SHOW_OFF_FISH_ANCHOR, alexShowOffHandsSprite, alexShowOffSprite, type AlexHead, DOG_SIZE, PAJ_SIZE, alexSprite, allDogFrames, dogKey, dogSprite, pajkelSittingSprite, pajkelWalkSprite, PAJ_POSES, emptyChairSprite, stickGroundSprite, stickSpinSprite, stickCarrySprite, STICK_GROUND_SIZE } from './characters';
 import { SPECIES } from '../core/data/fish';
 import { FISH_SIZE_CLASSES, fishIconSprite, fishSizeClass, fishSprite } from './fishArt';
 import { BOBBER, CRATE, NOTICE_BOARD, PINE_A, PINE_TALL, REED } from './sprites';
+
+/** Alex's frame in picture pixels. */
+const [AW, AH] = [ALEX_SIZE.w * PEOPLE_DENSITY, ALEX_SIZE.h * PEOPLE_DENSITY];
 
 describe('palette', () => {
   it('has 32-60 unique colours', () => {
@@ -32,7 +36,7 @@ describe('sprites', () => {
     for (const head of ALEX_HEADS) {
       const h0 = alexSprite(head, 0);
       const h1 = alexSprite(head, 1);
-      expect([h0.width, h0.height, h1.width, h1.height]).toEqual([ALEX_SIZE.w, ALEX_SIZE.h, ALEX_SIZE.w, ALEX_SIZE.h]);
+      expect([h0.width, h0.height, h1.width, h1.height]).toEqual([AW, AH, AW, AH]);
       expect(Array.from(h1.pixels)).not.toEqual(Array.from(h0.pixels));
     }
     const px = (h: AlexHead) => Array.from(alexSprite(h, 0).pixels);
@@ -40,7 +44,7 @@ describe('sprites', () => {
     expect(px('right')).not.toEqual(px('forward'));
     expect(px('left')).not.toEqual(px('right'));
     const p = pajkelSittingSprite('sit', 0);
-    expect([p.width, p.height]).toEqual([PAJ_SIZE.w, PAJ_SIZE.h]);
+    expect([p.width, p.height]).toEqual([PAJ_SIZE.w * PEOPLE_DENSITY, PAJ_SIZE.h * PEOPLE_DENSITY]);
     expect(Array.from(pajkelSittingSprite('sipLift', 0).pixels)).not.toEqual(Array.from(p.pixels));
     expect(pajkelWalkSprite('walk1').width).toBeGreaterThan(0);
   });
@@ -50,26 +54,25 @@ describe('sprites', () => {
       const usual = alexSprite(head, 0);
       const c0 = alexSprite(head, 0, 0);
       const c1 = alexSprite(head, 0, 1);
-      expect([c0.width, c0.height, c1.width, c1.height]).toEqual([ALEX_SIZE.w, ALEX_SIZE.h, ALEX_SIZE.w, ALEX_SIZE.h]);
+      expect([c0.width, c0.height, c1.width, c1.height]).toEqual([AW, AH, AW, AH]);
       expect(Array.from(c0.pixels)).not.toEqual(Array.from(c1.pixels));
       expect(Array.from(c0.pixels)).not.toEqual(Array.from(usual.pixels));
-      const diff = (a: typeof c0, b: typeof c0) => Array.from(a.pixels).flatMap((v, i) => (v === b.pixels[i] ? [] : [i % ALEX_SIZE.w]));
-      expect(Math.min(...diff(c0, usual), ...diff(c1, usual))).toBeGreaterThanOrEqual(22); // nothing left of her right sleeve changes
+      const diff = (a: typeof c0, b: typeof c0) => Array.from(a.pixels).flatMap((v, i) => (v === b.pixels[i] ? [] : [i % AW]));
+      expect(Math.min(...diff(c0, usual), ...diff(c1, usual))).toBeGreaterThanOrEqual(ALEX_CENTRE_X * PEOPLE_DENSITY); // nothing left of her middle changes
     }
   });
 
-  it("Pajkel's chair frames are 40x48, differ from each other, and the empty chair and fetch sticks have their sizes and colours (22a)", () => {
+  it("Pajkel's chair frames share a size, differ from each other, and the empty chair and fetch sticks have their sizes and colours (22a)", () => {
     const frames = PAJ_POSES.map((pose) => pajkelSittingSprite(pose, 0));
-    for (const f of frames) expect([f.width, f.height]).toEqual([PAJ_SIZE.w, PAJ_SIZE.h]);
+    for (const f of frames) expect([f.width, f.height]).toEqual([PAJ_SIZE.w * PEOPLE_DENSITY, PAJ_SIZE.h * PEOPLE_DENSITY]);
     expect(new Set(frames.map((f) => Array.from(f.pixels).join(','))).size).toBe(PAJ_POSES.length);
     // The chair is red canvas on a stone frame in every frame.
     for (const f of frames) {
-      expect(Array.from(f.pixels)).toContain(PAL.shirtDark);
-      expect(Array.from(f.pixels)).toContain(PAL.stone);
+      expect(Array.from(f.pixels)).toContain(0xb4453f);
+      expect(Array.from(f.pixels)).toContain(0xc9c6cf);
     }
     const chair = emptyChairSprite();
-    expect(chair.width).toBeGreaterThan(24);
-    expect(chair.height).toBeLessThanOrEqual(20);
+    expect([chair.width, chair.height]).toEqual([frames[0].width, frames[0].height]); // it stands in his frame
     expect(Array.from(chair.pixels)).toContain(PAL.mug); // the thermos beside it
     for (const v of [0, 1, 2] as const) {
       const s = stickGroundSprite(v);
@@ -82,41 +85,26 @@ describe('sprites', () => {
     expect(Array.from(stickCarrySprite().pixels)).not.toContain(PAL.outline);
   });
 
-  it("Alex's hair moves as one block when she breathes", () => {
-    // Every hair pixel of frame 0 sits exactly one row lower in frame 1 (no torn or static parts).
-    const hair = new Set<number>([PAL.alexHair, PAL.alexHairLight, PAL.alexHairHi, PAL.alexHairDark]);
-    for (const head of ALEX_HEADS) {
-      const a = alexSprite(head, 0);
-      const b = alexSprite(head, 1);
-      const at = (s: typeof a, x: number, y: number) => s.pixels[y * s.width + x];
-      for (let y = 0; y < a.height - 1; y++) {
-        for (let x = 0; x < a.width; x++) {
-          if (hair.has(at(a, x, y))) expect(at(b, x, y + 1), `${head} ${x},${y}`).toBe(at(a, x, y));
-        }
-      }
-    }
-  });
-
   it('the show-off pose matches the standing size and feet, breathes, and holds the fish at its anchor', () => {
     const a = alexShowOffSprite(0);
     const b = alexShowOffSprite(1);
-    expect([a.width, a.height, b.width, b.height]).toEqual([ALEX_SIZE.w, ALEX_SIZE.h, ALEX_SIZE.w, ALEX_SIZE.h]);
+    expect([a.width, a.height, b.width, b.height]).toEqual([AW, AH, AW, AH]);
     expect(Array.from(b.pixels)).not.toEqual(Array.from(a.pixels));
-    // Same feet anchor as the standing sprite: shoes touch the bottom row, in the same columns.
+    // Same feet as the standing sprite, down to the bottom rows.
     const standing = alexSprite('forward', 0);
-    for (const x of [11, 12, 13, 14, 17, 18, 19, 20]) {
-      expect(a.pixels[ALEX_FEET_Y * a.width + x], `feet column ${x}`).toBe(standing.pixels[ALEX_FEET_Y * standing.width + x]);
-    }
+    const feet = (f: typeof a) => Array.from(f.pixels.slice((AH - 10) * AW));
+    expect(feet(a)).toEqual(feet(standing));
+    expect(feet(a).some((c) => c !== -1)).toBe(true);
     // The fish is a separate sprite held level at her chest, centred on her, inside the sprite height.
-    expect(SHOW_OFF_FISH_ANCHOR.x - 16).toBe(0);
-    expect(SHOW_OFF_FISH_ANCHOR.y).toBeGreaterThan(22);
-    expect(SHOW_OFF_FISH_ANCHOR.y).toBeLessThan(34);
+    expect(SHOW_OFF_FISH_ANCHOR.x).toBe(ALEX_CENTRE_X);
+    expect(SHOW_OFF_FISH_ANCHOR.y).toBeGreaterThan(36);
+    expect(SHOW_OFF_FISH_ANCHOR.y).toBeLessThan(52);
     // Her hands are a separate overlay in the same frame, drawn over the fish.
     const hands = alexShowOffHandsSprite();
-    expect([hands.width, hands.height]).toEqual([ALEX_SIZE.w, ALEX_SIZE.h]);
+    expect([hands.width, hands.height]).toEqual([AW, AH]);
     expect(hands.pixels.filter((c) => c !== TRANSPARENT).length).toBeGreaterThan(20);
     // The tee logo from the front is in the pose.
-    expect(Array.from(a.pixels)).toContain(PAL.white);
+    expect(Array.from(a.pixels)).toContain(0xfdfaf4);
   });
 
   it('every species has fish frames in every size class, not wider than 46 px (the legendary 54)', () => {

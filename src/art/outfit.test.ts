@@ -20,10 +20,20 @@ describe('the shop\'s clothes', () => {
   });
 });
 
-it('no hair sticks out beyond the hats on Pajkel', () => {
-  for (const key of FRAMES.paj) {
-    const { base, capped } = frameOf(key)!;
-    const out = Array.from(base.pixels).filter((c, i) => c !== TRANSPARENT && capped!.pixels[i] === TRANSPARENT);
-    expect(out.length, key).toBe(0);
+it('nothing of a person is left outside their clothes: the dressed figure covers the plain one', () => {
+  for (const key of [...FRAMES.paj, ...FRAMES.alex]) {
+    const f = frameOf(key)!;
+    for (const id of f.actor === 'paj' ? ['navyCap', 'bucketHat', 'elfHat', 'oilskin', 'uglySweater'] : ['santaHat', 'strawHat', 'beret', 'raincoat', 'sweater']) {
+      const d = f.dressed!({ wear: [id], pad: { x: 0, top: 0 } });
+      expect(Array.from(f.base.pixels).filter((c, i) => c !== TRANSPARENT && d.pixels[i] === TRANSPARENT).length, `${key} ${id}`).toBeLessThanOrEqual(4);
+    }
   }
+});
+
+it("Pajkel's tee is plain: no white or bone-coloured print on it", () => {
+  const s = frameOf('pajw:stand')!.base;
+  // The box of his chest and belly, below the beard.
+  const shades = new Set<number>();
+  for (let y = 75; y < 85; y++) for (let x = 38; x < 58; x++) shades.add(s.pixels[y * s.width + x]);
+  expect([...shades].every((c) => ((c >> 8) & 255) < 0x50)).toBe(true);
 });

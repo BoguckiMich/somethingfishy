@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
-import { DOG_SIZE, EMPTY_CHAIR, PAJ_CUP, PAJ_HEAD_TOP, PAJ_ORIGIN_Y, PAJ_SIZE, PAJ_WALK_SIZE, dogKey, type DogFrame, type PajPose, type PajWalkPose, type StickVariant } from '../../art/characters';
+import { DOG_SIZE, EMPTY_CHAIR, PAJ_BODY, PAJ_CUP, PAJ_HEAD_TOP, PAJ_ORIGIN_Y, PAJ_SIZE, PAJ_WALK_ORIGIN_Y, PAJ_WALK_SIZE, dogKey, type DogFrame, type PajPose, type PajWalkPose, type StickVariant } from '../../art/characters';
 import { W } from '../../art/layout';
 import { lerpColor } from '../../art/dayCycle';
 import { PAL } from '../../art/palette';
-import { TEX, pajSitKey, pajWalkKey, stickGroundKey } from '../../art/textures';
+import { PEOPLE_SCALE, TEX, figure, pajSitKey, pajWalkKey, stickGroundKey } from '../../art/textures';
 import { FONT, FS, textPad } from '../../font';
 import { WOOF_TEXT } from '../../core/data/pajkelLines';
 import type { Spots } from '../../core/location';
@@ -99,9 +99,9 @@ export class CompanionView {
     rng: () => number = Math.random,
   ) {
     this.state = createCompanions(rng, spots);
-    this.paj = scene.add.image(0, 0, pajSitKey('sit', 0)).setDepth(DEPTH);
+    this.paj = scene.add.image(0, 0, figure(scene, pajSitKey('sit', 0))).setScale(PEOPLE_SCALE).setDepth(DEPTH);
     this.dog = scene.add.image(0, 0, dogKey({ shape: 'lie', tail: 0, perked: false, step: 0 })).setDepth(DEPTH);
-    this.chair = scene.add.image(this.state.spots.companions.paj.x - PAJ_SIZE.w / 2 + EMPTY_CHAIR.x, this.state.spots.companions.paj.y - PAJ_ORIGIN_Y + EMPTY_CHAIR.y, TEX.emptyChair).setOrigin(0, 0).setDepth(DEPTH - 1).setVisible(false);
+    this.chair = scene.add.image(this.state.spots.companions.paj.x, this.state.spots.companions.paj.y, TEX.emptyChair).setScale(PEOPLE_SCALE).setOrigin(0.5, PAJ_ORIGIN_Y / PAJ_SIZE.h).setDepth(DEPTH - 1).setVisible(false);
     this.stick = scene.add.image(0, 0, TEX.stickSpin[0]).setDepth(DEPTH + 1).setVisible(false);
     this.lure = scene.add.image(0, 0, TEX.lureGlint).setDepth(DEPTH + 1.2).setVisible(false);
     this.puff = scene.add.image(0, 0, TEX.stickPuff[0]).setDepth(DEPTH - 0.4).setVisible(false);
@@ -165,7 +165,7 @@ export class CompanionView {
     const w = Math.round(this.bubbleText.width);
     const h = Math.round(this.bubbleText.height);
     const tx = Math.round(p.x);
-    const headTop = Math.round(p.y) - (isSeatedShape(p.shape) ? PAJ_ORIGIN_Y - PAJ_HEAD_TOP + 2 : PAJ_WALK_SIZE.h - 2);
+    const headTop = Math.round(p.y) - (isSeatedShape(p.shape) ? PAJ_ORIGIN_Y - PAJ_HEAD_TOP + 2 : PAJ_BODY.h);
     const left = Math.min(Math.max(tx - Math.round(w / 2), BUBBLE_MARGIN), BUBBLE_VIEW_W - BUBBLE_MARGIN - w);
     const top = headTop - h - BUBBLE_TAIL - BUBBLE_LIFT;
     // The tail stays within the straight part of the bottom edge.
@@ -249,7 +249,7 @@ export class CompanionView {
   pajRect(): Phaser.Geom.Rectangle {
     const p = this.state.paj;
     if (isSeatedShape(p.shape)) return new Phaser.Geom.Rectangle(p.x - PAJ_SIZE.w / 2, p.y - PAJ_ORIGIN_Y, PAJ_SIZE.w, PAJ_SIZE.h);
-    return new Phaser.Geom.Rectangle(p.x - PAJ_WALK_SIZE.w / 2, p.y - PAJ_WALK_SIZE.h, PAJ_WALK_SIZE.w, PAJ_WALK_SIZE.h);
+    return new Phaser.Geom.Rectangle(p.x - PAJ_BODY.w / 2, p.y - PAJ_BODY.h, PAJ_BODY.w, PAJ_BODY.h);
   }
 
   /** `steam`: it is dawn, dusk or night, so the cup steams. */
@@ -264,7 +264,7 @@ export class CompanionView {
       // 'cheer' alternates its two frames quickly (the clap); the others breathe.
       const frame = p.shape === 'cheer' ? ((Math.floor(elapsed / 180) % 2) as 0 | 1) : breath;
       this.paj
-        .setTexture(pajSitKey(p.shape as PajPose, frame, this.deck))
+        .setTexture(figure(this.scene, pajSitKey(p.shape as PajPose, frame, this.deck)))
         .setOrigin(0.5, PAJ_ORIGIN_Y / PAJ_SIZE.h)
         .setFlipX(false);
     } else {
@@ -281,7 +281,7 @@ export class CompanionView {
         : p.shape === 'flick' ? 'flick1'
         : p.shape === 'rejoice' ? (Math.floor(elapsed / 180) % 2 === 0 ? 'stretch0' : 'stretch1')
         : 'stand';
-      this.paj.setTexture(pajWalkKey(key)).setOrigin(0.5, 50 / PAJ_WALK_SIZE.h).setFlipX(p.face < 0);
+      this.paj.setTexture(figure(this.scene, pajWalkKey(key))).setOrigin(0.5, PAJ_WALK_ORIGIN_Y / PAJ_WALK_SIZE.h).setFlipX(p.face < 0);
     }
     this.paj.setPosition(Math.round(p.x), Math.round(p.y)).setTint(tint).setVisible(pajVisible(s)).setAlpha(s.bed?.pajA ?? 1);
     // His chair stays on the dock when he walks off (and while they sleep in the car), the thermos beside it.

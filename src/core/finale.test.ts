@@ -5,8 +5,9 @@ import { christmasIsEmpty, christmasOf, giveItem, isOwned, isWorn, normalizeChri
 import { FINALE, finaleBed, finaleFrame, pendantGlinting, PENDANT_GLINT, reliefFlat } from './finale';
 import { newPlayer } from './inventory';
 import { normalizeSave } from './save';
-import { EYE, eyePixel, eyeRuns, lidAt, pendantOverlay, scaleSprite } from '../art/finaleArt';
-import { Pix } from '../art/characters';
+import { EYE, eyePixel, eyeRuns, lidAt, scaleSprite } from '../art/finaleArt';
+import { ALEX_HEADS, alexKey, alexShowOffKey } from '../art/characters';
+import { frameOf, outfitOverlay } from '../art/xmasArt';
 
 describe('the finale timeline (S5 "In Waves")', () => {
   it('goes in order: flat sea, the eye opens, the gaze finds her, one blink, the wave, the eye closes, the shine, the tap, the line', () => {
@@ -169,16 +170,10 @@ describe('the pendant: the Pale Scale', () => {
     expect(on / 30_000).toBeLessThan(0.05);
   });
   it('draws on Alex in every pose, with a pale-blue scale, and the glint adds a white pixel', () => {
-    const count = (front: boolean, side: 1 | -1, glint: boolean, color?: number) => {
-      const p = new Pix(48, 72);
-      pendantOverlay(p, 8, 16, front, side, glint);
-      let n = 0;
-      for (const c of p.px) if (c !== -1 && (color === undefined || c === color)) n++;
-      return n;
-    };
-    for (const front of [true, false]) for (const side of [1, -1] as const) {
-      expect(count(front, side, false)).toBeGreaterThan(5);
-      expect(count(front, side, true, 0xffffff)).toBeGreaterThan(count(front, side, false, 0xffffff));
+    const count = (key: string, id: string, color?: number) => [...(outfitOverlay(frameOf(key)!, [id])?.pixels ?? [])].filter((c) => c !== -1 && (color === undefined || c === color)).length;
+    for (const key of [alexShowOffKey(0), ...ALEX_HEADS.map((h) => alexKey(h, 0))]) {
+      expect(count(key, 'paleScale')).toBeGreaterThan(5);
+      expect(count(key, 'paleScaleGlint', 0xffffff)).toBeGreaterThan(count(key, 'paleScale', 0xffffff));
     }
     const s = scaleSprite();
     expect(s.width).toBe(9);

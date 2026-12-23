@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { CAMPFIRE_FRAMES } from '../art/campArt';
-import { DOG_SIZE, PAJ_DANCE_FEET_Y, PAJ_DANCE_SIZE, dogKey, type PajWalkPose } from '../art/characters';
+import { DOG_SIZE, PAJ_WALK_ORIGIN_Y, PAJ_WALK_SIZE, dogKey, type PajWalkPose } from '../art/characters';
 import { PAL } from '../art/palette';
-import { campfireKey, pajWalkKey } from '../art/textures';
+import { PEOPLE_SCALE, campfireKey, figure, pajWalkKey } from '../art/textures';
 import { danceStage } from '../core/dance';
 import { DANCE_TIMING } from '../core/data/dance';
 import { FONT, FS, textPad } from '../font';
@@ -32,11 +32,11 @@ export class DanceView {
   private lastHowl = -1;
 
   constructor(
-    scene: Phaser.Scene,
+    private readonly scene: Phaser.Scene,
     private readonly spot: { x: number; y: number },
   ) {
     this.fire = scene.add.image(spot.x, spot.y, campfireKey(0)).setOrigin(0.5, 1).setDepth(Z.angler - 0.3 + spot.y / 10000).setVisible(false);
-    this.paj = scene.add.image(0, 0, pajWalkKey('dance0')).setOrigin(0.5, PAJ_DANCE_FEET_Y / PAJ_DANCE_SIZE.h).setVisible(false);
+    this.paj = scene.add.image(0, 0, figure(scene, pajWalkKey('dance0'))).setScale(PEOPLE_SCALE).setOrigin(0.5, PAJ_WALK_ORIGIN_Y / PAJ_WALK_SIZE.h).setVisible(false);
     this.dog = scene.add.image(0, 0, dogKey({ shape: 'stand', tail: 0, perked: false, step: 0 })).setOrigin(0.5, 23 / DOG_SIZE.h).setDepth(Z.angler + 0.1).setVisible(false);
     this.howlText = scene
       .add.text(0, 0, '', { fontFamily: FONT, fontSize: `${FS.small}px`, color: '#fff6e0', stroke: INK, strokeThickness: 3, padding: textPad(2, 1) })
@@ -94,7 +94,7 @@ export class DanceView {
     const p = st.paj;
     this.paj
       .setVisible(true)
-      .setTexture(pajWalkKey(`dance${p.frame}` as PajWalkPose))
+      .setTexture(figure(this.scene, pajWalkKey(`dance${p.frame}` as PajWalkPose)))
       .setFlipX(p.face < 0)
       .setPosition(Math.round(p.x), Math.round(p.y - p.hop))
       .setDepth(p.behind ? Z.angler - 0.35 : Z.angler + 0.5)

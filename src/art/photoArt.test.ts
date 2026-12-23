@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { POSES, type Photo } from '../core/album';
 import { LOCATIONS } from '../core/data/locations';
 import { SPECIES } from '../core/data/fish';
-import { PHOTO_H, PHOTO_W, photoRaster } from './photoArt';
+import { PHOTO_DETAIL, PHOTO_H, PHOTO_W, photoRaster } from './photoArt';
 
 const photo: Photo = { species: 'pike', cm: 84, date: '2026-12-23', place: 'quiet-lake', tod: 'day', weather: 'sunny', caption: 'plain1' };
 const pixels = (p: Partial<Photo>): string => photoRaster({ ...photo, ...p }).data.join();
@@ -11,7 +11,7 @@ describe('photo art', () => {
   it('draws every species at every place, fully opaque', () => {
     for (const s of SPECIES) for (const l of LOCATIONS) {
       const r = photoRaster({ ...photo, species: s.id, cm: s.lengthCm[1], place: l.id });
-      expect([r.width, r.height]).toEqual([PHOTO_W, PHOTO_H]);
+      expect([r.width, r.height]).toEqual([PHOTO_W * PHOTO_DETAIL, PHOTO_H * PHOTO_DETAIL]);
       expect(r.data.filter((_, i) => i % 4 === 3).every((a) => a === 255)).toBe(true);
     }
   });
