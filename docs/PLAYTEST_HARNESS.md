@@ -92,3 +92,10 @@ player sees (tension, whether a surge is showing). With `--until` it stops witho
 - `fight` is a simple bot (hold while the fish is above the zone centre; for Line fights the decent line bot); tough fish may still escape.
 - Audio is muted; wall-clock timers in the game (story delay, date refresh) only advance by stepping, not by waiting.
 - One game per Edge; use `--port` for a second one.
+
+## Two checks that run by themselves (2026-12-23)
+
+- `node scripts/uicheck.mjs [--shots <dir>]` (~60 s) opens every panel at 360x640 in English and Polish, turns every tab and fails when something sticks out of its panel, a label is cut or two buttons overlap; then it presses every Buy in every place's shop. Run it after any change to `src/ui`.
+- `node scripts/golden.mjs record <dir>` on the old code, `compare <dir>` on the new (~100 s each): plays the scenes of `scripts/lib/goldenScenes.mjs` with a fixed clock and fixed dice and compares the state, the texts and the exact picture after every step. A refactor must come out with no difference at all. Keep the recordings outside the repo.
+
+Both build their own dev bundle and start their own Edge: no dev server is needed.

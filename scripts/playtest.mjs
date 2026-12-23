@@ -1,15 +1,10 @@
 #!/usr/bin/env node
 // Play-test harness: drives the game in headless Microsoft Edge like a phone. See `node scripts/playtest.mjs help`
 // and docs/PLAYTEST_HARNESS.md. Needs the DEV server (the hook window.__rybki exists only there, with ?harness=1).
-import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-
-const EDGE = process.env.EDGE_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const W = 360;
-const H = 640;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+import { Cdp, H, W, canvasRect, killEdge, launchEdge, sleep, toClient, touch } from './lib/edge.mjs';
 
 const HELP = `Rybki play-test harness (headless Edge, phone emulation 360x640 @3x, touch input).
 Coordinates are GAME coordinates: x 0-360, y 0-640 (top-left origin).
@@ -74,73 +69,8 @@ const num = (s, name) => {
   return n;
 };
 
-// ---------------------------------------------------------------------------------------------- CDP
-async function httpJson(path) {
-  const r = await fetch(`http://127.0.0.1:${port}${path}`);
-  return r.json();
-}
-
-class Cdp {
-  constructor(ws) {
-    this.ws = ws;
-    this.id = 0;
-    this.pending = new Map();
-    ws.addEventListener('message', (ev) => {
-      const m = JSON.parse(ev.data);
-      const p = m.id && this.pending.get(m.id);
-      if (!p) return;
-      this.pending.delete(m.id);
-      if (m.error) p.reject(new Error(`${p.method}: ${m.error.message}`));
-      else p.resolve(m.result);
-    });
-  }
-  static async connect() {
-    const targets = await httpJson('/json');
-    const t = targets.find((x) => x.type === 'page');
-    if (!t) throw new Error('no page target');
-    const ws = new WebSocket(t.webSocketDebuggerUrl);
-    await new Promise((res, rej) => {
-      ws.addEventListener('open', res, { once: true });
-      ws.addEventListener('error', () => rej(new Error('websocket error')), { once: true });
-    });
-    const c = new Cdp(ws);
-    await c.emulate();
-    return c;
-  }
-  send(method, params = {}) {
-    const id = ++this.id;
-    return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject, method });
-      this.ws.send(JSON.stringify({ id, method, params }));
-    });
-  }
-  // Emulation lives only as long as the connection, so every command sets it again (same values: no visible change).
-  async emulate() {
-    await this.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 3, mobile: true });
-    await this.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
-  }
-  async eval(expr) {
-    const r = await this.send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
-    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
-    return r.result.value;
-  }
-  close() {
-    this.ws.close();
-  }
-}
-
 // ---------------------------------------------------------------------------------------------- page helpers
 const tickJs = (ms) => `window.__rybki.tick(${ms})`;
-
-async function canvasRect(c) {
-  return c.eval(`(() => { const r = window.__rybki.game.canvas.getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width, h: r.height }; })()`);
-}
-const toClient = (r, x, y) => ({ x: r.l + (x * r.w) / W, y: r.t + (y * r.h) / H });
-
-async function touch(c, type, r, x, y) {
-  const touchPoints = type === 'touchEnd' ? [] : [{ ...toClient(r, x, y), id: 1, radiusX: 4, radiusY: 4, force: 1 }];
-  await c.send('Input.dispatchTouchEvent', { type, touchPoints });
-}
 
 async function step(c, ms) {
   await c.eval(tickJs(ms));
@@ -219,52 +149,20 @@ const commands = {
         if (String(e.message).includes('already running')) throw e;
       }
     }
-    rmSync(profileDir, { recursive: true, force: true });
-    mkdirSync(profileDir, { recursive: true });
-    const child = spawn(
-      EDGE,
-      [
-        '--headless=new',
-        `--remote-debugging-port=${port}`,
-        `--user-data-dir=${profileDir}`,
-        '--use-angle=swiftshader',
-        '--enable-unsafe-swiftshader',
-        '--no-first-run',
-        '--no-default-browser-check',
-        '--disable-extensions',
-        '--mute-audio',
-        '--disable-background-timer-throttling',
-        '--disable-renderer-backgrounding',
-        '--disable-backgrounding-occluded-windows',
-        `--window-size=${W},${H}`,
-        'about:blank',
-      ],
-      { detached: true, stdio: 'ignore' },
-    );
-    child.unref();
-    writeFileSync(pidFile, JSON.stringify({ pid: child.pid, port }));
-    for (let i = 0; ; i++) {
-      try {
-        await httpJson('/json/version');
-        break;
-      } catch {
-        if (i > 80) throw new Error('Edge did not open its debugging port');
-        await sleep(250);
-      }
-    }
-    const c = await Cdp.connect();
+    const pid = await launchEdge(port, profileDir);
+    writeFileSync(pidFile, JSON.stringify({ pid, port }));
+    const c = await Cdp.connect(port);
     await c.send('Page.enable');
     await c.send('Page.navigate', { url: withHarness(url) });
     await waitReady(c);
     c.close();
-    console.log(JSON.stringify({ ok: true, pid: child.pid, port }));
+    console.log(JSON.stringify({ ok: true, pid, port }));
   },
 
   async stop() {
     if (existsSync(pidFile)) {
       const { pid } = JSON.parse(readFileSync(pidFile, 'utf8'));
-      // taskkill /T takes the renderer/GPU children with it
-      await new Promise((r) => spawn('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true }).on('exit', r));
+      await killEdge(pid);
       rmSync(pidFile, { force: true });
     }
     console.log(JSON.stringify({ ok: true }));
@@ -469,7 +367,7 @@ try {
   if (cmd === 'start' || cmd === 'stop') {
     await commands[cmd]();
   } else {
-    const c = await Cdp.connect();
+    const c = await Cdp.connect(port);
     try {
       if (cmd !== 'url') await ensureReady(c);
       await commands[cmd](c);

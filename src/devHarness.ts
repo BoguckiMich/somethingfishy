@@ -1,4 +1,4 @@
-import type Phaser from 'phaser';
+import Phaser from 'phaser';
 import { pageParams } from './urlParams';
 
 /**
@@ -42,12 +42,16 @@ export function installHarness(game: Phaser.Game): void {
     },
     render: draw,
   };
-  // Let the real loop boot and create the scene first; then it stops and only the harness advances time.
-  const wait = window.setInterval(() => {
+  // Let the real loop boot and create the scene first; it stops at the end of the scene's first frame, always the same one (scripts/golden.mjs
+  // compares runs), and from then on only the harness advances time.
+  const onStep = () => {
     const s = lake();
     if (!s?.sys.isActive() || !s.children?.length) return;
-    window.clearInterval(wait);
+    game.events.off(Phaser.Core.Events.POST_STEP, onStep);
+    window.setTimeout(() => {
+      (window as unknown as { __rybki: RybkiHarness }).__rybki = h;
+    }, 0);
     game.loop.stop();
-    (window as unknown as { __rybki: RybkiHarness }).__rybki = h;
-  }, 100);
+  };
+  game.events.on(Phaser.Core.Events.POST_STEP, onStep);
 }
