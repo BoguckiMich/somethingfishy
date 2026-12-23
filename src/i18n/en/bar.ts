@@ -16,4 +16,16 @@ export const bar = {
   'tabs.album': 'Album {n}',
   'tabs.sell': 'Sell ({n})',
   'tabs.buy': 'Buy',
+  // The shop's cards and its departments (the labels sit under an icon in the tiny font: 9 letters at most).
+  'shop.have': 'You have {n}',
+  'shop.short': '{n} coins short',
+  'shop.best': 'Best you can own',
+  'shop.cat.bait': 'Bait',
+  'shop.cat.gear': 'Tackle',
+  'shop.cat.camp': 'Camp',
+  'shop.cat.dog': 'Dog',
+  'shop.cat.spices': 'Spices',
+  'shop.cat.garden': 'Garden',
+  'shop.cat.dance': 'Dance',
+  'shop.buyAria': 'Buy {name}, {n} coins',
 } satisfies Record<string, Value>;

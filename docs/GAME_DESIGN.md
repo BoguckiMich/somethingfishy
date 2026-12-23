@@ -443,6 +443,8 @@ open. Fix: after `updateSW(true)`, reload anyway if the page is still there ~1.5
   plain ASCII text (VT323 has no emoji). First use: on a new record he says one of
   "That's a beast... hehe", "New record!", "Look at the size of it!". Slice 16 reuses the bubble.
 
+**Shop look (2026-12-23, replaces the 15b card layout).** The Buy tab is split into departments behind icon tabs (Bait, Tackle, Camp or Dog, Spices, Garden, Dance; one with nothing to sell is hidden, the last one looked at is kept). Each item is a framed dark tile: icon, name, effect, then how many she has or what is missing on the left and a small button with the price on the right. Owned gear is listed under what is for sale.
+
 **Slice 15b: shop icons (decided 2026-11-23).** The shop was all text; make it lively.
 - **Item cards:** each shop item (worm pack, rod, line, reel) is a small card: a framed wood icon
   slot on the left, then name, price and effect, the Buy button underneath (side by side is too

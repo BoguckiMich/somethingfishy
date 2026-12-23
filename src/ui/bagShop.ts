@@ -18,9 +18,9 @@ import { keeperReason, ordinaryValue, sellAllOrdinary, type KeeperReason } from 
 import { RODS } from '../core/data/rods';
 import { NIGHT_KIT } from '../core/data/nightKit';
 import { CAMP_ITEMS } from '../core/data/camp';
-import { RIVER_GEAR_ITEMS, riverGearItem } from '../core/data/riverGear';
-import { QUARRY_GEAR_ITEMS, quarryGearItem } from '../core/data/quarryGear';
-import { SEA_GEAR_ITEMS, seaGearItem } from '../core/data/seaGear';
+import { RIVER_GEAR_ITEMS } from '../core/data/riverGear';
+import { QUARRY_GEAR_ITEMS } from '../core/data/quarryGear';
+import { SEA_GEAR_ITEMS } from '../core/data/seaGear';
 import { LURES, SPIN_ROD } from '../core/data/spinning';
 import { fillText, tr } from '../i18n';
 import { buyCampItem, hasCamp } from '../core/camp';
@@ -78,6 +78,9 @@ import { installFrameStyles } from './frames';
 import { spriteCanvas } from './spriteCanvas';
 import { starRow } from './starRow';
 
+/** The dark inset every shop card sits in. */
+const CARD_BG = '#2a1a12';
+
 /** The player state lives in the scene; panels read it and write it back through this. */
 export interface PlayerStore {
   get(): PlayerState;
@@ -128,18 +131,31 @@ function keeperPip(reason: KeeperReason): HTMLElement {
   return pip;
 }
 
+/** The framed dark tile of one fish or dish (the shop cards' look). */
+function rowTile(): HTMLElement {
+  installFrameStyles();
+  const row = el('div', `display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:5px 6px;margin:0 0 6px;background:${CARD_BG}`);
+  row.className = 'rb-box';
+  return row;
+}
+
 function fishRow(f: BagFish, action?: HTMLElement, keeper?: KeeperReason): HTMLElement {
-  const row = el('div', `display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid ${COLORS.woodLight}`);
+  const row = rowTile();
   const pic = fishBoxCanvas(fishSprite(f.speciesId, fishSizeClass(f.speciesId, f.lengthCm)), 32);
   const info = el('div', `flex:1;min-width:0;font-size:${FS.body}px`);
   const sp = speciesById(f.speciesId);
   const stars = sp ? starRow(bagTier(f), 2) : undefined;
   const size = el('div', `display:flex;flex-wrap:wrap;align-items:center;column-gap:5px;font-size:${FS.small}px;color:${COLORS.cream}`, `${sizeText(f)} · ${f.weightG}g`);
   if (stars) size.append(stars);
-  if (keeper) size.append(keeperPip(keeper));
   info.append(el('div', `color:${COLORS.text}`, fishName(f)), size);
   row.append(pic, info, coinAmount(f.price));
   if (action) row.append(action);
+  if (keeper) {
+    // Its own line under the row, so it never slides beneath the button.
+    const line = el('div', 'flex:1 0 100%;display:flex;line-height:1');
+    line.append(keeperPip(keeper));
+    row.append(line);
+  }
   return row;
 }
 
@@ -193,6 +209,8 @@ interface CardOptions {
   effect: string;
   /** What is shown in place of the Buy button (e.g. "Best owned"). */
   note?: string;
+  /** How many she has already (shown when there is nothing more pressing to say). */
+  have?: number;
   coins: number;
   buy?: () => void;
   /** A locked card: dimmed icon and a disabled button saying what is missing (e.g. "Needs the Fiberglass Rod"). */
@@ -203,61 +221,72 @@ interface CardOptions {
   blocked?: string;
 }
 
-/** A shop card: icon slot on the left, name + price + effect beside it, the Buy button underneath. */
+/**
+ * A shop card: a framed tile with the icon, the name and what it does; under them one line with how many she has (or what is
+ * missing) on the left and a compact price button on the right. Owned and locked cards have no button.
+ */
 function itemCard(o: CardOptions): HTMLElement {
+  installFrameStyles();
   const missing = o.price === undefined ? 0 : Math.max(0, o.price - o.coins);
-  if (o.gate) return gateCard(o, o.gate);
-  const card = el('div', `display:flex;flex-direction:column;gap:6px;padding:6px 0;border-bottom:1px solid ${COLORS.woodLight}`);
+  const lockText = o.gate ?? o.locked;
+  const locked = lockText !== undefined;
+  const card = el('div', `display:flex;flex-direction:column;gap:6px;padding:6px;margin:0 0 8px;background:${CARD_BG}`);
+  card.className = 'rb-box';
+  if (locked) card.dataset.locked = o.id;
   const top = el('div', 'display:flex;gap:8px;align-items:flex-start');
-  const info = el('div', `flex:1;min-width:0;font-size:${FS.body}px`);
-  info.append(el('div', `color:${COLORS.text}`, fillText(o.name)));
-  if (o.price !== undefined) info.append(coinAmount(o.price));
-  if (o.note) info.append(el('div', `color:${COLORS.gold}`, o.note));
-  info.append(el('div', `font-size:${FS.small}px;line-height:1.1;color:${COLORS.cream};margin-top:2px`, fillText(o.effect)));
-  top.append(iconSlot(o.id, 48, missing > 0 || o.locked !== undefined), info);
-  card.append(top);
-  if (o.locked !== undefined) {
-    const b = woodButton(o.locked, () => undefined, { disabledReason: '' });
-    b.style.cssText += ';width:100%';
-    card.append(b);
-  } else if (o.buy) {
-    const buy = o.buy;
-    const b = woodButton('Buy', buy, { disabledReason: missing ? `need ${missing} more` : o.blocked, sfx: 'coin' });
-    b.style.cssText += ';width:100%';
-    card.append(b);
-  }
-  return card;
-}
-
-/** A card for an item behind the checklist: dim icon, price in dim, a lock line, no Buy button. */
-function gateCard(o: CardOptions, gate: string): HTMLElement {
-  const card = el('div', `display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid ${COLORS.woodLight};opacity:0.8`);
-  card.dataset.locked = o.id;
-  const info = el('div', `flex:1;min-width:0;font-size:${FS.body}px`);
-  info.append(el('div', `color:${COLORS.dim}`, fillText(o.name)));
-  if (o.price !== undefined) info.append(coinAmount(o.price, COLORS.dim));
-  info.append(el('div', `font-size:${FS.small}px;line-height:1.1;color:${COLORS.dim};margin-top:2px`, fillText(o.effect)));
-  const lock = el('div', `display:flex;align-items:flex-start;gap:4px;margin-top:4px;font-size:${FS.small}px;line-height:1.1;color:${COLORS.cream}`);
-  lock.append(
-    spriteCanvas(lockSprite(), 16),
-    el('span', '', gate),
+  const info = el('div', `flex:1;min-width:0;font-size:${FS.body}px;line-height:1`);
+  info.append(
+    el('div', `color:${locked ? COLORS.dim : COLORS.gold}`, fillText(o.name)),
+    el('div', `font-size:${FS.small}px;line-height:0.95;color:${locked ? COLORS.dim : COLORS.cream};margin-top:4px`, fillText(o.effect)),
   );
-  info.append(lock);
-  card.append(iconSlot(o.id, 48, true), info);
+  top.append(iconSlot(o.id, 48, missing > 0 || locked), info);
+  card.append(top);
+  const foot = el('div', `display:flex;align-items:center;gap:8px;font-size:${FS.small}px;line-height:1`);
+  if (lockText !== undefined) {
+    foot.append(spriteCanvas(lockSprite(), 16), el('div', `flex:1;min-width:0;color:${COLORS.cream}`, lockText));
+    if (o.price !== undefined) foot.append(coinAmount(o.price, COLORS.dim));
+    card.append(foot);
+    return card;
+  }
+  const off = missing > 0 ? tr('shop.short', { n: missing }) : o.blocked;
+  const left = off ?? o.note ?? (o.have ? tr('shop.have', { n: o.have }) : '');
+  foot.append(el('div', `flex:1;min-width:0;color:${missing > 0 ? COLORS.amber : COLORS.cream}`, left));
+  if (o.buy && o.price !== undefined) {
+    const b = woodButton('Buy', o.buy, { small: true, disabledReason: off === undefined ? undefined : '', sfx: 'coin' });
+    coinButtonLabel(b, tr('tabs.buy'), o.price);
+    b.style.cssText += ';flex:none;min-width:112px;min-height:44px';
+    b.setAttribute('aria-label', tr('shop.buyAria', { name: fillText(o.name), n: o.price }));
+    foot.append(b);
+  }
+  if (left || foot.children.length > 1) card.append(foot);
   return card;
 }
 
-/** One entry of "Your tackle": a small icon and the item's name, or a dim empty slot. */
-function tackleEntry(owned: { id: string; name: string } | undefined, emptyText: string): HTMLElement {
-  const row = el('div', 'display:flex;align-items:center;gap:8px;padding:2px 0');
-  if (owned) {
-    row.append(iconSlot(owned.id, 32), el('div', `font-size:${FS.body}px;color:${COLORS.text}`, owned.name));
-  } else {
-    const empty = el('div', 'flex:none;box-sizing:border-box;width:40px;height:40px;background:#2a1a12');
-    empty.className = 'rb-box';
-    row.append(empty, el('div', `font-size:${FS.body}px;color:${COLORS.dim}`, emptyText));
-  }
-  return row;
+/** "Your tackle": everything she fishes with as a row of icons, the names under them. */
+function tackleStrip(items: readonly ({ id: string; name: string } | undefined)[]): HTMLElement {
+  installFrameStyles();
+  const box = el('div', `padding:6px;margin:0 0 8px;background:${CARD_BG}`);
+  box.className = 'rb-box';
+  const row = el('div', 'display:flex;flex-wrap:wrap;gap:4px');
+  const owned = items.filter((x) => x !== undefined);
+  for (const o of owned) row.append(iconSlot(o.id, 32));
+  box.append(row, el('div', `font-size:${FS.small}px;line-height:1;color:${COLORS.cream};margin-top:6px`, owned.map((o) => o.name).join(' · ')));
+  return box;
+}
+
+/** The departments of the Buy tab, each behind an icon. */
+type ShopDept = 'bait' | 'gear' | 'camp' | 'spices' | 'garden' | 'dance';
+/** The department she looked at last: the shop opens there again. */
+let lastDept: ShopDept = 'bait';
+
+/** One department tab: a 32 px icon over a tiny label. */
+function deptTab(label: string, iconId: string, active: boolean, onPick: () => void): HTMLButtonElement {
+  const b = shopTab('', active, onPick);
+  b.style.cssText += `;flex:1 1 0;min-width:0;height:56px;padding:2px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:hidden;font-size:${FS.tiny}px`;
+  const sprite = shopIconSprite(iconId);
+  if (sprite) b.append(spriteCanvas(sprite, 32));
+  b.append(el('span', '', label));
+  return b;
 }
 
 /** What the spinning rod does, for its shop card (slice 32). */
@@ -278,7 +307,7 @@ function tackleCard(
   gate?: string,
 ): HTMLElement | undefined {
   if (next) return itemCard({ id: next.id, name: next.name, price: next.price, effect: next.effect, coins, buy, gate });
-  if (owned) return itemCard({ id: owned.id, name: owned.name, note: 'Best owned', effect: owned.effect, coins });
+  if (owned) return itemCard({ id: owned.id, name: owned.name, note: tr('shop.best'), effect: owned.effect, coins });
   return undefined;
 }
 
@@ -480,6 +509,8 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
         store.set(guard.state);
         ownerNote = 'The bait shop owner slips you a few worms';
       }
+      // One height for every tab, so the tabs stay under the finger.
+      body.style.height = '80vh';
       const p = store.get();
       const purse = el('div', `display:flex;align-items:center;gap:14px;font-size:${FS.body}px;color:${COLORS.cream}`);
       const worms = el('span', 'display:inline-flex;align-items:center;gap:4px');
@@ -528,7 +559,7 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
           if (dishes.length === 0) return;
           body.append(sectionTitle(`Dishes (${dishes.length})`));
           dishes.forEach((d, i) => {
-            const row = el('div', `display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid ${COLORS.woodLight}`);
+            const row = rowTile();
             row.append(iconSlot(d.method, 32), el('div', `flex:1;min-width:0;font-size:${FS.body}px;color:${COLORS.text}`, dishName(d)), coinAmount(d.price));
             row.append(woodButton('Sell', () => {
               const r = sellDish(store.get(), i);
@@ -596,14 +627,16 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
         return;
       }
 
+      // The Buy tab is split into departments, each behind an icon; an empty one gets no tab.
+      const dept: Record<ShopDept, HTMLElement> = { bait: el('div'), gear: el('div'), camp: el('div'), spices: el('div'), garden: el('div'), dance: el('div') };
       // Dog treats for Bestia's bowl (slice 30): a basic, sold at every place, first in the list under its own small heading.
-      const headingCss = `font:${FS.body}px/${LINE} ${FONT};color:${COLORS.gold};margin:0 0 6px;border-bottom:2px solid ${COLORS.woodLight};padding-bottom:3px`;
       if (sold(stock, TREATS.id)) {
-        body.append(
-          el('div', headingCss, tr('common.feedHeading')),
+        dept.camp.append(
+          sectionTitle(tr('common.feedHeading')),
           itemCard({
             id: TREATS.id,
-            name: treatsOf(p) > 0 ? `${TREATS.name} x${TREATS.packSize} (have ${treatsOf(p)})` : `${TREATS.name} x${TREATS.packSize}`,
+            name: `${TREATS.name} x${TREATS.packSize}`,
+            have: treatsOf(p),
             price: TREATS.price,
             effect: fillText("For {dog}'s bowl by the car. She will be so pleased."),
             coins: p.coins,
@@ -614,11 +647,11 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
           }),
         );
       }
-      body.append(el('div', headingCss + ';margin-top:10px', 'Bait'));
-      body.append(
+      dept.bait.append(
         itemCard({
           id: 'worms',
           name: 'Worm pack',
+          have: p.worms,
           price: SHOP.wormPackPrice,
           effect: `${SHOP.wormPackSize} worms for bait`,
           coins: p.coins,
@@ -632,10 +665,11 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
       // The special baits (slice 15c), packs of 10; glow bait is not sold.
       for (const bait of SHOP_BAITS.filter((b) => sold(stock, b.id))) {
         const pack = bait.pack!;
-        body.append(
+        dept.bait.append(
           itemCard({
             id: bait.id,
-            name: baitCount(p, bait.id) > 0 ? `${bait.name} (have ${baitCount(p, bait.id)})` : bait.name,
+            name: bait.name,
+            have: baitCount(p, bait.id),
             price: pack.price,
             effect: `${pack.size} per pack. ${bait.effect}`,
             coins: p.coins,
@@ -649,12 +683,13 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
 
       // The spices (slice 40): jars of five, by place; shown once she owns a grill or a smoker.
       if (stock.spices.length > 0 && methodsOwned(p).length > 0) {
-        body.append(sectionTitle('Spices'));
+        dept.spices.append(sectionTitle('Spices'));
         for (const sp of SPICES.filter((x) => sold(stock, x.id))) {
-          body.append(
+          dept.spices.append(
             itemCard({
               id: sp.id,
-              name: spiceCount(p, sp.id) > 0 ? `${sp.name} (have ${spiceCount(p, sp.id)})` : sp.name,
+              name: sp.name,
+            have: spiceCount(p, sp.id),
               price: sp.price,
               effect: `${SPICE_JAR_USES} uses. ${sp.effect}`,
               coins: p.coins,
@@ -670,13 +705,14 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
 
       // The weather dance's ingredients (slice 46): sold at every place, one of each makes one dance.
       if (stock.dance.length > 0) {
-        body.append(sectionTitle(tr('dance.shopHeading')), el('div', `font-size:${FS.small}px;color:${COLORS.cream};margin:-2px 0 2px`, tr('dance.shopNote')));
+        dept.dance.append(sectionTitle(tr('dance.shopHeading')), el('div', `font-size:${FS.small}px;color:${COLORS.cream};margin:-2px 0 2px`, tr('dance.shopNote')));
         for (const item of DANCE_ITEMS.filter((x) => sold(stock, x.id))) {
           const name = tr(`dance.${item.id}.name`);
-          body.append(
+          dept.dance.append(
             itemCard({
               id: item.id,
-              name: danceCount(p, item.id) > 0 ? tr('dance.nameHave', { name, n: danceCount(p, item.id) }) : name,
+              name: name,
+            have: danceCount(p, item.id),
               price: item.price,
               effect: tr(`dance.${item.id}.effect`),
               coins: p.coins,
@@ -692,13 +728,14 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
 
       // The garden (slice 47): seeds, fertiliser and compost for the glasshouse, once she owns it (sold at every place).
       if (hasCamp(p, 'glasshouse')) {
-        body.append(sectionTitle(tr('garden.shopHeading')));
+        dept.garden.append(sectionTitle(tr('garden.shopHeading')));
         for (const item of GARDEN_ITEMS.filter((x) => sold(stock, x.id))) {
           const have = gardenStockOf(p, item.id);
-          body.append(
+          dept.garden.append(
             itemCard({
               id: item.id,
-              name: `${item.name} x${item.pack}${have > 0 ? ` (have ${have})` : ''}`,
+              name: `${item.name} x${item.pack}`,
+            have: have,
               price: item.price,
               effect: fillText(item.effect),
               coins: p.coins,
@@ -712,27 +749,14 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
         }
       }
 
-      // Your tackle: the rod, line and reel she owns (slice 15b), then the next upgrades as cards.
-      body.append(sectionTitle('Your tackle'));
       const rodNow = RODS.find((r) => r.id === p.rodId) ?? RODS[0];
-      body.append(
-        tackleEntry(rodNow, ''),
-        tackleEntry(equippedLine(p), 'No line yet'),
-        tackleEntry(equippedReel(p), 'No reel yet'),
-        ...(hasNightKit(p) ? [tackleEntry(NIGHT_KIT, '')] : []),
-        ...ownedRiverGear(p).map((g) => tackleEntry(g, '')),
-        ...ownedQuarryGear(p).map((g) => tackleEntry(g, '')),
-        ...ownedSeaGear(p).map((g) => tackleEntry(g, '')),
-        ...(hasSpinRod(p) ? [tackleEntry(SPIN_ROD, '')] : []),
-      );
-
       // Rods, lines and reels are the lake's section ("Upgrades"); the river sells its own items under `stock.gearTitle` ("River tackle", slice 25g).
-      const lakeGear = stock.gear.some((id) => !riverGearItem(id) && !quarryGearItem(id) && !seaGearItem(id));
-      body.append(sectionTitle(lakeGear ? 'Upgrades' : stock.gearTitle ?? 'River gear'));
-      if (stock.gear.length === 0) body.append(emptyNote(stock.gearEmpty ?? 'Nothing for sale here yet.'));
+      const lakeGear = stock.gear.some((id) => RODS.some((r) => r.id === id));
+      dept.gear.append(sectionTitle(lakeGear ? 'Upgrades' : stock.gearTitle ?? 'River gear'));
+      if (stock.gear.length === 0) dept.gear.append(emptyNote(stock.gearEmpty ?? 'Nothing for sale here yet.'));
       const rod = nextRod(p);
       const gateOf = (id: string) => (gearUnlocked(id, p) ? undefined : gateText(id, p));
-      if (lakeGear) body.append(
+      if (lakeGear) dept.gear.append(
         rod
           ? itemCard({
               gate: gateOf(rod.id),
@@ -749,7 +773,7 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
           : itemCard({
               id: rodNow.id,
               name: rodNow.name,
-              note: 'Best owned',
+              note: tr('shop.best'),
               effect: `Reach ${rodNow.maxCastM} m, catch zone ${Math.round(rodNow.barGear.zoneSize * 100)}%, red core ${coreText(rodNow)}`,
               coins: p.coins,
             }),
@@ -764,12 +788,12 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
         apply(buyReel(store.get(), stock), reel?.id);
         panel.refresh();
       }, reel ? gateOf(reel.id) : undefined) : undefined;
-      if (lineCard) body.append(lineCard);
-      if (reelCard) body.append(reelCard);
+      if (lineCard) dept.gear.append(lineCard);
+      if (reelCard) dept.gear.append(reelCard);
 
       // River tackle (slice 25g): the trotting float and the heavy lead, bought once each, behind river checklist bundles.
       for (const item of RIVER_GEAR_ITEMS.filter((g) => sold(stock, g.id))) {
-        body.append(
+        dept.gear.append(
           hasRiverGear(p, item.id)
             ? itemCard({ id: item.id, name: item.name, note: 'Owned', effect: item.effect, coins: p.coins })
             : itemCard({
@@ -789,7 +813,7 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
 
       // Quarry tackle (slice 35f): the polarised glasses and the deep sinker, bought once each, behind quarry checklist bundles.
       for (const item of QUARRY_GEAR_ITEMS.filter((g) => sold(stock, g.id))) {
-        body.append(
+        dept.gear.append(
           hasQuarryGear(p, item.id)
             ? itemCard({ id: item.id, name: item.name, note: 'Owned', effect: item.effect, coins: p.coins })
             : itemCard({
@@ -809,7 +833,7 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
 
       // Sea tackle (slice 51e): the grip lead and the bait spade, bought once each, behind sea checklist bundles.
       for (const item of SEA_GEAR_ITEMS.filter((g) => sold(stock, g.id))) {
-        body.append(
+        dept.gear.append(
           hasSeaGear(p, item.id)
             ? itemCard({ id: item.id, name: item.name, note: 'Owned', effect: item.effect, coins: p.coins })
             : itemCard({
@@ -829,7 +853,7 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
 
       // The spinning rod and its lures (slice 32), in the River tackle: the rod once (behind a river bundle), the lures one at a time and as often as she likes.
       if (sold(stock, SPIN_ROD.id)) {
-        body.append(
+        dept.gear.append(
           hasSpinRod(p)
             ? itemCard({ id: SPIN_ROD.id, name: SPIN_ROD.name, note: 'Owned', effect: SPIN_ROD_EFFECT, coins: p.coins })
             : itemCard({
@@ -848,7 +872,7 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
       }
       for (const lure of LURES.filter((l) => sold(stock, l.id))) {
         const have = lureCount(p, lure.id);
-        body.append(
+        dept.gear.append(
           itemCard({
             gate: hasSpinRod(p) ? gateOf(lure.id) : undefined,
             id: lure.id,
@@ -867,7 +891,7 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
       }
 
       // The night kit (slice 16): always shown; locked until the fiberglass rod (or better) is owned.
-      if (sold(stock, NIGHT_KIT.id)) body.append(
+      if (sold(stock, NIGHT_KIT.id)) dept.gear.append(
         hasNightKit(p)
           ? itemCard({ id: NIGHT_KIT.id, name: NIGHT_KIT.name, note: 'Owned', effect: NIGHT_KIT.effect, coins: p.coins })
           : itemCard({
@@ -885,9 +909,9 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
       );
 
       // Bags (slice 36): sold at every place, each replaces the last. The ones she has outgrown show as owned; a bigger one behind the checklist is locked.
-      if (stock.bags.length > 0) body.append(sectionTitle(tr('common.bagsHeading')));
+      if (stock.bags.length > 0) dept.gear.append(sectionTitle(tr('common.bagsHeading')));
       for (const bag of BAGS.filter((b) => sold(stock, b.id))) {
-        body.append(
+        dept.gear.append(
           bag.slots <= bagSlotsOf(p)
             ? itemCard({ id: bag.id, name: bag.name, note: 'Owned', effect: bag.effect, coins: p.coins })
             : itemCard({
@@ -907,10 +931,25 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
         );
       }
 
+      // Your tackle: the rod, line and reel she owns (slice 15b), under what is for sale.
+      dept.gear.append(sectionTitle('Your tackle'));
+      dept.gear.append(
+        tackleStrip([
+          rodNow,
+          equippedLine(p),
+          equippedReel(p),
+          ...(hasNightKit(p) ? [NIGHT_KIT] : []),
+          ...ownedRiverGear(p),
+          ...ownedQuarryGear(p),
+          ...ownedSeaGear(p),
+          ...(hasSpinRod(p) ? [SPIN_ROD] : []),
+        ]),
+      );
+
       // The camp (slice 23e): small things for the grass by the car, mostly cosmetic; each is bought once.
-      if (stock.camp.length > 0) body.append(sectionTitle('Camp'));
+      if (stock.camp.length > 0) dept.camp.append(sectionTitle('Camp'));
       for (const item of CAMP_ITEMS.filter((c) => sold(stock, c.id))) {
-        body.append(
+        dept.camp.append(
           hasCamp(p, item.id)
             ? itemCard({ id: item.id, name: item.name, note: 'Owned', effect: item.effect, coins: p.coins })
             : itemCard({
@@ -926,6 +965,24 @@ export function openShopPanel(store: PlayerStore, onClose: () => void, startTab?
               }),
         );
       }
+
+      const depts: { id: ShopDept; label: string; icon: string }[] = [
+        { id: 'bait', label: tr('shop.cat.bait'), icon: 'worms' },
+        { id: 'gear', label: tr('shop.cat.gear'), icon: rodNow.id },
+        stock.camp.length > 0 ? { id: 'camp', label: tr('shop.cat.camp'), icon: 'tent' } : { id: 'camp', label: tr('shop.cat.dog'), icon: TREATS.id },
+        { id: 'spices', label: tr('shop.cat.spices'), icon: 'paprika' },
+        { id: 'garden', label: tr('shop.cat.garden'), icon: 'seeds' },
+        { id: 'dance', label: tr('shop.cat.dance'), icon: 'owlFeather' },
+      ];
+      const open = depts.filter((d) => dept[d.id].children.length > 0);
+      const shown = open.find((d) => d.id === lastDept) ?? open[0];
+      const row = el('div', 'display:flex;gap:3px;margin:0 0 8px');
+      for (const d of open) row.append(deptTab(d.label, d.icon, d === shown, () => { lastDept = d.id; panel.refresh(true); }));
+      pinned.append(row);
+      // A department that opens with a heading needs no gap above it.
+      const first = dept[shown.id].firstElementChild as HTMLElement | null;
+      if (first) first.style.marginTop = '0';
+      body.append(dept[shown.id]);
     },
     onClose,
   );

@@ -16,4 +16,16 @@ export const bar = {
   'tabs.album': 'Zdjęcia {n}',
   'tabs.sell': 'Sprzedaj ({n})',
   'tabs.buy': 'Kup',
+  // The shop's cards and its departments (the labels sit under an icon in the tiny font: 9 letters at most).
+  'shop.have': 'Masz: {n}',
+  'shop.short': 'Brakuje {n}',
+  'shop.best': 'Lepszego nie ma',
+  'shop.cat.bait': 'Przynęty',
+  'shop.cat.gear': 'Sprzęt',
+  'shop.cat.camp': 'Obóz',
+  'shop.cat.dog': 'Pies',
+  'shop.cat.spices': 'Przyprawy',
+  'shop.cat.garden': 'Ogród',
+  'shop.cat.dance': 'Taniec',
+  'shop.buyAria': 'Kup: {name}, monety: {n}',
 } satisfies Record<string, Value>;

@@ -4,7 +4,6 @@ import type { Value } from '../types';
 export const dance = {
   'dance.shopHeading': 'Taniec pogodowy',
   'dance.shopNote': 'Po jednym z każdego na jeden taniec. Resztę robi {companion}.',
-  'dance.nameHave': '{name} (masz {n})',
   'dance.herbs.name': 'Suszone zioła',
   'dance.herbs.effect': 'Pachną niedzielnym obiadem. Pogoda nie umie się oprzeć.',
   'dance.owlFeather.name': 'Sowie pióro',

@@ -8,7 +8,6 @@ export const dance = {
   'dance.shopHeading': 'Weather dance',
   'dance.shopNote': 'One of each makes one dance. {companion} does the rest.',
   /** A shop name with the count she holds. */
-  'dance.nameHave': '{name} (have {n})',
   'dance.herbs.name': 'Dried herbs',
   'dance.herbs.effect': 'Smells like Sunday dinner. Weather finds that hard to resist.',
   'dance.owlFeather.name': 'Owl feather',
