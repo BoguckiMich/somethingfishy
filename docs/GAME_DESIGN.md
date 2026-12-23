@@ -1650,3 +1650,14 @@ Classic is untouched. In a Line fight the thumb still holds to reel and lifts to
 - **On screen:** the rod tip leans with the thumb; a small track by the dock shows the lean, and double arrows point the way to lean (blinking until done, then gold). The first fights' hint alternates between hold/let go and "Slide your thumb against its pull" (en, pl).
 - The Frostjaw (slice 60) is tuned for the lean too: carbon rod, decent bot, 500 fights: leaning 48 %, not leaning 39 %, Classic 49 %; top gear 100 %. At the pond the cover is rocks.
 - Shots: `docs/shots/slice56/`.
+
+## Slice 62a: Bestia's morning find (a surprise, 2026-12-23; details by the building agent, user may veto)
+
+- **Once per new real date**, at the first calm moment (after any greeting, birthday, card or story moment), Bestia trots to the water edge and
+  brings back one small thing to the dock. It waits all day; a tap takes it. No streak, no penalty for missed days.
+- **16 finds**, mostly silly (a chewed boot, a single glove, A Very Good Stick, half a sandwich...), with one line by Pajkel or the narrator. Three are a
+  little useful (button 5 coins, worms 3, purse 12 coins: small next to a daily quest). Two are winter only, three need the River bend, the Old quarry
+  or the Sea pier. Things not yet brought are four times likelier.
+- **The shelf** ("Bestia's treasures"): found ones with the date first taken, silhouettes for the rest. Opened from the find's card, or from a button on
+  the Log's Sticks tab (also reached by tapping her bed). No new bottom-bar button.
+- Needs one caught species, so a brand new game is left alone. A clock moved backwards makes nothing new.

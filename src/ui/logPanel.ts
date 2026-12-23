@@ -22,6 +22,7 @@ import { shopTab } from './bagShop';
 import { stickGroundSprite } from '../art/characters';
 import { sticksAt } from '../core/data/sticks';
 import { normalizeSticks } from '../core/sticks';
+import { shelfButton } from './treasurePanels';
 import { FOSSILS } from '../core/data/fossils';
 import { normalizeFossils } from '../core/fossils';
 import { fossilIconSprite } from '../art/fossilArt';
@@ -431,6 +432,8 @@ export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWi
         }
         if (tab === 'sticks') {
           sticksView(body, museum.placeId, have);
+          const shelf = shelfButton(); // Bestia's treasures (slice 62a)
+          if (shelf) body.prepend(shelf);
           return;
         }
         if (tab === 'fossils') {

@@ -1,7 +1,9 @@
 import type { Value } from '../types';
+import { morningFind } from './morningFind';
 
 /** Polish, area "common". B5: proofread. */
 export const common = {
+  ...morningFind,
   'common.releasedBack': 'Wpuszczono z powrotem do {water:gen}',
   'common.noonToast': 'Coś szumi w głębi...',
   'common.lanternToast': 'Słabe światełko, daleko pod wodą...',

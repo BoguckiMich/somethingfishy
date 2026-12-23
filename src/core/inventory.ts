@@ -23,6 +23,7 @@ import type { GameEvent } from './events';
 import { sizeShare, type HookedFish } from './fish';
 import { newFishLog, type FishLog } from './fishLog';
 import type { Craving } from './craving';
+import type { MorningFind } from './morningFind';
 import type { BarGear, Line, Reel, Rod } from './gear';
 import type { Rng } from './random';
 import { newDaily, type DailyState } from './daily/daily';
@@ -142,6 +143,9 @@ export interface PlayerState {
   seen?: string[];
   /** The real hour (YYYY-MM-DD-HH) Pajkel last said a weather line for (slice 23b, hourly since 2026-11-24; an old plain date is read as its hour 00); missing = never. */
   weatherSeen?: string;
+  /** Bestia's morning find (slice 62a) and her shelf of treasures (find id -> the date it was first taken). Rules in core/morningFind.ts. */
+  morningFind?: MorningFind;
+  treasures?: Record<string, string>;
   /** `Date.now()` when the last nap woke them (balance A2: a 2-minute rest before the next nap, `core/bedtime.napCooldownLeftMs`); missing = never. Saved so a reload does not skip the rest. */
   napAt?: number;
   /** The trophy board (slice 23d): the biggest catch of each rare fish; missing = none caught yet. */

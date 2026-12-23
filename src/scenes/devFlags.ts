@@ -21,6 +21,7 @@ import { addGardenItem, buyBed, gardenOf, gardenStockOf, presetGarden, withGarde
 import { EXTRA_BEDS, type BedKindId } from '../core/data/garden';
 import { allRecipes, allSpices, devDishes, gameMinute, startCooking } from '../core/cooking';
 import { forceCraving, parseCravingFlag } from '../core/craving';
+import { findDef, FINDS, forceFind, type FindId } from '../core/morningFind';
 import { giveDanceKit } from '../core/dance';
 import type { CookMethod } from '../core/data/kitchen';
 import { addDays } from '../core/daily/dates';
@@ -150,6 +151,10 @@ export interface DevFlags {
   readonly cravingsMet: number | undefined;
   readonly recipesAll: boolean;
   readonly sticks: number | undefined;
+  /** `?find=<id>` (slice 62a): that find waits today; `?find=1` lets the sandbox roll one. */
+  readonly find: string | null;
+  /** `?treasures=all|N`: that many things on Bestia's shelf. */
+  readonly treasures: number | undefined;
   readonly coins: number | undefined;
   readonly fossils: number | undefined;
   readonly worms: number | undefined;
@@ -281,6 +286,8 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
     craving: get('craving'),
     cravingsMet: params.has('cravingsmet') ? Math.max(0, whole(params, 'cravingsmet')) : undefined,
     recipesAll: get('recipes') === 'all',
+    find: get('find'),
+    treasures: params.has('treasures') ? (get('treasures') === 'all' ? FINDS.length : Math.max(0, whole(params, 'treasures'))) : undefined,
     sticks: params.has('sticks') ? (get('sticks') === 'all' ? Infinity : Math.max(0, whole(params, 'sticks'))) : undefined,
     coins: params.has('coins') && Number.isFinite(coins) ? Math.max(0, Math.floor(coins)) : undefined,
     fossils: params.has('fossils') ? (get('fossils') === 'all' ? FOSSIL_TOTAL : Math.max(0, Math.min(FOSSIL_TOTAL, whole(params, 'fossils')))) : undefined,
@@ -470,6 +477,9 @@ export function devPlayerSteps(f: DevFlags, env: DevEnv): PlayerStep[] {
   const wish = parseCravingFlag(f.craving);
   add(wish !== null, (p) => forceCraving(p, wish!.speciesId, wish!.method, env.today));
   add(f.cravingsMet !== undefined, (p) => ({ ...p, cravingsMet: f.cravingsMet! }));
+  // Bestia's finds (slice 62a).
+  add(findDef(f.find), (p) => forceFind(p, f.find as FindId, env.today));
+  add(f.treasures !== undefined, (p) => ({ ...p, treasures: Object.fromEntries(FINDS.slice(0, f.treasures!).map((x, i) => [x.id, addDays(env.today, -i)])) }));
   // The purse and the museums.
   add(f.sticks !== undefined, (p) => ({ ...p, sticks: firstSticks(env.locId, f.sticks!) }));
   add(f.coins !== undefined, (p) => ({ ...p, coins: f.coins! }));

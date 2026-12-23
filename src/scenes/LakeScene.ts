@@ -107,7 +107,7 @@ import { GLASSHOUSE_SCENE, type GlasshouseLink } from './GlasshouseScene';
 import { FERRYMAN, IRONJAW, LANTERN_WINDOW, NOON_WINDOW, OTHER_ANGLER, PALE_ONE } from '../core/data/legendary';
 import { eerieLevel, eerieLook, ferryCreak, ferryWindowOpen, lanternWindowOpen, noonWindowOpen, type FerryCreak } from '../core/eerie';
 import { slipsAway } from '../core/legendary';
-import { ALL_LOCATIONS, OLD_QUARRY, QUIET_LAKE, RIVER_BEND, SEA_PIER, locationById } from '../core/data/locations';
+import { isSidePlace, ALL_LOCATIONS, OLD_QUARRY, QUIET_LAKE, RIVER_BEND, SEA_PIER, locationById } from '../core/data/locations';
 import { zoneAt, type Location, type Spots } from '../core/location';
 import { TRAVEL_MINUTES, canTravel, locationOf, withPlace } from '../core/place';
 import { showRoadCard, type RoadCardHandle } from '../ui/roadCard';
@@ -196,6 +196,7 @@ import { chestsOf, openChest, planTreasure, type Loot } from '../core/treasure';
 import { TREASURE_SEEN_ID } from '../core/data/treasure';
 import { showTreasureCard } from '../ui/treasureCard';
 import { finishFetchRound } from '../core/sticks';
+import { MorningFindView } from './MorningFindView';
 import { STONES_SIZE } from '../art/stonesArt';
 import { WEATHER_IDS, WEATHER_LOOK, type WeatherId } from '../core/data/weather';
 import { weatherEffects, weatherFlipAllowed, weatherHourKey, weatherLineDue, type WeatherEffects } from '../core/daily/weather';
@@ -697,6 +698,7 @@ export class LakeScene extends Phaser.Scene {
   private shopDot = false;
   private gearToastTimer: Phaser.Time.TimerEvent | undefined;
   private objDown: { obj: ShoreObject; heldMs: number } | null = null;
+  private morning!: MorningFindView;
   /** The lugworm dig's animation clock in ms (slice 51e); null when nobody is digging. */
   private digMs: number | null = null;
   /** A press that started on the skipping stones (slice 26): where, and the drag so far; null otherwise. */
@@ -891,6 +893,7 @@ export class LakeScene extends Phaser.Scene {
     this.buildScenery();
     applyWinterTextures(this, inWinter(this.today));
     this.buildUi();
+    this.buildMorningFind();
     if (devCatch) this.noteCatch(devCatch.hooked, devCatch.zone, false, devCatch.perfect); // the dev catch goes through the log like a real one
     sharpenTexts(this); // every Phaser text rasterises at device resolution
     if (saveStatus === 'broken') this.showToast("Your save couldn't be read, starting fresh");
@@ -1227,6 +1230,7 @@ export class LakeScene extends Phaser.Scene {
     if (rel) this.throwPebble(rel.skips, rel.side, rel.from);
     if (!this.pebbleFrozen) this.advancePebble(deltaMs);
     this.updateFetchRounds();
+    this.morning.update(deltaMs, this.look2().worldTint);
     this.updateFeeding();
     this.updateSpinGear();
     this.updateShadows(deltaMs);
@@ -3391,6 +3395,8 @@ export class LakeScene extends Phaser.Scene {
         if (!this.companions.dogRect().contains(x, y)) return true;
       }
     }
+    // Her morning find on the planks (slice 62a) wins over petting her where they overlap.
+    if (this.morning.tap(x, y)) return true;
     const dog = this.companions.dogRect();
     if (dogVisible(this.companions.state) && this.companions.state.mode !== 'bed' && dog.contains(x, y)) {
       this.markHint('dog');
@@ -3413,6 +3419,30 @@ export class LakeScene extends Phaser.Scene {
     if (this.holdHit('bowl', x, y)) return this.objectTouched('bowl');
     if (this.holdHit('dig', x, y)) return this.objectTouched('dig');
     return false;
+  }
+
+  /** Bestia's morning find (slice 62a): the scene's side of it; the rest is MorningFindView. */
+  private buildMorningFind(): void {
+    this.morning = new MorningFindView(this, {
+      get: () => this.player,
+      set: (p) => this.setPlayer(p),
+      today: () => this.today,
+      winter: () => inWinter(this.today),
+      places: () => openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend'), isSeen(this.player.seen, 'seaTide') || this.player.place === SEA_PIER.id),
+      calm: () =>
+        this.state.kind === 'idle' && this.storyCalm() && !this.storyBusy() && !this.nameCardOpen && !this.travel && !this.dance && !this.finale.active && !this.party.birthdayOn && !this.party.fireworksOn &&
+        !this.fireworksWant && birthdayDue(this.player, this.today) === null && this.companions.state.bubble === null && this.lateLine === null && this.pendingToasts.length === 0 &&
+        !this.paleCardPending && !this.ferrymanCardPending && !this.ironjawCardPending && !this.anglerCardPending && !this.epiloguePending && this.chestLoot === null,
+      canTap: () => (this.state.kind === 'idle' || this.state.kind === 'waiting') && !this.panel && !this.sleepFade,
+      here: () => !isSidePlace(this.loc.id),
+      companions: () => this.companions.state,
+      companionName: () => this.profile.companion,
+      open: (make) => {
+        this.swallowUp = false;
+        this.panel = make(() => (this.panel = null));
+      },
+      dev: { find: this.flags.find, sandbox: this.sandbox, shelf: this.flags.debug === 'treasures' },
+    });
   }
 
   /** A tap on Pajkel (slice 33): the very first one ever shows his name tag as a hint; after that he says one line by context (the rules: core/pajkelChat.ts). */
