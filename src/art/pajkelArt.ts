@@ -5,7 +5,7 @@ import { PAL } from './palette';
 import type { Sprite } from './pixelGrid';
 
 /**
- * Pajkel (slice 63): a big man with swept dark-blond hair, a red-brown beard and brown eyes, in a plain black tee and jeans. In his chair on the dock
+ * Pajkel (slice 63): a big man with swept dark-blond hair, a red-brown beard and grey-blue eyes, in a plain black tee and jeans. In his chair on the dock
  * (seen from behind, his face to the right) and on his feet (three-quarter view to the right; the scene mirrors him). Pure: no Phaser. Sizes and
  * anchors are in GAME pixels; the pictures are `PEOPLE_DENSITY` times as fine.
  */
@@ -29,7 +29,7 @@ const BEARD_HI = 0xc07c48;
 const BEARD_DARK = 0x6d3b20;
 const WHITE = 0xfdfaf4;
 const BLUSH = 0xf1a08c;
-const IRIS = 0x7a4a2a;
+const IRIS = 0x6f8fae;
 const TATTOO = 0xb57a4a;
 /** His old jeans and trainers. */
 const JEANS = [0x5f83c2, 0x41619c, 0x2c4270] as const;
@@ -115,7 +115,7 @@ export function emptyChairSprite(deck = false): Sprite {
   return k.done();
 }
 
-/** A calm eye: a heavy upper lid, a brown iris, a light in it. */
+/** A calm eye: a heavy upper lid, a grey-blue iris, a light in it. */
 function eye(k: Ink, x: number, y: number): void {
   k.dot(x, y, 5, 4.4, WHITE).dot(x + 0.6, y + 0.2, 3.3, 4.2, IRIS).dot(x + 0.8, y, 1.9, 2.6, INK).dot(x - 0.8, y - 1.6, 1.4, 1.4, WHITE);
   k.line(`M${x - 6} ${y - 2.5}Q${x} ${y - 6.5} ${x + 6} ${y - 2.5}`, INK, 2.6);
@@ -233,7 +233,7 @@ function leg(k: Ink, near: boolean, hip: P2, knee: P2, foot: P2, bare: boolean):
 
 const RAISED = { from: [80, 66], to: [80, 66], scale: 1.2 } as const;
 
-/** The three-quarter head: brown eyes, a grin in the beard, hair swept back. */
+/** The three-quarter head: grey-blue eyes, a grin in the beard, hair swept back. */
 function standingHead(k: Ink): void {
   k.shape('M66 48V64Q80 72 94 64V48Z', SHADE);
   k.shape('M57 26Q55 44 62 52L98 54Q106 46 104 26Q80 6 57 26Z', SKIN).shape('M56 32Q50 31 51 38Q52 45 58 44Z', SKIN).line('M53.500 36Q56 37 56 41', SHADE, 1.5).dot(93, 42, 4.5, 2.2, BLUSH);
