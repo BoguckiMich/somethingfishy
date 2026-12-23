@@ -21,7 +21,9 @@ import { addGardenItem, buyBed, gardenOf, gardenStockOf, presetGarden, withGarde
 import { EXTRA_BEDS, type BedKindId } from '../core/data/garden';
 import { allRecipes, allSpices, devDishes, gameMinute, startCooking } from '../core/cooking';
 import { forceCraving, parseCravingFlag } from '../core/craving';
+import { findDef, FINDS, forceFind, type FindId } from '../core/morningFind';
 import { giveDanceKit } from '../core/dance';
+import { forceDerby } from '../core/derby';
 import type { CookMethod } from '../core/data/kitchen';
 import { addDays } from '../core/daily/dates';
 import { FOSSIL_TOTAL } from '../core/fossils';
@@ -151,7 +153,17 @@ export interface DevFlags {
   readonly cravingsMet: number | undefined;
   readonly recipesAll: boolean;
   readonly sticks: number | undefined;
+  /** `?find=<id>` (slice 62a): that find waits today; `?find=1` lets the sandbox roll one. */
+  readonly find: string | null;
+  /** `?treasures=all|N`: that many things on Bestia's shelf. */
+  readonly treasures: number | undefined;
   readonly coins: number | undefined;
+  /** `?derby=<species>` (slice 62b) forces this weekend's derby (the last one on a weekday); `?derby=1` lets the sandbox roll one. */
+  readonly derby: string | null;
+  /** `?derbybest=<grams>`: her biggest, with `?derby=<species>`. */
+  readonly derbyBest: number | undefined;
+  /** `?ribbons=N`: that many derby ribbons kept. */
+  readonly ribbons: number | undefined;
   readonly fossils: number | undefined;
   readonly worms: number | undefined;
   /** `?pondend=1` (slice 60): she was at the Frozen pond when winter ended; she wakes at Quiet Lake. */
@@ -284,6 +296,8 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
     craving: get('craving'),
     cravingsMet: params.has('cravingsmet') ? Math.max(0, whole(params, 'cravingsmet')) : undefined,
     recipesAll: get('recipes') === 'all',
+    find: get('find'),
+    treasures: params.has('treasures') ? (get('treasures') === 'all' ? FINDS.length : Math.max(0, whole(params, 'treasures'))) : undefined,
     sticks: params.has('sticks') ? (get('sticks') === 'all' ? Infinity : Math.max(0, whole(params, 'sticks'))) : undefined,
     coins: params.has('coins') && Number.isFinite(coins) ? Math.max(0, Math.floor(coins)) : undefined,
     fossils: params.has('fossils') ? (get('fossils') === 'all' ? FOSSIL_TOTAL : Math.max(0, Math.min(FOSSIL_TOTAL, whole(params, 'fossils')))) : undefined,
@@ -305,6 +319,9 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
     perfect: get('perfect') === '1',
     logcount: logcount >= 1 ? Math.floor(logcount) : undefined,
     masteredAll: get('mastered') === 'all',
+    derby: get('derby'),
+    derbyBest: num(params, 'derbybest') > 0 ? num(params, 'derbybest') : undefined,
+    ribbons: params.has('ribbons') ? Math.min(20, Math.max(0, whole(params, 'ribbons'))) : undefined,
     travel: get('travel') === '1',
     dist: Number(get('dist')) > 0 ? Number(get('dist')) : null,
     aim: get('aim') !== null && Number.isFinite(aim) ? aim : null,
@@ -475,6 +492,9 @@ export function devPlayerSteps(f: DevFlags, env: DevEnv): PlayerStep[] {
   const wish = parseCravingFlag(f.craving);
   add(wish !== null, (p) => forceCraving(p, wish!.speciesId, wish!.method, env.today));
   add(f.cravingsMet !== undefined, (p) => ({ ...p, cravingsMet: f.cravingsMet! }));
+  // Bestia's finds (slice 62a).
+  add(findDef(f.find), (p) => forceFind(p, f.find as FindId, env.today));
+  add(f.treasures !== undefined, (p) => ({ ...p, treasures: Object.fromEntries(FINDS.slice(0, f.treasures!).map((x, i) => [x.id, addDays(env.today, -i)])) }));
   // The purse and the museums.
   add(f.sticks !== undefined, (p) => ({ ...p, sticks: firstSticks(env.locId, f.sticks!) }));
   add(f.coins !== undefined, (p) => ({ ...p, coins: f.coins! }));
@@ -517,6 +537,9 @@ export function devPlayerSteps(f: DevFlags, env: DevEnv): PlayerStep[] {
     for (const [id, e] of Object.entries(p.log)) log[id] = { ...e, count: f.logcount! };
     return { ...p, log };
   });
+  // The weekend derby (slice 62b): after the log flags, so `?log=` leaves it alone.
+  add(f.derby !== null && speciesById(f.derby), (p) => forceDerby(p, f.derby!, env.today, f.derbyBest));
+  add(f.ribbons !== undefined, (p) => ({ ...p, ribbons: Array.from({ length: f.ribbons! }, (_, i) => ({ week: addDays('2026-08-01', 7 * i), speciesId: POOL_SPECIES[i % POOL_SPECIES.length].id, place: (i % 5) + 1 })) }));
   // Slice 45: every pool species mastered (25 catches, gold best), on top of whatever the log has.
   add(f.masteredAll, (p) => {
     const filled = debugLog('all');

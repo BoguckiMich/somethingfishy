@@ -1,5 +1,6 @@
 import type { Photo } from './album';
 import { CAVE_ID } from './data/cave';
+import type { Derby, Ribbon } from './derby';
 import { POND_ID } from './data/ice';
 import type { TrophyState } from './rare';
 import type { TideState } from './tide';
@@ -24,6 +25,7 @@ import type { GameEvent } from './events';
 import { sizeShare, type HookedFish } from './fish';
 import { newFishLog, type FishLog } from './fishLog';
 import type { Craving } from './craving';
+import type { MorningFind } from './morningFind';
 import type { BarGear, Line, Reel, Rod } from './gear';
 import type { Rng } from './random';
 import { newDaily, type DailyState } from './daily/daily';
@@ -149,6 +151,9 @@ export interface PlayerState {
   seen?: string[];
   /** The real hour (YYYY-MM-DD-HH) Pajkel last said a weather line for (slice 23b, hourly since 2026-11-24; an old plain date is read as its hour 00); missing = never. */
   weatherSeen?: string;
+  /** Bestia's morning find (slice 62a) and her shelf of treasures (find id -> the date it was first taken). Rules in core/morningFind.ts. */
+  morningFind?: MorningFind;
+  treasures?: Record<string, string>;
   /** `Date.now()` when the last nap woke them (balance A2: a 2-minute rest before the next nap, `core/bedtime.napCooldownLeftMs`); missing = never. Saved so a reload does not skip the rest. */
   napAt?: number;
   /** The trophy board (slice 23d): the biggest catch of each rare fish; missing = none caught yet. */
@@ -207,6 +212,9 @@ export interface PlayerState {
   gardenDecor?: { owned: DecorId[]; on: DecorId[] };
   /** Christmas (slice 48): the cosmetics owned and worn, the advent doors opened per year, the birthday surprises and fireworks seen. Read with christmasOf() (core/christmas/state.ts). */
   xmas?: ChristmasState;
+  /** The weekend derby (slice 62b): this or the last weekend's, and the ribbons kept. Rules in core/derby.ts. */
+  derby?: Derby;
+  ribbons?: Ribbon[];
 }
 
 export function newPlayer(): PlayerState {

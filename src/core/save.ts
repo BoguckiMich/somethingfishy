@@ -1,4 +1,5 @@
 import { normalizeAlbum } from './album';
+import { normalizeDerby } from './derby';
 import { normalizeCamp } from './camp';
 import { normalizePlace } from './place';
 import { normalizeFossils } from './fossils';
@@ -7,6 +8,7 @@ import { normalizeSticks } from './sticks';
 import { normalizeFeeding } from './feeding';
 import { normalizeKitchen } from './cooking';
 import { normalizeCraving } from './craving';
+import { normalizeMorningFind } from './morningFind';
 import { normalizeDanceKit } from './dance';
 import { normalizeSpell } from './weatherSpell';
 import { normalizeGardenSave } from './garden';
@@ -275,6 +277,7 @@ function normalizePlayer(v: unknown): PlayerState {
     ...(normalizeCamp(p.camp).length > 0 ? { camp: normalizeCamp(p.camp) } : {}),
     // The rock-pool finds of the Sea pier (slice 51c): a counter, stored only when she found one.
     ...(isNum(p.rockPools) && p.rockPools >= 1 ? { rockPools: Math.min(SAVE_LIMITS.counter, Math.floor(p.rockPools)) } : {}),
+    ...normalizeMorningFind(p),
     // The fossils (slice 35d): stored only when one was found (older saves have no key).
     ...(normalizeFossils(p.fossils).length > 0 ? { fossils: normalizeFossils(p.fossils) } : {}),
     // The Stick Museum and the skip record (slice 26): each key only when there is something to keep (older saves have none).
@@ -304,6 +307,7 @@ function normalizePlayer(v: unknown): PlayerState {
     ...normalizeUpgradeSave(p),
     // The photo album (slice 58): stored only when there is a photo (older saves have none).
     ...(normalizeAlbum(p.album).length > 0 ? { album: normalizeAlbum(p.album) } : {}),
+    ...normalizeDerby(p),
     // Christmas (slice 48): the cosmetics, advent doors and one-off moments; stored only when there is something to keep.
     ...(christmasIsEmpty(normalizeChristmas(p.xmas)) ? {} : { xmas: normalizeChristmas(p.xmas) }),
   };

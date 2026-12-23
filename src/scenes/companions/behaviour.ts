@@ -395,6 +395,8 @@ export interface Companions {
   fedCount: number;
   /** Lures she has dropped by Alex since the game started (slice 32; the scene counts the rises and gives the lure back). */
   lureBrought: number;
+  /** Morning finds she has set down (slice 62a; the scene counts the rises). */
+  findBrought: number;
 }
 
 /** One throw of a pebble, as the stones were tapped or swiped (see core/skipping.ts `throwFor`). */
@@ -616,6 +618,7 @@ export function createCompanions(rng: Rng = Math.random, spots: Spots = QL): Com
     feedWant: false,
     fedCount: 0,
     lureBrought: 0,
+    findBrought: 0,
   };
 }
 
@@ -2307,6 +2310,8 @@ export interface FeedState {
   press: string | null;
   /** Not a meal but a bring-back (slice 32): she fetches a washed-up lure from the water edge and drops it by Alex. */
   lure: boolean;
+  /** The errand's walk, but what she brings is her morning find (slice 62a). */
+  find?: true;
 }
 
 /** Bestia brings a lure back (slice 32, reusing the meal's walk): where she dips for it at the water edge (left of the dock), where she drops it (on the planks by Alex), how long the dip and the drop take. */
@@ -2370,6 +2375,13 @@ export function bringRequest(s: Companions): 'started' | 'no' {
   if (s.mode !== 'dock' || feedBusy(s) || s.nap !== null || s.dog.sleeping || s.dog.shape === 'sleep' || isCurled(s)) return 'no';
   s.idleMs = 0;
   startFeed(s, true);
+  return 'started';
+}
+
+/** Her morning find (slice 62a): the lure's errand, from the water edge to the planks, under the same rules. */
+export function findRequest(s: Companions): 'started' | 'no' {
+  if (bringRequest(s) !== 'started' || !s.feed) return 'no';
+  s.feed.find = true;
   return 'started';
 }
 
@@ -2462,7 +2474,8 @@ function tickFeed(s: Companions, dtMs: number): void {
       const done = follow(d, FEED_ANIM.trotSpeed, dtMs);
       d.shape = done ? 'stand' : 'run';
       if (done) {
-        s.lureBrought++; // she drops it by Alex: the scene gives it back
+        if (f.find) s.findBrought++;
+        else s.lureBrought++; // she drops it by Alex: the scene gives it back
         d.face = 1;
         next('wag');
       }
@@ -2547,7 +2560,7 @@ export function dogView(s: Companions): DogView {
     carry: s.stick.state === 'carried',
     breath: napBreath(s.elapsed),
     munch: s.feed?.phase === 'eat' && !s.feed.lure ? ((Math.floor(s.feed.phaseMs / FEED_ANIM.munchMs) % 2) as 0 | 1) : 0,
-    lure: s.feed?.lure ? (s.feed.phase === 'bring' ? 'mouth' : s.feed.phase === 'wag' ? 'drop' : null) : null,
+    lure: s.feed?.lure && !s.feed.find ? (s.feed.phase === 'bring' ? 'mouth' : s.feed.phase === 'wag' ? 'drop' : null) : null,
   };
 }
 

@@ -1,10 +1,12 @@
 import type { Value } from '../types';
+import { morningFind } from './morningFind';
 
 /**
  * English, area "common": toasts, feeding Bestia, bags (A3 words pass + slices 25-36).
  * Placeholders: {player} {companion} {dog} {place} {water} from the text context, plus the call's params. See ../index.ts.
  */
 export const common = {
+  ...morningFind,
   'common.releasedBack': 'Released it back into {water}',
   /** The Ironjaw's noon window opens (slice 35e), once per session. */
   'common.noonToast': 'Something hums below...',

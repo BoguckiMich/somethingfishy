@@ -15,6 +15,8 @@ import { shopTab, type PlayerStore } from './bagShop';
 import { rewardLine } from './rewardLine';
 import { progressBar } from './progressBar';
 import { weeklyCard } from './weeklyCard';
+import { derbyCard } from './derbyPanels';
+import { hourLocal } from '../localDate';
 import { unknownHints } from '../core/rare';
 import { locationOf } from '../core/place';
 import { fillText, tr } from '../i18n';
@@ -218,6 +220,9 @@ export function showQuestPanel(store: QuestStore, onClose: () => void, startTab:
         if (rerollNote) body.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.cream};margin-top:8px`, rerollNote));
         body.append(el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.dim};margin-top:${rerollNote ? 2 : 8}px`, 'New quests at midnight'));
       }
+      // The weekend derby (slice 62b), with the ribbons kept: after the day's quests, so they are never pushed out of sight.
+      const derby = derbyCard(p, today, hourLocal(), () => panel.refresh());
+      if (derby) body.append(derby);
       // Rumours (slice 23d): the half-hints of the rare fish she has not caught yet, pinned as one more note.
       // At the river (slice 25f) they are the river trophies' rumours; a place without trophies has none.
       const rumours = unknownHints(p.log, here.id, p.baitSpade === true);

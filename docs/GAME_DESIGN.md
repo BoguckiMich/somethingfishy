@@ -1152,6 +1152,17 @@ The user's idea: Pajkel grills or smokes fish so they sell for more, and special
 - **Every fifth** craving given: a hint (taste family) for a recipe not yet found of a fish she has caught, preferring a method she owns; it stays on that card
   in the Recipes tab. Nothing left to hint: 60 coins instead.
 
+### Slice 62b: Weekend derby (a surprise, 2026-12-23; details by the building agent, user may veto)
+
+- **Real Saturdays and Sundays**, closing Sunday 18:00. One common species she has caught and her rod reaches at an open place, the same all weekend.
+  Never a trophy, legendary, chub (it has its own size bias) or side-place fish. Shows once the log has 5 species.
+- **Four invented anglers:** Old Zenon (naps between bites, 2 fish), Mrs. Plum (bakes first, 3), Tosia, age 9 (very loud, 3), Gus the postman (lunch
+  breaks, 2). Their fish come from the weekend's date and the species, and appear as the hours pass, so a reload changes nothing.
+- **Entering** is free and automatic: land one. The board shows the standing; she wins ties.
+- **Results** at Sunday 18:00 or the next time she opens the game: 60 / 35 / 25 / 20 / 15 coins, a small ribbon kept in a list, one line from Pajkel
+  (kind to last place too). Nothing for a weekend she sat out. Not a quest. With about six of the species she wins about 42 % of the time
+  (2 fish: 20 %, 12 fish: 60 %; `core/derby.test.ts`).
+
 ### Slice 37: Comfort batch (decided by the main session, user may veto)
 
 - **Sell all protects keepers.** A fish is a *keeper* if it fits an open slot of the current place's checklist (the "Fits the checklist!" rule), or is a trophy or the legendary (gold and medal fish were keepers until 2026-12-07; the user wants Sell all to sell them, and they can be cooked). "Sell all +N" sells only the ordinary fish and shows their value; keepers stay in the bag and carry a tag on their row (wood "Fits the checklist!" or a gold "Keep: trophy"). Each keeper can still be sold with its own Sell button. When only keepers are left the button is greyed: "Only keepers left". Sales count for the sell-coins quests as before. Code: `src/core/keepers.ts`.
@@ -1658,3 +1669,14 @@ Classic is untouched. In a Line fight the thumb still holds to reel and lifts to
 - **Fish:** blind crucian (9), glow gudgeon (8), cave catfish (42). Not cookable, so the recipe total does not change for anyone.
 - **The Firstborn** (230-320 cm): night by the game clock, the black water (10 m or more), glow bait, 30 % of such bites, at most one bite per game night (saved). Losing costs the bait only. First catch: the story card, a place on the trophy board, an album photo, and a glowing mushroom at the Quiet Lake camp (lit at night). It is let go and pays nothing.
 - **Balance:** its own numbers per style (`Species.classic` in `core/data/fish.ts`, `SPECIES_LINE_TUNING.firstborn`). Decent bot, top gear: about a third in both styles, clearly lower in Line without leaning and on weaker gear. Measured by `SIM=1 npx vitest run src/sim/cave.sim.test.ts`.
+
+## Slice 62a: Bestia's morning find (a surprise, 2026-12-23; details by the building agent, user may veto)
+
+- **Once per new real date**, at the first calm moment (after any greeting, birthday, card or story moment), Bestia trots to the water edge and
+  brings back one small thing to the dock. It waits all day; a tap takes it. No streak, no penalty for missed days.
+- **16 finds**, mostly silly (a chewed boot, a single glove, A Very Good Stick, half a sandwich...), with one line by Pajkel or the narrator. Three are a
+  little useful (button 5 coins, worms 3, purse 12 coins: small next to a daily quest). Two are winter only, three need the River bend, the Old quarry
+  or the Sea pier. Things not yet brought are four times likelier.
+- **The shelf** ("Bestia's treasures"): found ones with the date first taken, silhouettes for the rest. Opened from the find's card, or from a button on
+  the Log's Sticks tab (also reached by tapping her bed). No new bottom-bar button.
+- Needs one caught species, so a brand new game is left alone. A clock moved backwards makes nothing new.

@@ -6,6 +6,7 @@ import { createCaveTextures } from '../art/textures';
 import { showCaveCard } from '../ui/caveCard';
 import { CampMushroom, CaveView } from './CaveView';
 import { RING_PLACE } from './QuarryView';
+import { DerbyController } from './DerbyController';
 import { pageParams } from '../urlParams';
 import { Z } from './layers';
 import { devPlayerSteps, devQuestSteps, parseDevFlags, type DevFlags } from './devFlags';
@@ -114,7 +115,7 @@ import { GLASSHOUSE_SCENE, type GlasshouseLink } from './GlasshouseScene';
 import { FERRYMAN, IRONJAW, LANTERN_WINDOW, NOON_WINDOW, OTHER_ANGLER, PALE_ONE } from '../core/data/legendary';
 import { eerieLevel, eerieLook, ferryCreak, ferryWindowOpen, lanternWindowOpen, noonWindowOpen, type FerryCreak } from '../core/eerie';
 import { slipsAway } from '../core/legendary';
-import { ALL_LOCATIONS, OLD_QUARRY, QUIET_LAKE, RIVER_BEND, SEA_PIER, locationById } from '../core/data/locations';
+import { isSidePlace, ALL_LOCATIONS, OLD_QUARRY, QUIET_LAKE, RIVER_BEND, SEA_PIER, locationById } from '../core/data/locations';
 import { zoneAt, type Location, type Spots } from '../core/location';
 import { TRAVEL_MINUTES, canTravel, locationOf, withPlace } from '../core/place';
 import { showRoadCard, type RoadCardHandle } from '../ui/roadCard';
@@ -203,6 +204,7 @@ import { chestsOf, openChest, planTreasure, type Loot } from '../core/treasure';
 import { TREASURE_SEEN_ID } from '../core/data/treasure';
 import { showTreasureCard } from '../ui/treasureCard';
 import { finishFetchRound } from '../core/sticks';
+import { MorningFindView } from './MorningFindView';
 import { STONES_SIZE } from '../art/stonesArt';
 import { WEATHER_IDS, WEATHER_LOOK, type WeatherId } from '../core/data/weather';
 import { weatherEffects, weatherFlipAllowed, weatherHourKey, weatherLineDue, type WeatherEffects } from '../core/daily/weather';
@@ -459,6 +461,7 @@ export class LakeScene extends Phaser.Scene {
   private today = todayLocal();
   /** The real hour on the device (0-23), re-read with the date. */
   private hourNow = hourLocal();
+  private derby!: DerbyController;
   private sinceDateCheck = 0;
   /** Number of finished quests last time we looked: a rise means "Quest done!" once back at idle. */
   private seenDone = 0;
@@ -718,6 +721,7 @@ export class LakeScene extends Phaser.Scene {
   private shopDot = false;
   private gearToastTimer: Phaser.Time.TimerEvent | undefined;
   private objDown: { obj: ShoreObject; heldMs: number } | null = null;
+  private morning!: MorningFindView;
   /** The lugworm dig's animation clock in ms (slice 51e); null when nobody is digging. */
   private digMs: number | null = null;
   /** A press that started on the skipping stones (slice 26): where, and the drag so far; null otherwise. */
@@ -799,6 +803,7 @@ export class LakeScene extends Phaser.Scene {
 
     createTextures(this);
     createGlasshouseHudTexture(this);
+    this.buildDerby(); // before any catch is noted (the dev one too)
     // Dev-only: ?debug=waiting forces the waiting state at 10 m (screenshots).
     if (dbg === 'waiting') {
       this.state = { kind: 'waiting', distanceM: 10, zone: 'shallow', hooked: { speciesId: 'perch', lengthCm: 20, weightG: 150 }, untilMs: 1e9, nibblesLeft: 0, hadNibble: false };
@@ -919,6 +924,7 @@ export class LakeScene extends Phaser.Scene {
     this.buildScenery();
     applyWinterTextures(this, inWinter(this.today) && !this.loc.cave);
     this.buildUi();
+    this.buildMorningFind();
     if (devCatch) this.noteCatch(devCatch.hooked, devCatch.zone, false, devCatch.perfect); // the dev catch goes through the log like a real one
     sharpenTexts(this); // every Phaser text rasterises at device resolution
     if (saveStatus === 'broken') this.showToast("Your save couldn't be read, starting fresh");
@@ -1257,6 +1263,7 @@ export class LakeScene extends Phaser.Scene {
     if (rel) this.throwPebble(rel.skips, rel.side, rel.from);
     if (!this.pebbleFrozen) this.advancePebble(deltaMs);
     this.updateFetchRounds();
+    this.morning.update(deltaMs, this.look2().worldTint);
     this.updateFeeding();
     this.updateSpinGear();
     this.updateShadows(deltaMs);
@@ -1278,6 +1285,7 @@ export class LakeScene extends Phaser.Scene {
     );
     this.updateKitchen(deltaMs);
     this.updateXmasMoments(deltaMs);
+    this.derby.update(deltaMs);
     this.render(deltaMs);
   }
 
@@ -1297,6 +1305,30 @@ export class LakeScene extends Phaser.Scene {
     // One line at a time, once the bubble is free and Pajkel is up and about.
     const c = this.companions.state;
     if (this.kitchenLines.length > 0 && c.bubble === null && c.mode !== 'bed' && (this.state.kind === 'idle' || this.restKind() === 'waiting')) this.companions.say(this.kitchenLines.shift()!);
+  }
+
+  /** The weekend derby (slice 62b): the scene's side of it; the rest is DerbyController. */
+  private buildDerby(): void {
+    this.derby = new DerbyController({
+      get: () => this.player,
+      set: (p) => this.setPlayer(p),
+      today: () => this.today,
+      hour: () => hourLocal(),
+      places: () => openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend'), isSeen(this.player.seen, 'seaTide') || this.player.place === SEA_PIER.id),
+      reachM: () => rodReach(this.player),
+      placeId: () => this.loc.id,
+      calm: () =>
+        this.state.kind === 'idle' && this.storyCalm() && !this.storyHolds() && this.pajCanSpeak() && !this.nameCardOpen && !this.travel && !this.finale.active && this.companions.state.bubble === null &&
+        this.lateLine === null && this.pendingToasts.length === 0 && this.chestLoot === null,
+      say: (text) => this.companions.say(text),
+      toast: (text) => (this.pendingToasts = enqueueToast(this.pendingToasts, text)),
+      companionName: () => this.profile.companion,
+      open: (make) => {
+        this.swallowUp = false;
+        this.panel = make(() => (this.panel = null));
+      },
+      dev: { derby: this.flags.derby, sandbox: this.sandbox },
+    });
   }
 
   /** Pajkel's craving (slice 57): rolled once a day, said once a day, and his word after he ate. Waits for a calm moment to speak. */
@@ -1896,6 +1928,11 @@ export class LakeScene extends Phaser.Scene {
     return this.storyRun !== null || this.dueChapter() !== null;
   }
 
+  /** The small extras (slice 62: Bestia's find, the derby's results) let a chapter go first, but one left waiting holds them back only this long. */
+  private storyHolds(): boolean {
+    return this.storyRun !== null || (this.dueChapter() !== null && this.elapsed < 60_000);
+  }
+
   /** The wax seal on the notice board: today's chapter is waiting or out on the water. */
   private storyBadge(): boolean {
     return this.storyBusy();
@@ -2429,6 +2466,7 @@ export class LakeScene extends Phaser.Scene {
     if (wk.completed) this.pendingToasts = enqueueToast(this.pendingToasts, 'Weekly quest done! Claim it on the board');
     q.player = wk.player;
     this.setPlayer(zone === 'deep' && this.loc.id === QUIET_LAKE.id ? withFlag(q.player, 'deep') : this.loc.id === RIVER_BEND.id ? recordRiverCatch(q.player, distanceM === undefined ? 'riffle' : zoneAt(this.loc, distanceM).id) : this.loc.id === OLD_QUARRY.id ? recordQuarryCatch(q.player) : this.loc.id === SEA_PIER.id ? recordSeaCatch(q.player) : q.player);
+    this.derby.caught(hooked); // the weekend derby (slice 62b)
     this.catchOutcome = r.outcome;
     this.catchPhoto = 'none';
     this.photoBtn.reset();
@@ -3516,6 +3554,8 @@ export class LakeScene extends Phaser.Scene {
         if (!this.companions.dogRect().contains(x, y)) return true;
       }
     }
+    // Her morning find on the planks (slice 62a) wins over petting her where they overlap.
+    if (this.morning.tap(x, y)) return true;
     const dog = this.companions.dogRect();
     if (dogVisible(this.companions.state) && this.companions.state.mode !== 'bed' && dog.contains(x, y)) {
       this.markHint('dog');
@@ -3538,6 +3578,30 @@ export class LakeScene extends Phaser.Scene {
     if (this.holdHit('bowl', x, y)) return this.objectTouched('bowl');
     if (this.holdHit('dig', x, y)) return this.objectTouched('dig');
     return false;
+  }
+
+  /** Bestia's morning find (slice 62a): the scene's side of it; the rest is MorningFindView. */
+  private buildMorningFind(): void {
+    this.morning = new MorningFindView(this, {
+      get: () => this.player,
+      set: (p) => this.setPlayer(p),
+      today: () => this.today,
+      winter: () => inWinter(this.today),
+      places: () => openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend'), isSeen(this.player.seen, 'seaTide') || this.player.place === SEA_PIER.id),
+      calm: () =>
+        (this.state.kind === 'idle' || this.state.kind === 'waiting') && this.storyCalm() && !this.storyHolds() && !this.nameCardOpen && !this.travel && !this.dance && !this.finale.active && !this.party.birthdayOn && !this.party.fireworksOn &&
+        !this.fireworksWant && birthdayDue(this.player, this.today) === null && this.companions.state.bubble === null && this.lateLine === null && this.pendingToasts.length === 0 &&
+        !this.paleCardPending && !this.ferrymanCardPending && !this.ironjawCardPending && !this.anglerCardPending && !this.epiloguePending && this.chestLoot === null,
+      canTap: () => (this.state.kind === 'idle' || this.state.kind === 'waiting') && !this.panel && !this.sleepFade,
+      here: () => !isSidePlace(this.loc.id),
+      companions: () => this.companions.state,
+      companionName: () => this.profile.companion,
+      open: (make) => {
+        this.swallowUp = false;
+        this.panel = make(() => (this.panel = null));
+      },
+      dev: { find: this.flags.find, sandbox: this.sandbox, shelf: this.flags.debug === 'treasures' },
+    });
   }
 
   /** A tap on Pajkel (slice 33): the very first one ever shows his name tag as a hint; after that he says one line by context (the rules: core/pajkelChat.ts). */
