@@ -455,6 +455,15 @@ export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWi
       if (tab === 'fish' && !open && places.length >= 2) {
         const row = el('div', 'display:flex;gap:4px;margin:0 0 6px');
         for (const id of places) row.append(placeTab(id, id === page, pageProgress(log, id).complete, () => { page = id; selected = null; if (filter === 'now') filter = 'all'; panel.refresh(true); }));
+        // At 360 px four places need a smaller label to share a line; five or six go three to a line.
+        if (places.length > 3) {
+          if (places.length > 4) row.style.flexWrap = 'wrap';
+          for (const b of Array.from(row.children) as HTMLElement[]) {
+            b.style.fontSize = `${Math.round(FS.body * 0.84)}px`;
+            b.style.padding = '0 2px';
+            if (places.length > 4) b.style.flex = '1 0 30%';
+          }
+        }
         pinned.append(row);
       }
       // Where she fishes now: the Now chip and the dot belong to the page of the place she stands at.
