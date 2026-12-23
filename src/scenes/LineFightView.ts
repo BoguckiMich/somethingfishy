@@ -19,20 +19,27 @@ import { TEX } from '../art/textures';
 const DEPTH = 15.6;
 /** The tension gauge: a half circle (slack at the left, red at the right), by the reel, clear of the line and of Alex's head. */
 export const LINE_DIAL = { cx: 106, cy: 312, r: 46 };
+/** On the ice the holes lie where the gauge usually is, so it sits higher, over the far shore. */
+const ICE_DIAL_CY = 218;
 const GOLD_DARK = 0xb98a2c;
 const STEEL = 0x6f86a0;
 /** The lean indicator (slice 56): a track with a knob that follows the thumb, right of the dock under the rod. */
 export const LEAN_MARK = { x: 298, y: 398 };
 
 /** What a big fish swims for, by place (slice 56). */
-export type CoverKind = 'reeds' | 'rope' | 'rocks' | 'posts';
-export const coverKindOf = (background: string | undefined): CoverKind => (background === 'river' ? 'rope' : background === 'quarry' || background === 'pond' || background === 'cave' ? 'rocks' : background === 'sea' ? 'posts' : 'reeds');
+export type CoverKind = 'reeds' | 'rope' | 'rocks' | 'posts' | 'ice';
+export const coverKindOf = (background: string | undefined): CoverKind => (background === 'river' ? 'rope' : background === 'pond' ? 'ice' : background === 'quarry' || background === 'cave' ? 'rocks' : background === 'sea' ? 'posts' : 'reeds');
 
 /** Where the fight is centred: `BOBBER_X` at a lake; at the river the fish starts where the drifted bobber was (slice 25c) and the scene eases it back. `dy` is the band's bend offset. */
 export interface FightAnchor {
   x: number;
   dy: number;
+  /** Ice fishing: the y of the hole her line goes down. The fish then never comes along the ice: it circles under it and rises to the hole. */
+  holeY?: number;
 }
+
+/** How much of the way up is left under the ice, 1 (as deep as it was hooked) to 0 (at the hole). */
+export const depthLeft = (line: Pick<LineFightState, 'distanceM' | 'startM'>): number => Math.min(1, Math.max(0, line.distanceM / line.startM));
 
 /** Where the fish is on screen: sideways by the lateral offset (wider farther out), up the water with the distance. */
 export function fishScreenPos(line: LineFightState, elapsedMs: number, anchor: FightAnchor = { x: BOBBER_X, dy: 0 }): { x: number; y: number; scale: number } {
@@ -40,6 +47,10 @@ export function fishScreenPos(line: LineFightState, elapsedMs: number, anchor: F
   const spread = 26 + 48 * far;
   const surge = surgeLevel(line);
   const tremble = surge > 0 ? Math.sin(elapsedMs / 38) * 1.5 * surge : 0;
+  if (anchor.holeY !== undefined) {
+    const deep = depthLeft(line);
+    return { x: anchor.x + line.lateral * (6 + 44 * deep) + tremble, y: anchor.holeY + Math.sin(elapsedMs / 700) * 5 * deep, scale: 1.7 - 0.75 * deep };
+  }
   return {
     x: anchor.x + line.lateral * spread + tremble,
     y: distanceToY(line.distanceM) + anchor.dy + (surge > 0 ? Math.cos(elapsedMs / 45) * 0.8 : 0),
@@ -53,6 +64,7 @@ export class LineFightView {
   /** Which way the fish last swam (for the shadow): -1 left, 1 right. */
   private facing = 1;
   private lastLateral = 0;
+  private dialCy = LINE_DIAL.cy;
   /** The treasure glint's chest, shown once it is grabbed (slice 53). */
   private chest: Phaser.GameObjects.Image;
 
@@ -78,14 +90,16 @@ export class LineFightView {
     g.clear();
     const t = (c: number) => multiplyColor(c, tint);
     const pos = fishScreenPos(line, elapsedMs, anchor);
+    const hole = anchor?.holeY !== undefined ? { x: anchor.x, y: anchor.holeY } : undefined;
+    this.dialCy = hole ? ICE_DIAL_CY : LINE_DIAL.cy;
     if (Math.abs(line.lateral - this.lastLateral) > 0.002) this.facing = line.lateral > this.lastLateral ? 1 : -1;
     this.lastLateral = line.lateral;
     this.drawCover(g, line, pos, t, elapsedMs, cover, anchor);
-    this.drawFish(g, line, pos, t, elapsedMs);
+    this.drawFish(g, line, pos, t, elapsedMs, hole);
     if (!line.plain) this.drawLean(g, line, t, elapsedMs);
     this.drawDial(g, line, gear, t, elapsedMs, slipAfterMs !== undefined);
-    this.drawGlint(g, line, pos, t, elapsedMs, treasure, tint);
-    this.label.setVisible(true).setText(`${Math.max(0, Math.ceil(line.distanceM))} m`);
+    this.drawGlint(g, line, hole ? { ...hole, scale: 1 } : pos, t, elapsedMs, treasure, tint);
+    this.label.setVisible(true).setY(this.dialCy + 5).setText(`${Math.max(0, Math.ceil(line.distanceM))} m`);
   }
 
   /**
@@ -127,10 +141,10 @@ export class LineFightView {
   }
 
   /** The splash and swirl at the end of the line, the telegraph before a surge, and the spray and wake of the run. */
-  private drawFish(g: Phaser.GameObjects.Graphics, line: LineFightState, p: { x: number; y: number; scale: number }, t: (c: number) => number, ms: number): void {
-    const x = Math.round(p.x);
-    const y = Math.round(p.y);
-    const k = p.scale;
+  private drawFish(g: Phaser.GameObjects.Graphics, line: LineFightState, p: { x: number; y: number; scale: number }, t: (c: number) => number, ms: number, hole?: { x: number; y: number }): void {
+    let x = Math.round(p.x);
+    let y = Math.round(p.y);
+    let k = p.scale;
     const surge = surgeLevel(line);
     const warn = warnLevel(line);
     const hush = line.phase === 'hush';
@@ -141,7 +155,8 @@ export class LineFightView {
     const f = this.facing;
     const len = Math.max(5, Math.round(8 * k));
     const hgt = Math.max(2, Math.round(2.8 * k));
-    const bodyAlpha = hush ? 0.45 : 0.82;
+    // Under the ice it is faint while it is deep and darkens as it rises.
+    const bodyAlpha = (hush ? 0.45 : 0.82) * (hole ? 1 - 0.4 * depthLeft(line) : 1);
     for (let i = -len; i <= len; i++) {
       const hh = Math.max(1, Math.round(hgt * Math.sqrt(1 - (i / (len + 1)) ** 2)));
       g.fillStyle(0x10233a, bodyAlpha).fillRect(x + i * f - (f < 0 ? 0 : 0), y - hh + 1, 1, hh * 2 - 1);
@@ -152,6 +167,13 @@ export class LineFightView {
       g.fillStyle(0x10233a, bodyAlpha).fillRect(x - (len + j) * f, y - th, 1, th * 2 + 1); // the tail fin, flared
     }
     g.fillStyle(PAL.white, hush ? 0.3 : 0.9).fillRect(x + Math.round(len * 0.55) * f, y - 1, 1, 1); // the eye
+
+    // Through the ice only the hole has open water: the swirl, the splashes and the signs belong there, not over the shadow.
+    if (hole) {
+      x = hole.x;
+      y = hole.y;
+      k = 0.9;
+    }
 
     // The swirl: foam flecks circling it, faster when it surges, still when it plays dead.
     const speed = hush ? 0.6 : 2.2 + 5 * surge + 3 * warn;
@@ -190,9 +212,9 @@ export class LineFightView {
       const w = 1 - line.cutWarn / T.cutWarnS;
       const off = dir * Math.round(24 * k);
       const sx = x + off;
-      ring((6 + w * 10) * k, (2.4 + w * 4) * k, 0.9, off, 0);
-      ring((4 + w * 6) * k, (1.6 + w * 2.6) * k, 0.7, off, 0);
-      for (let i = 0; i < 6; i++) g.fillStyle(t(PAL.white), 0.9).fillRect(sx + (i - 3) * 4, y - 4 - Math.round(w * 8 + (i % 2) * 4), 2, 4);
+      if (!hole) ring((6 + w * 10) * k, (2.4 + w * 4) * k, 0.9, off, 0);
+      if (!hole) ring((4 + w * 6) * k, (1.6 + w * 2.6) * k, 0.7, off, 0);
+      for (let i = 0; i < (hole ? 0 : 6); i++) g.fillStyle(t(PAL.white), 0.9).fillRect(sx + (i - 3) * 4, y - 4 - Math.round(w * 8 + (i % 2) * 4), 2, 4);
       const ax = Math.min(345, Math.max(15, x + dir * Math.round(48 * k)));
       const on = Math.floor(ms / 90) % 2 === 0 ? 1 : 0.6;
       for (let s = 0; s <= 8; s++) {
@@ -210,7 +232,7 @@ export class LineFightView {
       ring((10 + 9 * surge) * k, (3.4 + 3 * surge) * k, 0.95);
       ring((10 + 9 * surge) * k + 1, (3.4 + 3 * surge) * k + 1, 0.55);
       ring((6 + 4 * surge) * k, (2 + 1.5 * surge) * k, 0.9);
-      for (let i = 1; i <= 9; i++) {
+      for (let i = 1; i <= (hole ? 0 : 9); i++) {
         const lag = i * 4.5 * k;
         const wx = x - Math.round(lag) * f;
         g.fillStyle(t(PAL.white), (0.95 - i * 0.07) * big).fillRect(wx, y - 1 + (i % 2), 3, 2);
@@ -247,9 +269,10 @@ export class LineFightView {
   private drawCover(g: Phaser.GameObjects.Graphics, line: LineFightState, fish: { x: number; y: number }, t: (c: number) => number, ms: number, kind: CoverKind, anchor: FightAnchor = { x: BOBBER_X, dy: 0 }): void {
     const c = line.cover;
     if (!c) return;
-    const spread = 26 + 48 * Math.min(1, c.atM / 24);
-    const x = Math.round(Math.min(334, Math.max(26, anchor.x + c.side * (spread + 14))));
-    const y = Math.round(distanceToY(c.atM) + anchor.dy);
+    const onIce = anchor.holeY !== undefined;
+    const spread = onIce ? 48 : 26 + 48 * Math.min(1, c.atM / 24);
+    const x = Math.round(Math.min(334, Math.max(onIce ? 52 : 26, anchor.x + c.side * (spread + 14))));
+    const y = Math.round(anchor.holeY ?? distanceToY(c.atM) + anchor.dy);
     const flash = c.stage === 'warn' && Math.floor(ms / 120) % 2 === 0;
     const px = (dx: number, dy: number, w: number, h: number, colour: number, a = 1) => g.fillStyle(flash ? PAL.white : t(colour), a).fillRect(x + dx, y + dy, w, h);
     this.ellipse(g, x, y + 3, 24, 6, t(PAL.foam), 0.8);
@@ -266,6 +289,16 @@ export class LineFightView {
       for (const dx of [-28, 25]) {
         px(dx, -18, 4, 22, PAL.wood);
         px(dx, -18, 4, 2, PAL.woodHi);
+      }
+    } else if (kind === 'ice') {
+      // A ridge of broken ice with sharp edges: the line would rub on it.
+      for (const [cx, hw, h] of [[-15, 7, 11], [14, 8, 13], [-3, 9, 20]] as const) {
+        for (let row = 0; row < h; row++) {
+          const w = Math.max(1, Math.round(hw * (1 - row / h)));
+          px(cx - w - 1, 4 - row, w * 2 + 2, 1, PAL.outline);
+          px(cx - w, 4 - row, w, 1, 0xf2faff);
+          px(cx, 4 - row, w, 1, 0x7fa9cc);
+        }
       }
     } else if (kind === 'rocks') {
       // Three rounded boulders: dark rim, a lit cap.
@@ -335,7 +368,8 @@ export class LineFightView {
   /** The tension gauge: slack · steady (gold) · red. */
   private drawDial(g: Phaser.GameObjects.Graphics, line: LineFightState, barGear: BarGear, t: (c: number) => number, ms: number, trophy: boolean): void {
     const gear = lineGearOf(barGear);
-    const { cx, cy, r } = LINE_DIAL;
+    const { cx, r } = LINE_DIAL;
+    const cy = this.dialCy;
     const near = line.tension >= gear.snapLimit - 0.1;
     const shake = near ? Math.round(Math.sin(ms / 28)) : 0;
     const px = cx + shake;

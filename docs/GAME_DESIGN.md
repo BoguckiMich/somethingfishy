@@ -1649,6 +1649,7 @@ The Idea "Aimed casting" said aiming only matters once the water has features wo
 - **Season and drill.** Open Dec 1 to the end of February (real date) once River bend is unlocked. The ice drill (600, once) is bought on the pond's map card. Out of season it stays on the map as "Frozen in winter" once she has seen it. If the season ends while she is there (or the game was closed) she wakes at Quiet Lake with everything she had.
 - **The jig.** Tap one of three holes. Holding lowers the bait through three depths (under the ice, half way down, on the bottom); releasing stops it. A short tap jigs: slow taps (about 0.4-1.9 s apart) raise the fish's interest and bring the bite sooner, frantic ones spook them for a moment; doing nothing still gets a bite in 9-17 s. A tap never reels: the line comes up only with "Pull up". Then the usual hook tap and fight, Classic or Line.
 - **Fish** weigh by depth and time of day (`core/data/ice.ts`).
+- **The fight goes up, not along** (user, 2026-12-23): the line stays in the hole, the fish is a shadow circling under the ice that grows as it rises, and the depth gauge shows it coming up (both styles). The splashes and signs sit at the hole, the cover is a ridge of broken ice, and the tension dial sits higher, clear of the holes.
 - **The Frostjaw** (pale pike, jaw of clear ice, 130-190 cm): dusk or night, half way down, the fish already interested (at least 0.4), then 25 % of bites. Pajkel hints at the hour, the depth and the gentle jig. It slips away like every legendary and hangs on the pond's own board.
 - **Mood:** snowy forest, three flagged holes, a snowman, a thermos, Bestia eating snow, and one warm patch that never freezes, which nobody mentions except as odd.
 ## Slice 56: Line — lean against the fish (decided with the user 2026-12-23, WINTER_BATCH)
@@ -1659,7 +1660,7 @@ Classic is untouched. In a Line fight the thumb still holds to reel and lifts to
 - **Cover** (trophies and legendaries only): reeds at the lake, the ferry rope at the river, rocks at the quarry, pier posts at the sea. A 1 s warning (flashing patch, "!"), then the fish swims for it (bar under the patch); leaning away turns it. Reaching it: a jerk and 15 % of the line back, never a snap while the jerk is felt. Twice a fight; the second is the last run near the dock.
 - **Balance:** big fish reel in slower for this mode (per species `bigReel` / `bigFlex` / `bigStrength`, scaled down on weaker rods), so a leaning player lands about the old share and a landed fight is as long or longer; not leaning is clearly worse.
 - **On screen:** the rod tip leans with the thumb; a small track by the dock shows the lean, and double arrows point the way to lean (blinking until done, then gold). The first fights' hint alternates between hold/let go and "Slide your thumb against its pull" (en, pl).
-- The Frostjaw (slice 60) is tuned for the lean too: carbon rod, decent bot, 500 fights: leaning 48 %, not leaning 39 %, Classic 49 %; top gear 100 %. At the pond the cover is rocks.
+- The Frostjaw (slice 60) is tuned for the lean too: carbon rod, decent bot, 500 fights: leaning 48 %, not leaning 39 %, Classic 49 %; top gear 100 %. At the pond the cover is a ridge of broken ice.
 - Shots: `docs/shots/slice56/`.
 
 ## Slice 61: the Underground lake (winter batch; details by the building agent, user may veto)

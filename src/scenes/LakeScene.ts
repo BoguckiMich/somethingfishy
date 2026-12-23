@@ -93,7 +93,7 @@ import { SEA_GEAR, canDig, lowTideCycle } from '../core/seaGear';
 import { forceShadows, lureShadow, newShadows, releaseShadow, shadowField, sightAt, lureRadius, spookShadow, takeShadow, tickShadows, weatherClarity, castable, type Shadow, type ShadowEnv, type ShadowField } from '../core/shadows';
 import { ShadowView } from './ShadowView';
 import { advanceClock, formatClock, NEW_GAME_CLOCK, timeOfDay, type GameClock } from '../core/clock';
-import { type FishProfile } from '../core/catchBar';
+import { CATCH_BAR_TUNING, type FishProfile } from '../core/catchBar';
 import { beginFight, holdFight, type CatchStyle } from '../core/fight';
 import { LINE_FIGHT_TUNING } from '../core/data/lineFight';
 import { inGold, leanOfThumb, lineGearOf, surgeLevel, warnLevel } from '../core/lineFight';
@@ -189,7 +189,7 @@ import type { JigState } from '../core/iceFishing';
 import { FROSTJAW, POND_ID, depthBandOf } from '../core/data/ice';
 import { POND_SEEN, buyIceDrill, pondSeason, pondStatus, wakeFromPond, type PondStatus } from '../core/pond';
 import { holePos } from '../art/pondArt';
-import { coverKindOf, fishScreenPos, LineFightView, type FightAnchor } from './LineFightView';
+import { coverKindOf, depthLeft, fishScreenPos, LineFightView, type FightAnchor } from './LineFightView';
 import { driftPos, fightEveryMul } from '../core/current';
 import { inDockBed, bowlHasFood, bringRequest, treatInBowl, feedRequest, carVariant, chairEmpty, companionEvent, companionPress, fetchStickNow, pebbleLanded, pebblesAllowed, pebbleRequest, stickAt, takePebbleRelease, trophyCheer, dogVisible, isInCar, pajVisible, pickLine, startBedtime, startInCar, startNap, startNapNow, startPlayNow, steamShows, tickCompanions, wakeUp } from './companions/behaviour';
 import { BEDTIME_LINES, GOLD_LINES, MEDAL_LINES, RECORD_LINES, SKIP_RECORD_LINES, SNOW_LINES, weatherLinesFor } from '../core/data/pajkelLines';
@@ -567,6 +567,8 @@ export class LakeScene extends Phaser.Scene {
   private catchBar!: CatchBarView;
   /** The Frozen pond's holes, gauge and "Pull up" (slice 60); only there. */
   private pondView?: PondView;
+  /** How deep the bait hung when the fish took it (0..1): where its way up starts on the gauge. */
+  private hookDepth = 0.6;
   /** The hole her line was last in. */
   private hole = 0;
   private lineView!: LineFightView;
@@ -5143,7 +5145,7 @@ export class LakeScene extends Phaser.Scene {
   /** The line fight's centre: where the drifted bobber was at the hook, easing back to the middle over ~1.2 s. */
   private fightAnchor(): FightAnchor | undefined {
     // On the ice (slice 60) the fish pulls about under the hole she hooked it through.
-    if (this.loc.ice) return { x: holePos(this.hole).x, dy: 0 };
+    if (this.loc.ice) return { x: holePos(this.hole).x, dy: 0, holeY: holePos(this.hole).y };
     const from = this.fightFrom;
     if (!from) return undefined;
     const t = Math.min(1, this.stateAge / 1200);
@@ -5229,6 +5231,7 @@ export class LakeScene extends Phaser.Scene {
   private drawPond(look: DayLook, tintFx: (c: number) => number): void {
     if (!this.pondView) return;
     const s = this.state;
+    if (s.kind === 'jigging') this.hookDepth = Math.max(0.15, s.jig.depth);
     const c = this.companions.state;
     const still = c.mode !== 'bed' && c.mode !== 'play' && dogVisible(c) && c.dog.shape !== 'sleep' && c.dog.shape !== 'curl';
     this.pondView.draw({
@@ -5237,6 +5240,7 @@ export class LakeScene extends Phaser.Scene {
       worldTint: look.worldTint,
       idle: s.kind === 'idle' && !this.panel,
       jig: s.kind === 'jigging' ? s.jig : null,
+      fishDepth: s.kind === 'fighting' ? this.hookDepth * (s.line ? depthLeft(s.line) : Math.min(1, (1 - s.bar.progress) / (1 - CATCH_BAR_TUNING.startProgress))) : null,
       hole: s.kind === 'jigging' ? s.jig.hole : null,
       dog: still ? { x: c.dog.x, y: c.dog.y, face: c.dog.face } : null,
     });

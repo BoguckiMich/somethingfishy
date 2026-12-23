@@ -23,6 +23,8 @@ export interface PondFrame {
   worldTint: number;
   idle: boolean;
   jig: JigState | null;
+  /** A fish on the way up: its depth, 0 (at the hole) to 1 (the bottom), or null. */
+  fishDepth: number | null;
   /** The hole her line is in (bite, fight, reeling up), or null. */
   hole: number | null;
   /** Bestia on her feet and doing nothing in particular: her muzzle. */
@@ -100,15 +102,29 @@ export class PondView {
     if (f.jig) {
       this.drawGauge(f.jig);
       drawFrame(this.hud, PULL.x, PULL.y, PULL.w, PULL.h, 'buttonWood');
+    } else if (f.fishDepth !== null) {
+      this.drawFishDepth(f.fishDepth, f.elapsed);
     }
   }
 
-  /** The line's depth in three bands, the bait on it, and the fishes' interest as little marks beside the bait. */
-  private drawGauge(j: JigState): void {
+  /** The same gauge during a fight: the fish on the line, coming up to the hole. */
+  private drawFishDepth(depth: number, elapsed: number): void {
+    const g = this.hud;
+    const { x, y, w, h } = GAUGE;
+    this.drawBands(depth);
+    const at = y + 4 + Math.round(depth * (h - 9));
+    const cx = x + w / 2 + Math.round(Math.sin(elapsed / 160));
+    g.fillStyle(PAL.white, 0.9).fillRect(x + w / 2, y, 1, at - y);
+    g.fillStyle(0x241a2e).fillRect(cx - 6, at - 3, 12, 7);
+    g.fillStyle(0xffe27a).fillRect(cx - 2, at - 2, 6, 5).fillRect(cx - 3, at - 1, 8, 3).fillRect(cx - 5, at - 2, 2, 5);
+    g.fillStyle(0x241a2e).fillRect(cx + 3, at - 1, 1, 1);
+  }
+
+  private drawBands(depth: number): void {
     const g = this.hud;
     const { x, y, w, h } = GAUGE;
     drawFrame(g, x - 3, y - 3, w + 6, h + 6, 'hud');
-    const band = depthBandOf(j.depth);
+    const band = depthBandOf(depth);
     let from = 0;
     for (const [i, b] of DEPTH_BANDS.entries()) {
       const top = y + Math.round(from * h);
@@ -116,6 +132,13 @@ export class PondView {
       g.fillStyle([0x8fc4dc, 0x4a7ea4, 0x28486c][i], b.id === band ? 1 : 0.55).fillRect(x, top, w, bottom - top);
       from = b.to;
     }
+  }
+
+  /** The line's depth in three bands, the bait on it, and the fishes' interest as little marks beside the bait. */
+  private drawGauge(j: JigState): void {
+    const g = this.hud;
+    const { x, y, w, h } = GAUGE;
+    this.drawBands(j.depth);
     const at = y + 3 + Math.round(j.depth * (h - 8));
     const twitch = j.sinceTapMs < 200 ? -3 : 0;
     g.fillStyle(PAL.white, 0.9).fillRect(x + w / 2, y, 1, at + twitch - y);
