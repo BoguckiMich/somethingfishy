@@ -40,6 +40,7 @@ import {
 } from './sprites';
 import { boulderTextureSprite, hutRaster, riverFarBankRaster, riverLandingRaster, riverNearBankRaster, ferryRaster, ferryReflectionRaster, ferrySignRaster, jettyRaster, jettyReflectionRaster, riverFarReflectionRaster, riverRightBankRaster, riverRightReflectionRaster, riverWaterRaster, ropePostRaster } from './riverArt';
 import { BOULDER_SIZES, weatheredPostSprite, type BoulderSize } from './riverSprites';
+import { holeRaster, warmPatchRaster, pondDockRaster, pondFarRaster, pondIceRaster, pondNearRaster, pondPostRaster, pondReflectionRaster, SNOWMAN, THERMOS } from './pondArt';
 import { seaFarRaster, seaNearShoreRaster, seaPierRaster, seaPostRaster, seaReflectionRaster, seaRockSeed, seaRockSprite, seaWaterRaster } from './seaArt';
 import { eddySwirlSprite, FEATURE_TEX, GRAVEL_GLINT, gravelRunSprite, LILY_FLOWER, sunkenLogSprite, willowLimbSprite, type FeaturePlacement } from './featureArt';
 import { quarryBoulderSeed, quarryBoulderSprite, quarryGateRaster, quarryNearShoreRaster, quarryReflectionRaster, quarryShelfRaster, quarryWallRaster, quarryWaterRaster } from './quarryArt';
@@ -87,6 +88,17 @@ export const TEX = {
   quarryShelf: 'quarryShelf',
   quarryGate: 'quarryGate',
   /** The Sea pier's pictures (slice 51a). */
+  // The Frozen pond (slice 60).
+  pondFar: 'pond:far',
+  pondReflection: ['pond:reflect0', 'pond:reflect1', 'pond:reflect2'],
+  pondIce: 'pond:ice',
+  pondNear: 'pond:near',
+  pondDock: 'pond:dock',
+  pondPost: 'pond:post',
+  pondHole: 'pond:hole',
+  pondPatch: 'pond:patch',
+  pondSnowman: 'pond:snowman',
+  pondThermos: 'pond:thermos',
   seaFar: 'seaFar',
   seaReflection: ['seaReflect0', 'seaReflect1', 'seaReflect2'],
   seaWater: 'seaWater',
@@ -232,6 +244,25 @@ export function createQuarryTextures(scene: Phaser.Scene): void {
   addRaster(scene, TEX.quarryGate, () => quarryGateRaster());
   for (const size of Object.keys(BOULDER_SIZES) as BoulderSize[]) addRaster(scene, quarryBoulderKey(size), () => Raster.fromSprite(quarryBoulderSprite(size, quarryBoulderSeed(size))));
 }
+
+/** Bakes the Frozen pond's scenery (slice 60): the lake frozen over, whatever the date. */
+export function createPondTextures(scene: Phaser.Scene): void {
+  let farMemo: Raster | undefined;
+  const far = () => (farMemo ??= pondFarRaster());
+  addRaster(scene, TEX.pondFar, far);
+  TEX.pondReflection.forEach((key, i) => addRaster(scene, key, () => pondReflectionRaster(far(), i)));
+  addRaster(scene, TEX.pondIce, () => pondIceRaster());
+  addRaster(scene, TEX.pondNear, () => pondNearRaster());
+  addRaster(scene, TEX.pondDock, () => pondDockRaster());
+  addRaster(scene, TEX.pondPost, () => pondPostRaster());
+  addRaster(scene, TEX.pondHole, () => holeRaster());
+  addRaster(scene, TEX.pondPatch, () => warmPatchRaster());
+  addRaster(scene, TEX.pondSnowman, () => Raster.fromSprite(SNOWMAN));
+  addRaster(scene, TEX.pondThermos, () => Raster.fromSprite(THERMOS));
+}
+
+/** The letterbox colour under the pond's snowy shore. */
+export const pondBottomColor = (): number => bottomColor(pondNearRaster());
 
 /** Bakes the Sea pier's scenery (slice 51a); only the sea scene needs it. */
 export function createSeaTextures(scene: Phaser.Scene): void {

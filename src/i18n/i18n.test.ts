@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { BAGS } from '../core/data/bags';
 import { BAITS, WORM_ID } from '../core/data/baits';
-import { SPECIES } from '../core/data/fish';
+import { COUNTED_SPECIES, SPECIES } from '../core/data/fish';
 import { COOK_METHODS, SPICES } from '../core/data/kitchen';
 import { dishName } from '../core/cooking';
 import { questText, rewardText, type Quest } from '../core/quests/quests';
@@ -138,7 +138,7 @@ describe('every language fits the bottom bar', () => {
   }
   it('uses the biggest bag and a finished log as the worst case', () => {
     setLanguage('en');
-    expect(worstCaseLabels()).toEqual({ bag: `Bag ${Math.max(...BAGS.map((b) => b.slots))}/${Math.max(...BAGS.map((b) => b.slots))}`, shop: 'Shop', log: `Log ${SPECIES.length}/${SPECIES.length}` });
+    expect(worstCaseLabels()).toEqual({ bag: `Bag ${Math.max(...BAGS.map((b) => b.slots))}/${Math.max(...BAGS.map((b) => b.slots))}`, shop: 'Shop', log: `Log ${COUNTED_SPECIES.length}/${COUNTED_SPECIES.length}` });
   });
   it('a label that is too long does not fit', () => {
     expect(barWidths({ bag: 'Kosz 10/10', shop: 'Sklep', log: 'Ryby 38/38' }).fits).toBe(false);

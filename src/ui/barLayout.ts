@@ -1,5 +1,5 @@
 import { BAGS } from '../core/data/bags';
-import { SPECIES } from '../core/data/fish';
+import { COUNTED_SPECIES } from '../core/data/fish';
 import { tr } from '../i18n';
 
 /**
@@ -49,5 +49,5 @@ export const barLeft = (screenWidth: number): number => Math.round((screenWidth 
 /** The worst-case labels in the current language: a full bag of the biggest size ("Bag 24/24") and a finished log ("Log 38/38"). */
 export function worstCaseLabels(): BarLabels {
   const bag = Math.max(...BAGS.map((b) => b.slots));
-  return { bag: tr('bar.bag', { n: bag, m: bag }), shop: tr('bar.shop'), log: tr('bar.log', { n: SPECIES.length, m: SPECIES.length }) };
+  return { bag: tr('bar.bag', { n: bag, m: bag }), shop: tr('bar.shop'), log: tr('bar.log', { n: COUNTED_SPECIES.length, m: COUNTED_SPECIES.length }) };
 }

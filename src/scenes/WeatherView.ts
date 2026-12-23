@@ -42,7 +42,7 @@ export interface WeatherFrame {
   /** Game clock minute of the day. */
   minute: number;
   /** The place's picture set: the river and the quarry have their own water. */
-  background: 'lake' | 'river' | 'quarry' | 'sea';
+  background: 'lake' | 'river' | 'quarry' | 'sea' | 'pond';
   /** The settled (or incoming) weather, and how far its crossfade is (1 = settled). */
   weatherId: WeatherId | undefined;
   weatherBlend: number;
@@ -114,6 +114,7 @@ export class WeatherView {
     const look = f.look;
     const g = this.waterFx;
     g.clear();
+    if (f.background === 'pond') return; // frozen over (slice 60): no sparkles, ripples or glitter
     const t = f.elapsed / 1000;
     const sparkleColor = lerpColor(PAL.foam, look.skyBottom, 0.35);
     const lightLevel = Math.min(1, 0.35 + look.sunAlpha * 0.65 + look.moonAlpha * 0.25);

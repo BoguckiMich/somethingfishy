@@ -56,7 +56,7 @@ function paintBackdrop(r: Raster, photo: Photo): void {
 
   const waterFrom = bg === 'sea' ? HORIZON - 2 : HORIZON;
   const [w0, w1, glint] =
-    bg === 'quarry' ? [0x2f7a78, 0x1f5a62, 0x7fd0c0] : bg === 'sea' ? [0x2e6f9e, 0x1d4a76, 0xbfe4ee] : bg === 'river' ? [0x4a8a86, 0x2f6668, 0xd8f0e8] : [0x4a86b8, 0x2c5a8c, 0xa8d8f0];
+    bg === 'quarry' ? [0x2f7a78, 0x1f5a62, 0x7fd0c0] : bg === 'sea' ? [0x2e6f9e, 0x1d4a76, 0xbfe4ee] : bg === 'river' ? [0x4a8a86, 0x2f6668, 0xd8f0e8] : bg === 'pond' ? [0x9fbbd4, 0xd5e6f1, 0xf4faff] : [0x4a86b8, 0x2c5a8c, 0xa8d8f0];
   for (let y = waterFrom; y < GROUND; y++) r.rect(0, y, PHOTO_W, 1, water(lerpColor(w0, w1, (y - waterFrom) / (GROUND - waterFrom))));
   for (let i = 0; i < 26; i++) {
     const x = Math.floor(rand() * PHOTO_W);
@@ -101,6 +101,17 @@ function paintBackdrop(r: Raster, photo: Photo): void {
       r.set(x, top, lit(0xc0b4a0));
     }
     for (let i = 0; i < 9; i++) r.rect(rand() * PHOTO_W, 14 + rand() * 14, 1, 4, lit(0x5a524c));
+  } else if (bg === 'pond') {
+    // Snowy firs on the far shore and the hole in the ice she pulled it from.
+    for (let x = 0; x < PHOTO_W; x += 5) {
+      const h = 7 + Math.floor(rand() * 8);
+      for (let i = 0; i < h; i++) {
+        const half = Math.min(3, Math.floor(i / 2));
+        r.rect(x + 1 - half, HORIZON - h + i, 1 + 2 * half, 1, lit(i % 3 === 0 ? 0xeef4fa : 0x3d5568));
+      }
+    }
+    r.rect(48, HORIZON + 6, 12, 3, lit(0xf6fbff));
+    r.rect(50, HORIZON + 6, 8, 2, lit(0x24405e));
   } else {
     // A flat horizon, a far headland with the lighthouse, and breakers.
     r.rect(0, waterFrom, PHOTO_W, 1, water(0x9fc8dc));

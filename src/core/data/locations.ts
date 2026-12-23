@@ -3,6 +3,7 @@ import type { WaterFeature } from '../features';
 import type { CompanionSpots, Location } from '../location';
 import { RIVER_CURRENT } from '../current';
 import { POOL_SPECIES } from './fish';
+import { POND_ID } from './ice';
 import { OLD_QUARRY_STOCK, QUIET_LAKE_STOCK, RIVER_BEND_STOCK, SEA_PIER_STOCK } from './shopStock';
 
 /** The species that live at the River bend only (slice 25d): they never bite at Quiet Lake. */
@@ -197,10 +198,35 @@ export const SEA_PIER: Location = {
   shop: SEA_PIER_STOCK,
 };
 
+/**
+ * The Frozen pond (slice 60): a SIDE place, open in winter only (core/pond.ts). It is deliberately not in `LOCATIONS`, which is the
+ * ordered chain of story places: nothing that walks the story (checklists, the road's unlock order, chapters, "all fish", quests,
+ * craving, mastery-page rewards) knows it exists. You fish it through a hole (core/iceFishing.ts), so it has no cast zones to speak of.
+ */
+export const FROZEN_POND: Location = {
+  id: POND_ID,
+  name: 'Frozen pond',
+  maxDistanceM: 40,
+  zones: [{ id: 'pond', name: 'Under the ice', fromM: 0, toM: 40, fishZone: 'deep' }],
+  fishPool: { species: { perch: 1, ruffe: 1, vendace: 1, whitefish: 1, burbot: 1 }, exact: true, specials: true },
+  background: 'pond',
+  // No skipping stones on ice: the pebble outing is off.
+  spots: { ...QUIET_LAKE.spots, stones: undefined, companions: { ...QUIET_COMPANIONS, shore: null } },
+  momentsId: null,
+  checklistId: null,
+  storyPlaceId: null,
+  shop: QUIET_LAKE_STOCK,
+  ice: true,
+};
+
 export const LOCATIONS: readonly Location[] = [QUIET_LAKE, RIVER_BEND, OLD_QUARRY, SEA_PIER];
+/** Places off the story's road. */
+export const SIDE_LOCATIONS: readonly Location[] = [FROZEN_POND];
+export const ALL_LOCATIONS: readonly Location[] = [...LOCATIONS, ...SIDE_LOCATIONS];
+export const isSidePlace = (id: string | undefined): boolean => SIDE_LOCATIONS.some((l) => l.id === id);
 
 /** The place with that id, or Quiet Lake for anything unknown. */
-export const locationById = (id: string | undefined): Location => LOCATIONS.find((l) => l.id === id) ?? QUIET_LAKE;
+export const locationById = (id: string | undefined): Location => ALL_LOCATIONS.find((l) => l.id === id) ?? QUIET_LAKE;
 
 /** Size of the road-map picture in art pixels (slice 18); the pins below sit inside it. */
 export const MAP_SIZE = { w: 150, h: 110 };
@@ -215,6 +241,9 @@ export interface MapPlace {
   /** Where the pin stands on the map picture (art pixels): the tip of the pin. */
   pin: { x: number; y: number };
 }
+
+/** The Frozen pond's pin (slice 60): a side place, shown on the map once she knows it. */
+export const POND_MAP_PLACE: MapPlace = { id: POND_ID, name: 'Frozen pond', blurb: 'A small pond in the woods, under thick ice. One warm patch never freezes.', status: 'soon', pin: { x: 74, y: 30 } };
 
 /** The places on the road map, in the order they are listed. Only Quiet Lake exists yet. */
 export const MAP_PLACES: readonly MapPlace[] = [

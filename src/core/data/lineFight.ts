@@ -267,6 +267,8 @@ export const SPECIES_LINE_TUNING: Record<string, SpeciesLineTune> = {
   silverKing: { reelMul: 0.95, strengthMul: 1.3 },
   oldFlat: { oneIn: 2, reelMul: 0.7, strengthMul: 1, flexMul: 0.7, flexSlope: 1.2 },
   otherAngler: { oneIn: 1, noCuts: true, everyMul: 1.6, reelMul: 0.34, flexMul: 0.5, flexSlope: 1, strengthMul: 1.08 },
+  // The Frozen pond (slice 60): hooked close (12-18 m under the ice), so the reel is slow and the rod's flex small; tuned by src/sim/iceFishing.sim.test.ts.
+  frostjaw: { flexMul: 0.62, flexSlope: 1, reelMul: 0.45, strengthMul: 0.927, everyMul: 0.85 },
   eel: { releasedMul: 1.35, slackMul: 1.4 },
   pike: { strengthMul: 1.03 },
   lantern: { reelMul: 0.92, strengthMul: 1.03, flexMul: 0.33, flexSlope: 0.9 },

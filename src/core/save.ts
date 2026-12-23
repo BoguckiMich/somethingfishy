@@ -84,7 +84,7 @@ function normalizeBagFish(v: unknown): BagFish | null {
   if (!isObj(v) || typeof v.speciesId !== 'string' || !speciesById(v.speciesId)) return null;
   if (!isNum(v.lengthCm) || !isNum(v.weightG) || !isNum(v.price)) return null;
   if (v.lengthCm <= 0 || v.weightG <= 0 || v.price < 0) return null;
-  return { speciesId: v.speciesId, lengthCm: Math.min(SAVE_LIMITS.bagLength, v.lengthCm), weightG: Math.min(SAVE_LIMITS.bagWeight, v.weightG), price: Math.min(SAVE_LIMITS.bagPrice, v.price), ...(v.perfect === true ? { perfect: true as const } : {}), ...(v.river === true ? { river: true as const } : {}), ...(v.dusk === true ? { dusk: true as const } : {}), ...(v.fetch === true ? { fetch: true as const } : {}), ...(v.quarry === true ? { quarry: true as const } : {}), ...(v.day === true && v.quarry === true ? { day: true as const } : {}), ...(v.warm === true && v.quarry === true ? { warm: true as const } : {}), ...(v.sight === true && v.quarry === true ? { sight: true as const } : {}), ...(v.sea === true ? { sea: true as const } : {}), ...(v.sea === true && isTideState(v.tide) ? { tide: v.tide } : {}) };
+  return { speciesId: v.speciesId, lengthCm: Math.min(SAVE_LIMITS.bagLength, v.lengthCm), weightG: Math.min(SAVE_LIMITS.bagWeight, v.weightG), price: Math.min(SAVE_LIMITS.bagPrice, v.price), ...(v.perfect === true ? { perfect: true as const } : {}), ...(v.river === true ? { river: true as const } : {}), ...(v.dusk === true ? { dusk: true as const } : {}), ...(v.fetch === true ? { fetch: true as const } : {}), ...(v.quarry === true ? { quarry: true as const } : {}), ...(v.day === true && v.quarry === true ? { day: true as const } : {}), ...(v.warm === true && v.quarry === true ? { warm: true as const } : {}), ...(v.sight === true && v.quarry === true ? { sight: true as const } : {}), ...(v.sea === true ? { sea: true as const } : {}), ...(v.sea === true && isTideState(v.tide) ? { tide: v.tide } : {}), ...(v.ice === true ? { ice: true as const } : {}) };
 }
 
 function normalizeLog(v: unknown): FishLog {
@@ -242,6 +242,7 @@ function normalizePlayer(v: unknown): PlayerState {
     ...(p.sinker === true ? { sinker: true } : {}),
     // The sea gear (slice 51e): each key only when owned or dug (the last dig is a whole tide-cycle number).
     ...(p.gripLead === true ? { gripLead: true } : {}),
+    ...(p.iceDrill === true ? { iceDrill: true } : {}),
     ...(p.baitSpade === true ? { baitSpade: true } : {}),
     ...(typeof p.lastDig === 'number' && Number.isInteger(p.lastDig) && p.lastDig >= 0 && p.lastDig < 1e7 ? { lastDig: p.lastDig } : {}),
     // Spinning (slice 32): each key only when there is something to keep (older saves have none). The rig is stored only as 'spin'.

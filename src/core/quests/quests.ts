@@ -1,7 +1,7 @@
 import type { TimeOfDay } from '../clock';
 import { isValidDate } from '../daily/dates';
 import { isUnique, POOL_SPECIES, speciesById, type Species } from '../data/fish';
-import { locationById } from '../data/locations';
+import { isSidePlace, locationById } from '../data/locations';
 import { QUEST_PLACE_COIN_MUL, QUEST_TUNING as T } from '../data/quests';
 import { RODS } from '../data/rods';
 import { SHOP_BAITS, baitById } from '../data/baits';
@@ -9,7 +9,7 @@ import { addBait, type PlayerState } from '../inventory';
 import { canBiteWithin, reachableFishZones, type ZoneId } from '../location';
 import { randInt, seededRng, type Rng } from '../random';
 import { speciesCaught } from '../fishLog';
-import { furthestPlace } from '../place';
+import { chainLocation, furthestPlace } from '../place';
 import { grammarOf } from '../../i18n/grammar';
 import { tr } from '../../i18n';
 
@@ -82,7 +82,7 @@ const rodOf = (p: PlayerState) => RODS.find((r) => r.id === p.rodId) ?? RODS[0];
 export const rodReach = (p: PlayerState): number => rodOf(p).maxCastM;
 /** The depth classes the equipped rod can reach at the place she is at (Quiet Lake unless she travelled, slice 25a). */
 export function reachableZones(p: PlayerState): ZoneId[] {
-  return reachableFishZones(locationById(p.place), rodOf(p).maxCastM);
+  return reachableFishZones(chainLocation(p.place), rodOf(p).maxCastM);
 }
 const reachesDeep = (p: PlayerState): boolean => rodOf(p).maxCastM >= T.deepMinCastM && reachableZones(p).includes('deep');
 
@@ -130,7 +130,7 @@ export function rollQuest(kind: QuestKind, p: PlayerState, rng: Rng): Quest {
   switch (kind) {
     case 'catchSpecies': {
       // Only a fish that can bite where her rod lands at this place (a river species at the river, a lake one at the lake).
-      const here = locationById(p.place);
+      const here = chainLocation(p.place);
       const reach = rodOf(p).maxCastM;
       const pool: Species[] = POOL_SPECIES.filter((s) => canBiteWithin(here, s, reach));
       const sp = pickWeighted(rng, pool, (s) => T.speciesWeight[s.rarity]);
@@ -236,6 +236,8 @@ export function syncQuests(player: PlayerState, today: string): { player: Player
  * rod lands at the place she is at now is swapped for one that can (seeded from the date and slot, so it is stable). Others stay.
  */
 export function retargetQuests(player: PlayerState): PlayerState {
+  // At a side place (the Frozen pond) the day's quests stay as they are: nothing is swapped for what bites there.
+  if (isSidePlace(player.place)) return player;
   const q = questsOf(player);
   const here = locationById(player.place);
   const reach = rodReach(player);

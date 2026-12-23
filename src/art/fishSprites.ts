@@ -2,7 +2,7 @@ import { PAL } from './palette';
 import { sprite, TRANSPARENT, type Sprite } from './pixelGrid';
 
 /**
- * The 30 fish, hand-authored at their LARGE size, facing right. Every grid is the fish without
+ * The fish, hand-authored at their LARGE size, facing right. Every grid is the fish without
  * its outline (`.` transparent); `outlined()` wraps it in the 1 px `PAL.outline` ring. Letters are
  * local to each species (see its colour map); fish colours stay in this file, not in PAL.
  * Medium, small and icon sizes are derived in `fishVariants.ts` (code shrink + hand overrides).
@@ -254,6 +254,24 @@ export const FISH_ART: Record<string, FishArt> = {
       ............ffff....f.................
 `,
     colors: { K: 0x2c5a2a, M: 0x588e3c, L: 0x6aa046, B: 0xe2e2b8, f: 0x78862e, g: 0x56662a, S: 0xe0e29a, N: 0x1e3a1e, E: 0xf0b030, D: 0x120e18 },
+    eye: 'E',
+  },
+  // The Frostjaw (slice 60): a long pale pike, frost on its back and a jaw of clear ice with icicle teeth
+  frostjaw: {
+    grid: `
+      ..........ffff.f............................
+      gg.......fgfgfffff..........................
+      fff.....ffgfgfgKKKKKKKKKKKKKK...............
+      gggg....KKKKKSKKKKKKKSKKKKKKKKNKKK..........
+      .fffffKKKKKSSKKLLLLSSLLLLLLSSKNKKKKKKKKK....
+      ..gggfMMMMMMMMLSSMMMMMMSSMMMMMNMMMMEEMMMMM..
+      .fffffBBMMMMSSMMMMMMSSMMMMMMSSNMMMMEPMMMMMMM
+      gggg....BBBBBBBBBBBBBBBBBBBBBBNIWIWIWIWIWIWI
+      fff......fgfgfBBBBBBBBBBBBBBBffIIIIIIIIIIII.
+      gg........ffgfgfff.fff......f..IJIIIJIIIIJ..
+      ............ffff....f............JJJJJJJ....
+`,
+    colors: { K: 0x7a94b4, M: 0xb4c8dc, L: 0xc8d8e8, B: 0xf0f6fc, f: 0x8ea8c4, g: 0x6c86a8, S: 0xf4faff, N: 0x5a7496, E: 0x7ff0ff, P: 0x120e18, I: 0x8fd8f4, W: 0xffffff, J: 0x5ab0dc },
     eye: 'E',
   },
   // Zander

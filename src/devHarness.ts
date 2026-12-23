@@ -18,18 +18,22 @@ export interface RybkiHarness {
 export function installHarness(game: Phaser.Game): void {
   if (!import.meta.env.DEV || pageParams().get('harness') !== '1') return;
   let now = performance.now();
-  const scene = game.scene.getScene('Lake');
+  // A drive rebuilds the Lake scene, so it is looked up each time.
+  const lake = () => game.scene.getScene('Lake');
   const draw = () => game.step(now, 0.001);
   const h: RybkiHarness = {
     game,
-    scene,
+    get scene() {
+      return lake();
+    },
     tick(ms: number) {
       let left = ms;
       while (left > 0) {
         const dt = Math.min(50, left);
         left -= dt;
         now += dt;
-        scene.sys.step(now, dt); // PRE_UPDATE/UPDATE events (input plugin, tweens, time) then scene.update
+        const scene = lake();
+        if (scene?.sys.isActive()) scene.sys.step(now, dt); // PRE_UPDATE/UPDATE events (input plugin, tweens, time) then scene.update
         // The glasshouse (slice 47) runs over the lake: its tweens and timers advance too while it is open.
         const gh = game.scene.getScene('Glasshouse');
         if (gh?.sys.isActive()) gh.sys.step(now, dt);
@@ -40,7 +44,8 @@ export function installHarness(game: Phaser.Game): void {
   };
   // Let the real loop boot and create the scene first; then it stops and only the harness advances time.
   const wait = window.setInterval(() => {
-    if (!scene.sys.isActive() || !scene.children?.length) return;
+    const s = lake();
+    if (!s?.sys.isActive() || !s.children?.length) return;
     window.clearInterval(wait);
     game.loop.stop();
     (window as unknown as { __rybki: RybkiHarness }).__rybki = h;

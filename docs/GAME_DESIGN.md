@@ -1631,3 +1631,12 @@ The Idea "Aimed casting" said aiming only matters once the water has features wo
 - **Limit 60.** A full album drops its oldest ordinary automatic photo (gold star of a pool fish). Photos she took, trophies and legendaries are never dropped; when nothing can go, the new photo is not kept and she is told nothing was lost. The same rule serves her own button. She can delete any photo (with a confirm).
 - **Bestia** is on 25 % of photos: sitting beside 9 %, asleep behind 8 %, a blurred run-through 6 %, her nose in the lens 2 %. Pose and caption are chosen when the photo is taken and never change; half of her photos have a caption about her.
 - **Captions** by Pajkel (31): ordinary, trophy, legendary, gold star, tiny fish, big fish, and each of Bestia's poses.
+
+## Slice 60: the Frozen pond (winter batch; details by the building agent, user may veto)
+
+- **A side place.** A small pond in the woods, off the story's road: no checklist, chapter, quest, craving or mastery-page reward asks for it, its Frostjaw is not in "all fish" (the Log header stays /49), and fish caught there fill no checklist. The shared species (perch, ruffe, vendace, whitefish, burbot) still count in the Log as anywhere.
+- **Season and drill.** Open Dec 1 to the end of February (real date) once River bend is unlocked. The ice drill (600, once) is bought on the pond's map card. Out of season it stays on the map as "Frozen in winter" once she has seen it. If the season ends while she is there (or the game was closed) she wakes at Quiet Lake with everything she had.
+- **The jig.** Tap one of three holes. Holding lowers the bait through three depths (under the ice, half way down, on the bottom); releasing stops it. A short tap jigs: slow taps (about 0.4-1.9 s apart) raise the fish's interest and bring the bite sooner, frantic ones spook them for a moment; doing nothing still gets a bite in 9-17 s. A tap never reels: the line comes up only with "Pull up". Then the usual hook tap and fight, Classic or Line.
+- **Fish** weigh by depth and time of day (`core/data/ice.ts`).
+- **The Frostjaw** (pale pike, jaw of clear ice, 130-190 cm): dusk or night, half way down, the fish already interested (at least 0.4), then 25 % of bites. Pajkel hints at the hour, the depth and the gentle jig. It slips away like every legendary and hangs on the pond's own board.
+- **Mood:** snowy forest, three flagged holes, a snowman, a thermos, Bestia eating snow, and one warm patch that never freezes, which nobody mentions except as odd.

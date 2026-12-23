@@ -35,7 +35,7 @@ export interface XmasWorldFrame {
 }
 
 export interface XmasWorldSetup {
-  background: 'lake' | 'river' | 'quarry' | 'sea';
+  background: 'lake' | 'river' | 'quarry' | 'sea' | 'pond';
   /** Dock posts of the place (the lake's), for the string lights. */
   postBases: readonly (readonly [number, number])[];
   addWorld(img: Phaser.GameObjects.Image): void;

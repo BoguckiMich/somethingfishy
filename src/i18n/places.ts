@@ -14,9 +14,11 @@ const PL_PLACES: Record<string, Forms> = {
   'river-bend': { nom: 'Zakole Rzeki', gen: 'Zakola Rzeki', dat: 'Zakolu Rzeki', acc: 'Zakole Rzeki', inst: 'Zakolem Rzeki', loc: 'Zakolu Rzeki' },
   'old-quarry': { nom: 'Stary Kamieniołom', gen: 'Starego Kamieniołomu', dat: 'Staremu Kamieniołomowi', acc: 'Stary Kamieniołom', inst: 'Starym Kamieniołomem', loc: 'Starym Kamieniołomie' },
   'sea-pier': { nom: 'Molo', gen: 'Mola', dat: 'Molu', acc: 'Molo', inst: 'Molem', loc: 'Molo' },
+  'frozen-pond': { nom: 'Zamarznięty Staw', gen: 'Zamarzniętego Stawu', dat: 'Zamarzniętemu Stawowi', acc: 'Zamarznięty Staw', inst: 'Zamarzniętym Stawem', loc: 'Zamarzniętym Stawie' },
 };
 
-const PL_WATER: Record<'lake' | 'river' | 'quarry' | 'sea', Forms> = {
+const PL_WATER: Record<'lake' | 'river' | 'quarry' | 'sea' | 'pond', Forms> = {
+  pond: { nom: 'staw', gen: 'stawu', dat: 'stawowi', acc: 'staw', inst: 'stawem', loc: 'stawie' },
   lake: { nom: 'jezioro', gen: 'jeziora', dat: 'jezioru', acc: 'jezioro', inst: 'jeziorem', loc: 'jeziorze' },
   river: { nom: 'rzeka', gen: 'rzeki', dat: 'rzece', acc: 'rzekę', inst: 'rzeką', loc: 'rzece' },
   quarry: { nom: 'kamieniołom', gen: 'kamieniołomu', dat: 'kamieniołomowi', acc: 'kamieniołom', inst: 'kamieniołomem', loc: 'kamieniołomie' },
@@ -28,7 +30,7 @@ export interface PlaceInfo {
   id: string;
   /** Its English display name from the game data. */
   name: string;
-  background: 'lake' | 'river' | 'quarry' | 'sea';
+  background: 'lake' | 'river' | 'quarry' | 'sea' | 'pond';
 }
 
 /** A place's display name in a language (nominative), for text that shows a name from the game data. */

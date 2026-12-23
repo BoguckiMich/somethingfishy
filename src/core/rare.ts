@@ -1,3 +1,4 @@
+import { POND_ID } from './data/ice';
 import { timeOfDay } from './clock';
 import { LAKE_ID, QUARRY_ID, RARE_RULES, SEA_ID, RARE_TUNING, RIVER_ID, TROPHY_IDS, trophyIdsAt, type RareRule } from './data/rare';
 import { speciesById, type Species } from './data/fish';
@@ -148,7 +149,7 @@ export function normalizeTrophies(v: unknown): TrophyState {
 }
 
 /** The legendary of each place: it is on that place's board once it is in the log. */
-export const BOARD_LEGENDARY: Record<string, string> = { [LAKE_ID]: 'pale', [RIVER_ID]: 'ferryman', [QUARRY_ID]: 'ironjaw', [SEA_ID]: 'otherAngler' };
+export const BOARD_LEGENDARY: Record<string, string> = { [LAKE_ID]: 'pale', [RIVER_ID]: 'ferryman', [QUARRY_ID]: 'ironjaw', [SEA_ID]: 'otherAngler', [POND_ID]: 'frostjaw' };
 
 /** The ids that are on a place's board (default Quiet Lake): its caught trophies (in board order), then its legendary when it is in the log. */
 export function boardIds(trophies: TrophyState | undefined, log: Record<string, unknown>, placeId: string = LAKE_ID): string[] {
@@ -158,7 +159,10 @@ export function boardIds(trophies: TrophyState | undefined, log: Record<string, 
 }
 
 /** Does a place's board show at all? Only once one of ITS trophies is mounted (the legendary alone does not bring the board). */
-export const boardShows = (trophies: TrophyState | undefined, placeId: string): boolean => trophyIdsAt(placeId).some((id) => !!trophies?.[id]);
+export const boardShows = (trophies: TrophyState | undefined, placeId: string, log: Record<string, unknown> = {}): boolean =>
+  trophyIdsAt(placeId).some((id) => !!trophies?.[id]) ||
+  // A place with no trophy fish of its own (the Frozen pond, slice 60): its legendary alone brings the board.
+  (trophyIdsAt(placeId).length === 0 && !!BOARD_LEGENDARY[placeId] && !!log[BOARD_LEGENDARY[placeId]]);
 
 /** Fills the board with a plausible catch of every trophy (dev flag ?trophies=all). */
 export function fullBoard(date: string): TrophyState {

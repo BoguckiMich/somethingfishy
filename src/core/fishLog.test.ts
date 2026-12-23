@@ -101,7 +101,7 @@ describe('log pages per place (slice 34)', () => {
     expect(ids('river-bend')).toContain('pike');
   });
   it('every species is on at least one page, none twice on a page', () => {
-    const all = new Set([...ids('quiet-lake'), ...ids('river-bend'), ...ids('old-quarry'), ...ids('sea-pier')]);
+    const all = new Set([...ids('quiet-lake'), ...ids('river-bend'), ...ids('old-quarry'), ...ids('sea-pier'), ...ids('frozen-pond')]);
     expect(all.size).toBe(SPECIES.length);
     expect(new Set(ids('river-bend')).size).toBe(ids('river-bend').length);
   });

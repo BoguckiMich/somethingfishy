@@ -124,7 +124,7 @@ export interface Spots {
 }
 
 /** Which picture painter the scene uses for a place. */
-export type BackgroundId = 'lake' | 'river' | 'quarry' | 'sea';
+export type BackgroundId = 'lake' | 'river' | 'quarry' | 'sea' | 'pond';
 
 export interface Location {
   id: string;
@@ -152,6 +152,8 @@ export interface Location {
   features?: readonly WaterFeature[];
   /** Clear water (slice 35c): the band ids fish shadows cruise over by day (never the pit). Absent = no shadows. */
   shadowBands?: readonly string[];
+  /** Frozen over (slice 60): no casting; she fishes through holes (core/iceFishing.ts). */
+  ice?: boolean;
 }
 
 /** Returns the zone a bobber at `distanceM` lands in. Distances past the end clamp to the last zone. */

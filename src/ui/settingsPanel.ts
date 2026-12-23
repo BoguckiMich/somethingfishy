@@ -5,7 +5,7 @@ import type { Profile } from '../core/profile';
 import type { SoundSettings } from '../core/soundSettings';
 import { saveSummary, type SaveData } from '../core/save';
 import { decodeSaveCode, type DecodeResult } from '../core/saveCode';
-import { SPECIES } from '../core/data/fish';
+import { COUNTED_SPECIES } from '../core/data/fish';
 import { buildDiagnosticText, copyText } from '../errorLog';
 import { language, tr, type LineKey } from '../i18n';
 import { languageSwitchVisible, reloadInLanguage } from './languageSwitch';
@@ -162,7 +162,7 @@ export function openSettingsPanel(store: SettingsStore, onClose: () => void): Pa
     });
     if (p.kind === 'import') {
       const { species, coins } = saveSummary(p.save);
-      body.append(note(`This replaces your current game (${species}/${SPECIES.length} species, ${coins} coins). Continue?`, COLORS.text));
+      body.append(note(`This replaces your current game (${species}/${COUNTED_SPECIES.length} species, ${coins} coins). Continue?`, COLORS.text));
       body.append(
         row(
           woodButton('Yes, load it', () => {

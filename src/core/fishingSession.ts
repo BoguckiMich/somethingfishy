@@ -12,6 +12,8 @@ import { baitById } from './data/baits';
 import type { WeatherEffects } from './daily/weather';
 import { fightProfile, rollHookedFish, type HookedFish } from './fish';
 import type { BarGear, Rod } from './gear';
+import { ICE_HOLES } from './data/ice';
+import { newJig, pressJig, releaseJig, rollIceSpecies, tickJig, type JigState } from './iceFishing';
 import { zoneAt, type Location, type ZoneId } from './location';
 import { tideBiteMul, tidePoolAt, tideSizeMul } from './seaTide';
 import type { TideState } from './tide';
@@ -35,6 +37,8 @@ export type FishingState =
   | { kind: 'charging'; heldMs: number; pressX?: number }
   /** `lure` (slice 32): a spinning cast, the lure id; absent = the float rig. */
   /** `aimX` (slice 35c, clear water only): the screen x the bobber lands at; absent = the fixed line. */
+  /** Ice fishing (slice 60, core/iceFishing.ts): the line is down a hole, waiting; `distanceM` is the hole's. */
+  | { kind: 'jigging'; distanceM: number; zone: ZoneId; jig: JigState }
   | { kind: 'casting'; power: number; distanceM: number; zone: ZoneId; lure?: string; aimX?: number }
   /** Bobber in the water. `untilMs` counts down to the next nibble or the real bite. `drift` (slice 25c, moving water only: 0 landed .. 1 settled in the eddy) is carried through every state after, so the bobber stays where it is. */
   | { kind: 'waiting'; distanceM: number; zone: ZoneId; hooked: HookedFish; untilMs: number; nibblesLeft: number; hadNibble: boolean; drift?: number; aimX?: number; /** The shadow (id) this cast showed the bait to: a sight cast (slice 35c). */ sight?: number }
@@ -52,7 +56,10 @@ export type FishingState =
 
 export type FishingInput =
   /** `x` (slice 35c): where the thumb pressed, in screen pixels; only an aimed place reads it. */
-  | { type: 'press'; x?: number }
+  /** `hole` (slice 60, ice only): which hole the thumb chose; a press on the ice without one does nothing. */
+  | { type: 'press'; x?: number; hole?: number }
+  /** Ice only: pull the line up out of the hole. */
+  | { type: 'reel' }
   | { type: 'release' }
   /** The browser took the touch away (pointercancel, long-press menu, leaving the canvas on a phone): charging stops with no cast, a held fight press lets go. */
   | { type: 'cancel' }
@@ -209,6 +216,14 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
   switch (state.kind) {
     case 'idle':
       if (input.type !== 'press' || (ctx.canCast && !ctx.canCast())) return same(state);
+      if (ctx.location.ice) {
+        if (input.hole === undefined) return same(state);
+        const jig = newJig(input.hole, ctx.rng);
+        const { distanceM } = ICE_HOLES[jig.hole];
+        const zone = zoneAt(ctx.location, distanceM).fishZone;
+        // It is a cast like any other (a worm or the chosen bait goes on the hook).
+        return { state: { kind: 'jigging', distanceM, zone, jig }, events: [{ type: 'cast', distanceM, zone, locationId: ctx.location.id }] };
+      }
       return same({ kind: 'charging', heldMs: 0, ...(ctx.location.aim && input.x !== undefined ? { pressX: input.x } : {}) });
 
     case 'charging':
@@ -229,6 +244,18 @@ export function step(state: FishingState, input: FishingInput, ctx: SessionConte
         };
       }
       return same(state);
+
+    case 'jigging': {
+      if (input.type === 'reel') return same({ kind: 'retrieving', distanceM: state.distanceM });
+      if (input.type === 'press') return same({ ...state, jig: pressJig(state.jig) });
+      if (input.type === 'release' || input.type === 'cancel') return same({ ...state, jig: releaseJig(state.jig, input.type === 'cancel') });
+      if (input.type !== 'tick') return same(state);
+      const t = tickJig(state.jig, input.dtMs);
+      if (!t.bite) return { state: { ...state, jig: t.jig }, events: t.nibble ? [{ type: 'nibble' }] : [] };
+      const id = ctx.speciesOverride ?? rollIceSpecies(t.jig, ctx.timeOfDay(), ctx.rng);
+      const hooked = rollHookedFish(state.zone, ctx.timeOfDay(), ctx.rng, id);
+      return { state: { kind: 'bite', distanceM: state.distanceM, zone: state.zone, hooked, windowLeftMs: BITE_TUNING.hookWindowMs }, events: [{ type: 'bite' }] };
+    }
 
     case 'casting':
       if (input.type !== 'landed') return same(state);

@@ -1,6 +1,6 @@
 import { hereCarSprite, mapSprite } from '../art/mapArt';
 import { spriteToRgba, type Sprite } from '../art/pixelGrid';
-import { MAP_PLACES, MAP_SIZE } from '../core/data/locations';
+import { MAP_PLACES, POND_MAP_PLACE, MAP_SIZE } from '../core/data/locations';
 import { FONT, FS, LINE } from '../font';
 import { COLORS, el } from './panel';
 
@@ -26,8 +26,9 @@ export interface RoadCardHandle {
  * built behind it first). Tap to skip the drive: `onDone` fires once, at the end or on the tap.
  */
 export function showRoadCard(fromId: string, toId: string, onDone: () => void): RoadCardHandle {
-  const from = MAP_PLACES.find((p) => p.id === fromId)?.pin ?? { x: 34, y: 90 };
-  const toPlace = MAP_PLACES.find((p) => p.id === toId);
+  const places = [...MAP_PLACES, POND_MAP_PLACE]; // the pond (slice 60) is off the story's list but on the map
+  const from = places.find((p) => p.id === fromId)?.pin ?? { x: 34, y: 90 };
+  const toPlace = places.find((p) => p.id === toId);
   const to = toPlace?.pin ?? { x: 98, y: 64 };
   const root = el(
     'div',
@@ -58,7 +59,7 @@ export function showRoadCard(fromId: string, toId: string, onDone: () => void): 
     g.drawImage(car, Math.round(p.x - car.width / 2), Math.round(p.y - car.height));
   };
   draw(0);
-  const label = el('div', `font-size:${FS.heading}px;line-height:${LINE};color:${COLORS.gold}`, `Driving to ${toPlace?.name ?? 'the next place'}...`);
+  const label = el('div', `font-size:${FS.heading}px;line-height:${LINE};color:${COLORS.gold};text-align:center;padding:0 12px`, `Driving to ${toPlace?.name ?? 'the next place'}...`);
   const hint = el('div', `font-size:${FS.small}px;line-height:${LINE};color:${COLORS.dim}`, 'Tap to skip');
   root.append(canvas, label, hint);
   document.body.append(root);

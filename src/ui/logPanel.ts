@@ -4,7 +4,7 @@ import { fishSizeClass, fishSprite } from '../art/fishArt';
 import { fishSilhouette } from '../art/fishVariants';
 import { spriteToRgba, TRANSPARENT, type Sprite } from '../art/pixelGrid';
 import { PAL } from '../art/palette';
-import { isLegendary, isTrophy, isUnique, POOL_SPECIES, SPECIES, type Species } from '../core/data/fish';
+import { isLegendary, isTrophy, isUnique, COUNTED_SPECIES, POOL_SPECIES, SPECIES, type Species } from '../core/data/fish';
 import { formatCatchSize } from '../core/fish';
 import { ODD_TAG, bestStar, bitesNow, canMaster, filterSpecies, goldCount, isMastered, lockedHint, masteryProgress, missingBlocker, neighbourSpecies, pageMastery, pageProgress, speciesAtPlace, speciesCaught, wherePlaces, whereWhen, type FishLog, type LogFilter, type LogNow } from '../core/fishLog';
 import { LOCATIONS, locationById } from '../core/data/locations';
@@ -365,10 +365,12 @@ function filterChip(label: string, active: boolean, onPick: () => void): HTMLBut
 
 /** Short tab labels, so four places fit on one line at 360 px ("Old quarry" wrapped). */
 const PLACE_TAB: Record<string, string> = { 'quiet-lake': 'Lake', 'river-bend': 'River', 'old-quarry': 'Quarry', 'sea-pier': 'Sea' };
+/** The pond's tab (slice 60) is in the strings. */
+const tabName = (placeId: string): string => (placeId === 'frozen-pond' ? tr('pond.tab') : PLACE_TAB[placeId] ?? locationById(placeId).name);
 
 /** A place tab: the place's short name, and a small gold check when every species of its page is found. */
 function placeTab(placeId: string, active: boolean, complete: boolean, onPick: () => void): HTMLButtonElement {
-  const b = shopTab(PLACE_TAB[placeId] ?? locationById(placeId).name, active, onPick);
+  const b = shopTab(tabName(placeId), active, onPick);
   b.style.height = '38px';
   b.style.display = 'flex';
   b.style.alignItems = 'center';
@@ -390,7 +392,7 @@ export function openLogPanel(getLog: () => FishLog, onClose: () => void, startWi
   // Opened on a species: show the page it is on (this place's when it lives here too).
   if (selected && !speciesAtPlace(page).some((s) => s.id === selected)) page = openPlaces().find((p) => speciesAtPlace(p).some((s) => s.id === selected)) ?? page;
   const panel: PanelHandle = openPanel(
-    `${speciesCaught(getLog())}/${SPECIES.length} species`,
+    `${speciesCaught(getLog())}/${COUNTED_SPECIES.length} species`,
     (body, pinned) => {
       const log = getLog();
       const open = tab === 'fish' ? SPECIES.find((s) => s.id === selected) : undefined;

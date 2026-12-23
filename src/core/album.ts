@@ -1,6 +1,6 @@
 import { timeOfDay, type TimeOfDay } from './clock';
 import { isLegendary, isTrophy, speciesById } from './data/fish';
-import { LOCATIONS } from './data/locations';
+import { ALL_LOCATIONS } from './data/locations';
 import { isGoldOrBetter, isTier, type Tier } from './data/stars';
 import { WEATHER_IDS, type WeatherId } from './data/weather';
 import { isValidDate } from './daily/dates';
@@ -152,7 +152,7 @@ function normalizePhoto(v: unknown): Photo | null {
   if (typeof p.species !== 'string' || !speciesById(p.species)) return null;
   if (typeof p.cm !== 'number' || !Number.isFinite(p.cm) || p.cm <= 0) return null;
   if (!isValidDate(p.date)) return null;
-  if (!LOCATIONS.some((l) => l.id === p.place)) return null;
+  if (!ALL_LOCATIONS.some((l) => l.id === p.place)) return null;
   const caption = CAPTION_IDS.find((c) => c === p.caption) ?? CAPTIONS.plain[0];
   const pose = POSES.find((x) => x === p.pose);
   return {

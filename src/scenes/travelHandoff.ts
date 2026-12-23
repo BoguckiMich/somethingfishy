@@ -18,6 +18,8 @@ export interface Handoff {
   toast?: string;
   /** The names to use (a loaded save's, or the sandbox's, which cannot re-read them from storage). */
   profile?: Profile;
+  /** A line Pajkel says once the new scene is up (the thaw, slice 60). */
+  say?: string;
 }
 
 let pending: Handoff | null = null;

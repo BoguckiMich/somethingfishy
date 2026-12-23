@@ -7,7 +7,7 @@ import { BAITS } from '../core/data/baits';
 import { CHAPTERS } from '../core/data/story';
 import { FOSSILS } from '../core/data/fossils';
 import { PALE_ONE } from '../core/data/legendary';
-import { LOCATIONS, QUIET_LAKE } from '../core/data/locations';
+import { ALL_LOCATIONS, LOCATIONS, QUIET_LAKE } from '../core/data/locations';
 import { MOMENT_KINDS, type MomentKind } from '../core/data/moments';
 import { RODS } from '../core/data/rods';
 import { LINES, REELS } from '../core/data/tackle';
@@ -30,6 +30,7 @@ import { speciesAtPlace } from '../core/fishLog';
 import { addBait, type PlayerState } from '../core/inventory';
 import { isSandbox } from '../core/save';
 import { fullBoard } from '../core/rare';
+import { FROSTJAW } from '../core/data/ice';
 import { locationOf } from '../core/place';
 import { isTideState, type TideState } from '../core/tide';
 import { questsOf } from '../core/quests/quests';
@@ -150,6 +151,10 @@ export interface DevFlags {
   readonly coins: number | undefined;
   readonly fossils: number | undefined;
   readonly worms: number | undefined;
+  /** `?pondend=1` (slice 60): she was at the Frozen pond when winter ended; she wakes at Quiet Lake. */
+  readonly pondEnd: boolean;
+  /** `?drill=1` (slice 60): owns the ice drill. */
+  readonly drill: boolean;
   /** `?place=<id>` when it is a real place. */
   readonly place: string | undefined;
   readonly cl: 'done' | 'all' | null;
@@ -250,7 +255,7 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
     bait: BAITS.find((b) => b.id === get('bait'))?.id,
     baitsAll: get('baits') === 'all',
     welcome: welcome === 'away' ? 'away' : welcome === '1' || welcome === 'back' ? 'back' : null,
-    rare: rare && isTrophy(speciesById(rare)) ? rare : undefined,
+    rare: rare && (isTrophy(speciesById(rare)) || rare === FROSTJAW.speciesId) ? rare : undefined,
     ferry: get('ferry') === '1',
     noon: get('noon') === '1',
     lantern: get('lantern') === '1',
@@ -277,7 +282,9 @@ export function parseDevFlags(params: URLSearchParams): DevFlags {
     coins: params.has('coins') && Number.isFinite(coins) ? Math.max(0, Math.floor(coins)) : undefined,
     fossils: params.has('fossils') ? (get('fossils') === 'all' ? FOSSIL_TOTAL : Math.max(0, Math.min(FOSSIL_TOTAL, whole(params, 'fossils')))) : undefined,
     worms: params.has('worms') && Number.isFinite(worms) ? Math.max(0, Math.floor(worms)) : undefined,
-    place: place && LOCATIONS.some((l) => l.id === place) ? place : finaleDev ? 'sea-pier' : undefined,
+    pondEnd: get('pondend') === '1',
+    drill: get('drill') === '1',
+    place: place && ALL_LOCATIONS.some((l) => l.id === place) ? place : finaleDev ? 'sea-pier' : undefined,
     cl: get('cl') === 'done' ? 'done' : get('cl') === 'all' ? 'all' : null,
     bundles: params.has('bundles') ? Math.max(0, whole(params, 'bundles')) : undefined,
     story: get('story'),
@@ -400,6 +407,7 @@ export function devPlayerSteps(f: DevFlags, env: DevEnv): PlayerStep[] {
   if (f.baitsAll) for (const b of BAITS) steps.push((p) => addBait(p, b.id, 10));
   steps.push((p) => spinDevFlags(p, f.raw));
   steps.push((p) => luckyDevFlag(p, f.raw));
+  add(f.drill, (p) => ({ ...p, iceDrill: true }));
   // Trophies, camp and kitchen.
   add(f.trophiesAll, (p) => {
     const board = fullBoard(env.today);
@@ -409,6 +417,7 @@ export function devPlayerSteps(f: DevFlags, env: DevEnv): PlayerStep[] {
     log.ferryman ??= { count: 1, bestLengthCm: 262, bestWeightG: 196000 };
     log.ironjaw ??= { count: 1, bestLengthCm: 332, bestWeightG: 201000 };
     log.otherAngler ??= { count: 1, bestLengthCm: 176, bestWeightG: 90000 };
+    log.frostjaw ??= { count: 1, bestLengthCm: 164, bestWeightG: 30000 };
     return { ...p, trophies: board, log };
   });
   add(f.campAll, (p) => ({ ...p, camp: allCamp() }));

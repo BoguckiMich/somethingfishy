@@ -42,6 +42,11 @@ export interface Species {
    * (35d) counts them.
    */
   odd?: boolean;
+  /**
+   * A fish of a side place (slice 60, the Frozen pond): it has its own log page and is never counted in the "all fish" totals
+   * or asked for by any story checklist or quest.
+   */
+  side?: boolean;
 }
 
 const ANY: TimeOfDay[] = ['dawn', 'day', 'dusk', 'night'];
@@ -367,10 +372,21 @@ export const SPECIES: Species[] = [
     logHint: 'The deep open sea, after midnight at high tide, when a faint light bobs far out.',
     showOff: 'hug',
   },
+  // The Frozen pond (slice 60): a pale pike that hunts under the ice. Which depth and how it takes the bait live in data/ice.ts.
+  {
+    id: 'frostjaw', name: 'The Frostjaw', zone: 'deep', times: ['dusk', 'night'], rarity: 'legendary', pattern: 'abyssal', difficulty: 0.98,
+    lengthCm: [130, 190], nibbles: [0, 1], bodyFactor: 0.0068, basePrice: 0,
+    fact: 'It has not thawed since before the pond had a name.',
+    logHint: 'Half way down under the ice, after dark, for a bait that dances gently.',
+    showOff: 'hug',
+    side: true,
+  },
 ];
 
 /** The species that bite through the weighted pool (everything but the legendary and the trophies). */
 export const POOL_SPECIES: Species[] = SPECIES.filter((s) => s.rarity !== 'legendary' && s.rarity !== 'trophy');
+/** The species the "all fish" totals count: everything but the side places' own (the Frostjaw). */
+export const COUNTED_SPECIES: Species[] = SPECIES.filter((s) => !s.side);
 
 export function speciesById(id: string): Species | undefined {
   return SPECIES.find((s) => s.id === id);

@@ -1,4 +1,5 @@
 import type { Photo } from './album';
+import { POND_ID } from './data/ice';
 import type { TrophyState } from './rare';
 import type { TideState } from './tide';
 import type { ChristmasState } from './christmas/state';
@@ -68,6 +69,8 @@ export interface BagFish {
   /** Caught at the Sea pier, and the tide state at that moment (slice 51c, the sea checklist's Tide Table slots). Stored only for a sea fish. */
   sea?: true;
   tide?: TideState;
+  /** Caught through the ice at the Frozen pond (slice 60): no story checklist takes it. Stored only when true. */
+  ice?: true;
 }
 
 /** Where and how a fish was caught, for the river and quarry checklists (slices 25e, 35d). */
@@ -111,6 +114,8 @@ export interface PlayerState {
   glasses?: boolean;
   sinker?: boolean;
   /** Owns the sea gear (slice 51e): the grip lead and the bait spade; missing = no. Read with seaGearOf(). */
+  /** The ice drill (slice 60, core/pond.ts): bought once, for the Frozen pond. */
+  iceDrill?: boolean;
   gripLead?: boolean;
   baitSpade?: boolean;
   /** The tide cycle's number (`lowTideCycle`) of the low tide she last dug lugworms at (slice 51e); missing = never. */
@@ -307,6 +312,7 @@ export function toBagFish(hooked: HookedFish, fotdId?: string, perfect = false, 
     // The sea checklist's slots (slice 51c): a sea catch knows its tide state (the Tide Table) and that it came from the sea (the gold-star slot by place).
     ...(sea ? { sea: true as const } : {}),
     ...(sea && ctx?.tide ? { tide: ctx.tide } : {}),
+    ...(ctx?.place === POND_ID ? { ice: true as const } : {}),
   };
 }
 

@@ -1,4 +1,6 @@
 import { FS, LINE } from '../font';
+import { POND_ID } from '../core/data/ice';
+import { tr } from '../i18n';
 import { fishSprite } from '../art/fishArt';
 import { speciesById } from '../core/data/fish';
 import { TROPHY_TEXT } from '../core/data/rare';
@@ -22,7 +24,7 @@ export function trophyDate(date: string): string {
 export function showTrophyCard(trophies: TrophyState | undefined, log: FishLog, onClose: () => void, placeId: string = LAKE_ID): PanelHandle {
   const legend = BOARD_LEGENDARY[placeId];
   const panel: PanelHandle = openPanel(
-    placeId === LAKE_ID ? TROPHY_TEXT.board.title : placeId === QUARRY_ID ? TROPHY_TEXT.quarryBoardTitle : placeId === SEA_ID ? TROPHY_TEXT.seaBoardTitle : TROPHY_TEXT.riverBoardTitle,
+    placeId === LAKE_ID ? TROPHY_TEXT.board.title : placeId === POND_ID ? tr('pond.boardTitle') : placeId === QUARRY_ID ? TROPHY_TEXT.quarryBoardTitle : placeId === SEA_ID ? TROPHY_TEXT.seaBoardTitle : TROPHY_TEXT.riverBoardTitle,
     (body) => {
       const ids = boardIds(trophies, log, placeId);
       if (ids.length === 0) body.append(el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream};padding:6px 0`, TROPHY_TEXT.board.empty));

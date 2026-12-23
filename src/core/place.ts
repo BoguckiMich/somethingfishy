@@ -1,15 +1,21 @@
-import { LOCATIONS, QUIET_LAKE, locationById } from './data/locations';
+import { ALL_LOCATIONS, LOCATIONS, QUIET_LAKE, isSidePlace, locationById } from './data/locations';
 import { allDone as checklistAllDone } from './checklist/checklist';
 import type { Location } from './location';
 import type { PlayerState } from './inventory';
 
 /** Anything saved -> a known place id; unknown or missing is Quiet Lake. */
 export function normalizePlace(v: unknown): string {
-  return typeof v === 'string' && LOCATIONS.some((l) => l.id === v) ? v : QUIET_LAKE.id;
+  return typeof v === 'string' && ALL_LOCATIONS.some((l) => l.id === v) ? v : QUIET_LAKE.id;
 }
 
 export const placeOf = (p: PlayerState): string => normalizePlace(p.place);
 export const locationOf = (p: PlayerState): Location => locationById(placeOf(p));
+
+/**
+ * The story place that stands for where she is: a side place (the Frozen pond) counts as Quiet Lake, so quests and the fish of the
+ * day never ask for something that needs it.
+ */
+export const chainLocation = (id: string | undefined): Location => (isSidePlace(id) ? QUIET_LAKE : locationById(id));
 
 /**
  * The furthest place she has unlocked (slice 55): the road map's rule (ui/mapPanel.ts). A place opens when the checklist of the one before it is

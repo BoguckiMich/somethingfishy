@@ -1,7 +1,9 @@
 import { BARRIER_SIZE, HERE_SIZE, PIN_SIZE, RING_SIZE, barrierSprite, hereCarSprite, mapSprite, pinSprite, selectRingSprite } from '../art/mapArt';
 import { spriteToRgba, type Sprite } from '../art/pixelGrid';
 import type { NapStatus } from '../core/carMap';
-import { MAP_PLACES, MAP_SIZE } from '../core/data/locations';
+import { ICE_DRILL_COST, POND_ID } from '../core/data/ice';
+import { MAP_PLACES, MAP_SIZE, POND_MAP_PLACE } from '../core/data/locations';
+import type { PondStatus } from '../core/pond';
 import { FS, LINE } from '../font';
 import { fillText, tr } from '../i18n';
 import { COLORS, el, openPanel, woodButton, type PanelHandle } from './panel';
@@ -44,6 +46,8 @@ export interface MapOptions {
   onTravel: (placeId: string) => void;
   /** Dev flag ?select=<id>: the place that is selected when the map opens (default: where she is). */
   select?: string;
+  /** The Frozen pond (slice 60): a side place with a pin of its own once she knows it; the drill is bought on its card. */
+  pond?: { status: () => PondStatus; coins: () => number; onBuy: () => void };
 }
 
 export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle {
@@ -51,10 +55,13 @@ export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle
   const roadFixed = checklist.done >= checklist.total;
   const riverDone = opts.river.done >= opts.river.total;
   const quarryDone = opts.quarry.done >= opts.quarry.total;
+  const pondNow = (): PondStatus => opts.pond?.status() ?? 'hidden';
+  const places = pondNow() === 'hidden' && opts.current !== POND_ID ? MAP_PLACES : [...MAP_PLACES, POND_MAP_PLACE];
   /** Open = she can fish there: Quiet Lake always, the River bend once the road is fixed, the Old quarry once the River checklist is done, the Sea pier once the Quarry checklist is done (any of them with ?travel=1). */
   const isOpen = (p: (typeof MAP_PLACES)[number]): boolean =>
     p.id === opts.current
       ? true
+      : p.id === POND_ID ? pondNow() === 'open'
       : p.id === 'river-bend' ? roadFixed || opts.travelAny
       : p.id === 'old-quarry' ? riverDone || opts.travelAny
       : p.id === 'sea-pier' ? quarryDone || opts.travelAny
@@ -67,9 +74,10 @@ export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle
     }
     // The Sea pier opens when the Quarry checklist is done (slice 51a); until then the blurb says what is missing.
     if (p.id === 'sea-pier' && !isOpen(p)) return `${p.blurb} ${tr('map.seaPier.locked', { done: opts.quarry.done, total: opts.quarry.total })}`;
+    if (p.id === POND_ID && !isOpen(p)) return `${p.blurb} ${pondNow() === 'thawed' ? tr('pond.map.thawed') : tr('pond.map.needDrill')}`;
     return p.blurb;
   };
-  let selected: string = opts.select && MAP_PLACES.some((p) => p.id === opts.select) ? opts.select : opts.current;
+  let selected: string = opts.select && places.some((p) => p.id === opts.select) ? opts.select : opts.current;
   const pins = { open: asCanvas(pinSprite(true)), soon: asCanvas(pinSprite(false)) };
   const ring = asCanvas(selectRingSprite());
   const barrier = asCanvas(barrierSprite());
@@ -86,7 +94,7 @@ export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle
       canvas.style.cssText = 'display:block;width:100%;height:100%;image-rendering:pixelated';
       const g = canvas.getContext('2d')!;
       g.drawImage(base, 0, 0);
-      for (const p of MAP_PLACES) {
+      for (const p of places) {
         const { x, y } = p.pin;
         if (p.id === selected) g.drawImage(ring, x - Math.floor(RING_SIZE.w / 2), y - Math.floor(RING_SIZE.h / 2));
         if (!isOpen(p)) g.drawImage(barrier, x - BARRIER_SIZE.w - 5, y - BARRIER_SIZE.h + 1);
@@ -95,7 +103,7 @@ export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle
       }
       map.append(canvas);
 
-      for (const p of MAP_PLACES) {
+      for (const p of places) {
         const left = (p.pin.x / MAP_SIZE.w) * 100;
         const top = (p.pin.y / MAP_SIZE.h) * 100;
         const on = p.id === selected;
@@ -141,14 +149,14 @@ export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle
       }
       body.append(map);
 
-      const place = MAP_PLACES.find((q) => q.id === selected) ?? MAP_PLACES[0];
+      const place = places.find((q) => q.id === selected) ?? places[0];
       const info = el('div', 'margin-bottom:8px');
       info.append(
         el('div', `font-size:${FS.heading}px;line-height:${LINE};color:${COLORS.gold}`, place.name),
         el(
           'div',
           `font-size:${FS.body}px;line-height:${LINE};color:${isOpen(place) ? COLORS.cream : COLORS.amber}`,
-          place.id === opts.current ? 'You are here' : isOpen(place) ? 'Open' : 'Coming soon',
+          place.id === opts.current ? 'You are here' : isOpen(place) ? 'Open' : place.id !== POND_ID ? 'Coming soon' : pondNow() === 'thawed' ? tr('pond.map.frozenTag') : tr('pond.map.winterOnly'),
         ),
         el('div', `font-size:${FS.body}px;line-height:${LINE};color:${COLORS.cream};margin-top:2px`, blurbOf(place)),
       );
@@ -165,10 +173,19 @@ export function showMapPanel(opts: MapOptions, onClose: () => void): PanelHandle
           }, t.available ? {} : { disabledReason: fillText(t.reason) }),
         );
       }
+      if (place.id === POND_ID && pondNow() === 'needDrill' && opts.pond) {
+        const enough = opts.pond.coins() >= ICE_DRILL_COST;
+        nap.append(
+          woodButton(tr('pond.map.buy', { n: ICE_DRILL_COST }), () => {
+            opts.pond!.onBuy();
+            panel.refresh();
+          }, enough ? {} : { disabledReason: tr('pond.map.needCoins') }),
+        );
+      }
       const atRiver = opts.current === 'river-bend';
       const atQuarry = opts.current === 'old-quarry';
       // The Sea pier has no checklist yet (slice 51c), so no button there.
-      if (opts.current !== 'sea-pier') nap.append(
+      if (opts.current !== 'sea-pier' && opts.current !== POND_ID) nap.append(
         woodButton(
           atQuarry ? `Quarry checklist ${opts.quarry.done}/${opts.quarry.total}` : atRiver ? `River bend checklist ${opts.river.done}/${opts.river.total}` : `Quiet Lake checklist ${checklist.done}/${checklist.total}`,
           () => {

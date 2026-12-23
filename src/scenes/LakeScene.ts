@@ -64,7 +64,7 @@ import { ALEX_FEET_Y, ALEX_HANDS_KEY, DOG_SIZE, ALEX_HAND, SHOW_OFF_FISH_ANCHOR,
 import { crankFrame, lureScreenPos } from '../art/spinFx';
 import { lookEvent, newLook, tickLook, type LookDir, type LookState } from './anglerLook';
 import { fishHugKey, fishKey, fishSizeClass, isHugged } from '../art/fishArt';
-import { applyWinterTextures, boulderKey, createFeatureTextures, createQuarryTextures, createRiverTextures, createSeaTextures, createTextures, ensureSignTexture, repaintSky, TEX, weatherKey, winterBottomColor } from '../art/textures';
+import { applyWinterTextures, boulderKey, createFeatureTextures, createQuarryTextures, createRiverTextures, createPondTextures, createSeaTextures, pondBottomColor, createTextures, ensureSignTexture, repaintSky, TEX, weatherKey, winterBottomColor } from '../art/textures';
 import { SIGN_GLINT, SIGN_SIZE, signNoteCenter, signSlots, type SignLook } from '../art/signArt';
 import { activeGlints, allSeen, GLINTS, glintPhase, isSeen, markCast, markSeen as markHintSeen, markSpinCast, spinCastCount, pickTip, signAction, TIP_TUNING, type Glint, type Tip } from '../core/tips';
 import { CAR_PARTS, CAR_SIZE, carKey } from '../art/carArt';
@@ -89,7 +89,7 @@ import { type FishProfile } from '../core/catchBar';
 import { beginFight, holdFight, type CatchStyle } from '../core/fight';
 import { LINE_FIGHT_TUNING } from '../core/data/lineFight';
 import { inGold, lineGearOf, surgeLevel, warnLevel } from '../core/lineFight';
-import { isLegendary, isTrophy, isUnique, speciesById, SPECIES } from '../core/data/fish';
+import { isLegendary, isTrophy, isUnique, speciesById, SPECIES, COUNTED_SPECIES } from '../core/data/fish';
 import { BOAT_NOTE, HINT_GAP_MS, PAJKEL_HINT_FISH, PAJKEL_HINT_LINES, RARE_TUNING, TROPHY_BAIT_LINE, TROPHY_NOW_LINES, TROPHY_SHORT, TROPHY_TEXT } from '../core/data/rare';
 import { addTrophy, boardIds, boardShows, trophyBaitMiss, trophyWindowNow } from '../core/rare';
 import { showTrophyCard } from '../ui/trophyCard';
@@ -107,7 +107,7 @@ import { GLASSHOUSE_SCENE, type GlasshouseLink } from './GlasshouseScene';
 import { FERRYMAN, IRONJAW, LANTERN_WINDOW, NOON_WINDOW, OTHER_ANGLER, PALE_ONE } from '../core/data/legendary';
 import { eerieLevel, eerieLook, ferryCreak, ferryWindowOpen, lanternWindowOpen, noonWindowOpen, type FerryCreak } from '../core/eerie';
 import { slipsAway } from '../core/legendary';
-import { LOCATIONS, OLD_QUARRY, QUIET_LAKE, RIVER_BEND, SEA_PIER, locationById } from '../core/data/locations';
+import { ALL_LOCATIONS, OLD_QUARRY, QUIET_LAKE, RIVER_BEND, SEA_PIER, locationById } from '../core/data/locations';
 import { zoneAt, type Location, type Spots } from '../core/location';
 import { TRAVEL_MINUTES, canTravel, locationOf, withPlace } from '../core/place';
 import { showRoadCard, type RoadCardHandle } from '../ui/roadCard';
@@ -176,6 +176,11 @@ import { SpinView } from './SpinView';
 import { SPIN_ROD, lureById } from '../core/data/spinning';
 import { baitById } from '../core/data/baits';
 import { CatchBarView } from './CatchBarView';
+import { PondView } from './PondView';
+import type { JigState } from '../core/iceFishing';
+import { FROSTJAW, POND_ID, depthBandOf } from '../core/data/ice';
+import { POND_SEEN, buyIceDrill, pondSeason, pondStatus, wakeFromPond, type PondStatus } from '../core/pond';
+import { holePos } from '../art/pondArt';
 import { fishScreenPos, LineFightView, type FightAnchor } from './LineFightView';
 import { driftPos, fightEveryMul } from '../core/current';
 import { inDockBed, bowlHasFood, bringRequest, treatInBowl, feedRequest, carVariant, chairEmpty, companionEvent, companionPress, fetchStickNow, pebbleLanded, pebblesAllowed, pebbleRequest, stickAt, takePebbleRelease, trophyCheer, dogVisible, isInCar, pajVisible, pickLine, startBedtime, startInCar, startNap, startNapNow, startPlayNow, steamShows, tickCompanions, wakeUp } from './companions/behaviour';
@@ -247,6 +252,8 @@ const CATCH_BUBBLE_TOP = 298;
 const CATCH_FITS_GAP = 26;
 /** The first few line fights of a session show the "Hold to reel" hint. */
 const LINE_HINT_FIGHTS = 3;
+/** A white line vanishes on snow (slice 60): a blue-grey one over the pond. */
+const ICE_LINE_TONE = 0x4a5a78;
 const ALEX_POS = { x: 192, y: DOCK.y + 28 - ALEX_FEET_Y };
 const ROD_HAND = { x: ALEX_POS.x + ALEX_HAND.x, y: ALEX_POS.y + ALEX_HAND.y };
 /**
@@ -533,6 +540,10 @@ export class LakeScene extends Phaser.Scene {
   private crateFx!: Phaser.GameObjects.Graphics;
   private bobberImg!: Phaser.GameObjects.Image;
   private catchBar!: CatchBarView;
+  /** The Frozen pond's holes, gauge and "Pull up" (slice 60); only there. */
+  private pondView?: PondView;
+  /** The hole her line was last in. */
+  private hole = 0;
   private lineView!: LineFightView;
   /** The spinning retrieve's look and cues (slice 32). */
   private spin!: SpinView;
@@ -820,7 +831,18 @@ export class LakeScene extends Phaser.Scene {
     // ?journal=all fills the Story tab (see devPlayerSteps); with `&looked=1` the dot is already read. Nothing is queued, so Pajkel stays quiet.
     if (flags.journalAll) this.journalAll = true;
     // Slice 25a: where she is. ?place=<id> starts there (dev, sandboxed); ?travel=1 opens the River bend on the map.
+    // The Frozen pond (slice 60): winter ended while she was there (or the game was closed), so she wakes at Quiet Lake with everything she had. The dev `?place=` wins over it.
+    if (flags.pondEnd && !handoff) this.player = withPlace(this.player, POND_ID);
+    if (!flags.place) {
+      const woke = wakeFromPond(this.player, flags.pondEnd ? '2027-06-01' : this.today);
+      if (woke) {
+        this.setPlayer(woke);
+        this.lateLine = tr('pond.thawed');
+      }
+    }
+    if (handoff?.say) this.lateLine = handoff.say;
     if (flags.place && !handoff) this.player = withPlace(this.player, flags.place);
+    if (handoff?.arrive && this.player.place === POND_ID) this.lateLine = tr('pond.arrive');
     this.travelAny = flags.travel;
     this.applyPlace(locationOf(this.player));
     // ?debug=waiting at moving water: the dev line drifts like a real cast (and ?dist=N moves it out).
@@ -933,6 +955,17 @@ export class LakeScene extends Phaser.Scene {
         this.swallowUp = true;
         return;
       }
+      // A line down an ice hole (slice 60): every touch is a hold or a jig. Only "Pull up" brings the line in.
+      if (this.state.kind === 'jigging') {
+        if (this.pondView?.pullHit(pointer.worldX, pointer.worldY)) {
+          this.swallowUp = true;
+          this.send({ type: 'reel' });
+          return;
+        }
+        this.swallowUp = false;
+        this.send({ type: 'press' });
+        return;
+      }
       if (this.handleTap(pointer.worldX, pointer.worldY)) {
         this.swallowUp = true; // a pet or a button press never reaches the fishing state machine
         return;
@@ -951,8 +984,18 @@ export class LakeScene extends Phaser.Scene {
         this.swallowUp = true;
         return;
       }
+      // On the ice a press must be on a hole; anywhere else does nothing.
+      let hole: number | undefined;
+      if (this.pondView && this.state.kind === 'idle') {
+        hole = this.pondView.holeAt(pointer.worldX, pointer.worldY);
+        if (hole === undefined) {
+          this.swallowUp = true;
+          return;
+        }
+        this.hole = hole;
+      }
       companionPress(this.companions.state, this.state.kind);
-      this.send({ type: 'press', x: pointer.worldX });
+      this.send({ type: 'press', x: pointer.worldX, ...(hole !== undefined ? { hole } : {}) });
     });
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
       // The glasshouse is open on top (slice 47): its taps are its own.
@@ -1004,12 +1047,19 @@ export class LakeScene extends Phaser.Scene {
   }
 
   /** Makes a place the current one: its data drives the zones, fish, spots and pictures. */
+  /** Waiting at an ice hole is waiting, to everyone but the fishing state machine (slice 60). */
+  private restKind(): FishingState['kind'] {
+    return this.state.kind === 'jigging' ? 'waiting' : this.state.kind;
+  }
+
   private applyPlace(loc: Location): void {
     this.loc = loc;
     this.syncText();
     this.hits = hitRects(loc.spots);
     this.ctx = { ...this.ctx, location: loc };
-    this.bg = loc.background === 'river'
+    this.bg = loc.background === 'pond'
+      ? { farShore: TEX.pondFar, reflection: TEX.pondReflection, water: TEX.pondIce, nearShore: TEX.pondNear }
+      : loc.background === 'river'
       ? { farShore: TEX.riverFarBank, reflection: TEX.riverReflection, water: TEX.riverWater, nearShore: TEX.riverNearBank }
       : loc.background === 'quarry'
         ? { farShore: TEX.quarryWall, reflection: TEX.quarryReflection, water: TEX.quarryWater, nearShore: TEX.quarryNearShore }
@@ -1117,7 +1167,7 @@ export class LakeScene extends Phaser.Scene {
     this.updateNapRest(deltaMs);
     if (this.sinceClockSave >= CLOCK_SAVE_MS) this.persist();
     // A map opened over a waiting line holds the line: no nibble or bite is missed behind the panel.
-    const lineHeld = this.panel !== null && this.state.kind === 'waiting';
+    const lineHeld = this.panel !== null && this.restKind() === 'waiting';
     if (!lineHeld && !(this.freezeCaught && this.state.kind === 'caught')) this.send({ type: 'tick', dtMs: deltaMs });
 
     if (this.state.kind === 'casting' || this.state.kind === 'retrieving') {
@@ -1134,7 +1184,7 @@ export class LakeScene extends Phaser.Scene {
       }
     }
 
-    tickLook(this.look, deltaMs, this.state.kind, Math.random);
+    tickLook(this.look, deltaMs, this.restKind(), Math.random);
     for (const r of this.ripples) r.age += deltaMs;
     this.ripples = this.ripples.filter((r) => r.age < RIPPLE_MS);
     this.nibbleAge += deltaMs;
@@ -1173,7 +1223,7 @@ export class LakeScene extends Phaser.Scene {
     this.updateDance(deltaMs);
     this.companions.update(
       deltaMs,
-      { fishing: this.finale.active ? 'casting' : this.state.kind, night: timeOfDay(this.clock.minute) === 'night', bed: hasCamp(this.player, 'dogbed'), fire: hasCamp(this.player, 'campfire'), grill: hasCamp(this.player, 'grill') && isCooking(this.player, 'grill') },
+      { fishing: this.finale.active ? 'casting' : this.restKind(), night: timeOfDay(this.clock.minute) === 'night', bed: hasCamp(this.player, 'dogbed'), fire: hasCamp(this.player, 'campfire'), grill: hasCamp(this.player, 'grill') && isCooking(this.player, 'grill') },
       this.elapsed,
       this.look2().worldTint,
       steamShows(timeOfDay(this.clock.minute)),
@@ -1198,7 +1248,7 @@ export class LakeScene extends Phaser.Scene {
     }
     // One line at a time, once the bubble is free and Pajkel is up and about.
     const c = this.companions.state;
-    if (this.kitchenLines.length > 0 && c.bubble === null && c.mode !== 'bed' && (this.state.kind === 'idle' || this.state.kind === 'waiting')) this.companions.say(this.kitchenLines.shift()!);
+    if (this.kitchenLines.length > 0 && c.bubble === null && c.mode !== 'bed' && (this.state.kind === 'idle' || this.restKind() === 'waiting')) this.companions.say(this.kitchenLines.shift()!);
   }
 
   /** Pajkel's craving (slice 57): rolled once a day, said once a day, and his word after he ate. Waits for a calm moment to speak. */
@@ -1243,7 +1293,7 @@ export class LakeScene extends Phaser.Scene {
 
   /** Calm enough for bedtime to start: nothing but an idle or waiting line, no panel or card, no fade. */
   private calmForBed(): boolean {
-    return (this.state.kind === 'idle' || this.state.kind === 'waiting') && !this.panel && !this.sleepFade && !this.dance && this.companions.state.feed === null;
+    return (this.state.kind === 'idle' || this.restKind() === 'waiting') && !this.panel && !this.sleepFade && !this.dance && this.companions.state.feed === null;
   }
 
   /**
@@ -1289,7 +1339,7 @@ export class LakeScene extends Phaser.Scene {
 
   private startSleepFade(kind: 'night' | 'nap'): void {
     // Nothing may be on the line while she sleeps: a waiting line is reeled in quietly.
-    if (this.state.kind === 'waiting') {
+    if (this.restKind() === 'waiting') {
       this.state = INITIAL_STATE;
       this.stateAge = 0;
     }
@@ -1392,6 +1442,9 @@ export class LakeScene extends Phaser.Scene {
   private openMap(): void {
     if (!this.mapAllowed()) return;
     this.swallowUp = false;
+    const status = this.pondStatusNow();
+    // Once she has seen it on the map she knows it: it stays there (as "Frozen in winter") after the season.
+    if (status !== 'hidden' && !isSeen(this.player.seen, POND_SEEN)) this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, POND_SEEN) });
     this.panel = showMapPanel(
       {
         nap: () => napAvailable({ fishing: this.state.kind, mode: this.companions.state.mode, asleepInCar: isInCar(this.companions.state), cooldownLeftMs: this.napRestMs }),
@@ -1405,9 +1458,25 @@ export class LakeScene extends Phaser.Scene {
         travel: () => this.travelStatus(),
         onTravel: (id) => this.startTravel(id),
         select: this.flags.select,
+        pond: {
+          status: () => this.pondStatusNow(),
+          coins: () => this.player.coins,
+          onBuy: () => {
+            const r = buyIceDrill(this.player);
+            if (!r.ok) return;
+            this.setPlayer(r.state);
+            sound.play('coin');
+            this.showToast(tr('pond.drillBought'));
+          },
+        },
       },
       () => (this.panel = null),
     );
+  }
+
+  /** The Frozen pond on the map now (slice 60). `?travel=1` counts as the road being fixed. */
+  private pondStatusNow(): PondStatus {
+    return pondStatus(this.player, this.today, this.travelAny);
   }
 
   /** The Quiet Lake checklist (slice 20), from the map or the notice board. Only while idle. */
@@ -1454,14 +1523,15 @@ export class LakeScene extends Phaser.Scene {
 
   /** Can she drive now? Only with the line out of the water and nothing else going on (companions just fade with the screen). */
   private travelStatus(): { available: boolean; reason: string } {
-    if (this.state.kind !== 'idle') return { available: false, reason: this.state.kind === 'waiting' ? 'Reel in first' : 'Not now' };
+    if (this.state.kind !== 'idle') return { available: false, reason: this.restKind() === 'waiting' ? 'Reel in first' : 'Not now' };
     const ok = canTravel({ fishing: this.state.kind, panelOpen: false, fading: !!this.sleepFade, busy: this.travel !== null || this.storyRun !== null });
     return ok ? { available: true, reason: '' } : { available: false, reason: 'Not now' };
   }
 
   /** "Drive there": the car rolls off the left edge, the screen goes dark, the road card shows, then the new place is built. */
   private startTravel(to: string): void {
-    if (!this.travelStatus().available || to === this.loc.id || !LOCATIONS.some((l) => l.id === to)) return;
+    if (!this.travelStatus().available || to === this.loc.id || !ALL_LOCATIONS.some((l) => l.id === to)) return;
+    if (to === POND_ID && this.pondStatusNow() !== 'open') return;
     this.travel = { to, ageMs: 0, card: null };
     sound.play('thunk'); // the car door
     window.setTimeout(() => sound.play('drive'), 350);
@@ -1514,7 +1584,7 @@ export class LakeScene extends Phaser.Scene {
   }
 
   /** Replaces this scene with a fresh one for the place in the player's state (Phaser keeps a scene's fields across a restart). */
-  private remount(arrive: boolean, card?: RoadCardHandle, extra?: { toast?: string; profile?: Profile }): void {
+  private remount(arrive: boolean, card?: RoadCardHandle, extra?: { toast?: string; profile?: Profile; say?: string }): void {
     setHandoff({ player: this.player, clock: this.clock, arrive, card, ...extra });
     const game = this.game;
     window.setTimeout(() => {
@@ -1705,7 +1775,7 @@ export class LakeScene extends Phaser.Scene {
   private compassRows(): CompassRow[] {
     const riverDone = this.travelAny || this.journalAll || checklistAllDone(this.player, 'river-bend');
     const open = openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, riverDone);
-    return storyCompass(storyOf(this.player), this.currentMilestones(), this.today, this.loc.storyPlaceId ?? this.loc.id, this.checklistCatchUp(), open, { 'sea-pier': seaChecklistDone(this.player) });
+    return storyCompass(storyOf(this.player), this.currentMilestones(), this.today, this.loc.storyPlaceId ?? QUIET_LAKE.id, this.checklistCatchUp(), open, { 'sea-pier': seaChecklistDone(this.player) });
   }
 
   /** A chapter is due or being told: random moments wait. */
@@ -1734,7 +1804,7 @@ export class LakeScene extends Phaser.Scene {
 
   private storyCalm(): boolean {
     const c = this.companions.state;
-    const calmKind = this.state.kind === 'idle' || this.state.kind === 'waiting';
+    const calmKind = this.state.kind === 'idle' || this.restKind() === 'waiting';
     return calmKind && !this.panel && !this.sleepFade && !this.bedPending && (c.mode !== 'bed' || isInCar(c)) && this.moments.kind === null && this.story.kind === null;
   }
 
@@ -1829,7 +1899,7 @@ export class LakeScene extends Phaser.Scene {
       });
     }
     this.storyLineMs = Math.max(0, this.storyLineMs - deltaMs);
-    const calmKind = this.state.kind === 'idle' || this.state.kind === 'waiting';
+    const calmKind = this.state.kind === 'idle' || this.restKind() === 'waiting';
     // Pajkel's welcome back, then his weather line, once per weather change (real hour), a few seconds after the first calm moment (slice 23b).
     this.updateWelcome(deltaMs, calmKind && !this.panel && !this.nameCardOpen && !this.sleepFade && this.companions.state.bubble === null && this.pajCanSpeak());
     const wid = this.weatherId();
@@ -1863,7 +1933,10 @@ export class LakeScene extends Phaser.Scene {
       this.hintLineMs = this.hintGap();
       // He hints at a trophy of this place he has a line for and she has not caught (slice 25f: the lake's Old Mossback, the river's Barbel King and Ferry pike).
       const hintable = (PAJKEL_HINT_FISH[this.loc.id] ?? []).filter((id) => !this.player.log[id]);
-      if (hintable.length > 0) {
+      if (this.loc.ice && !this.player.log[FROSTJAW.speciesId]) {
+        this.companions.say(pickLine(trList('pond.hint')));
+        this.storyLineMs = Math.max(this.storyLineMs, 4000);
+      } else if (hintable.length > 0) {
         this.companions.say(pickLine(PAJKEL_HINT_LINES[hintable[Math.floor(Math.random() * hintable.length)]]));
         this.storyLineMs = Math.max(this.storyLineMs, 4000);
       }
@@ -2125,7 +2198,7 @@ export class LakeScene extends Phaser.Scene {
     sound.setCamp(this.weatherId(), hasCamp(this.player, 'campfire')); // slice 27: the rain, wind and campfire beds
     sound.setRiver(this.loc.background === 'river'); // M2 groundwork B: the river current layer
     sound.setSea(this.loc.background === 'sea'); // slice 51a: surf, gulls, a buoy bell, the foghorn in fog
-    sound.setQuarry(this.loc.background === 'quarry'); // slice 35a: still water, a drip echo, no frogs
+    sound.setQuarry(this.loc.background === 'quarry' || this.loc.background === 'pond'); // slice 35a: still water, a drip echo, no frogs
     if ((this.travel !== null) !== this.travelSent) sound.setTravel((this.travelSent = this.travel !== null)); // slice 52: the ambience ducks while the car drives off and comes back at the new place (only on a change, so the sound board's own switch stays)
     const warnNow = this.state.kind === 'fighting' && this.state.line?.phase === 'warn';
     if (warnNow && !this.wasWarn) sound.play('splash'); // slice 52: the surge's telegraph can be heard too
@@ -2151,8 +2224,11 @@ export class LakeScene extends Phaser.Scene {
     const prev = this.state;
     // Dev flag ?rare=<id>: the cast that lands now bites that trophy, once.
     const forceRare = this.rareDev !== null && input.type === 'landed' && prev.kind === 'casting';
-    const { state: next, events } = step(prev, input, forceRare ? { ...this.ctx, speciesOverride: this.rareDev! } : this.ctx);
-    if (forceRare) this.rareDev = null;
+    // At an ice hole the forced fish is whichever bite comes next.
+    const forceIce = this.rareDev !== null && prev.kind === 'jigging';
+    const { state: next, events } = step(prev, input, forceRare || forceIce ? { ...this.ctx, speciesOverride: this.rareDev! } : this.ctx);
+    if (forceRare || (forceIce && next.kind === 'bite')) this.rareDev = null;
+    if (prev.kind === 'jigging' && next.kind === 'jigging') this.jigFeedback(prev.jig, next.jig);
     this.fightToasts = next.kind === 'fighting';
     // A release that was too short for a cast: say how it works.
     if (prev.kind === 'charging' && next.kind === 'idle' && input.type === 'release') this.showToast('Hold to charge, release to cast');
@@ -2171,8 +2247,22 @@ export class LakeScene extends Phaser.Scene {
     }
     this.state = next;
     if (next.kind === 'idle') this.spin.end();
+    if (next.kind === 'caught' && prev.kind !== 'caught' && next.hooked.speciesId === FROSTJAW.speciesId) this.sayAfterShowOff(tr('pond.caught'));
     // The show-off is over: the fish goes into the bag (or the bag-full card asks).
     if (prev.kind === 'caught' && next.kind === 'idle') this.stowCatch(prev.hooked);
+  }
+
+  /** What a jig tap sounds like, and Pajkel's two words about it (slice 60). */
+  private jigFeedback(before: JigState, after: JigState): void {
+    if (after.sinceTapMs !== 0 || before.sinceTapMs === 0) return;
+    sound.play('tap');
+    const spooked = after.spookMs > before.spookMs;
+    const calm = this.companions.state.bubble === null && this.pajCanSpeak();
+    if (spooked && calm) this.companions.say(tr('pond.spooked'));
+    else if (calm && !isSeen(this.player.seen, 'pondJig')) {
+      this.setPlayer({ ...this.player, seen: markHintSeen(this.player.seen, 'pondJig') });
+      this.companions.say(tr('pond.jigLine'));
+    }
   }
 
   /** Where and how the fish in hand was caught, for the river checklist's story slots (slice 25e). */
@@ -2404,7 +2494,7 @@ export class LakeScene extends Phaser.Scene {
       : kind === 'shop' ? openShopPanel(store, onClose, shopTab, this.loc)
       : kind === 'bait' ? openRigPicker(store, onClose)
       : kind === 'settings' ? openSettingsPanel(this.settingsStore(), onClose)
-      : openLogPanel(() => this.player.log, onClose, startWith, { sticks: () => this.player.sticks ?? [], placeId: this.loc.id, startTab: tab, album: () => this.player.album ?? [], deletePhoto: (i) => this.setPlayer({ ...this.player, album: removePhoto(this.player.album ?? [], i) }), fossils: () => fossilsOf(this.player), fossilTab: () => fossilTabVisible(this.player, this.visitedQuarry()), recipes: () => recipesFound(this.player), recipeHints: () => this.player.recipeHints ?? [], recipeTab: () => hasCamp(this.player, 'grill') || hasCamp(this.player, 'smoker') || recipesFound(this.player).length > 0, facts: (id) => storyFactsFor(storyOf(this.player), id), factReplace: (id) => storyFactReplacement(storyOf(this.player), id) }, () => hasSpinRod(this.player), { open: () => openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend'), isSeen(this.player.seen, 'seaTide') || this.player.place === SEA_PIER.id), current: this.loc.id, startPage: this.flags.logpage, now: () => this.logNow() });
+      : openLogPanel(() => this.player.log, onClose, startWith, { sticks: () => this.player.sticks ?? [], placeId: this.loc.id, startTab: tab, album: () => this.player.album ?? [], deletePhoto: (i) => this.setPlayer({ ...this.player, album: removePhoto(this.player.album ?? [], i) }), fossils: () => fossilsOf(this.player), fossilTab: () => fossilTabVisible(this.player, this.visitedQuarry()), recipes: () => recipesFound(this.player), recipeHints: () => this.player.recipeHints ?? [], recipeTab: () => hasCamp(this.player, 'grill') || hasCamp(this.player, 'smoker') || recipesFound(this.player).length > 0, facts: (id) => storyFactsFor(storyOf(this.player), id), factReplace: (id) => storyFactReplacement(storyOf(this.player), id) }, () => hasSpinRod(this.player), { open: () => [...openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend'), isSeen(this.player.seen, 'seaTide') || this.player.place === SEA_PIER.id), ...(this.player.iceDrill || this.loc.ice || this.player.log[FROSTJAW.speciesId] ? [POND_ID] : [])], current: this.loc.id, startPage: this.flags.logpage, now: () => this.logNow() });
   }
 
   /** What the settings panel may ask of the scene. */
@@ -2783,6 +2873,7 @@ export class LakeScene extends Phaser.Scene {
   }
 
   private addRipple(distanceM: number, big: boolean): void {
+    if (this.loc.ice) return; // nothing ripples on ice
     const spot = this.driftSpot('drift' in this.state ? this.state.drift : undefined, 'aimX' in this.state ? this.state.aimX : undefined);
     this.ripples.push({ x: spot.x, y: distanceToY(distanceM) + spot.dy, age: 0, big });
   }
@@ -2801,6 +2892,14 @@ export class LakeScene extends Phaser.Scene {
     if (inWinter(before) !== inWinter(this.today)) {
       applyWinterTextures(this, inWinter(this.today));
       this.lastSkyKey = -1; // repaints the bands too
+    }
+    // The season ended while she stood on the ice (slice 60): as soon as it is calm, home to Quiet Lake.
+    if (this.loc.ice && !this.flags.place && !pondSeason(this.today) && this.state.kind === 'idle' && !this.panel && !this.travel) {
+      const woke = wakeFromPond(this.player, this.today);
+      if (woke) {
+        this.setPlayer(woke);
+        this.remount(false, undefined, { say: tr('pond.thawed') });
+      }
     }
     // The real midnight of New Year's Eve with the game open: the fireworks wait for a calm moment.
     if (crossedNewYear(before, this.today)) this.fireworksWant = 'midnight';
@@ -3378,7 +3477,7 @@ export class LakeScene extends Phaser.Scene {
     if (c.dog.shape === 'sleep' || c.dog.shape === 'curl') dog.push('asleep');
     if (c.mode === 'play' || c.mode === 'leaving' || c.mode === 'returning') dog.push('fetching');
     if (fedToday(this.player, this.today) > 0) dog.push('fed');
-    return { clock: this.clock, lucky: luckyChargesOf(this.player) > 0, bagCount: this.player.bag.length, bagSlots: bagSlotsOf(this.player), weather: this.weatherId(), dog, place: this.loc.id === RIVER_BEND.id ? 'river' : this.loc.id === OLD_QUARRY.id ? 'quarry' : this.loc.id === SEA_PIER.id ? 'sea' : 'lake', seasonal: inSeason(this.today) ? trList('xmas.chat') : inWinter(this.today) ? trList('winter.chat') : undefined, snowing: inWinter(this.today) };
+    return { clock: this.clock, lucky: luckyChargesOf(this.player) > 0, bagCount: this.player.bag.length, bagSlots: bagSlotsOf(this.player), weather: this.weatherId(), dog, place: this.loc.id === RIVER_BEND.id ? 'river' : this.loc.id === OLD_QUARRY.id ? 'quarry' : this.loc.id === SEA_PIER.id ? 'sea' : 'lake', seasonal: this.loc.ice ? trList('pond.chat') : inSeason(this.today) ? trList('xmas.chat') : inWinter(this.today) ? trList('winter.chat') : undefined, snowing: inWinter(this.today) };
   }
 
   /** The welcome back (slice 33): once per launch, a few calm seconds in; saved as the real date so it is said on the first launch of each day. */
@@ -3644,11 +3743,13 @@ export class LakeScene extends Phaser.Scene {
     const sea = this.loc.background === 'sea';
     if (quarry) createQuarryTextures(this);
     if (sea) createSeaTextures(this);
+    const pond = this.loc.background === 'pond';
+    if (pond) createPondTextures(this);
     // At the river the far bank (with the farmstead) is drawn above the water glow and the water layers: its picture holds no pixel below `farShoreY`, so nothing washes over it.
     img(this.bg.farShore, 0, quarry ? WALL_TOP : FAR_SHORE_TOP, this.loc.background === 'river' || sea ? Z.reflection + 0.5 : Z.farShore);
     this.waterImg = img(this.bg.water, 0, FAR_SHORE_Y, Z.water, false);
     this.waterGlow = this.add.graphics().setDepth(Z.waterGlow);
-    this.reflectionImg = this.add.image(0, this.loc.background === 'river' || sea ? FAR_SHORE_Y : FAR_SHORE_Y + 4, this.bg.reflection[0]).setOrigin(0, 0).setDepth(Z.reflection).setAlpha(this.loc.background === 'river' ? 0.42 : quarry ? 0.6 : sea ? 0.5 : 0.7);
+    this.reflectionImg = this.add.image(0, this.loc.background === 'river' || sea ? FAR_SHORE_Y : FAR_SHORE_Y + 4, this.bg.reflection[0]).setOrigin(0, 0).setDepth(Z.reflection).setAlpha(this.loc.background === 'river' ? 0.42 : quarry ? 0.6 : sea ? 0.5 : pond ? 0.18 : 0.7);
     // The water's sparkles, eerie wash, the river's foam and rope, and the weather's fog and rain layers (the layout arrays are filled further down).
     this.weatherView = new WeatherView(this, this.loc.background === 'river', { sparkles: this.sparkles, glintSpeed: this.glintSpeed, glintPhase: this.glintPhase }, this.weatherFrame(this.look2(), {} as WeatherFrame));
 
@@ -3680,7 +3781,7 @@ export class LakeScene extends Phaser.Scene {
 
     img(this.bg.nearShore, 0, NEAR_SHORE_TOP, Z.nearShore);
     const river = this.loc.background === 'river';
-    img(river ? TEX.riverLanding : quarry ? TEX.quarryShelf : sea ? TEX.seaPier : TEX.dock, this.spots.dock.x, this.spots.dock.y, Z.dock);
+    img(river ? TEX.riverLanding : quarry ? TEX.quarryShelf : sea ? TEX.seaPier : pond ? TEX.pondDock : TEX.dock, this.spots.dock.x, this.spots.dock.y, Z.dock);
     // The quarry's rusted gate, boulders and water shimmer (no dock posts there: the shelf is rock).
     if (sea) this.seaView = new SeaView(this, (i) => this.worldImgs.push(i));
     if (quarry) this.quarryView = new QuarryView(this, Z.nearShore, Z.waterFx, (i) => this.worldImgs.push(i));
@@ -3716,9 +3817,10 @@ export class LakeScene extends Phaser.Scene {
 
     // Dock posts standing in the water.
     for (const [x, base] of quarry || sea ? [] : POST_BASES) {
-      const p = this.add.image(x, base, river ? TEX.riverPost : TEX.post).setOrigin(0.5, 1).setDepth(Z.posts);
+      const p = this.add.image(x, base, river ? TEX.riverPost : pond ? TEX.pondPost : TEX.post).setOrigin(0.5, 1).setDepth(Z.posts);
       this.worldImgs.push(p);
     }
+    this.pondView = pond ? new PondView(this, (i) => this.worldImgs.push(i)) : undefined;
     this.camp = new CampView(this.spots, this.flies, (...imgs) => this.worldImgs.push(...imgs), this.campFrame(this.look2(), 0, {} as CampFrame));
     this.camp.addPostLayer(this);
 
@@ -3978,7 +4080,7 @@ export class LakeScene extends Phaser.Scene {
     wv.drawWeather();
     this.campFrame(look, _deltaMs, this.camp.frame);
     this.camp.drawPosts();
-    this.camp.drawFireflies();
+    if (!this.loc.ice) this.camp.drawFireflies(); // none over the ice (slice 60)
     this.moments.update(_deltaMs, look.worldTint);
     this.story.update(_deltaMs, look.worldTint);
     this.finale.update(_deltaMs, this.elapsed);
@@ -4057,20 +4159,21 @@ export class LakeScene extends Phaser.Scene {
         const lim = lineGearOf(this.ctx.barGear).snapLimit;
         const sag = Math.max(0, 1 - s.line.tension / s.line.goldLo);
         const strain = Phaser.Math.Clamp((s.line.tension - (lim - 0.12)) / 0.12, 0, 1);
-        this.drawLine(g, look, tip, bobber.x, bobber.y, strain > 0 ? Math.sin(this.elapsed / 28) * 1.6 * strain : 0, 26 * sag * sag, lerpColor(0xffffff, PAL.redLight, strain));
+        this.drawLine(g, look, tip, bobber.x, bobber.y, strain > 0 ? Math.sin(this.elapsed / 28) * 1.6 * strain : 0, 26 * sag * sag, lerpColor(this.loc.ice ? ICE_LINE_TONE : 0xffffff, PAL.redLight, strain));
       } else {
         const ll = this.spin.lineLook(s); // a lure's line (slice 32) bows as it is reeled and goes tight when snagged
-        this.drawLine(g, look, tip, bobber.x, bobber.y, ll ? ll.sag : s.kind === 'waiting' ? 6 : tight ? 0 : s.kind === 'lost' ? 4 : 2, ll ? ll.droop : slack);
+        this.drawLine(g, look, tip, bobber.x, bobber.y, ll ? ll.sag : s.kind === 'waiting' ? 6 : tight ? 0 : s.kind === 'lost' ? 4 : 2, ll ? ll.droop : slack, this.loc.ice ? ICE_LINE_TONE : undefined);
       }
-      if (s.kind === 'waiting') pixelEllipse(g, Math.round(bobber.x), Math.round(bobber.y) + 1, 4, 1, tintFx(PAL.foam), 0.45);
+      if (s.kind === 'waiting' && !this.loc.ice) pixelEllipse(g, Math.round(bobber.x), Math.round(bobber.y) + 1, 4, 1, tintFx(PAL.foam), 0.45);
       if (this.spin.active) this.bobberImg.setVisible(false);
       else {
         this.placeBobber(bobber.x, bobber.y, tight, look);
-        this.drawBiteFx(g, tintFx, look, bobber.x, bobber.y, s.kind);
+        this.drawBiteFx(g, tintFx, look, bobber.x, bobber.y, this.restKind());
       }
     } else {
       this.bobberImg.setVisible(false);
     }
+    this.drawPond(look, tintFx);
 
     if (this.spin.active) this.spin.draw({ state: s, pos: bobber, tintFx, elapsedMs: this.elapsed });
     else this.spin.hide();
@@ -4179,7 +4282,9 @@ export class LakeScene extends Phaser.Scene {
     this.weatherIcon.setVisible(!!wid);
     if (wid) this.weatherIcon.setTexture(weatherKey(wid));
     this.clockIcon.setTexture(tod === 'day' ? TEX.clockSun : tod === 'night' ? TEX.clockMoon : TEX.clockHalf);
-    if (s.kind === 'waiting') {
+    if (s.kind === 'jigging') {
+      this.zoneLabel.setText(tr(`pond.band.${depthBandOf(s.jig.depth)}`)).setVisible(true);
+    } else if (s.kind === 'waiting') {
       const zone = zoneAt(this.loc, s.distanceM);
       this.zoneLabel.setText(`${zone.name} · ${s.distanceM.toFixed(1)} m`).setVisible(true);
     } else if (s.kind === 'idle' || s.kind === 'caught' || s.kind === 'fighting') {
@@ -4213,6 +4318,8 @@ export class LakeScene extends Phaser.Scene {
     this.updateTip(_deltaMs);
     const hintText =
       s.kind === 'idle' && this.slipNoteAge < SLIP_NOTE_MS ? SLIP_NOTE
+      : s.kind === 'idle' && this.loc.ice ? (this.tip && !this.tip.id.startsWith('cast') ? this.tipText() || tr('pond.idle') : tr('pond.idle'))
+      : s.kind === 'jigging' ? tr('pond.lower')
       : s.kind === 'idle' ? this.tipText()
       : s.kind === 'charging' ? 'Release to cast!'
       : s.kind === 'waiting' ? 'Wait for the bobber to go under…'
@@ -4354,7 +4461,7 @@ export class LakeScene extends Phaser.Scene {
   private drawTrophyBoard(): void {
     // The Pale One alone does not bring the board: it appears with the first rare fish.
     // Each place has its own board with its own trophies (slice 25f); the legendary alone does not bring it.
-    const shown = boardShows(this.player.trophies, this.loc.id) ? boardIds(this.player.trophies, this.player.log, this.loc.id) : [];
+    const shown = boardShows(this.player.trophies, this.loc.id, this.player.log) ? boardIds(this.player.trophies, this.player.log, this.loc.id) : [];
     const key = shown.length > 0 ? ensureTrophyBoardTexture(this, shown) : '';
     if (key !== this.trophyKey) {
       this.trophyKey = key;
@@ -4563,7 +4670,7 @@ export class LakeScene extends Phaser.Scene {
    */
   private paintBands(look: DayLook): void {
     try {
-      const b = letterboxBands(look, inWinter(this.today) ? winterBottomColor(this.bg.nearShore) : undefined);
+      const b = letterboxBands(look, this.loc.ice ? pondBottomColor() : inWinter(this.today) ? winterBottomColor(this.bg.nearShore) : undefined);
       const css = `linear-gradient(to bottom, ${cssColor(b.top)} 50%, ${cssColor(b.bottom)} 50%)`;
       document.documentElement.style.background = css;
       document.body.style.background = css;
@@ -4649,7 +4756,7 @@ export class LakeScene extends Phaser.Scene {
     f.weatherId = this.weatherId();
     f.weatherBlend = this.weatherBlend;
     f.rainVis = this.weatherVis('rain');
-    f.snowy = inWinter(this.today);
+    f.snowy = this.loc.ice === true || inWinter(this.today);
     f.fogVis = this.weatherVis('fog');
     f.windyVis = this.weatherVis('windy');
     f.skyClear = this.skyClear();
@@ -4788,6 +4895,8 @@ export class LakeScene extends Phaser.Scene {
 
   /** The line fight's centre: where the drifted bobber was at the hook, easing back to the middle over ~1.2 s. */
   private fightAnchor(): FightAnchor | undefined {
+    // On the ice (slice 60) the fish pulls about under the hole she hooked it through.
+    if (this.loc.ice) return { x: holePos(this.hole).x, dy: 0 };
     const from = this.fightFrom;
     if (!from) return undefined;
     const t = Math.min(1, this.stateAge / 1200);
@@ -4803,6 +4912,7 @@ export class LakeScene extends Phaser.Scene {
 
   private bobberPosition(): { x: number; y: number } | null {
     const s = this.state;
+    if (this.loc.ice) return this.iceLineEnd();
     if (s.kind === 'casting') {
       // Arc from rod tip to the landing point; "height" shown as upward offset.
       const t = this.anim;
@@ -4855,6 +4965,36 @@ export class LakeScene extends Phaser.Scene {
     return null;
   }
 
+  /** Where her line meets the ice (slice 60): the float sits in the hole she chose, and comes up to the rod as she pulls it in. */
+  private iceLineEnd(): { x: number; y: number } | null {
+    const s = this.state;
+    if (s.kind === 'idle' || s.kind === 'charging' || s.kind === 'caught') return null;
+    const p = holePos(s.kind === 'jigging' ? s.jig.hole : this.hole);
+    if (s.kind === 'retrieving') {
+      const t = this.anim * this.anim;
+      return { x: Phaser.Math.Linear(p.x, BOBBER_X, t), y: Phaser.Math.Linear(p.y, this.rodTip().y, t) };
+    }
+    const bob = s.kind === 'jigging' ? (this.nibbleAge < NIBBLE_ANIM_MS ? 2 : s.jig.sinceTapMs < 200 ? -2 : 0) : s.kind === 'bite' ? 2 : 0;
+    const shake = s.kind === 'bite' || s.kind === 'fighting' ? Math.round(Math.sin(this.elapsed / 40)) : 0;
+    return { x: p.x + shake, y: p.y + bob };
+  }
+
+  private drawPond(look: DayLook, tintFx: (c: number) => number): void {
+    if (!this.pondView) return;
+    const s = this.state;
+    const c = this.companions.state;
+    const still = c.mode !== 'bed' && c.mode !== 'play' && dogVisible(c) && c.dog.shape !== 'sleep' && c.dog.shape !== 'curl';
+    this.pondView.draw({
+      elapsed: this.elapsed,
+      tint: tintFx,
+      worldTint: look.worldTint,
+      idle: s.kind === 'idle' && !this.panel,
+      jig: s.kind === 'jigging' ? s.jig : null,
+      hole: s.kind === 'jigging' ? s.jig.hole : null,
+      dog: still ? { x: c.dog.x, y: c.dog.y, face: c.dog.face } : null,
+    });
+  }
+
   /** Current animated rod tip (and how much the rod bends), from the game state. */
   private rodTip(): { x: number; y: number; bend: number } {
     const s = this.state;
@@ -4867,8 +5007,10 @@ export class LakeScene extends Phaser.Scene {
     switch (s.kind) {
       case 'idle':
       case 'waiting':
+      case 'jigging':
+        if (s.kind === 'jigging' && s.jig.sinceTapMs < 220) dy -= Math.sin((s.jig.sinceTapMs / 220) * Math.PI) * 9;
         dx = Math.sin(t * 1.1);
-        dy = Math.sin(t * 0.8 + 1) * 0.9;
+        dy += Math.sin(t * 0.8 + 1) * 0.9;
         if (this.nibbleAge < NIBBLE_ANIM_MS) dy += Math.sin(this.nibbleAge / 32) * 2.5 * (1 - this.nibbleAge / NIBBLE_ANIM_MS);
         break;
       case 'charging': {
@@ -5124,7 +5266,7 @@ export class LakeScene extends Phaser.Scene {
       // Beside the coin panel: on the rig chip's edge it sat on the hint line ("Hold to reel...").
       luckyAt: { x: Math.round(this.coinLabel.x + this.coinLabel.width) + 4, y: Math.round(this.coinLabel.y + this.coinLabel.height / 2 - 8) },
       logFound: speciesCaught(this.player.log),
-      logTotal: SPECIES.length,
+      logTotal: COUNTED_SPECIES.length,
       shopDot: this.shopDot,
     });
   }
