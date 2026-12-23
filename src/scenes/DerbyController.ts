@@ -32,6 +32,9 @@ export interface DerbyHost {
 
 /** Calm this long before the results come up, so a greeting or a card always comes first. */
 const CALM_MS = 3000;
+/** Someone who casts again at once never stands still that long: from this age on, any moment with the line in is good enough (right after a catch card). */
+const BUSY_AFTER_MS = 90_000;
+const BUSY_CALM_MS = 300;
 
 export class DerbyController {
   private checkMs = 0;
@@ -56,10 +59,10 @@ export class DerbyController {
     this.ageMs += dtMs;
     this.calmMs = h.calm() ? this.calmMs + dtMs : 0;
     this.checkMs += dtMs;
-    if (this.checkMs < 400) return;
+    if (this.checkMs < 200) return;
     this.checkMs = 0;
     this.roll();
-    if (this.calmMs < CALM_MS || this.ageMs < 5000) return;
+    if (this.calmMs < (this.ageMs > BUSY_AFTER_MS ? BUSY_CALM_MS : CALM_MS) || this.ageMs < 5000) return;
     const settled = settleDerby(h.get(), h.today(), h.hour());
     if (settled.player !== h.get()) {
       h.set(settled.player);

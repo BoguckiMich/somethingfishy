@@ -21,7 +21,7 @@ export interface FindHost {
   winter(): boolean;
   /** The open places (story chain only). */
   places(): readonly string[];
-  /** Nothing else is happening: no card, story, party or bubble, and the line is out of the water. */
+  /** Nothing else is happening: no card, story, party or bubble. The line may be in the water: she only walks, no card opens. */
   calm(): boolean;
   /** A tap may open a card now. */
   canTap(): boolean;

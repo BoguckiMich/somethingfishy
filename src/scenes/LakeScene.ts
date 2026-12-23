@@ -1288,7 +1288,7 @@ export class LakeScene extends Phaser.Scene {
       reachM: () => rodReach(this.player),
       placeId: () => this.loc.id,
       calm: () =>
-        this.state.kind === 'idle' && this.storyCalm() && !this.storyBusy() && this.pajCanSpeak() && !this.nameCardOpen && !this.travel && !this.finale.active && this.companions.state.bubble === null &&
+        this.state.kind === 'idle' && this.storyCalm() && !this.storyHolds() && this.pajCanSpeak() && !this.nameCardOpen && !this.travel && !this.finale.active && this.companions.state.bubble === null &&
         this.lateLine === null && this.pendingToasts.length === 0 && this.chestLoot === null,
       say: (text) => this.companions.say(text),
       toast: (text) => (this.pendingToasts = enqueueToast(this.pendingToasts, text)),
@@ -1831,6 +1831,11 @@ export class LakeScene extends Phaser.Scene {
   /** A chapter is due or being told: random moments wait. */
   private storyBusy(): boolean {
     return this.storyRun !== null || this.dueChapter() !== null;
+  }
+
+  /** The small extras (slice 62: Bestia's find, the derby's results) let a chapter go first, but one left waiting holds them back only this long. */
+  private storyHolds(): boolean {
+    return this.storyRun !== null || (this.dueChapter() !== null && this.elapsed < 60_000);
   }
 
   /** The wax seal on the notice board: today's chapter is waiting or out on the water. */
@@ -3459,7 +3464,7 @@ export class LakeScene extends Phaser.Scene {
       winter: () => inWinter(this.today),
       places: () => openPlaceIds(this.travelAny || this.roadFixed(), this.loc.id, this.travelAny || checklistAllDone(this.player, 'river-bend'), isSeen(this.player.seen, 'seaTide') || this.player.place === SEA_PIER.id),
       calm: () =>
-        this.state.kind === 'idle' && this.storyCalm() && !this.storyBusy() && !this.nameCardOpen && !this.travel && !this.dance && !this.finale.active && !this.party.birthdayOn && !this.party.fireworksOn &&
+        (this.state.kind === 'idle' || this.state.kind === 'waiting') && this.storyCalm() && !this.storyHolds() && !this.nameCardOpen && !this.travel && !this.dance && !this.finale.active && !this.party.birthdayOn && !this.party.fireworksOn &&
         !this.fireworksWant && birthdayDue(this.player, this.today) === null && this.companions.state.bubble === null && this.lateLine === null && this.pendingToasts.length === 0 &&
         !this.paleCardPending && !this.ferrymanCardPending && !this.ironjawCardPending && !this.anglerCardPending && !this.epiloguePending && this.chestLoot === null,
       canTap: () => (this.state.kind === 'idle' || this.state.kind === 'waiting') && !this.panel && !this.sleepFade,
