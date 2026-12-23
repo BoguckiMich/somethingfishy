@@ -20,6 +20,8 @@ import { chestSprite } from './treasureArt';
 import { coinSprite, gearSprite, wormSprite, zSprite } from './iconArt';
 import { MOMENT_SPRITES } from './momentArt';
 import { bottomColor, winterRecipes } from './winterArt';
+import { FISH_PORTRAITS, portraitKey } from './fishPortrait';
+import { lakeShoreRaster } from './groundArt';
 import { Raster } from './raster';
 import { PAL } from './palette';
 import { sprite } from './pixelGrid';
@@ -50,7 +52,6 @@ import {
   dockRaster,
   farShoreRaster,
   moonRaster,
-  nearShoreRaster,
   paintSky,
   reflectionRaster,
   sunRaster,
@@ -295,6 +296,14 @@ export function createSeaTextures(scene: Phaser.Scene): void {
   for (const size of Object.keys(BOULDER_SIZES) as BoulderSize[]) addRaster(scene, seaRockKey(size), () => Raster.fromSprite(seaRockSprite(size, seaRockSeed(size))));
 }
 
+/** The large picture of a special fish, painted when it is first shown; undefined for the other species. */
+export function ensurePortrait(scene: Phaser.Scene, id: string): string | undefined {
+  const make = FISH_PORTRAITS[id];
+  if (!make) return undefined;
+  addRaster(scene, portraitKey(id), make);
+  return portraitKey(id);
+}
+
 /** Bakes every sprite and scenery raster into textures. Call once at scene start. */
 export function createTextures(scene: Phaser.Scene): void {
   let shoreMemo: Raster | undefined;
@@ -302,7 +311,7 @@ export function createTextures(scene: Phaser.Scene): void {
   addRaster(scene, TEX.farShore, shore);
   TEX.reflection.forEach((key, i) => addRaster(scene, key, () => reflectionRaster(shore(), i)));
   addRaster(scene, TEX.water, () => waterRaster());
-  addRaster(scene, TEX.nearShore, () => nearShoreRaster());
+  addRaster(scene, TEX.nearShore, () => lakeShoreRaster(false));
   addRaster(scene, TEX.dock, () => dockRaster());
   addRaster(scene, TEX.clouds[0], () => cloudRaster(38, 12, 3));
   addRaster(scene, TEX.clouds[1], () => cloudRaster(26, 9, 8));

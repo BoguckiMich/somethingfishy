@@ -3,6 +3,7 @@ import { distanceToY, DOCK, FAR_SHORE_TOP, FAR_SHORE_Y, NEAR_SHORE_TOP, SHORE_Y,
 import { PAL } from './palette';
 import { TRANSPARENT, type Sprite } from './pixelGrid';
 import { bayer, mulberry32, Raster, rampDither } from './raster';
+import { lie } from './groundArt';
 import { BOULDER_SIZES, type BoulderSize } from './riverSprites';
 
 /**
@@ -413,12 +414,12 @@ export function seaNearShoreRaster(): Raster {
         if (ripple > 1.1 && bayer(x, y) < 0.5) c = lerpColor(c, S.wet2, 0.5);
         if (ripple < -1.2 && bayer(x + 1, y) < 0.5) c = lerpColor(c, S.wet0, 0.5);
       } else {
-        const v = Math.sin(x / 9) + Math.sin(y / 7 + x / 23) + (rnd() - 0.5) * 0.9;
-        c = v > 0.7 ? S.sand3 : v < -0.7 ? S.sand1 : S.sand2;
+        // Large calm patches (groundArt.ts), wind ripples only in the hollows.
+        const v = lie(x, y + NEAR_SHORE_TOP);
+        c = v < 0.38 ? lerpColor(S.sand1, S.sand2, 0.45) : v < 0.6 ? S.sand2 : lerpColor(S.sand2, S.sand3, 0.65);
+        if (v >= 0.6 && lie(x, y + NEAR_SHORE_TOP - 1.5) < 0.6) c = S.sand3;
         if (depth < reach + 8) c = lerpColor(c, S.wet2, 0.35 * (1 - (depth - reach - 3) / 5)); // damp
-        if (rnd() < 0.05) c = S.sand1;
-        else if (rnd() < 0.03) c = S.sand3;
-        if (ripple > 1.3 && bayer(x, y + 1) < 0.25) c = S.sand1;
+        if (v < 0.36 && (y + Math.round(1.5 * Math.sin(x / 8))) % 5 === 0) c = S.sand1;
       }
       r.set(x, y, c);
     }
@@ -453,7 +454,7 @@ export function seaNearShoreRaster(): Raster {
     if (p.w > 10) r.set(lx + 5, ly - 1, S.weed2);
   }
   // Shells, pebbles and tufts of dune grass on the dry sand.
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 30; i++) {
     const x = Math.floor(rnd() * (W - 4));
     const y = shoreRow(x) + tideReach(x) + 10 + Math.floor(rnd() * (NS_H - shoreRow(x) - tideReach(x) - 14));
     if (r.get(x, y) < 0) continue;
@@ -466,7 +467,7 @@ export function seaNearShoreRaster(): Raster {
       r.set(x + 1, y + 2, S.sand0);
     }
   }
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 20; i++) {
     const x = Math.floor(rnd() * (W - 6));
     const y = shoreRow(x) + tideReach(x) + 18 + Math.floor(rnd() * (NS_H - shoreRow(x) - tideReach(x) - 24));
     if (r.get(x, y) < 0) continue;

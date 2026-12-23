@@ -29,6 +29,7 @@ export class UndergroundLakePlace extends Place {
     reflectionAt: { ...LAKE_LOOK.reflectionAt, alpha: 0.5 },
     sky: false,
     fireflies: false,
+    camp: false,
     ambience: ['quarry', 'cave'],
   };
   override readonly things: readonly PlaceThing[] = [

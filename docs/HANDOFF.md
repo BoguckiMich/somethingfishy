@@ -356,6 +356,12 @@ Headless window is ~492 px wide, so the game is centred with dark side bars — 
 Stop the server afterwards (PowerShell:
 `Get-NetTCPConnection -LocalPort 4175 -State Listen | % { Stop-Process -Id $_.OwningProcess -Force }`).
 
+## How the pictures are made (art rework, 2026-12-23)
+
+- **Ground:** `src/art/groundArt.ts`. Shores are laid out in large calm patches (`lie()`), not per-pixel noise. `lakeShoreRaster(winter, look)` paints the lake, the pond and the base of the river; `snowyShore(summer, on)` turns the river, quarry and sea shores into winter.
+- **Night light:** `src/scenes/NightLight.ts` + `src/art/lightArt.ts`. Lamps multiply the picture beneath them (own WebGL blend mode) plus a thin warm film, so snow turns warm instead of pink. `softGlow()` is the glow for mushrooms and lamps; do not stack ellipses.
+- **Large fish:** `src/art/fishPortrait.ts` has a picture of every trophy and legendary for the catch card, painted with `fishBrush.ts` when first shown. A new trophy or legendary needs one (`lakeLook.test.ts` checks).
+
 ## Gotchas
 
 - `remount` (every change of place) removes and re-adds the Lake scene, which puts it ABOVE all others: a scene opened over the lake must call `scene.bringToTop` (2026-12-23: the glasshouse opened unseen beneath it and the game looked frozen).

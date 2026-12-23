@@ -2,23 +2,7 @@ import { lerpColor } from './dayCycle';
 import { DOCK, FAR_SHORE_TOP, FAR_SHORE_Y, NEAR_SHORE_TOP, SHORE_Y, W, WATER_BOTTOM, ZONE_BOUNDARY_Y } from './layout';
 import { PAL } from './palette';
 import { bayer, mulberry32, Raster, rampDither } from './raster';
-import {
-  FLOWER_BLUE,
-  FLOWER_PINK,
-  FLOWER_WHITE,
-  FLOWER_YELLOW,
-  BUSH,
-  BUSH_BIG,
-  PINE_A,
-  PINE_B,
-  PINE_MID,
-  PINE_TALL,
-  ROUND_A,
-  ROUND_B,
-  ROUND_C,
-  TUFT_A,
-  TUFT_B,
-} from './sprites';
+import { BUSH, BUSH_BIG, PINE_A, PINE_B, PINE_MID, PINE_TALL, ROUND_A, ROUND_B, ROUND_C } from './sprites';
 
 /** Pure scenery painters: each returns a Raster that the texture layer uploads once. */
 
@@ -215,78 +199,11 @@ export function waterRaster(): Raster {
   return r;
 }
 
-// ---- Near shore --------------------------------------------------------------------------
+// ---- Near shore (its ground is painted in groundArt.ts) ----------------------------------
 
-const NS_H = 640 - NEAR_SHORE_TOP;
-
-function shoreLine(x: number): number {
+/** The water's edge at x, in the near shore picture's own rows. */
+export function shoreLine(x: number): number {
   return SHORE_Y - NEAR_SHORE_TOP + Math.round(2.4 * Math.sin(x / 23) + 1.6 * Math.sin(x / 8.5 + 1));
-}
-
-export function nearShoreRaster(): Raster {
-  const r = new Raster(W, NS_H);
-  const rnd = mulberry32(2024);
-
-  for (let x = 0; x < W; x++) {
-    const ys = shoreLine(x);
-    const grassStart = ys + 10 + Math.floor(rnd() * 3);
-    // foam + wet sand
-    if (rnd() < 0.8) r.set(x, ys - 2, PAL.foam, 150);
-    r.set(x, ys - 1, (x + ys) % 2 === 0 ? PAL.foam : PAL.sandLight);
-    r.set(x, ys, PAL.sandDark);
-    r.set(x, ys + 1, PAL.sandDark);
-    for (let y = ys + 2; y < NS_H; y++) {
-      const v = Math.sin(x / 9) + Math.sin(y / 7 + x / 23) + (rnd() - 0.5) * 0.9;
-      if (y < grassStart) {
-        let c: number = y < ys + 4 && bayer(x, y) < 0.5 ? PAL.sandDark : PAL.sand;
-        if (rnd() < 0.12) c = PAL.sandLight;
-        else if (rnd() < 0.05) c = PAL.sandDark;
-        r.set(x, y, c);
-      } else {
-        let c: number = v > 1.15 ? PAL.grass2 : v < -0.75 ? PAL.grass0 : PAL.grass1;
-        if (rnd() < 0.025) c = PAL.grass3;
-        // darker toward the bottom edge so the hint text stays readable
-        if (y > NS_H - 40 && bayer(x, y) < (y - (NS_H - 40)) / 40) c = PAL.grass0;
-        r.set(x, y, c);
-      }
-    }
-    // ragged grass edge
-    if (x % 2 === 0) r.set(x, grassStart - 1, PAL.grass1);
-    if (x % 5 === 0) r.set(x, grassStart - 2, PAL.grass2);
-  }
-
-  // Pebbles on the sand.
-  for (let i = 0; i < 16; i++) {
-    const x = Math.floor(rnd() * (W - 4));
-    const y = shoreLine(x) + 4 + Math.floor(rnd() * 5);
-    r.rect(x, y, 3, 2, PAL.stone);
-    r.set(x, y, PAL.stoneLight);
-    r.set(x + 1, y, PAL.stoneLight);
-    r.rect(x + 1, y + 2, 2, 1, PAL.stoneDark);
-  }
-
-  // Foreground bushes framing the bottom corners.
-  r.blit(BUSH_BIG, -6, NS_H - 44);
-  r.blit(BUSH_BIG, W - 26, NS_H - 52, { flip: true });
-  r.blit(BUSH, 276, NS_H - 30);
-  // (A round tree stood at x 2 here; the car parks on that spot since slice 16, so it is gone.)
-  r.blit(BUSH_BIG, W - 36, NS_H - 108, { flip: true });
-  r.blit(BUSH, 84, NS_H - 70);
-  r.blit(BUSH, 262, NS_H - 76, { flip: true });
-
-  // Tufts and flowers.
-  const flowers = [FLOWER_WHITE, FLOWER_PINK, FLOWER_YELLOW, FLOWER_BLUE];
-  for (let i = 0; i < 60; i++) {
-    const x = Math.floor(rnd() * (W - 6));
-    const y = shoreLine(x) + 16 + Math.floor(rnd() * (NS_H - shoreLine(x) - 24));
-    r.blit(rnd() < 0.5 ? TUFT_A : TUFT_B, x, y);
-  }
-  for (let i = 0; i < 34; i++) {
-    const x = Math.floor(rnd() * (W - 4));
-    const y = shoreLine(x) + 18 + Math.floor(rnd() * (NS_H - shoreLine(x) - 30));
-    r.blit(flowers[Math.floor(rnd() * flowers.length)], x, y);
-  }
-  return r;
 }
 
 // ---- Dock --------------------------------------------------------------------------------

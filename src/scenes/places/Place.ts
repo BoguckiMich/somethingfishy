@@ -37,6 +37,10 @@ export interface PlaceLook {
   horizonY: number;
   /** The camp's fireflies come out at night. */
   fireflies: boolean;
+  /** Her camp stands here: its shadows, and its lamps that light up the shore at night. */
+  camp: boolean;
+  /** The lamps glitter on the water (ice does not). */
+  glitter: boolean;
   /** The fishing line's colour, where white would not show. */
   lineTone: number;
   /** The beds of sound under the lake's own. */
@@ -57,6 +61,8 @@ export const LAKE_LOOK: PlaceLook = {
   sky: true,
   horizonY: FAR_SHORE_Y - 20,
   fireflies: true,
+  camp: true,
+  glitter: true,
   lineTone: 0xffffff,
   ambience: [],
 };

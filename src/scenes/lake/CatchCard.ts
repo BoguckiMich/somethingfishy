@@ -3,11 +3,14 @@ import { Z } from '../layers';
 import { W } from '../../art/layout';
 import { FONT, FS, textPad } from '../../font';
 import { fishKey } from '../../art/fishArt';
+import { PORTRAIT_LAMPS } from '../../art/fishPortrait';
+import { ensurePortrait } from '../../art/textures';
 import { speciesById } from '../../core/data/fish';
 import { TROPHY_TEXT } from '../../core/data/rare';
 import { OTHER_ANGLER } from '../../core/data/legendary';
 import { formatCatchSize } from '../../core/fish';
 import { fillText, tr } from '../../i18n';
+import { softGlow } from '../NightLight';
 import { PhotoButton } from '../PhotoButton';
 import { isGoldOrBetter } from '../../core/data/stars';
 import { starKey } from '../../art/starArt';
@@ -38,6 +41,9 @@ const CATCH_BUBBLE_TOP = 298;
 /** Room the "Fits the checklist!" tag takes under the size line (slice 22b). */
 const CATCH_FITS_GAP = 26;
 
+/** The clock's panel ends here: the big picture stays below it. */
+const PANEL_BOTTOM = 43;
+
 /** What this part reads and calls on the lake scene. */
 type Host = Phaser.Scene & Pick<
   LakeScene,
@@ -50,6 +56,8 @@ export class CatchCard {
   /** The big picture and gold glints of a trophy or legendary catch card (slice 25f fix). */
   private trophyArt!: Phaser.GameObjects.Image;
   private trophyGlint!: Phaser.GameObjects.Graphics;
+  /** The light a fish carries itself (the Miner's lamp, the Other Angler's lantern). */
+  private lampGlow!: Phaser.GameObjects.Image;
   private caughtSub!: Phaser.GameObjects.Text;
   private caughtBadge!: Phaser.GameObjects.Text;
   private caughtFits!: Phaser.GameObjects.Text;
@@ -68,6 +76,7 @@ export class CatchCard {
   buildCatchCard(): void {
     this.trophyArt = this.h.add.image(W / 2, 140, fishKey('perch', 2)).setDepth(Z.uiText).setVisible(false);
     this.trophyGlint = this.h.add.graphics().setDepth(Z.uiText + 0.1);
+    this.lampGlow = softGlow(this.h, 0, 0, 40, 30, 0xffffff, Z.uiText + 0.05).setBlendMode(0); // over a bright sky, added light would only turn white
     this.caughtText = this.h.add
       .text(W / 2, CATCH_TITLE_Y, 'Caught!', { fontFamily: FONT, fontSize: `${FS.heading}px`, color: ALERT, stroke: '#241a2e', strokeThickness: 5 })
       .setOrigin(0.5)
@@ -197,30 +206,32 @@ export class CatchCard {
     this.trophyArt.setVisible(on);
     const g = this.trophyGlint;
     g.clear();
+    this.lampGlow.setAlpha(0);
     if (!on || !speciesId) return;
-    const key = fishKey(speciesId, 2);
+    const portrait = ensurePortrait(this.h, speciesId);
+    const key = portrait ?? fishKey(speciesId, 2);
     if (this.trophyArt.texture.key !== key) this.trophyArt.setTexture(key);
     const w = this.trophyArt.width;
     const h = this.trophyArt.height;
-    const k = Math.max(2, Math.min(3, Math.floor(150 / w)));
-    const cy = Math.round(this.caughtText.y - 26 - (h * k) / 2);
+    const k = portrait ? 1 : Math.max(2, Math.min(3, Math.floor(150 / w)));
+    // Above the topmost line of the card, but clear of the clock's panel.
+    const lines = [this.caughtText, ...(this.h.catches.catchPerfect ? [this.caughtPerfect] : []), ...(this.h.catches.catchFotd ? [this.caughtFotd] : [])];
+    const textTop = Math.min(...lines.map((t) => t.y - t.height * t.originY));
+    const cy = Math.round(portrait ? Math.max(PANEL_BOTTOM + h / 2, textTop - 1 - h / 2) : this.caughtText.y - 26 - (h * k) / 2);
     this.trophyArt.setPosition(W / 2, cy).setScale(k * Math.min(1, popScale));
     // The Miner's lamp (slice 35e): a soft pale glow breathes round the spot on its head.
     if (speciesId === 'miner') {
-      const lx = Math.round(W / 2 + (37 - w / 2) * k * Math.min(1, popScale));
-      const ly = Math.round(cy + (5 - h / 2) * k * Math.min(1, popScale));
+      const lx = Math.round(W / 2 + (PORTRAIT_LAMPS.miner.x - w / 2) * k * Math.min(1, popScale));
+      const ly = Math.round(cy + (PORTRAIT_LAMPS.miner.y - h / 2) * k * Math.min(1, popScale));
       const pulse = 0.8 + 0.2 * Math.sin(this.h.elapsed / 500);
-      g.fillStyle(0xfff2b0, 0.1 * pulse).fillEllipse(lx, ly, 15 * k, 9 * k);
-      g.fillStyle(0xfff2b0, 0.16 * pulse).fillEllipse(lx, ly, 9 * k, 5 * k);
+      this.lampGlow.setPosition(lx, ly).setTint(0xfff2b0).setAlpha(0.45 * pulse);
     }
     // The Other Angler's lantern (slice 51d): a warm glow breathes round the bulb on its stalk.
     if (speciesId === OTHER_ANGLER.speciesId) {
-      const lx = Math.round(W / 2 + (38.5 - w / 2) * k * Math.min(1, popScale));
-      const ly = Math.round(cy + (8 - h / 2) * k * Math.min(1, popScale));
+      const lx = Math.round(W / 2 + (PORTRAIT_LAMPS.otherAngler.x - w / 2) * k * Math.min(1, popScale));
+      const ly = Math.round(cy + (PORTRAIT_LAMPS.otherAngler.y - h / 2) * k * Math.min(1, popScale));
       const pulse = 0.75 + 0.25 * Math.sin(this.h.elapsed / 420);
-      g.fillStyle(0xffd860, 0.1 * pulse).fillEllipse(lx, ly, 26 * k, 18 * k);
-      g.fillStyle(0xffe890, 0.16 * pulse).fillEllipse(lx, ly, 14 * k, 10 * k);
-      g.fillStyle(0xfff6c8, 0.3 * pulse).fillEllipse(lx, ly, 6 * k, 5 * k);
+      this.lampGlow.setPosition(lx, ly).setTint(0xffd860).setAlpha(0.7 * pulse);
     }
     // Gold glints: small four-point stars that blink in turn round the picture.
     const spots = [[-0.55, -0.5], [0.5, -0.6], [0.62, 0.35], [-0.62, 0.45], [0.05, -0.75], [-0.2, 0.7]];

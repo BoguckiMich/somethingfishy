@@ -33,6 +33,7 @@ import type { WeatherId } from '../core/data/weather';
 import type { Spots } from '../core/location';
 import { multiply, pixelEllipse } from './fxMath';
 import { Z } from './layers';
+import { NightLight } from './NightLight';
 
 /** Dock posts standing in the water: [centre x, base y]. */
 export const POST_BASES: [number, number][] = [
@@ -87,6 +88,8 @@ export interface CampFrame {
   bedOccupied: boolean;
   /** Pajkel's feet y: the campfire sorts in front of or behind him. */
   pajY: number;
+  /** The trophy board stands on the shore. */
+  trophyBoard?: boolean;
   /** The Old quarry has no dock posts. */
   quarry: boolean;
 }
@@ -125,6 +128,9 @@ export class CampView {
   /** Smoke puffs over the campfire and the clock for the next one (slice 27). */
   private campSmoke: { x: number; y: number; age: number; life: number; seed: number }[] = [];
   private smokeClock = 0;
+  /** Only where the place has the new look (PlaceLook.softLight). */
+  private night?: NightLight;
+  private shadows?: Phaser.GameObjects.Graphics;
 
   /**
    * `addWorld` registers images for the day/night tint. `flies` is the scene's fixed firefly layout (filled after this is built; the view only reads
@@ -176,6 +182,39 @@ export class CampView {
     this.campFx = scene.add.graphics().setDepth(Z.angler - 0.15);
   }
 
+  /** Lamps that light up what is near them, and shadows under the things on the shore. */
+  addSoftLight(scene: Phaser.Scene, onWater: ((x: number, y: number) => boolean) | null): void {
+    const { lantern, camp } = this.spots;
+    this.night = new NightLight(scene, { lantern: { x: lantern.x, y: lantern.y - 6 }, fire: { x: camp.fire.x, y: camp.fire.y - 7 } }, onWater);
+    this.shadows = scene.add.graphics().setDepth(Z.nearShore + 0.5);
+  }
+
+  /** A flat shadow under everything that stands on the shore now, a little to the right of its feet. */
+  private drawShadows(): void {
+    const g = this.shadows;
+    if (!g) return;
+    g.clear();
+    const { camp, sign, trophy, bowl } = this.spots;
+    const p = this.frame.player;
+    const under = (x: number, y: number, half: number, on = true) => {
+      if (!on) return;
+      g.fillStyle(PAL.outline, 0.2);
+      for (let k = -2; k <= 2; k++) {
+        const w = Math.round(half * Math.sqrt(1 - (k / 3) ** 2));
+        g.fillRect(Math.round(x) - w + 3, Math.round(y) + k, w * 2, 1);
+      }
+    };
+    under(camp.tent.x, camp.tent.y, 23, hasCamp(p, 'tent'));
+    under(camp.pole.x + POLE_ANCHOR.x, camp.pole.y + POLE_SIZE.h - 1, 6, hasCamp(p, 'lights'));
+    under(camp.fire.x, camp.fire.y - 1, 11, hasCamp(p, 'campfire'));
+    under(camp.grill.x, camp.grill.y - 1, 11, hasCamp(p, 'grill'));
+    under(camp.smoker.x, camp.smoker.y - 1, 10, hasCamp(p, 'smoker'));
+    under(camp.sock.x, camp.sock.y - 1, 6, hasCamp(p, 'windsock'));
+    under(sign.x, sign.y - 1, 15);
+    under(trophy.x, trophy.y - 1, 17, this.frame.trophyBoard);
+    under(bowl.x + BOWL_SIZE.w / 2, bowl.y + BOWL_SIZE.h - 1, BOWL_SIZE.w / 2 + 1);
+  }
+
   /** The dock lantern (owned with the night kit) and its warm, stepped glow from 20:00 to 05:00. */
   drawLantern(): void {
     const f = this.frame;
@@ -188,10 +227,12 @@ export class CampView {
     else lanternImg.setTint(look.worldTint);
     const g = this.lanternFx;
     g.clear();
+    this.drawShadows();
+    const flicker = 1 + 0.05 * Math.sin(f.elapsed / 170) + 0.03 * Math.sin(f.elapsed / 61);
+    this.night?.set('lantern', glow * flicker);
     if (glow <= 0.02) return;
     // Concentric flat ellipses, each a little brighter towards the middle: reads as pixel-art light.
-    const flicker = 1 + 0.05 * Math.sin(f.elapsed / 170) + 0.03 * Math.sin(f.elapsed / 61);
-    const rings = 7;
+    const rings = this.night ? 0 : 7;
     for (let i = 0; i < rings; i++) {
       const rx = (GLOW_RX * (rings - i)) / rings;
       const ry = rx * 0.8;
@@ -249,11 +290,13 @@ export class CampView {
       const cx = this.spots.camp.fire.x - CAMPFIRE_SIZE.w / 2 + CAMPFIRE_FLAME.x;
       const cy = this.spots.camp.fire.y - CAMPFIRE_SIZE.h + CAMPFIRE_FLAME.y;
       this.drawSmoke(g, deltaMs, cx, cy, fx.smokeEveryMs, look);
-      if (glow > 0.02) {
+      if (glow <= 0.02) this.night?.set('fire', 0);
+      else {
         // The flicker: two quick waves plus a slow swell, and now and then a brighter lick of flame.
         const lick = Math.max(0, Math.sin(fr.elapsed / 770) * Math.sin(fr.elapsed / 310)) ** 3;
         const flicker = 1 + fx.flicker * (0.7 * Math.sin(fr.elapsed / 110) + 0.4 * Math.sin(fr.elapsed / 47) + 1.2 * lick);
-        const rings = 6;
+        this.night?.set('fire', glow * fx.glow * (0.9 + 0.1 * flicker));
+        const rings = this.night ? 0 : 6;
         for (let i = 0; i < rings; i++) {
           const rx = (54 * flicker * (rings - i)) / rings;
           const ry = rx * 0.7;
@@ -282,6 +325,7 @@ export class CampView {
       this.campSmoke = [];
     }
 
+    this.night?.drawWater(fr.elapsed);
     this.drawTentGlow(g, tentGlow(hasCamp(p, 'tent'), glow, fr.rainVis));
     this.drawKitchen(g, look, glow, deltaMs);
 

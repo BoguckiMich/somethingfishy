@@ -25,6 +25,7 @@ export class FrozenPondPlace extends Place {
     textures: createPondTextures,
     reflectionAt: { ...LAKE_LOOK.reflectionAt, alpha: 0.18 },
     fireflies: false,
+    glitter: false,
     lineTone: 0x4a5a78, // a white line vanishes on snow
     ambience: ['quarry'],
   };

@@ -7,14 +7,13 @@ import { addRaster, lanternKey } from '../art/textures';
 import { FONT, FS } from '../font';
 import { tr } from '../i18n';
 import { Z } from './layers';
+import { NightLight, softGlow } from './NightLight';
 
 /**
  * The Underground lake's life (slice 61): the glowing mushrooms and their light, the slow drips, the lantern, the light down the rope, and
  * now and then something pale turning over in the black water. The big pictures (wall, water, floor, shelf) are the scene's own layers.
  */
 
-/** The warm pool of light round her and the two of them. */
-const LIGHT = { x: 156, y: 420 };
 const DRIP_FALL_MS = 620;
 const RING_MS = 1600;
 
@@ -30,7 +29,8 @@ export interface CaveFrame {
 export class CaveView {
   private readonly glow: Phaser.GameObjects.Graphics;
   private readonly water: Phaser.GameObjects.Graphics;
-  private readonly light: Phaser.GameObjects.Graphics;
+  private readonly mushroomLight: Phaser.GameObjects.Image[];
+  private readonly night: NightLight;
   private readonly lamp: Phaser.GameObjects.Image;
   private readonly drops: { x: number; y: number; age: number }[] = [];
   private nextDripMs = 1500;
@@ -42,9 +42,10 @@ export class CaveView {
       // Not tinted by the cave's gloom: they are the light.
       scene.add.image(m.x, m.y, key).setOrigin(0.5, 1).setDepth((m.wall ? Z.farShore + 0.2 : Z.nearShore + 0.6) + i / 1000);
     }
+    this.mushroomLight = MUSHROOMS.map((m) => softGlow(scene, m.x, m.y - (m.big ? 6 : 4), m.big ? 40 : 25, m.big ? 30 : 19, glowColorOf(m.violet), Z.postFx - 0.4));
     this.water = scene.add.graphics().setDepth(Z.waterFx + 0.3);
     this.glow = scene.add.graphics().setDepth(Z.postFx - 0.4).setBlendMode(Phaser.BlendModes.ADD);
-    this.light = scene.add.graphics().setDepth(Z.postFx - 0.3).setBlendMode(Phaser.BlendModes.ADD);
+    this.night = new NightLight(scene, { lantern: { x: lanternAt.x, y: lanternAt.y - 6 } }, () => true);
     this.lamp = scene.add.image(lanternAt.x, lanternAt.y, lanternKey(true)).setOrigin(0.5, 1).setDepth(Z.angler - 0.1);
     scene.add.text(ROPE.x, ROPE.top - 16, tr('cave.wayUp'), { fontFamily: FONT, fontSize: `${FS.tiny}px`, color: '#f3e3bf', stroke: '#05070d', strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(Z.bobber);
   }
@@ -67,9 +68,7 @@ export class CaveView {
     for (const [i, m] of MUSHROOMS.entries()) {
       const pulse = 0.8 + 0.2 * Math.sin(t * 0.9 + i * 1.7);
       const color = glowColorOf(m.violet);
-      const r = m.big ? 18 : 11;
-      const cy = m.y - (m.big ? 6 : 4);
-      for (let k = 3; k >= 1; k--) this.ellipse(g, m.x, cy, (r * k) / 2, (r * k) / 2.6, color, 0.045 * pulse);
+      this.mushroomLight[i].setAlpha(0.3 * pulse);
       // The wall ones lie long and broken on the still water.
       if (m.wall) {
         for (let k = 0; k < 9; k++) {
@@ -137,10 +136,8 @@ export class CaveView {
     }
 
     // Her lantern: a warm pool round the three of them, breathing gently.
-    const l = this.light;
-    l.clear();
-    const flicker = 1 + 0.05 * Math.sin(f.elapsed / 170) + 0.03 * Math.sin(f.elapsed / 61);
-    for (let k = 6; k >= 1; k--) this.ellipse(l, LIGHT.x, LIGHT.y, (112 * k) / 6, (84 * k) / 6, 0xffb060, 0.026 * flicker);
+    this.night.set('lantern', 1 + 0.05 * Math.sin(f.elapsed / 170) + 0.03 * Math.sin(f.elapsed / 61));
+    this.night.drawWater(f.elapsed);
     this.lamp.setTint(0xffffff);
   }
 }
@@ -151,7 +148,7 @@ export const CAMP_MUSHROOM = { x: 314, y: 545 };
 /** A glowing mushroom she brought up (slice 61): at the Quiet Lake camp after the Firstborn, lit at night. */
 export class CampMushroom {
   private readonly images: Phaser.GameObjects.Image[];
-  private readonly glow: Phaser.GameObjects.Graphics;
+  private readonly glow: Phaser.GameObjects.Image;
 
   constructor(scene: Phaser.Scene, addWorld: (img: Phaser.GameObjects.Image) => void) {
     this.images = [
@@ -164,16 +161,13 @@ export class CampMushroom {
       addWorld(img);
       return img;
     });
-    this.glow = scene.add.graphics().setDepth(Z.postFx - 0.4).setBlendMode(Phaser.BlendModes.ADD);
+    this.glow = softGlow(scene, CAMP_MUSHROOM.x + 3, CAMP_MUSHROOM.y - 5, 40, 30, glowColorOf(), Z.postFx - 0.4);
   }
 
   /** `night` 0..1: by day it is a plain little mushroom; after dark it glows (and keeps its own colours). */
   update(elapsed: number, night: number): void {
-    const g = this.glow;
-    g.clear();
+    this.glow.setAlpha(0.34 * Math.max(0, night) * (0.8 + 0.2 * Math.sin(elapsed / 900)));
     if (night <= 0.02) return;
     for (const img of this.images) img.clearTint();
-    const pulse = 0.8 + 0.2 * Math.sin(elapsed / 900);
-    for (let k = 3; k >= 1; k--) g.fillStyle(glowColorOf(), 0.06 * night * pulse).fillEllipse(CAMP_MUSHROOM.x + 3, CAMP_MUSHROOM.y - 5, 16 * k, 11 * k);
   }
 }

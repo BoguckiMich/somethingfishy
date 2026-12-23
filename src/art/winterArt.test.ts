@@ -3,10 +3,11 @@ import { inSeason, inWinter } from '../core/christmas/season';
 import { chatBuckets, pickChatLine, type ChatContext } from '../core/pajkelChat';
 import { SNOW_LINES } from '../core/data/pajkelLines';
 import { PAL } from './palette';
-import { dockRaster, nearShoreRaster } from './scenery';
+import { lakeShoreRaster } from './groundArt';
+import { dockRaster } from './scenery';
 import { LILY_B } from './sprites';
 import { Raster } from './raster';
-import { bottomColor, winterDeck, winterGround, winterLily, winterRecipes } from './winterArt';
+import { bottomColor, winterDeck, winterLily, winterRecipes } from './winterArt';
 
 const lum = (c: number) => 0.3 * (c >> 16) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255);
 const colors = (r: Raster) => {
@@ -27,8 +28,8 @@ describe('inWinter', () => {
 });
 
 describe('winter pictures', () => {
-  const summer = nearShoreRaster();
-  const winter = winterGround(summer);
+  const summer = lakeShoreRaster(false);
+  const winter = lakeShoreRaster(true);
 
   it('turns the grass white and takes the flowers away', () => {
     const found = colors(winter);
@@ -47,7 +48,7 @@ describe('winter pictures', () => {
     }
   });
   it('is the same picture every time and keeps its size', () => {
-    expect(winterGround(nearShoreRaster()).data).toEqual(winter.data);
+    expect(lakeShoreRaster(true).data).toEqual(winter.data);
     for (const make of Object.values(winterRecipes())) expect(make().width).toBeGreaterThan(0);
   });
   it('lays snow on the planks but keeps their outline and most of the wood', () => {

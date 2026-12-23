@@ -14,7 +14,7 @@ import { weatherLook } from '../../art/weatherArt';
 import type { LakeScene } from '../LakeScene';
 
 /** Underground (slice 61): one dim, cool look at every hour, no sky, and the clock labels stay as they are. */
-const CAVE_LOOK: DayLook = { skyTop: 0x05070d, skyBottom: 0x0c1220, waterTint: 0xffffff, worldTint: 0xa8acd0, cloudTint: 0x000000, starAlpha: 0, sunAlpha: 0, moonAlpha: 0, fireflyAlpha: 0 };
+const CAVE_LOOK: DayLook = { skyTop: 0x05070d, skyBottom: 0x0c1220, waterTint: 0xffffff, worldTint: 0x8c92bc, cloudTint: 0x000000, starAlpha: 0, sunAlpha: 0, moonAlpha: 0, fireflyAlpha: 0 };
 
 /** The weather crossfade when the real hour flips (rain, fog, grey, wind). */
 const WEATHER_FADE_MS = 10000;

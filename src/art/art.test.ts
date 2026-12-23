@@ -3,7 +3,7 @@ import { FAR_SHORE_Y, W, WATER_BOTTOM } from './layout';
 import { PAL } from './palette';
 import { TRANSPARENT } from './pixelGrid';
 import { Raster } from './raster';
-import { cloudRaster, dockRaster, farShoreRaster, nearShoreRaster, paintSky, reflectionRaster, waterRaster } from './scenery';
+import { cloudRaster, dockRaster, farShoreRaster, paintSky, reflectionRaster, waterRaster } from './scenery';
 import { ALEX_FEET_Y, ALEX_HEADS, ALEX_SIZE, SHOW_OFF_FISH_ANCHOR, alexShowOffHandsSprite, alexShowOffSprite, type AlexHead, DOG_SIZE, PAJ_SIZE, alexSprite, allDogFrames, dogKey, dogSprite, pajkelSittingSprite, pajkelWalkSprite, PAJ_POSES, emptyChairSprite, stickGroundSprite, stickSpinSprite, stickCarrySprite, STICK_GROUND_SIZE } from './characters';
 import { SPECIES } from '../core/data/fish';
 import { FISH_SIZE_CLASSES, fishIconSprite, fishSizeClass, fishSprite } from './fishArt';
@@ -165,7 +165,6 @@ describe('sprites', () => {
 
 describe('scenery rasters', () => {
   it('are deterministic', () => {
-    expect(Array.from(nearShoreRaster().data)).toEqual(Array.from(nearShoreRaster().data));
     expect(Array.from(farShoreRaster().data)).toEqual(Array.from(farShoreRaster().data));
   });
 

@@ -3,10 +3,12 @@ import { ICE_HOLES } from '../core/data/ice';
 import { PAL } from './palette';
 import { sprite, type Sprite } from './pixelGrid';
 import { mulberry32, rampDither, Raster } from './raster';
-import { dockRaster, farShoreRaster, nearShoreRaster, reflectionRaster } from './scenery';
-import { drift, hash } from './snowArt';
+import { dockRaster, farShoreRaster, reflectionRaster } from './scenery';
+import { lakeShoreRaster } from './groundArt';
+import { drift, hash, valueNoise } from './snowArt';
 import { POST } from './sprites';
-import { winterDeck, winterGround, winterScenery, winterTops } from './winterArt';
+import { winterTops } from './snowBrush';
+import { winterDeck, winterScenery } from './winterArt';
 
 /**
  * The Frozen pond (slice 60), pure. It is the lake's own ground frozen: the far forest and the near shore are the winter repaints,
@@ -24,7 +26,7 @@ export const holePos = (hole: number): { x: number; y: number } => ({ x: ICE_HOL
 
 export const pondFarRaster = (): Raster => winterScenery(farShoreRaster());
 export const pondReflectionRaster = (far: Raster, frame: number): Raster => reflectionRaster(far, frame);
-export const pondNearRaster = (): Raster => winterGround(nearShoreRaster());
+export const pondNearRaster = (): Raster => lakeShoreRaster(true);
 export const pondDockRaster = (): Raster => winterDeck(dockRaster());
 export const pondPostRaster = (): Raster => winterTops(Raster.fromSprite(POST));
 
@@ -43,9 +45,10 @@ export function pondIceRaster(): Raster {
   for (let y = 0; y < h; y++) {
     const squeeze = 1 + 2.2 * (1 - y / h);
     for (let x = 0; x < W; x++) {
-      const d = drift(x * 0.45 * squeeze, y * 1.3 * squeeze);
-      if (d > 0.68) r.set(x, y, hash(x, y) > 0.93 ? 0xd4e2ee : 0xeef4fa);
-      else if (d > 0.62 && hash(x * 3, y * 7) > 0.45) r.set(x, y, 0xe2ecf5);
+      const lies = (yy: number) => 0.7 * valueNoise((x * squeeze) / 34, (yy * squeeze) / 6) + 0.3 * valueNoise((x * squeeze) / 12, (yy * squeeze) / 3);
+      const d = lies(y);
+      if (d > 0.64) r.set(x, y, lies(y - 1) <= 0.64 ? 0xffffff : 0xeaf2f9);
+      else if (d > 0.6) r.set(x, y, 0xdce8f3);
     }
   }
   // Glossy streaks where the wind swept it bare, and a few thin cracks.

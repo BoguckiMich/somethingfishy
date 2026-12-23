@@ -3,7 +3,6 @@ import { fishOfTheDay } from '../daily/fotd';
 import { newPlayer, type PlayerState } from '../inventory';
 import { RODS } from '../data/rods';
 import { normalizeSave } from '../save';
-import { snowCover, coverage } from '../../art/snowArt';
 import { DOORS, REPEAT_COINS, calendarUp, doorStates, doorsReady, openDoor } from './advent';
 import { BDAY, blowOut, candlesLit, startBirthday, tickBirthday, type BdayRun } from './birthdayRun';
 import { fireworksPlan, showLengthMs } from './fireworks';
@@ -206,23 +205,5 @@ describe('Dec 24 fish of the day', () => {
     const carbon = { ...p0, rodId: RODS[RODS.length - 1].id };
     expect(fishOfTheDay('2026-12-24', carbon)?.id).toBe('carp');
     expect(fishOfTheDay('2026-12-23', carbon)?.id).toBeDefined();
-  });
-});
-
-describe('snow cover', () => {
-  const ground = (r: number, g: number, b: number) => {
-    const w = 48;
-    const h = 32;
-    const data = new Uint8ClampedArray(w * h * 4);
-    for (let i = 0; i < w * h; i++) data.set([r, g, b, 255], i * 4);
-    return { width: w, height: h, data };
-  };
-  it('is deterministic and covers grass partly', () => {
-    const a = snowCover(ground(80, 140, 60));
-    const b = snowCover(ground(80, 140, 60));
-    expect(Array.from(a.data)).toEqual(Array.from(b.data));
-    const c = coverage(a);
-    expect(c).toBeGreaterThan(0.2);
-    expect(c).toBeLessThan(1);
   });
 });

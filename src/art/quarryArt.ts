@@ -3,6 +3,8 @@ import { distanceToY, DOCK, FAR_SHORE_Y, NEAR_SHORE_TOP, SHORE_Y, W, WATER_BOTTO
 import { PAL } from './palette';
 import { sprite, TRANSPARENT, type Sprite } from './pixelGrid';
 import { bayer, mulberry32, Raster, rampDither } from './raster';
+import { lie } from './groundArt';
+import { valueNoise } from './snowArt';
 import { BOULDER_SIZES, scaleSprite, type BoulderSize } from './riverSprites';
 import { BUSH, BUSH_BIG, FLOWER_WHITE, FLOWER_YELLOW, TUFT_A, TUFT_B } from './sprites';
 
@@ -635,22 +637,18 @@ export function quarryNearShoreRaster(): Raster {
     r.set(x, ys + 1, Q.gravel0);
     for (let y = ys + 2; y < NS_H; y++) {
       const depth = y - ys;
-      const v = Math.sin(x / 9) + Math.sin(y / 7 + x / 23) + (rnd() - 0.5) * 0.9;
-      // Gravel at the water, dry grass taking over with distance (patchy, never a line).
-      const patch = Math.sin(x / 15) * Math.sin(y / 11 + 1) + 0.4 * Math.sin((x + y) / 7);
-      const pGrass = Math.min(1, Math.max(0, (depth - 18) / 50)) * (patch > 0.2 ? 0.95 : 0.1);
-      if (rnd() < pGrass) {
-        let c: number = v > 1.15 ? PAL.grass2 : v < -0.75 ? PAL.grass0 : PAL.grass1;
-        if (rnd() < 0.025) c = PAL.grass3;
-        c = lerpColor(c, Q.gravel3, 0.25); // dry, dusty grass
-        if (y > NS_H - 40 && bayer(x, y) < (y - (NS_H - 40)) / 40) c = PAL.grass0;
-        r.set(x, y, c);
+      // Large calm patches (groundArt.ts): gravel at the water, islands of dry grass with ragged edges further back.
+      const v = lie(x, y + NEAR_SHORE_TOP);
+      const g = lie(x + 140, (y + NEAR_SHORE_TOP + 3 * hash(x, y >> 2)) * 1.1);
+      if (depth > 20 && g > 0.6 - Math.min(0.12, depth / 1000)) {
+        const lit = lie(x + 140, (y + NEAR_SHORE_TOP - 2) * 1.1) < 0.5;
+        r.set(x, y, lerpColor(lit ? PAL.grass2 : g > 0.68 ? lerpColor(PAL.grass1, PAL.grass2, 0.5) : PAL.grass1, Q.gravel3, 0.25)); // dry, dusty grass
       } else {
-        let c: number = v > 0.6 ? Q.gravel3 : v < -0.7 ? Q.gravel0 : Q.gravel1;
-        if (rnd() < 0.14) c = Q.gravel2;
-        else if (rnd() < 0.08) c = Q.gravel0;
+        let c = v < 0.38 ? lerpColor(Q.gravel1, Q.gravel0, 0.35) : v < 0.6 ? Q.gravel1 : lerpColor(Q.gravel1, Q.gravel2, 0.6);
+        const grit = hash(x, y);
+        if (grit > 0.985) c = Q.gravel2;
+        else if (grit < 0.012) c = Q.gravel0;
         if (depth < 4 && bayer(x, y) < 0.5) c = Q.gravel0;
-        if (y > NS_H - 40 && bayer(x, y) < (y - (NS_H - 40)) / 40) c = Q.gravel0;
         r.set(x, y, c);
       }
     }
@@ -667,13 +665,13 @@ export function quarryNearShoreRaster(): Raster {
       const rut = (y === cy - Math.round(half * 0.5) || y === cy + Math.round(half * 0.5)) && x % 7 !== 0;
       let c: number = edge ? Q.gravel1 : Q.gravel3;
       if (rut) c = Q.gravel0;
-      else if (!edge && bayer(x, y) < 0.14) c = Q.gravel2;
+      else if (!edge && valueNoise(x / 14, y / 4) > 0.6) c = Q.gravel2;
       if (edge && bayer(x, y) < 0.4) continue;
       r.set(x, y, c);
     }
   }
   // Pebbles on the gravel.
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 26; i++) {
     const x = Math.floor(rnd() * (W - 4));
     const y = shoreRow(x) + 4 + Math.floor(rnd() * 40);
     r.rect(x, y, 3, 2, Q.gravel1);
@@ -687,7 +685,7 @@ export function quarryNearShoreRaster(): Raster {
   r.blit(BUSH, 276, NS_H - 30);
   r.blit(BUSH, 84, NS_H - 70);
   r.blit(BUSH, 262, NS_H - 76, { flip: true });
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 20; i++) {
     const x = Math.floor(rnd() * (W - 6));
     const y = shoreRow(x) + 20 + Math.floor(rnd() * (NS_H - shoreRow(x) - 28));
     r.blit(rnd() < 0.5 ? TUFT_A : TUFT_B, x, y);

@@ -184,6 +184,7 @@ export class Scenery {
     this.worldImgs.push(this.h.shoreArt.trophyImg);
     this.h.shoreArt.glintFx = this.h.add.graphics().setDepth(Z.angler + 0.45);
     this.h.camp.addCamp(this.h);
+    if (place.camp) this.h.camp.addSoftLight(this.h, place.glitter ? (x, y) => place.onWater?.(x, y, 3) ?? true : null);
     this.h.action = this.h.add.graphics().setDepth(Z.action);
     this.h.rig.bobberImg = this.h.add.image(0, 0, TEX.bobber).setDepth(Z.bobber).setVisible(false);
     this.h.camp.addFireflyLayer(this.h);
@@ -395,6 +396,7 @@ export class Scenery {
     f.bedOccupied = comp ? inDockBed(comp) : false;
     // During the weather dance the real Pajkel is hidden: sort the camp's fire by its own feet, so the dancer (DanceView, behind or in front by his angle) goes round it.
     f.pajY = this.h.weather.dance ? this.h.spots.camp.fire.y + 1 : comp ? comp.paj.y : 0;
+    f.trophyBoard = this.h.shoreArt.trophyImg?.visible === true;
     f.quarry = this.h.loc.background === 'quarry';
     return f;
   }

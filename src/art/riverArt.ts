@@ -3,7 +3,8 @@ import { BOBBER_X, distanceToY, DOCK, FAR_SHORE_TOP, FAR_SHORE_Y, NEAR_SHORE_TOP
 import { PAL } from './palette';
 import { bayer, mulberry32, Raster, rampDither } from './raster';
 import { BUSH, TUFT_A, TUFT_B } from './sprites';
-import { dockRaster, nearShoreRaster } from './scenery';
+import { dockRaster } from './scenery';
+import { lakeShoreRaster } from './groundArt';
 import {
   ALDER,
   ALDER_BIG,
@@ -531,22 +532,15 @@ export function riverRightReflectionRaster(bank: Raster, frame: number): Raster 
 /** The dirt track: from the left edge to where the car parks (the car stands at x 0-84, y 494-552). */
 const TRACK = { y: 532, half: 14, endX: 98 };
 
+const DIRT: ReadonlySet<number> = new Set<number>([PAL.sand, PAL.sandDark, PAL.sandLight, PAL.woodLight]);
+/** Is it the dirt track's own ground (a colour of the bank, at screen coordinates)? */
+export const onDirtTrack = (c: number, x: number, y: number): boolean => DIRT.has(c) && x <= TRACK.endX && Math.abs(y - TRACK.y) <= TRACK.half + 6;
+
 const GRASS = new Set<number>([PAL.grass0, PAL.grass1, PAL.grass2, PAL.grass3]);
 
 /** The near bank: a pebbled gravel bar along the waterline (rising on the sides), grass behind it, the dirt track coming in from the left. */
 export function riverNearBankRaster(): Raster {
-  const r = nearShoreRaster();
-  const swap = new Map<number, number>([
-    [PAL.sand, PAL.stone],
-    [PAL.sandLight, PAL.stoneLight],
-    [PAL.sandDark, PAL.stoneDark],
-  ]);
-  for (let y = 0; y < r.height; y++) {
-    for (let x = 0; x < r.width; x++) {
-      const to = swap.get(r.get(x, y));
-      if (to !== undefined && r.alphaAt(x, y) === 255) r.set(x, y, to);
-    }
-  }
+  const r = lakeShoreRaster(false, { tracks: false, beach: [PAL.stoneDark, PAL.stone, PAL.stoneLight] });
   // Where the bar lifts the waterline, repaint the gravel from the new waterline down to the grass.
   for (let x = 0; x < W; x++) {
     const wl = riverWaterline(x) - NEAR_SHORE_TOP; // local row of the waterline
